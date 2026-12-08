@@ -1,6 +1,6 @@
 ---
 name: bake-lighting
-description: "Use when lighting a world: lights, Bakery settings in code, baking, lightmap resolution and reflection probes."
+description: "Use when lighting a world: lights, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution and reflection probes."
 metadata:
   sdk-checked: "4.0.37"
   sdk-checked-on: "2026-12-08"
@@ -11,6 +11,20 @@ metadata:
 Lighting is baked with **Bakery - GPU Lightmapper** (paid; `Assets/Bakery` and `Assets/Editor/x64/Bakery`, git-ignored
 except `.meta`; restore from `%APPDATA%/Unity/Asset Store-5.x/Mr F/`, leaving out `examples` and `docs`). Manual:
 https://geom.io/bakery/wiki/index.php?title=Manual.
+
+## Light probes, in short
+
+A light probe samples the baked light at a point in space, so anything that can't carry a lightmap of its own still
+takes the room's light: whatever moves (players' items, grabbables, characters, doors, anything the page shows, hides
+or moves) and small or soft things a lightmap would waste texels on. It is the cheap way to light them: no realtime
+light, no per-pixel cost for every light in range, just the baked result read where the object stands. Reflection
+probes do the same for shine, giving glossy things a reflection without rendering one live.
+
+- Place probes where such objects go and where the light changes (doorways, under roofs, the edge of a shadow), not on
+  an even grid through walls.
+- Use them before reaching for a realtime light to make something moving look lit.
+- The details (which objects take probes, probes baked black inside walls, outdoor groups, keeping probe colour
+  neutral) are under Who receives what and Reflection probes below.
 
 ## Settings live in code
 
