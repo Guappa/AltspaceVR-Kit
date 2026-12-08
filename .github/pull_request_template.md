@@ -2,7 +2,7 @@
 
 <!-- What a creator gets from it, and which skills, page areas or tools it touches. -->
 
-## How it was tested
+## Testing
 
 <!-- npm run check, plus where you tried it: Play mode, the app, a headset. -->
 
