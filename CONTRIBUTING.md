@@ -33,9 +33,13 @@ A skill is `skills/<name>/SKILL.md` in the [Agent Skills](https://agentskills.io
 - Frontmatter is valid YAML: `name` equals the folder name (lowercase, hyphens, at most 64 characters), and
   `description` is a quoted string of at most 1,024 characters that says when to read the skill ("Use when ...").
 - `metadata` holds `sdk-checked` (the SDK version it was checked against) and `sdk-checked-on` (the date).
-- The body stays under 500 lines. It holds the method: how to get a good result, tips, and workarounds measured in the
-  app (say so when a note was measured). API facts (component fields, limits, layer rules) link the exact SDK docs page
-  in a `## SDK docs` section instead of copying it.
+- The body stays under 500 lines. It holds the method only: how to get a good result, tips, and workarounds measured
+  in the app.
+- Nothing the SDK owns is copied into a skill: no versions, limits, sizes, ports, cache times, layer numbers, menu paths
+  or API details. The skill links the SDK docs page that states it, in the same bullet and in its `## SDK docs`
+  section, so the fact stays current when the SDK moves. A value you measured in the app may stay, marked
+  `(measured on SDK x.y.z)`. A fact another tool owns (Unity, Bakery, Meta) links that tool's own docs.
+  `npm run check:facts` fails on an SDK figure, version, port, layer number or menu path that does neither.
 - Skills link each other as `../<name>/SKILL.md` and never point at a file outside the kit.
 - A provider's setup (accounts, keys, MCP servers) points at that provider's own guide; a skill keeps only what the kit
   needs from it and how to check it works.

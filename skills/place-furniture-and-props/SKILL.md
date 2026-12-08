@@ -85,7 +85,7 @@ metadata:
   something larger (a shelf of glasses, a crowded counter) collides as that larger thing alone, with one simple
   collider for the whole shelf or counter. Small props players pick up are grabbables and follow the grab rules instead.
 
-- Hands pass through anything players can stand on or teleport onto, except UserLayer8 and Grabbable (the SDK's layer table), so
+- Hands pass through anything players can stand on or teleport onto, except UserLayer8 and Grabbable (the SDK's [layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md) page), so
   solid things are placed by role: walls, pillars, signs, tables, fences, trees and rocks within reach, building and
   tower bodies, furniture, props, barricades and gates go on a UserLayer9-15 layer (popular social worlds do the same,
   so nobody climbs what the creator didn't mean them to), where hands and bodies bump into them and the teleport line stops with a red cross (nobody
@@ -93,7 +93,7 @@ metadata:
   teleport lands there; hands pass through those unless they move to UserLayer8, which only after it's shown that the
   hand's grab scan never takes hold of a plain floor on it.
 - A surface nobody should end up on (roofs, palisade and watchtower tops, rock tops, ground beyond the bounds) goes on
-  the same UserLayer9-15 layer: the teleport line stops at it with a red cross before anyone lands, nobody can stand on
+  the same blocking layer ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)): the teleport line stops at it with a red cross before anyone lands, nobody can stand on
   it, and hands bump into it. The out-of-bounds guards ([keep-players-in-bounds](../keep-players-in-bounds/SKILL.md)) stay as the backstop (flying, odd angles)
   but rarely fire.
 - Hands pass through wherever they do fine work: a game board, a workbench or any spot where players pick up and place

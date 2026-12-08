@@ -26,8 +26,8 @@ metadata:
   points actually see, and how far the fascia under the drip edge hides the top from those eyes, then make it long enough
   to clear that. Icicles read as ice when their tops widen and fuse into one wavy sheet with a ragged bottom; a separate
   straight bead along the edge reads as a pipe.
-- A sky effect seen only from one room (an aurora over skylights) sits where only that room's windows frame it, on layer 13
-  so reflection probes skip it.
+- A sky effect seen only from one room (an aurora over skylights) sits where only that room's windows frame it, on a user layer
+  reflection probes cull out ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)), so they skip it.
 
 ## SDK docs
 

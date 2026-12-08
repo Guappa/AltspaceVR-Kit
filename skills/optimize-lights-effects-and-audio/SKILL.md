@@ -32,7 +32,7 @@ cone covers. A fire in a recessed firebox is three lights under the object the f
 - `FireboxGlow`: a strong point light at flame height among the logs (around 9 on its own flicker clip) for the firebox walls.
   A near-black soot material (base colour 0.05) barely responds; 0.09 reads as stone. Without shadows it also lights the
   chimney's outer faces through 0.6 m of stone, so its range (0.85 m) stops short of them, the wall logs and the floor.
-- URP lights at most 4 additional lights per object, and the hall floor is one mesh several candles also touch: give the
+- Quest lights a few additional lights per object (the SDK's [performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page gives the number), and the hall floor is one mesh several candles also touch: give the
   short fire lights ranges that stop above the floor, so they don't take the floor's slots from `FireLight`.
 
 What doesn't work: one point light at the opening lights the walls behind the fireplace's plane and the floor under the hearth lip;
@@ -109,7 +109,7 @@ Forward+ also makes editor camera captures render black with a render-graph erro
   no change in set-pass calls (one material).
 - Particles cost overdraw first. Their automatic culling only works in procedural mode, which world-space simulation, rate
   over distance, gravity curves or script edits break; keep counts and sizes small, and prefer a mesh with a short clip.
-- A particle system serialized in a scene costs about 115 KB of YAML, so a pool of a few hundred (every pooled shot,
+- A particle system serialized in a scene costs about 115 KB of YAML (measured on SDK 4.0.37), so a pool of a few hundred (every pooled shot,
   impact, trail and coat) makes the scene tens of megabytes and GitHub refuses a file over 100 MB. Build each distinct
   look once as a prefab and make every pool member an instance of it, renamed; the scene then stores a reference and
   the few overrides (position, rotation, shape size). Name the prefab by a hash of its settings so a changed look
@@ -136,13 +136,13 @@ playing at once.
 - Spatialise only nearby sounds; plain panning for far or ambient ones. Mono for anything positioned; stereo only for
   2D stingers, ambience beds and music. Doppler off on every positioned source (`SoundKit` does it): a teleport moves the
   listener in one frame and bends the pitch of everything in range.
-- Short, frequent dull effects (groans, footsteps, thuds, foley): Decompress On Load, ADPCM, 22,050 Hz, mono. Bright
+- Short, frequent dull effects (groans, footsteps, thuds, foley): Decompress On Load, ADPCM, 22,050 Hz, mono (measured on SDK 4.0.37). Bright
   ones (shots, metal, chimes) keep their sample rate, since 22,050 Hz cuts everything above 11 kHz. Longer sounds and
   ambience: Compressed In Memory.
 - Voice lines: Vorbis at quality 0.7, mono, Compressed In Memory. Side by side with the WAVs (decoded from Unity's own
-  import) it sounds the same, at about a ninth of the size; kept as PCM, forty lines of a shopkeeper cost 16 MB of
+  import) it sounds the same, at about a ninth of the size; kept as PCM, forty lines of a shopkeeper cost 16 MB (measured on SDK 4.0.37) of
   download and as much memory once loaded.
-- Music in the bundle goes Vorbis Compressed In Memory, or Streaming for long tracks, as the SDK's audio check advises (Decompress On Load costs about 30 MB for three minutes of stereo).
+- Music in the bundle goes Vorbis Compressed In Memory, or Streaming for long tracks, as the SDK's audio check on its [performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page advises, with the memory each choice costs.
   Better still, play page music through Banter's `AudioStream` over HTTP, which never touches the bundle: MP3, WAV and
   Opus play the same on every device, a name containing `music` follows the player's Music Volume slider, and cover art
   in an MP3 is dead weight (`ffmpeg -i in.mp3 -map 0:a -map_metadata -1 -c copy out.mp3`).

@@ -21,7 +21,7 @@ metadata:
 - Keep scene-placed synced objects few: the first player in the room owns them all and sends every one's pose, and with
   50 or more that player turned invisible to everyone else. Things everyone takes their own of come from a Spawner Object:
   each copy belongs to the player who grabbed it, so the load spreads, and `maxSpawned` caps the copies.
-- The SDK's GameObject > BS > Objects > Spawner Object makes a stick scaled (0.04, 0.4, 0.04): set the scale back to one
+- The SDK's Spawner Object ([VR interaction](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/vr-interaction.md)) comes as a thin stick: set the scale back to one
   before giving it your own mesh, or the mesh is squashed to a sliver.
 - The spawner menu's grab is Cylinder, which wraps the hand round the object's local Y through its origin and leaves it
   free to spin about that line: a tool modelled along Z lands crosswise, and one held that way aims wherever it was picked

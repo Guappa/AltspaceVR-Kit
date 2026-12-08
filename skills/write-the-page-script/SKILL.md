@@ -156,7 +156,7 @@ metadata:
   copy's own rules while it's still short of where the host has it, or it jumps. Keep the ids of what died, so a joiner
   never spawns them, and give a page that takes over hosting nothing to rebuild: its copy already holds the state. Test
   it in Node by running two copies side by side, one with its clock seconds off, and asserting nothing jumps.
-- The app drops any one-shot over 4,089 bytes without an error, so an oversized snapshot just leaves every other copy
+- The app drops any one-shot over its size limit ([scene events](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-events.md)) without an error, so an oversized snapshot just leaves every other copy
   unfollowed. Send only what another copy can't work out itself (entries for what's still standing, not every one made
   this round; ids from a counter that travels with it), split a snapshot still too big into parts that each carry some
   units, and merge parts by id rather than replacing lists. A test runs the biggest wave at the largest crowd and
@@ -196,7 +196,7 @@ metadata:
 - A player's body, head, hands and feet all fire trigger zones in the app (only the body in Play mode); the event's
   `detail.tag` says which. A zone that means "standing here" ignores the hand tags, as the kit's presence does, so
   reaching in doesn't count.
-- A trigger zone for the local player: a box trigger with BS Object Id and BS Collider Events (layer 13 works).
+- A trigger zone for the local player: a box trigger with BS Object Id and BS Collider Events, on a user layer ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)).
   Torso, head and each foot collider enter and leave on their own, so count contacts and treat the player as inside
   while any is. A player already standing in the zone entered before the page listened: switch the zone off and on to
   have them reported again. Every event names its player (`detail.user`), so check `isLocal` for a zone that reacts to

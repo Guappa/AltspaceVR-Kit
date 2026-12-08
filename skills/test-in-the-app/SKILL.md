@@ -38,7 +38,7 @@ terminal: it sets `ELECTRON_RUN_AS_NODE`, which leaves spaces stuck on Loading).
 and speaks as them: ask before using `say` in a space with people.
 
 - To load a fresh upload in the app driven by the altspace MCP, run the launcher again with the world's address (`"Altspace MCP.cmd" "https://<world address>/?qa=1"`): a running MCP app goes there instead of starting twice. Check the log for `[DeepLink] Accepted` (Rejected sends it to the public home space: stop) and confirm the room in `get_state`. The fallback is the client's own menu: open it (left
-  `menu` button or Esc), Worlds > My worlds > the world > Enter World, finding each button in a snapshot; confirm the
+  `menu` button or Esc) and go to the world through the app's own menus ([AI agents](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/ai-agents-mcp.md)), finding each button in a snapshot; confirm the
   room in `get_state` before testing. The MCP has no "go to world" call.
 
 ## The app's log

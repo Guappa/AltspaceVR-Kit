@@ -49,7 +49,7 @@ metadata:
   rather than average, or the downmix loses several dB. Any clip over 10 s, a one-shot as much as a loop, imports Vorbis Compressed In Memory: the Builder flags PCM or Decompress On Load otherwise.
 - A voice that must reach everyone yet come from one place (a boss in a cave) is a 3D source whose no-falloff distance
   (linear rolloff's min distance) spans the whole play area: full volume everywhere, panned from where it stands.
-  Distance and a cave go into the file: cut the boom (high-pass about 110 Hz, a few dB off around 180 Hz), add a smooth
+  Distance and a cave go into the file: cut the boom (measured on SDK 4.0.37) (high-pass about 110 Hz, a few dB off around 180 Hz), add a smooth
   tail (ffmpeg `afir` with a dark, exponentially fading pink-noise impulse after a ~45 ms gap, at about a third of the
   dry level) and soften the top. Discrete echoes (`aecho`) read as a pipe or a sewer. The tail lengthens the clip, so
   check it against the 10 s compression rule afterwards.

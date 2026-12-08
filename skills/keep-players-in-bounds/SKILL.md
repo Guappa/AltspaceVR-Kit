@@ -13,7 +13,7 @@ metadata:
 Players teleport onto any collider the arc reaches: roofs, hull tops, ledges outside the windows. Every world gets guards
 that send anyone who lands outside back to the spawn. Cap the arc too with Scene Settings `TeleportMaxRange` (metres along the ground; 0 keeps each player's own range) where a short reach keeps it off roofs. The app's own safety net catches anyone below Y = -250 (`SafetyNetHeight`).
 
-- A guard is the SDK's `BSTeleporter` on a trigger box on layer 13: override destination the BS Spawn object, Stop
+- A guard is the SDK's `BSTeleporter` on a trigger box on a user layer (the SDK's [layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md) page): override destination the BS Spawn object, Stop
   Velocity on, cooldown 1 s, Show Runtime Visual and Destination Image off. Its settings are private serialized fields, so
   code sets them through `SerializedObject`. A guard needs no mesh, but adding the teleporter in the editor gives it the
   SDK's portal mesh and renderer (its `Reset`), which the editor draws even with Show Runtime Visual off: delete both
@@ -46,14 +46,14 @@ that send anyone who lands outside back to the spawn. Cap the arc too with Scene
     plate without a collider lets a teleport land on the ceilings under it, with the player's head through the roof.
 - A teleport aimed straight up lands on the ground found just above where the arc meets the ceiling: from under another
   deck that is its floor (fine), from under the top deck the roof, where only a guard catches it. Each ceiling leading
-  out gets a 2 cm collider just under it on the Invisible layer (21), which stops the arc with the red cross; guards stay
+  out gets a 2 cm collider just under it on the Invisible layer (the SDK's [layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md) page), which stops the arc with the red cross; guards stay
   as the fallback. Place them by casting up from every floor cell, only where the ceiling is at least 2.1 m above
   anything an avatar can stand on within its radius, so no cap ever touches a standing player and stairwells stay open.
 - Anything with a recess a teleport can reach gets it filled: a window set back in a deep reveal leaves a sill a player
   lands on and wedges in. A collision-only block fills the wall's hole up to the glass, flush with the wall face, so to the
   arc the wall is flat there.
 - The walk and the guard check stand only on layers a player can stand on (the SDK's table): a roof, a rock top or a cliff
-  cap on UserLayer9-15 is solid to the walk but never ground, or the walk climbs onto it and the guards over it go.
+  cap on a layer that is solid but never ground ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)) is solid to the walk but never ground, or the walk climbs onto it and the guards over it go.
 - Generate the guards from the geometry in the world's rebuild step rather than placing them by hand, so they follow every
   change, and check them after each build: every outside spot where a standing avatar fits lies inside a guard, and no guard
   touches an avatar on any floor point indoors, on the spawn or at a seat's exit. Count only spots where the avatar's capsule

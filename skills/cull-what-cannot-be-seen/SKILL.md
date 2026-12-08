@@ -25,7 +25,7 @@ metadata:
 Occlusion culling can't use doors, open archways or long sightlines, so the page also switches off, on the local client,
 whatever can't be seen from where the local player stands. It is measured, never guessed:
 
-- **Zones**: box triggers (layer 13, BS Object Id, BS Collider Events) covering everywhere a player can stand, one per room
+- **Zones**: box triggers (a user layer from the SDK's [layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md) page, BS Object Id, BS Collider Events) covering everywhere a player can stand, one per room
   and two for a big room (a `ViewZones` group, plus an `UpperFloorZone`). Zone tops sit under the ceiling, a little below the
   floor above, so a player upstairs doesn't also count as in the room underneath.
 - **Measuring**: A `Measure Room Visibility` editor tool (`RoomVisibility.cs`) unmerges, then from a
@@ -87,7 +87,7 @@ Tools: `Editor/RoomViews.cs` (zones, copies, measuring, the page table), `ViewMe
   zones within 1.5 m of its door draw. A room whose door faces down the corridor (the bridge, the airlock) sees along it
   from everywhere inside, so all of it takes its doorstep's list.
 - **Measuring**: from eye points every 0.5 m, both edges of each zone included (a corner by a door sees furthest), at 1.0,
-  1.45, 1.9 and 2.35 m (a tall player standing on a table), the six cube faces are rendered at 160 px with every opaque
+  1.45, 1.9 and 2.35 m (a tall player standing on a table), the six cube faces are rendered at 160 px (measured on SDK 4.0.37) with every opaque
   object in a flat colour naming its view (anything else one occluder colour); a single pixel counts as seen. Each doorway
   is drawn as a solid panel in its room's colour (left out when measuring from that room), so seeing any of a doorway counts
   as seeing the room: a whole doorway is a far bigger target than the sliver of room glimpsed through it. A panel also hides

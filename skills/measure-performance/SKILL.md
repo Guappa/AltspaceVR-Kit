@@ -8,8 +8,9 @@ metadata:
 
 # Measure performance
 
-Target: the headset's own frame rate on every headset, Quest 2 included (Quest runs at 72 Hz by default, 13.9 ms a
-frame; 90 Hz is 11.1 ms), without lowering what faster devices show. Quest drops to half rate (36) when a frame misses,
+Target: the headset's own frame rate on every headset, Quest 2 included (the SDK's [performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page and
+[Meta's guidance](https://developers.meta.com/horizon/documentation/unity/unity-perf/) give each device's), without
+lowering what faster devices show. Quest drops to half rate when a frame misses,
 so a world just over budget reads as half speed in the Builder's figures. Optimise without visible loss: compare before and
 after screenshots from the same viewpoints for every change, up close for anything a seated player looks at.
 
@@ -24,8 +25,8 @@ after screenshots from the same viewpoints for every change, up close for anythi
   beats leaf cards.
 - **Draw calls aren't equal.** Meta measured a draw that switches shader at about 175 % more than one that doesn't, and a
   material switch at about 64 %; a texture or colour change costs little. One shader and as few materials as possible.
-- **Triangles last.** Meta recommends 750k-1M per frame on Quest 2 and 1.3-1.8M on Quest 3; the host's own guidance is about
-  1M per world. Those figures include every avatar in the room, so a world aims well under them (VRChat's Quest guidance
+- **Triangles last.** [Meta's guidance](https://developers.meta.com/horizon/documentation/unity/unity-perf/) and the
+  SDK's [performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page give the per-device triangle budgets. Those figures include every avatar in the room, so a world aims well under them (VRChat's Quest guidance
   is about 250k for the world). Tiny (under 4 px) and long thin triangles cost more on the tiled GPU; near-equilateral
   triangles are cheapest.
 - To know which, the user runs OVR Metrics Tool in the headset: App GPU time over budget means GPU-bound (GPU % reads low at half rate, since the GPU idles between frames; trust App GPU time, and Stale frames show the misses),

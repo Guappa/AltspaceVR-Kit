@@ -107,7 +107,7 @@ metadata:
 - A faceted face's eyes come out as smudged facets. For a character seen up close (a shopkeeper), cut an almond socket
   into the head before skinning and set an asset eyeball cap behind it, about 2.4 cm across, every vertex on the head
   bone, as its own `_LOD0` mesh on its own material (the far LOD goes without). Any step that swaps materials on a model
-  (a night palette) swaps only the palette, or the eyes lose theirs. Eye textures at 256 px look the same at that size.
+  (a night palette) swaps only the palette, or the eyes lose theirs. Eye textures at 256 px look the same at that size (measured on SDK 4.0.37).
   Make the eyes in the script that builds the final model (the rig config for a rigged character, the facet config's
   `eyes` block for a static one), never in a step run afterwards: that step is lost on the next rebuild. The eye sits at
   the lids (the face averaged round the socket outline, since a generated face leaves a hollow behind painted eyes), on

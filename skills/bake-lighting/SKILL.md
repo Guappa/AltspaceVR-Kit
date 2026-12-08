@@ -31,11 +31,11 @@ probes do the same for shine, giving glossy things a reflection without renderin
 - A world's bake settings live in its `Assets/<World>/Editor/BakerySettingsGuard.cs`, which restores them after every script
   reload (Bakery's window otherwise writes its defaults over them), on opening the scene and before every bake. Change them
   there, not in the window.
-- The app has no Bakery scripts or shaders, so: Project Settings > Bakery > **Use LightingDataAsset map/renderer link** stays
+- The app has no Bakery scripts or shaders ([Bakery manual](https://geom.io/bakery/wiki/index.php?title=Manual)), so: Project Settings > Bakery > **Use LightingDataAsset map/renderer link** stays
   on (Unity's LightingDataAsset carries the maps); directional mode only None / Baked Normal Maps / Dominant Direction (RNM, SH/MonoSH and Bakery Volumes need Bakery shaders, and the LightingDataAsset link doesn't work with RNM or SH); light probes L2.
 - **Always render reflection probes** stays on: each bake makes a new LightingDataAsset and only Bakery's probe render puts
   the reflection cubemaps back into it. The sky's default reflection is a custom cubemap from "Update Skybox Probe".
-- On a new PC run Bakery > Utilities > Detect optimal settings once and pick "Set recommended as default": the legacy CUDA
+- On a new PC ([Bakery manual](https://geom.io/bakery/wiki/index.php?title=Manual)) run Bakery > Utilities > Detect optimal settings once and pick "Set recommended as default": the legacy CUDA
   and OptiX 6 bakers fail on current GPUs. RTX mode is required on RTX 30-series and newer GPUs and is bake-time only; the baked maps work for every player.
 - The detected hardware flags live per project in `Assets/Bakery/ftGlobalStorage.asset`, so a new world starts with
   defaults that claim every baker runs and picks one that crashes ("Failed to load OptiX library"). Run the detection in
@@ -139,8 +139,8 @@ test reads the committed scene for the same (for example `page/test/sceneBake.te
   occluder without giving it lightmap space). Only interactables, animated or script-moved objects, light fixtures and glass
   panes stay out. Small props' shadows show only on surfaces with a raised Scale In Lightmap.
 - What the page moves, scales or swaps (buildings players place, enemies) casts realtime shadows only and is never lightmap-static, so
-  nothing it leaves in the bake goes stale when it moves. On Quest the app draws realtime shadows hard (one cascade,
-  1024 px), so one touching a soft baked shadow reads as a different light: a piece that stands in one pose while people
+  nothing it leaves in the bake goes stale when it moves. On Quest the app draws realtime shadows hard (the SDK's [performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page has the
+  settings), so one touching a soft baked shadow reads as a different light: a piece that stands in one pose while people
   watch (a gate leaf shut through every wave) bakes its shadow in that pose, Contribute GI only (still movable, lit by
   probes), and casts no realtime one. Anything moving that sits high on baked geometry (a health bar on a sign board, a
   weapon on a watchtower) casts none: its realtime shadow lands far out as a stray hard shape beside the baked ones. Set
@@ -217,8 +217,8 @@ Every window pane shares one glass material: a light tint at low alpha with plai
 Lighting (premultiplied alpha) adds reflections at full strength, and a pane outside every probe box takes whichever
 probe's blend zone reaches it, so such panes read milky and brown beside clear ones.
 
-Reflection probes capture everything their culling mask includes. Sky effects (the aurora) sit on layer 13, which every
-probe culls; a probe that sees them paints their colours into glossy surfaces all over the interior, and the old colours stay
+Reflection probes capture everything their culling mask includes. Sky effects (the aurora) sit on a user layer every probe culls out (the SDK's
+[layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md) page); a probe that sees them paints their colours into glossy surfaces all over the interior, and the old colours stay
 in the live build until a rebuild.
 
 ## SDK docs

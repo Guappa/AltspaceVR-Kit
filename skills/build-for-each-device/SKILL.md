@@ -15,8 +15,8 @@ metadata:
 - **Platform filter:** objects can be kept to Quest 2, Quest 3 or Windows, so one scene carries a lighter version for a
   weaker device.
 - **The Builder's checks** catch leftovers such as APV data a bake left behind; fix what they list before a build.
-- **Bundle size:** the built world may be up to 1 GiB (the publishing page has every limit); the Builder's analysis
-  shows what takes the space.
+- **Bundle size:** the built world has a size limit, stated with the other upload limits on the SDK's
+  [publishing](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/publishing.md) page; the Builder's analysis shows what takes the space.
 
 ## SDK docs
 

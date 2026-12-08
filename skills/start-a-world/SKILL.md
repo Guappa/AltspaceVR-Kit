@@ -20,20 +20,21 @@ first world. A new world is a new Unity project in its own repo: copy the kit's 
 
 ## Hard constraints
 
-- **Unity 6000.3.21f1 exactly**, with Android + Windows build support. Other versions may not load in the app; 6000.4 is
-  unsupported.
-- **SDK registry**: scoped registry `https://greenfield-registry.sdq.st` (scopes `com.sidequest.*`, `com.basis.*`). The host
+- **Unity at exactly the version the SDK's [installation](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/installation.md) page names**, with Android +
+  Windows build support. Other versions may not load in the app.
+- **SDK registry** ([installation](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/installation.md)): scoped registry `https://greenfield-registry.sdq.st` (scopes `com.sidequest.*`, `com.basis.*`). The host
   is a CNAME to `custom.bonto.run`; a DNS filter (a Pi-hole) blocks it unless `greenfield-registry.sdq.st` is on its allow list.
 - **URP**, Linear color space, Forward on Quest (Vulkan), at the URP version the SDK's installation page names. Keep
   reflection-probe blending and box projection on in every URP asset: the app has them on,
   and a variant stripped in our asset is missing in the app.
-- **The World Builder uploads `index.html`, `script.js` and every other file directly in `Assets/WebRoot` of type .html, .js, .css, .json, .png, .jpg, .jpeg, .webp, .ico, .mp3, .ogg or .wav (50 MB each at most).** Folders, other types (.gif, .svg, fonts, video) and module imports of files other than `script.js` work in Play mode but not once published. Capitals make no difference and `_` matches any character, so `tile_1.png` and `tile-1.png` collide. Keep `ProjectSettings/BSWorldWebFiles.json` in git.
-- **Layers are fixed by the client.** Clickable = UI (5) or Menu (22). Grabbable = 20 (or UserLayer8 = 12); in Play mode only 20 can be grabbed. Don't use 23/24
-  or 25+. A world's own collision matrix is ignored, so a layer can't be repurposed for rendering tricks without changing
-  physics. A Visual Scripting graph can still change pairs at runtime with `Physics.IgnoreLayerCollision`; they reset when the world unloads. Ignore Raycast (2) suits trigger volumes that pointer and teleport rays must pass through. A collider on
-  UserLayer9–15 (13–19), Grabbable or Invisible (21) stops the teleport line with a red cross, so a blocker the page
-  switches on (or an object it moves to such a layer) shuts off teleporting onto an area at runtime; the SDK's
-  `Docs/building-in-unity/layers.md` has the full table of what each layer allows.
+- **The World Builder uploads `index.html`, `script.js` and the other files directly in `Assets/WebRoot` of the types
+  and sizes the SDK's [publishing](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/publishing.md) page lists.** Anything else (folders, other types) works in Play
+  mode but not once published; read that page for the name rules too. Keep `ProjectSettings/BSWorldWebFiles.json` in git.
+- **Layers are fixed by the client** ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md) is the table of which layer is
+  clickable, grabbable, walkable, blocking or free to use). A world's own collision matrix is ignored, so a layer can't be
+  repurposed for rendering tricks without changing physics; a Visual Scripting graph can still change pairs at runtime
+  with `Physics.IgnoreLayerCollision`. A blocker the page switches on (or an object it moves to a blocking layer) shuts
+  off teleporting onto an area at runtime.
 - **No scene cameras drawing to screen, no Audio Listeners**: the player brings both.
 - **Shaders**: URP only; built-in/surface shaders render pink. `Animation` components play Legacy clips;
   `Animator` components play controller states with Generic or Humanoid clips.
@@ -41,15 +42,14 @@ first world. A new world is a new Unity project in its own repo: copy the kit's 
   Scripting deciding when it changes. Legacy `Animation` remains suitable for automatic single-clip playback.
   Editor-only scripts (bake guards, merge tools) are fine. Unity's Occlusion Portal needs C# to open and close, so doors
   can't drive one.
-- **Quest budget**: about 1M triangles and 1024 MB textures per world, Android textures at most 2048 px and compressed,
-  audio over 10 s compressed (see performance.md's Audio before streaming it). Quest: max 4 extra lights per object, only the main directional light casts
-  (hard) shadows, realtime reflection probes don't update. Bake lighting and probes. Mirrors and BS Browsers are expensive.
-  See [measure-performance](../measure-performance/SKILL.md) for frame budgets.
+- **Quest budget**: the SDK's [performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page states the triangle, texture, audio and
+  light limits for a world and what Quest draws differently. Bake lighting and probes; mirrors and BS Browsers are
+  expensive. See [measure-performance](../measure-performance/SKILL.md) for frame budgets.
 - **About 5,000 BS Object Ids per scene.** Past roughly that many page-visible objects (on at load, with an id), the
   page's `scene.Find` silently comes back empty for the rest, by id order: whole families of buildings, enemies and the
-  gate vanish with no error. Measured, not documented. Keep a scene well under it (4,500 leaves room); give an id only
+  gate vanish with no error (measured on SDK 4.0.37), and the docs don't state it. Keep a scene well under it (4,500 leaves room); give an id only
   to what the page drives, and reach a model's parts through its root rather than an id on each part.
-- The Builder's checklist (Creator SDK > Builder) is the source of truth before any build; fix what it lists. It runs
+- The Builder's checklist ([builder](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/builder.md)) is the source of truth before any build; fix what it lists. It runs
   from code too: `BS.SDKEditor.BuildChecks.BuildChecklist.Run(scenePath, null, false)` returns its issues and a
   `Summary` ("All checks passed"). Run it on the saved world scene after every Build Scene and before reporting work
   done or committing it.

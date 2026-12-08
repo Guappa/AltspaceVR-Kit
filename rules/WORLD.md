@@ -9,7 +9,8 @@ The kit's skills sit in `.agents/skills/<name>/SKILL.md` (and a copy in `.claude
 description of when to read it. Before any task, list them and read every skill whose description matches the task.
 They are synced from the pinned kit and git-ignored; this world's own skills sit beside them and are tracked.
 
-A skill keeps the method; the SDK's docs keep the API facts. Before relying on a component field, limit, layer rule or
+A skill keeps the method; the SDK's docs keep every fact the SDK owns (versions, limits, sizes, layers, menus, APIs), and
+a world's own skills and notes follow the same rule. Before relying on a component field, limit, layer rule or
 API from a skill, read the SDK page it links under `## SDK docs`: the docs win where they disagree with the skill, unless
 the skill says it measured the app doing otherwise. A skill checked against an older SDK than the installed one (its
 `sdk-checked`) may be behind.

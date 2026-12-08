@@ -16,12 +16,12 @@ worlds start Private; changing who can join is done on altvr.app and is the user
 - The Assets list shows only the first 20 files in reverse name order and has no next page: delete old files before
   uploading new ones that sort after them, or the old ones drop out of reach. Stay on the page until an upload's files
   are listed; leaving early drops the rest.
-- The host keeps a missing file's 404 for up to four hours (the page and script are never cached): check an upload only after it has finished, and with a query on the address (the kit's `pageFile` adds a `visit` one, so the game never reads a plain
+- The host caches a missing file's 404 for a while (the SDK's [troubleshooting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/troubleshooting.md) page says how long; the page and script are never cached): check an upload only after it has finished, and with a query on the address (the kit's `pageFile` adds a `visit` one, so the game never reads a plain
   address).
 - Save the scene immediately before starting a build. With unsaved changes (a bake leaves the scene dirty) the Builder
   opens a modal save prompt that blocks the editor: every UnityMCP call then times out with "ping not answered", and
   nothing moves until someone clicks it. The checklist itself takes a few seconds, so a build that has stalled longer than
-  that is waiting on a dialog. Even with the scene saved, Build & upload opens a confirmation (Build anyway when issues remain) that someone has to click. After a scene upload the app may keep its copy of the scene for up to 5 minutes: wait, then rejoin.
+  that is waiting on a dialog. Even with the scene saved, Build & upload opens a confirmation (Build anyway when issues remain) that someone has to click. After a scene upload the app may keep its copy of the scene for a few minutes (the SDK's [publishing](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/publishing.md) page): wait, then rejoin.
 - Before a build, every enabled light set to Baked must report itself baked (`Light.bakingOutput.isBaked`) in the scene
   as reopened from disk: one that doesn't ships as a live light on Quest. Right after a bake every light reads baked in
   memory even when the saved scene won't keep it. A light inside a prefab instance never keeps it (Bakery's lighting

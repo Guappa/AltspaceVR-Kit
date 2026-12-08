@@ -81,7 +81,7 @@ keeps baking. Outdoor props need outdoor probes to blend from (see [bake-lightin
 
 - Bakery bakes with directional mode None, and every light is baked, so a normal map only shows through reflection probes,
   light probes and the few realtime lights. Specular highlights only respond to realtime lights.
-- Matte opaque materials (measured smoothness at most 0.35 and metallic at most 0.15) move from URP Lit to Simple Lit with
+- Matte opaque materials (smoothness at most 0.35 and metallic at most 0.15 (measured on SDK 4.0.37)) move from URP Lit to Simple Lit with
   specular off. Measure from the maps, not the sliders: smoothness is the metallic map's alpha times the slider, and an
   average hides metal regions, so a material with over 1 % metal texels or 5 % glossy texels stays Lit (a lamp whose pole
   shares a texture sheet with its shade turned cream when converted).
@@ -114,7 +114,7 @@ keeps baking. Outdoor props need outdoor probes to blend from (see [bake-lightin
 - The stock URP shaders ignore vertex colours; baking light or AO into vertex colours needs a custom shader. (The SDK's AOBaking component bakes AO into vertex colours on each player's device at load; a palette shade costs nothing.) In a palette
   world a darker shade on a crevice face does the same for free.
 - Depth inside a thin glowing object (bubbles in a tube) is traced per pixel against a fixed handful of procedural
-  spheres (a bubble-water shader: at most 8 rows of 2), which stays cheap because the object covers few pixels.
+  spheres (a bubble-water shader: at most 8 rows of 2 (measured on SDK 4.0.37)), which stays cheap because the object covers few pixels.
   Bubbles painted on the surface read as dots stuck to the glass.
 - Light glowing through many soft pieces at once (a cotton ceiling with lights in it) is one world-space overlay mesh
   per colour, built from every piece's triangles that colour reaches past a cutoff and carrying its falloff in vertex
@@ -127,7 +127,7 @@ keeps baking. Outdoor props need outdoor probes to blend from (see [bake-lightin
   early return: a 2x2 pixel block that splits on the branch reads them as garbage, which shows as speckle.
 - No mirror cameras (a camera mirror triples draws); fake a mirror with a mirrored copy of the static room behind glass.
 - **No loops over scene data in a shader.** Anything that depends only on where a point sits (distance to a road, a path,
-  a shore) is baked once into a world-space map and read with one sample. Measured: a snow shader walking 50 road
+  a shore) is baked once into a world-space map and read with one sample. Measured (measured on SDK 4.0.37): a snow shader walking 50 road
   segments per vertex and 12 footway segments per ground pixel took a Quest 2 standing idle from about 56 to 23 FPS while
   a PC ran unchanged; a 680 × 745 RGHalf distance map (10 cm texels, about 2 MB, non-readable) brought it back with
   pixel-identical snow (a `SnowTrackMap.cs` built from the path segments).
@@ -141,14 +141,15 @@ keeps baking. Outdoor props need outdoor probes to blend from (see [bake-lightin
 
 ## Textures and memory
 
-- ASTC, starting at 6x6 (3.56 bits a pixel; 4x4 is 8, 8x8 is 2) and bigger blocks for small or far textures; 1024 px is plenty for most world textures; the Builder warns above 2048 px on Android and about uncompressed textures of 1024 px or more. Crunch only shrinks the download, not memory.
+- ASTC, starting at 6x6 (3.56 bits a pixel; 4x4 is 8, 8x8 is 2) and bigger blocks for small or far textures; 1024 px is plenty for most world textures (measured on SDK 4.0.37); the SDK's [performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page gives the texture limits the Builder warns about. Crunch only shrinks the download, not memory.
 - Mipmaps on (a third more memory, much less bandwidth) except for textures always seen at one fixed distance; filtering
   trilinear, or bilinear with low anisotropy only on large ground surfaces.
 - A point-filtered palette texture (one cell per colour) can't carry gradients: smooth ramps need bilinear filtering and
   padded strips, so a gradient gets its own small texture.
 - Lightmap encoding stays Normal: on Android with ASTC every encoding costs the same bits, and Low Quality clips anything
   brighter than 2.
-- Meta kills an app past about 4.4 GiB of memory on Quest 2 and 5.75 GiB on Quest 3, avatars and the app included.
+- Meta closes an app past a memory limit per headset, avatars and the app included
+  ([Meta's memory guidance](https://developers.meta.com/horizon/documentation/unity/po-memory-ram/)).
 
 ## The Builder's budget warning and mesh memory
 
@@ -171,7 +172,7 @@ keeps baking. Outdoor props need outdoor probes to blend from (see [bake-lightin
 ## Lightmaps
 
 See [bake-lighting](../bake-lighting/SKILL.md). Render at twice the kept density and let Bakery scale the colour maps down on import.
-Lightmap memory is small next to the 1024 MB texture budget, so sharper lightmaps are cheap at runtime.
+Lightmap memory is small next to the texture budget (the SDK's [performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page), so sharper lightmaps are cheap at runtime.
 
 ## SDK docs
 
