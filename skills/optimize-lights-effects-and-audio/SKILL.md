@@ -47,8 +47,8 @@ variants.
 A room lit mostly by realtime lights in many colours (a lounge of colour-changing lamps) splits its floor, walls and ceiling into pieces
 small enough that no lit piece's bounds is reached by more than four of them, and a scene test counts it per lit
 renderer (a light reaches a renderer when the distance from its position to the bounds is under its range; unlit glow
-shaders take no light slot and are skipped). Set the PC renderer to Forward as well, so Windows follows the same
-per-object limit Quest does; Forward+ also makes editor camera captures render black with a render-graph error.
+shaders take no light slot and are skipped). On Windows, Forward+ has no per-object limit and Forward allows 8 (Quest 4), so test the four-light split on Quest;
+Forward+ also makes editor camera captures render black with a render-graph error.
 
 ## Outdoors: sky, distance and shadows
 

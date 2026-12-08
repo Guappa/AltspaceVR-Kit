@@ -131,11 +131,11 @@ the rows that need them; the pick weighs performance first, then reliability.
 
 | Capability | Page path | Measured | Pick |
 | --- | --- | --- | --- |
-| Trigger zones | `new BS.GameObject`, `SetLayer` to the zone layer, `BoxCollider` with `isTrigger`, `ColliderEvents` | Fires for the same parts as a scene-built zone in the same place, within 0 to 14 ms of it: torso, head and the two feet colliders. A player's hands fire neither kind. Twenty page zones beside fifteen scene ones raise no errors; frame time wasn't measured, as a zone only raises events and the page polls nothing. | The page creates them. Anything that reacts to a hand is a clickable or a grab handle. |
-| Clickables | The same with a solid collider on the UI layer | Clicks arrive under the same pointer range as a scene object's (about 3 m for the desktop laser); the event carries no point or player. | The page creates them. |
+| Trigger zones | `new BS.GameObject`, `SetLayer` to the zone layer, `BoxCollider` with `isTrigger`, `ColliderEvents` | Fires for the same parts as a scene-built zone in the same place, within 0 to 14 ms of it: body, head, hands and feet (the event's `detail.tag` names which; Play mode has the body only). Twenty page zones beside fifteen scene ones raise no errors; frame time wasn't measured, as a zone only raises events and the page polls nothing. | The page creates them. Anything that reacts to a hand is a clickable or a grab handle. |
+| Clickables | The same with a solid collider on the UI layer | Clicks arrive under the same pointer range as a scene object's (about 3 m for the desktop laser); the event carries the hit `point` and `normal`. | The page creates them. |
 | Grab handles | `GrabHandle` on a page-made body with a `Rigidbody` | Grab and drop events arrive, and a distance pull carries the object to the hand. A direct hand grab registers but binds no joint, so the object keeps its own physics; the fix to prove is a World Object on the body, which a mounted body needed before it would swing. | Page-made where a distance pull is enough; anything carried in the hand stays scene-built until the fix is proven. |
 | Synced objects and mounts | `SyncedObject`, joints | Not measured from the page. | Scene-built. |
-| Sound | Scene-built pooled `AudioSource`s the page moves with `SetPosition` and plays by clip index | A moved pooled source plays at its new spot. A page-created source plays only from a URL. | Scene-built pools, clips by index; long music streams from the world's assets. |
+| Sound | Scene-built pooled `AudioSource`s the page moves with `SetPosition` and plays by clip index | A moved pooled source plays at its new spot. A page can also play a sound from a URL (`PlayOneShotFromUrl`). | Scene-built pools, clips by index; long music streams from the world's assets. |
 | Animation | Legacy clips on scene objects, restarted by `SetActive` off and on | As built. | Scene-built. |
 | Visibility and transforms | `SetActive`, `SetPosition`, `SetLocalScale` on scene objects | As built. | The page drives scene objects. |
 | Renderer colour, particles stopping and starting | The undocumented `BS.Unity.Renderer` (`SetMaterialColor`, `ClearMaterialProperties`) and `BS.Unity.ParticleSystem` (`Stop`, `Play`) through `GetComponentAsync` | Works in the app, on objects with a BS Object Id; a colour sent in the same tick as `SetActive(true)` lands frames later. | Read once at boot (`readUnityBridge`), with every effect still switching without it. |
@@ -146,8 +146,8 @@ What the app does to a page, measured:
 - A page reload (`location.reload()`) reloads the whole space: the app leaves the room and loads the instance again
   with the loading cage shut, so the player can't walk. Pages never reload themselves; every newer build asks its
   players to rejoin (`net/updates.ts`).
-- A room's next join after it empties is a fresh instance with no space state, and space state belongs to one
-  instance. A solo game can't resume once everyone has left.
+- Space state belongs to one instance and outlives the visit (the SDK's multiplayer overview says for how long), so
+  a game left behind is there for the next arrival; the alive stamp (`net/alive.ts`) tells it from a running one.
 - `pose-update` arrives only while a player moves, and some clients send it only on a teleport, so the last head pose
   can be a spot the player left long ago; a panel that must face them orbits on a billboard (`ui/spotMenu.ts`).
 - As the scene loads, the SDK sends the page every object carrying an id, once, into `scene.objects`; reading a name

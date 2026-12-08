@@ -10,8 +10,10 @@ metadata:
 
 ## Inventory objects
 
-Players' own objects (SDK 4.0.37+, `Docs/building-in-unity/inventory-objects.md`): one prefab each, built and uploaded
-with Creator SDK > Inventory Builder into the user's inventory. They carry no page, so they all share one project,
+Players' own objects (see the SDK's inventory-objects page for the current builder and how to open it): one prefab
+each, built and uploaded into the user's inventory. On Quest, other players see an item drawn with a shader outside
+the SDK's BS and Mobile set as Unlit, so an item others will see on Quest uses those shaders; the custom-shader
+methods below are for an item only its owner sees, or for Windows. They carry no page, so they all share one project,
 an `inventory-items` project of its own.
 - Only meshes (skinned too), sprites, lines, trails, particles, lights, 3D audio, Animator/Animation, LOD groups, text (Text Mesh, TMP, BS Text), a Rigidbody with box, sphere, capsule or mesh colliders, and the BS components Text, Billboard, Light, Rigidbody, Physic Material, the colliders, Grababble, Grab Handle and Object Id pass. Visual Scripting graphs are kept but stay off; joints, cameras, canvases and Inspector events are refused. Motion
   is an animation clip, not code.

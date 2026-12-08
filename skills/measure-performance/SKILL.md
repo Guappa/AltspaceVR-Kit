@@ -8,8 +8,8 @@ metadata:
 
 # Measure performance
 
-Targets: 60 FPS or more on every headset, Quest 2 included (the user's aim), without lowering what faster devices
-show; Meta's floor is 72 FPS (13.9 ms a frame), 90 FPS is 11.1 ms. Quest drops to half rate (36) when a frame misses,
+Target: the headset's own frame rate on every headset, Quest 2 included (Quest runs at 72 Hz by default, 13.9 ms a
+frame; 90 Hz is 11.1 ms), without lowering what faster devices show. Quest drops to half rate (36) when a frame misses,
 so a world just over budget reads as half speed in the Builder's figures. Optimise without visible loss: compare before and
 after screenshots from the same viewpoints for every change, up close for anything a seated player looks at.
 

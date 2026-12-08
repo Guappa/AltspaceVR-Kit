@@ -25,7 +25,7 @@ well; follow its pages for setup on each agent and system, the tool list and the
   with `[QA] DONE`, so an agent opens `<world address>?qa=1` and reads the result from the log. A hook never gives
   anything away or changes anything for other players, since anyone can open the address.
 - A test that needs the real rig goes here, never to Play mode, whose desktop player has only the `BSLocalCharacter`
-  body: whether hands fire a trigger zone, distance grab and ownership, seats, teleport arcs, and how far the camera
+  body: hands in trigger zones, distance grab and ownership, seats, teleport arcs, and how far the camera
   draws.
 - Frame rate, comfort and how it feels still take a person in a headset ([measure-performance](../measure-performance/SKILL.md)).
 
@@ -55,8 +55,7 @@ Not yet proven in a world; work these out and write them here:
 
 - The Quest app's MCP setup (an `.env` file and a token over `adb forward`) and two players at once (Windows app plus
   Quest, two accounts).
-- The open questions the skills keep a measured workaround for, each a short test once the MCP runs: whether a hand
-  fires a trigger zone (a 20 cm trigger at 1.0 m logging `detail.tag`); whether a first distance pull from a player who
+- The open questions the skills keep a measured workaround for, each a short test once the MCP runs: whether a first distance pull from a player who
   never held a synced object takes ownership (two clients); and how far the Windows app draws with no Scene Settings
   clipping plane (cubes at 100, 300 and 1,000 m).
 

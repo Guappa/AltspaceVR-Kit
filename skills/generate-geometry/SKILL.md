@@ -67,7 +67,7 @@ metadata:
 - Every world runs the kit's flicker scan (`AltspaceVRKit.SceneChecks.FlickerScan` in the Unity package) from a menu and a test, over its
   standing grid, its seats and the spots players lean in to look (a tank's front), with hairline renderers (strands,
   wires) named so their aliasing isn't reported. A scan that exists in one world only catches nothing in the others.
-  It leaves out Baked lights not yet baked, which render live and swap in and out under the per-object light limit (4 on Quest; none on Windows Forward+, so check on Quest).
+  It leaves out Baked lights not yet baked, which render live and swap in and out under the per-object light limit (4 on Quest, 8 on Windows Forward, none on Forward+, so check on Quest).
 - A slanted part under a flat one (a picnic table's leaning leg, a brace under a shelf) gets its length from the angle so
   its top corner ends under the flat part: a round length pokes a corner through the top, and where planks have gaps it
   shows as a dark slit in the gap. Keep the foot where it stands and solve for the length.

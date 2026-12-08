@@ -11,8 +11,9 @@ metadata:
 ## Occlusion culling
 
 - Occluder Static goes on closed solid shell: floors, ceilings, roofs, foundations, the chimney stone **and the walls**.
-  Never on railings, glass, stairs, trusses or props: the SDK rebakes occlusion on every build with holes under 0.2 m treated
-  as closed, so anything porous hides what stands behind it and makes it pop. Walls are the biggest culling win in a
+  Never on railings, glass, stairs, trusses or props: the SDK rebakes occlusion on every build, with the scene's own
+  Occlusion Culling bake settings (smallest hole included), so anything porous can hide what stands behind it and make
+  it pop. Walls are the biggest culling win in a
   building of rooms.
 - Add an Occlusion Area around where players can stand, or Unity spreads view cells over all static geometry (the forest
   48 m out). Doors move, so they can't occlude; the page script hides what can't be seen from the player's room instead

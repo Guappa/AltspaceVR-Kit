@@ -57,18 +57,18 @@ test reads the committed scene for the same (for example `page/test/sceneBake.te
 
 ## Lights
 
-- Bake for Quest: most players are on one, and a Quest shows the same lightmaps about a quarter darker than a PC. Every
-  baked light and the skylight carry one shared factor of 1.25 (one constant such as `SceneTools.BakeBrightness`), applied where
-  the lights are created, so PC players see the world that much brighter instead of Quest players seeing it too dark. Judge
-  brightness on a PC with that in mind.
+- Judge baked brightness on a Quest as well as a PC: the same lightmaps measured darker on a Quest in one
+  world, and the platform disputes how much, so check your own world on both. If a world brightens
+  its bake for Quest, keep that as one shared factor on every baked light and the skylight, set where the lights are
+  created, never per light.
 - Every baked Unity light has a Bakery light on the same object, matched as the inspector's "Match lightmapped to real-time"
   does; the trilight ambient is a `BakerySkylight`; emissive materials bake on their own.
 - A Bakery sun with its shadowmask off bakes as Unity's Subtractive mode: static things cast no live shadows, so a
   moving thing's live shadow passes through a table top onto the baked shade under it, and darkens a lightmap down to
   the realtime shadow colour (`RenderSettings.subtractiveShadowColor`). Left at its default, that colour is far darker
   than baked shade, and every held or dropped prop draws a black outline through what it rests on. Set it in the
-  lighting generator to the baked shade's light on open ground, read off the lightmaps (sky-lit shade, about
-  0.45, 0.58, 0.78 linear under a blue sky at the 1.25 bake factor), so live and baked shadows match. Moving props keep
+  lighting generator to the baked shade's light on open ground, read off the lightmaps (the sky-lit shade on
+  open ground), so live and baked shadows match. Moving props keep
   their shadows: one held by a player would look wrong without one beside everyone else's.
 - A Bakery cone light aims along its `directionMode` axis (NegativeY by default); set PositiveZ when it sits on a Unity spot
   light, which aims along +Z.

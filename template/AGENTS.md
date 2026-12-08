@@ -44,7 +44,7 @@ have been shown. Until then call it queued or not built yet.
 - Bake lighting only with the creator's yes, once per batch of changes, never between requests.
 - Show the creator every visual change as pictures.
 - Confirm with the creator before every upload, and give every player-visible upload short plain-words patch notes.
-- Every world aims at 60 FPS or more on every headset, Quest 2 included, with savings no player notices.
+- Every world holds the headset's frame rate on every headset, Quest 2 included, with savings no player notices.
 - Built-in elements are one continuous form welded into walls and ceiling, never stacked or butted pieces. Only real
   seams (piping, stitching) show. Things look like real life: real objects, real edges and joins.
 - Bought or downloaded assets stay in this world under `Assets/ThirdParty/`, never in a personal asset library: they

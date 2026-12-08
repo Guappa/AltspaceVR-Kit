@@ -29,7 +29,9 @@ what draws (see [cull-what-cannot-be-seen](../cull-what-cannot-be-seen/SKILL.md)
   is running is ignored, and a deck that isn't built yet has its button dark and refuses.
 - The phases run gates closing, car moving, gates opening, each with its own sound (a clank as they shut, the motor loop
   switched on only while moving, a chime where it arrives).
-- A rider is whoever stands in a trigger that is a child of the car, so it moves with it. While the car moves, the rider is carried with `TeleportTo` to the car's floor every frame: a
+- A rider is whoever stands in a trigger that is a child of the car, so it moves with it. While the car moves, the rider is carried with `TeleportTo` to the car's floor every frame (it needs the world's
+  "Scripts may move players" setting on altvr.app, and it is the one per-frame call the kit accepts, for lack of a
+  native way): a
   moving collider alone leaves the player behind on a vertical ride (each call fires `player-teleported` and moves their
   return point). A BS Attached Object set to Avatar Attachment Type Ride Zone moves nobody, whatever the docs suggest; it
   only makes other players draw the rider relative to the car, so add it as well (with a trigger over the floor tall

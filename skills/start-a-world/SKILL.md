@@ -24,8 +24,8 @@ first world. A new world is a new Unity project in its own repo: copy the kit's 
   unsupported.
 - **SDK registry**: scoped registry `https://greenfield-registry.sdq.st` (scopes `com.sidequest.*`, `com.basis.*`). The host
   is a CNAME to `custom.bonto.run`; a DNS filter (a Pi-hole) blocks it unless `greenfield-registry.sdq.st` is on its allow list.
-- **URP**, Linear color space, Forward on Quest (Vulkan). URP is pinned to the editor's 17.3.x even though the SDK lists
-  17.4.0; that is expected. Keep reflection-probe blending and box projection on in every URP asset: the app has them on,
+- **URP**, Linear color space, Forward on Quest (Vulkan), at the URP version the SDK's installation page names. Keep
+  reflection-probe blending and box projection on in every URP asset: the app has them on,
   and a variant stripped in our asset is missing in the app.
 - **The World Builder uploads `index.html`, `script.js` and every other file directly in `Assets/WebRoot` of type .html, .js, .css, .json, .png, .jpg, .jpeg, .webp, .ico, .mp3, .ogg or .wav (50 MB each at most).** Folders, other types (.gif, .svg, fonts, video) and module imports of files other than `script.js` work in Play mode but not once published. Capitals make no difference and `_` matches any character, so `tile_1.png` and `tile-1.png` collide. Keep `ProjectSettings/BSWorldWebFiles.json` in git.
 - **Layers are fixed by the client.** Clickable = UI (5) or Menu (22). Grabbable = 20 (or UserLayer8 = 12); in Play mode only 20 can be grabbed. Don't use 23/24

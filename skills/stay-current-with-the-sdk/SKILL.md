@@ -15,12 +15,12 @@ metadata:
   using a component or API; don't guess `BS.*` names. `Docs/reference/performance.md` states what the app does on Quest.
 - Online copy: https://altvr.app/docs/ is a docsify shell over the `Docs/` folder of `SideQuestVR/BanterSDK`, so fetch the
   raw Markdown, not the page.
-- At the start of every working session, and before any build, run
-  the SDK docs check (`GH_TOKEN=$(gh auth token) python <docs check script>`). It lists docs commits since the last check, the pages
-  they touched and whether the worlds' SDK is behind the registry. Read the touched pages, tell the user what changed and
-  whether it affects a world, update the SDK in every world whenever any is behind (then `ProjectSetup.FixAll()`, the
-  checklist and a Play-mode test in each; a world whose editor isn't open gets its pin bumped now and those steps when it
-  is next opened), and finish with `--record`. The online docs describe the newest SDK, so a feature there may need an update first.
+- At the start of a working session and before any build, check whether the world's pinned SDK is the newest: the
+  world's SDK watch (`checks/sdk-watch.yml`, copied from the kit) runs daily and keeps one issue open while a newer SDK
+  is out, listing the docs pages that changed and any SDK name the world or the kit uses that the new version drops.
+  Read the changed pages, tell the creator what changed and whether it affects the world, and update the SDK when it is
+  behind (then `ProjectSetup.FixAll()`, the checklist and a Play-mode test). The online docs describe the newest SDK, so
+  a feature there may need an update first.
 - A world's SDK update goes through its `sdk-watch` report (the issue its daily workflow keeps, or a hand run of the
   workflow) and then a deliberate pin bump with a Play-mode pass, never a silent bump.
 - Every SDK update, docs change or pasted changelog gets read against each world: for every change that could make one

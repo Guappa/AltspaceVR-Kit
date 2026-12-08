@@ -14,7 +14,7 @@ metadata:
   `docs/page-package.md` and `ARCHITECTURE.md` before page work, and use what it has (storage, fades, cycles, scene paths,
   sheets, pacers, boards, the room and its sync) before writing a page's own.
 - A page that does more than one job is TypeScript: modules by job in the world's `page/src`, bundled by esbuild
-  (`npm run build` in `page/`) into the one `Assets/WebRoot/script.js`, since only `index.html` and `script.js` upload.
+  (`npm run build` in `page/`) into the one `Assets/WebRoot/script.js`.
   The bundle is generated but committed, as it is what ships. The SDK ships no type definitions, so the kit's
   `sdk/bs.ts` declares the part of `BS` the kit and its worlds use, written from the SDK's docs, with each member in its
   capability table; a member a page lacks goes there, never into a world file. Play mode still has the last word. Pure
@@ -122,11 +122,11 @@ metadata:
   neither, so the next election and a stale game left behind must both be handled. A chosen client may never write (a
   player still on an older copy of the world, a stalled page), so any client that still sees no host present a few
   seconds after an election claims it; the last write wins and everyone follows the key. Log every host change, as it's
-  the first thing to read when presses do nothing. A player rejoining after the room emptied lands in a fresh instance
-  with no stored state at all, so a solo game can't resume once everyone has left: an empty world resets.
+  the first thing to read when presses do nothing. Space state outlives the visit (see the SDK's
+  multiplayer overview), so a game left behind is still there for the next arrival: the kit's alive stamp tells a
+  left-behind game from a running one, and an arrival alone resets it.
 - A page reload (`location.reload()`) reloads the whole space, not the page: the app leaves the room, destroys the
-  instance and loads it again, and the loading cage stays shut, so the player can't walk and lands low. Every page that
-  reloads at once empties the room, and an empty room's next join is a fresh instance with no state. So pages never
+  instance and loads it again, and the loading cage stays shut, so the player can't walk and lands low. So pages never
   reload themselves: a page that sees a newer upload tells its player to rejoin (after the game, when the newer build
   can share it), and plays on until they do.
 - A host can also stay in the room and stop: a stalled page or a headset taken off keeps the player listed while their
@@ -193,8 +193,9 @@ metadata:
   animated properties must advance unseen; `CullCompletely` pauses evaluation off screen. A Legacy loop can instead
   restart with `SetActive` off and on at cycle boundaries, with Animation culling Always Animate. Toggling restarts a
   sound on the same object too, so keep continuous sound on a separate object.
-- A player's hands never fire a trigger zone, built in the scene or created by the page: only the feet, head and torso
-  do. Anything meant to react to a hand is a clickable or a grab handle, not a zone.
+- A player's body, head, hands and feet all fire trigger zones in the app (only the body in Play mode); the event's
+  `detail.tag` says which. A zone that means "standing here" ignores the hand tags, as the kit's presence does, so
+  reaching in doesn't count.
 - A trigger zone for the local player: a box trigger with BS Object Id and BS Collider Events (layer 13 works).
   Torso, head and each foot collider enter and leave on their own, so count contacts and treat the player as inside
   while any is. A player already standing in the zone entered before the page listened: switch the zone off and on to
