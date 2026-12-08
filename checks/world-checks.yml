@@ -1,27 +1,15 @@
-# A world's CI, copied to its .github/workflows/.
+# A world's CI, copied once to its .github/workflows/: the checks themselves live in the kit and follow the tag named here,
+# so move this tag with the page's kit pin.
 name: checks
 
 on:
   push:
     branches: [main]
+  pull_request:
 
-# Nothing here writes to the repository, so the token gets no more than reading it.
 permissions:
   contents: read
 
 jobs:
   checks:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: page
-    steps:
-      # Pinned by commit, not tag: a tag can be moved to point at other code.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: page/package-lock.json
-      - run: npm ci
-      - run: npm run check
+    uses: your-account/AltspaceVR-Kit/.github/workflows/world-checks.yml@vX.Y.Z

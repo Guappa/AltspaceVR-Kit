@@ -75,8 +75,8 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
 - `src/text.ts` holds every sentence the kit writes, to a player or the console. Words a player reads that belong to a
   world come in as parameters.
 - `checks/` is what each world runs: `biome-base.jsonc`, `style-rules.ts` (each rule a function over files),
-  `check-boot.mjs`, `jscpd.json`, `world-checks.yml` (the CI to copy) and `world-words.json` (the genre words nothing
-  that ships may use). `sdk-watch.mjs` and `sdk-watch.yml` (the scheduled CI to copy) compare a world's pinned creator
+  `check-boot.mjs`, `jscpd.json`, `world-checks.yml` (a thin caller of the kit's reusable `.github/workflows/world-checks.yml`) and `world-words.json` (the genre words nothing
+  that ships may use). `sdk-watch.mjs` and `sdk-watch.yml` (a thin caller of the reusable `.github/workflows/sdk-watch.yml`) compare a world's pinned creator
   SDK with the registry's newest: every SDK name the kit and the world use must survive, the docs' changes are listed,
   and each entry of `sdk-workarounds.json` (a gap the SDK leaves and how the kit or a world covers it, with search
   terms) whose terms the new docs mention is flagged as possibly solved natively.

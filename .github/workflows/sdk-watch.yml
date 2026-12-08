@@ -1,0 +1,67 @@
+# A world's SDK watch, called from the world's own workflow by tag: it reports a newer creator SDK in one issue.
+name: sdk watch
+
+on:
+  workflow_call:
+    inputs:
+      editor:
+        description: The world's own Editor scripts folder, scanned with the page for SDK names
+        type: string
+        required: true
+      pinned:
+        description: Compare from this SDK version instead of the pinned one
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      # Pinned by commit, not tag: a tag can be moved to point at other code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: page/package-lock.json
+      - run: npm ci
+        working-directory: page
+      - id: watch
+        run: |
+          set +e
+          node page/node_modules/altspacevr-kit/checks/sdk-watch.mjs --manifest Packages/manifest.json \
+            --kit page/node_modules/altspacevr-kit --scan page/src --scan "$EDITOR" \
+            --out sdk-watch.md ${PINNED:+--pinned "$PINNED"}
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+        env:
+          PINNED: ${{ inputs.pinned }}
+          EDITOR: ${{ inputs.editor }}
+      - name: Keep the watch issue up to date
+        if: steps.watch.outputs.status == 'newer'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="SDK update watch"
+          number=$(gh issue list --state open --search "in:title \"$title\"" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
+          if [ -n "$number" ]; then gh issue edit "$number" --body-file sdk-watch.md
+          else gh issue create --title "$title" --body-file sdk-watch.md; fi
+      - name: Close the watch issue once the pin is the newest SDK
+        if: steps.watch.outputs.status == 'current'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="SDK update watch"
+          number=$(gh issue list --state open --search "in:title \"$title\"" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
+          if [ -n "$number" ]; then gh issue close "$number" --comment "The pinned SDK is the newest on the registry."; fi
+      - name: Fail when the newer SDK drops a name the kit or the world uses
+        if: steps.watch.outputs.code == '2'
+        run: exit 1
+      - name: Fail when the watch itself could not run
+        if: steps.watch.outputs.code != '0' && steps.watch.outputs.code != '2'
+        run: |
+          echo "The SDK watch stopped before its report; its log above says why."
+          exit 1

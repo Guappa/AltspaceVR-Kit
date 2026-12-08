@@ -41,7 +41,8 @@
     "checks",
     "skills",
     "scripts/sync-skills.mjs",
-    "tools"
+    "tools",
+    "rules"
   ],
   "scripts": {
     "prepare": "npm run build",

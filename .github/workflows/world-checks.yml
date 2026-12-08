@@ -1,0 +1,31 @@
+# A world's checks, called from the world's own workflow by tag, so a kit release updates every world's CI with its pin.
+name: world checks
+
+on:
+  workflow_call:
+    inputs:
+      page:
+        description: The world's page folder
+        type: string
+        default: page
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.page }}
+    steps:
+      # Pinned by commit, not tag: a tag can be moved to point at other code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: ${{ inputs.page }}/package-lock.json
+      - run: npm ci
+      - run: npx altspacevr-kit-skills --check
+      - run: npm run check
