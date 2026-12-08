@@ -12,9 +12,7 @@ export function spawnPoint(scene: BS.Scene): SpawnPoint {
     async set(point, yaw) {
       if (typeof scene.SetSpawnPoint !== "function")
         throw new Error(TEXT.capabilities.missing("spawnPoint", CAPABILITIES.spawnPoint, TEXT.capabilities.without.spawnPoint));
-      // the app takes a position and a turn; the creator SDK's Play-mode bridge still takes the four numbers
-      if (scene.SetSpawnPoint.length >= 4) await scene.SetSpawnPoint(point.x, point.y, point.z, yaw);
-      else await scene.SetSpawnPoint(new BS.Vector3(point.x, point.y, point.z), yaw);
+      await scene.SetSpawnPoint(point.x, point.y, point.z, yaw);
     },
   };
 }

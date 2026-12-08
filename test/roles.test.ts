@@ -40,3 +40,12 @@ it("stops asking after a minute of refusals and counts the player as not the own
     58_000,
   );
 });
+
+it("takes the room's own answer at once where the app gives one, without asking for a token", async () => {
+  const { scene, asked } = sceneAnswering([loading]);
+  const owner = Object.assign(Object.create(scene), { GetRoomInfo: async () => ({ world: { isOwner: true } }) });
+  const outside = Object.assign(Object.create(scene), { GetRoomInfo: async () => ({ world: null }) });
+  assert.equal(await ownsWorld(owner, noWait), true);
+  assert.equal(await ownsWorld(outside, noWait), false);
+  assert.equal(asked(), 0);
+});

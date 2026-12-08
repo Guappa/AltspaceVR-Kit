@@ -109,9 +109,9 @@ declare global {
       // takes back a handler given to On, which it must be the same function as
       Off(event: string, handler: (event: never) => void): void;
       GetRoleToken(nonce?: string): Promise<RoleToken>;
-      // the app takes a position and a turn; the creator SDK's Play-mode bridge still takes the four numbers
-      SetSpawnPoint(position: Vector3, yaw: number): Promise<void>;
       SetSpawnPoint(east: number, up: number, north: number, yaw: number): Promise<void>;
+      // which room this is and the world it belongs to; `world` is null outside a SideQuest world (Play mode)
+      GetRoomInfo?(): Promise<{ world: { isOwner: boolean } | null }>;
       // reaches a graph's On BullSchript Callback Received with this return id, on any object, with no object id needed
       SendToVisualScripting(returnId: string, data: unknown): Promise<void>;
       // moves the local player, turned to `yaw` degrees, their own movement stopped when `stop` holds
