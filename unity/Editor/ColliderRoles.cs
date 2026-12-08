@@ -16,7 +16,7 @@ namespace AltspaceVRKit.SceneColliders
         const int WalkableLayer = 0;
         // Ignore Raycast: bodies still bump into it and stand on it, while hands and the teleport line pass through
         const int PassableLayer = 2;
-        // UserLayer9: a trigger here still stops the teleport line, so nobody aims a teleport past the edge
+        // UserLayer9: a trigger here catches a player who lands past the edge (the teleport line passes through triggers)
         public const int BoundsLayer = 13;
         // how far a primitive may reach past the mesh it stands for
         const float StickOutTolerance = 0.01f;

@@ -43,7 +43,8 @@ namespace AltspaceVRKit.SceneChecks
             var findings = new List<Finding>();
             var cameraObject = new GameObject("FlickerScanCamera") { hideFlags = HideFlags.HideAndDontSave };
             var camera = cameraObject.AddComponent<Camera>();
-            camera.nearClipPlane = 0.05f;
+            // the app's own near plane, so depth precision (and so z-fighting) matches what players see
+            camera.nearClipPlane = 0.02f;
             camera.fieldOfView = 75f;
             var target = new RenderTexture(Width, Height, 24);
             camera.targetTexture = target;
