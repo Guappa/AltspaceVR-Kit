@@ -92,4 +92,13 @@ describe("a schema", () => {
     assert.equal(readRecord({ name: "sunflower" }, named), null);
     assert.equal(readRecord({ name: 4 }, named), null);
   });
+
+  it("tells the host when it packs a field its readers reject", (context) => {
+    const errors = context.mock.method(console, "error", () => {});
+    packRecord({ t: 1, lanterns: [{ id: -1, glow: 0, colour: "amber", hangsFrom: null, tags: [] }] }, GARDEN);
+    assert.equal(errors.mock.callCount(), 1);
+    assert.match(String(errors.mock.calls[0]?.arguments[0]), /"lanterns"/);
+    packRecord(GARDEN_VALUE, GARDEN);
+    assert.equal(errors.mock.callCount(), 1);
+  });
 });

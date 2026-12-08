@@ -1,4 +1,5 @@
 import { isCount, isNumber } from "../math/readers.ts";
+import { TEXT } from "../text.ts";
 
 // what a message carries once it is JSON
 export type Wire = number | string | null | Wire[] | { [name: string]: Wire };
@@ -80,10 +81,13 @@ function rowOf<Row extends object>(schema: Schema<Row>): Field<Row> {
 
 export const FIELDS = { decimal, count, text, oneOf, orNone, listOf, rowOf };
 
-// the outermost record travels with its names, beside whatever else its message carries
+// the outermost record travels with its names; the host never hears its own snapshot, so a field its readers reject is reported here
 export function packRecord<Row extends object>(row: Row, schema: Schema<Row>): { [name: string]: Wire } {
   const packed: { [name: string]: Wire } = {};
-  for (const key in schema) packed[key] = schema[key].pack(row[key]);
+  for (const key in schema) {
+    packed[key] = schema[key].pack(row[key]);
+    if (schema[key].read(packed[key]) === undefined) console.error(TEXT.snapshots.unreadable(key));
+  }
   return packed;
 }
 
