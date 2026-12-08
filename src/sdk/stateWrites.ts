@@ -3,6 +3,10 @@ import { errorCode } from "./errors.ts";
 
 export const WRITE_RETRY_MS = 500;
 export const LONGEST_WRITE_RETRY_MS = 4000;
+// the server or the connection is busy or briefly gone: the same write succeeds later
+const RETRIED = new Set(["rate_limited", "timeout", "not_connected", "session_not_found"]);
+// nothing in the app holds shared state (Play mode alone), so the page runs on its own copy
+const LOCAL_ONLY = "app_unavailable";
 
 interface Write {
   value: unknown;
@@ -44,7 +48,7 @@ export function queueStateWrites(
       } catch (error) {
         delete queue.inFlight;
         const code = errorCode(error);
-        if (code === "rate_limited") {
+        if (RETRIED.has(code)) {
           if (queue.latest !== entry) entry.resolve(false);
           if (!queue.reported) console.warn(TEXT.store.retrying(entry.feature, path));
           queue.reported = true;
@@ -53,8 +57,10 @@ export function queueStateWrites(
           continue;
         }
         if (queue.latest === entry && entry.allowed()) {
-          console.warn(TEXT.store.writeFailed(entry.feature, path, code));
-          keepLocally(path, entry.value);
+          if (code === LOCAL_ONLY) {
+            console.warn(TEXT.store.writeLocal(entry.feature, path));
+            keepLocally(path, entry.value);
+          } else console.warn(TEXT.store.writeFailed(entry.feature, path, code));
         }
         entry.resolve(false);
       }

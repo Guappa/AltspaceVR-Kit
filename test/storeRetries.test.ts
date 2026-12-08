@@ -105,4 +105,38 @@ describe("rate-limited state writes", () => {
     assert.deepEqual(await Promise.all([older, newer]), [false, true]);
     assert.equal(await store.read("score", "Score"), 2);
   });
+
+  it("retries a write the connection dropped instead of showing it as shared", async (context) => {
+    const { store, scene, held, tick } = limitedStore(context, 0);
+    let calls = 0;
+    scene.SpaceStateSet = async (path, value) => {
+      calls += 1;
+      if (calls === 1) throw { code: "not_connected" };
+      if (calls === 2) throw { code: "session_not_found" };
+      held.set(path, value);
+    };
+    const shared = store.share("host", "uid-a", "Host");
+    for (let step = 0; step < 4; step++) await tick(1000);
+    assert.equal(await shared, true);
+    assert.equal(held.get("host"), "uid-a");
+  });
+
+  it("keeps a refused write off this page's copy of shared state", async (context) => {
+    const { store, scene, held } = limitedStore(context, 0);
+    scene.SpaceStateSet = async () => {
+      throw { code: "not_authorized" };
+    };
+    assert.equal(await store.share("host", "uid-a", "Host"), false);
+    assert.equal(held.has("host"), false);
+    assert.equal(await store.read("host", "Host"), undefined);
+  });
+
+  it("runs on its own copy when the app holds no shared state", async (context) => {
+    const { store, scene } = limitedStore(context, 0);
+    scene.SpaceStateSet = async () => {
+      throw { code: "app_unavailable" };
+    };
+    assert.equal(await store.share("score", 3, "Score"), false);
+    assert.equal(await store.read("score", "Score"), 3);
+  });
 });

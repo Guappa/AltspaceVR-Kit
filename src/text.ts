@@ -17,7 +17,9 @@ export const TEXT = {
     readFailed: (feature: string, path: string, reason: string): string =>
       `${feature}: could not read "${path}" (${reason}); it starts empty.`,
     writeFailed: (feature: string, path: string, reason: string): string =>
-      `${feature}: could not share "${path}" (${reason}); the change stays on your screen only.`,
+      `${feature}: the app refused to share "${path}" (${reason}), so the change is dropped for everyone; the SDK's space-state Errors list what the code means.`,
+    writeLocal: (feature: string, path: string): string =>
+      `${feature}: no shared state here (Play mode without local multiplayer), so "${path}" changes on this client only.`,
     unavailable: (reason: string, keptLocally: string): string =>
       `Shared state unavailable (${reason}), so ${keptLocally} stay on this client.`,
   },

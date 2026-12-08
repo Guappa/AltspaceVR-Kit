@@ -65,13 +65,14 @@ describe("the space-state store", () => {
     assert.deepEqual(seen, [[{ rose: 1 }, true]]);
   });
 
-  it("keeps a refused write locally and warns once with the app's code", async (context) => {
+  it("leaves a refused write unshown and warns once with the app's code", async (context) => {
     const warned = context.mock.method(console, "warn", () => {});
     const { store, settle, seen } = watchedStore(context, true);
     store.shared = true;
     assert.equal(await store.share("garden.plots", { rose: 1 }, "Plots"), false);
     settle();
-    assert.deepEqual(seen, [[{ rose: 1 }, true]]);
+    assert.deepEqual(seen, []);
+    assert.equal(warned.mock.callCount(), 1);
     assert.match(String(warned.mock.calls[0]?.arguments[0]), /rate-limited/);
   });
 
