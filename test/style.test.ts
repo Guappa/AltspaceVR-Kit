@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import genre from "../checks/world-words.json" with { type: "json" };
@@ -80,6 +81,24 @@ describe("ui rules", () => {
     const primitives = path.join(kitRoot, "src", "ui") + path.sep;
     const outside = sourceFiles.filter((file) => !file.startsWith(primitives));
     assert.deepEqual(constructsUi(kitRoot, outside), []);
+  });
+
+  it("lets a world build a widget the kit doesn't wrap when a comment says why", (context) => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "kit-ui-"));
+    context.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+    const file = path.join(folder, "view.ts");
+    fs.writeFileSync(
+      file,
+      [
+        "const a = new BS.UIPanel();",
+        "// kit-ui-exception: the SDK's new colour picker has no kit primitive yet",
+        "const b = new BS.UIColorPicker();",
+        "const c = new BS.UIButton(); // kit-ui-exception: a one-off debug button",
+        "// kit-ui-exception:",
+        "const d = new BS.UIButton();",
+      ].join("\n"),
+    );
+    assert.deepEqual(constructsUi(folder, [file]), ["view.ts:1", "view.ts:6"]);
   });
 });
 

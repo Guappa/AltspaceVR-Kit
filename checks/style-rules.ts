@@ -125,9 +125,21 @@ export const moduleScopeMutables: StyleRule = (root, files) =>
 export const singleLetterNames: StyleRule = (root, files) =>
   offendingLines(root, files, code, (line) => declaredNames(line).some((name) => /^[A-Za-z_$]$/.test(name)));
 
-// Panels and radial buttons are drawn by the kit's ui primitives alone, so every world shares one look and one set of fixes.
+// Panels and radial buttons come from the kit's ui primitives so worlds share one look; `kit-ui-exception: <why>` allows one.
+const UI_EXCEPTION = /kit-ui-exception:\s*\S/;
 export const constructsUi: StyleRule = (root, files) =>
-  offendingLines(root, files, code, (line) => /\bnew\s+BS\s*\.\s*(?:UI\w*|WorldOption)\b/.test(line));
+  files.flatMap((file) => {
+    const raw = source(file).split("\n");
+    return codeOnly(raw.join("\n"))
+      .split("\n")
+      .flatMap((line, index) =>
+        /\bnew\s+BS\s*\.\s*(?:UI\w*|WorldOption)\b/.test(line) &&
+        !UI_EXCEPTION.test(raw[index] ?? "") &&
+        !UI_EXCEPTION.test(raw[index - 1] ?? "")
+          ? [where(root, file, index)]
+          : [],
+      );
+  });
 
 // The SDK keeps one transform watch per object, so every watch goes through the kit's watchTransform, which shares it.
 export const watchesTransformDirectly: StyleRule = (root, files) =>
