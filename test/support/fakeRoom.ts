@@ -549,5 +549,5 @@ export function reconnect(network: Network, page: FakePage): void {
 
 export const hostsSeen = (network: Network): (string | null)[] => network.livePages().map((page) => page.game.host);
 
-export const linesSince = (from: number, pattern: RegExp): LogLine[] =>
-  logLines.filter((entry) => entry.at >= from && pattern.test(entry.line));
+export const linesSince = (from: number, ...parts: string[]): LogLine[] =>
+  logLines.filter((entry) => entry.at >= from && parts.every((part) => entry.line.includes(part)));

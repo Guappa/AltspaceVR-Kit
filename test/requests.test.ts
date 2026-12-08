@@ -59,7 +59,7 @@ describe("requests to a steady host", () => {
     await press(asker, "rose");
     await advance(4000);
     assert.equal(servedTimes(network, "rose"), 1);
-    assert.equal(linesSince(from, /hasn't appeared within 2 s/).length, 1);
+    assert.equal(linesSince(from, "hasn't appeared within 2 s").length, 1);
   });
 
   it("turns down the resend of a press whose answer was slow, as it names a state already reached", async () => {
@@ -118,7 +118,7 @@ describe("requests while nobody hosts", () => {
     await press(asker, "rose");
     await advance(5000);
     assert.equal(servedTimes(network, "rose"), 0);
-    assert.equal(linesSince(from, /this page only watches/).length, 1);
+    assert.equal(linesSince(from, "this page only watches").length, 1);
   });
 });
 
@@ -129,7 +129,7 @@ describe("a crowded room", () => {
     await Promise.all(network.livePages().map((page, index) => press(page, `plot${index}`)));
     await advance(5000);
     for (let index = 0; index < 20; index++) assert.equal(servedTimes(network, `plot${index}`), 1);
-    assert.equal(linesSince(from, /presses a second/).length, 0);
+    assert.equal(linesSince(from, "presses a second").length, 0);
   });
 });
 
@@ -145,7 +145,7 @@ describe("a troll", () => {
     await advance(2000);
     const served = network.served.filter((entry) => entry.includes(":weed")).length;
     assert.ok(served <= 8, `served ${served}`);
-    assert.equal(linesSince(from, /sending more than 8 presses a second/).length, 1);
+    assert.equal(linesSince(from, "sending more than 8 presses a second").length, 1);
   });
 
   it("reusing one press id for many presses gets no more through", async () => {
@@ -215,7 +215,7 @@ describe("a rough network", () => {
       hostsSeen(network).every((uid) => uid === HOST.uid),
       `hosts ${hostsSeen(network)}`,
     );
-    assert.equal(linesSince(from, /nothing heard from/).length, 0);
+    assert.equal(linesSince(from, "nothing heard from").length, 0);
     for (let index = 0; index < 6; index++) assert.equal(servedTimes(network, `spike${index}`), 1);
   });
 

@@ -79,7 +79,7 @@ describe("keys the host owns", () => {
     });
     await advance(700);
     assert.deepEqual(plots.seen, [{ rose: 1 }, { rose: 2 }]);
-    assert.equal(linesSince(from, /changed by someone other/).length, 0);
+    assert.equal(linesSince(from, "changed by someone other").length, 0);
     assert.equal(network.writes.filter((write) => write.path === PATHS.plots && write.at >= from).length, 2);
   });
 
@@ -96,7 +96,7 @@ describe("keys the host owns", () => {
     await advance(800);
     assert.deepEqual(plots.seen, [{ rose: 2 }, { rose: 2 }]);
     assert.deepEqual(network.valueAt(PATHS.plots), { rose: 2 });
-    assert.equal(linesSince(from, /changed by someone other/).length, 1);
+    assert.equal(linesSince(from, "changed by someone other").length, 1);
   });
 
   it("are put back when anyone else writes them, logged once, and the host's game never acts on the stranger's value", async () => {
@@ -108,7 +108,7 @@ describe("keys the host owns", () => {
       await advance(30);
     }
     await advance(3000);
-    assert.equal(linesSince(from, /changed by someone other/).length, 0);
+    assert.equal(linesSince(from, "changed by someone other").length, 0);
     const goldAfterPresses = host.garden.gold;
     for (const forged of [99_999, 5000]) {
       await runAs(troll, () => troll.scene.SpaceStateSet(PATHS.gold, forged));
@@ -117,7 +117,7 @@ describe("keys the host owns", () => {
     assert.equal(host.garden.gold, goldAfterPresses);
     assert.equal(network.valueAt(PATHS.gold), goldAfterPresses);
     assert.ok(network.livePages().every((page) => page.garden.gold === goldAfterPresses));
-    assert.equal(linesSince(from, /changed by someone other/).length, 1);
+    assert.equal(linesSince(from, "changed by someone other").length, 1);
   });
 });
 
@@ -145,7 +145,7 @@ describe("the snapshot link", () => {
     await runAs(host, () => host.link.send({ snapshot: 1, t: 0, padding: "x".repeat(ONE_SHOT_BYTES) }));
     await advance(500);
     assert.equal(guest.garden.snapshotsHeard, before);
-    assert.equal(linesSince(from, /over the app's 4089-byte limit/).length, 1);
+    assert.equal(linesSince(from, "over the app's 4089-byte limit").length, 1);
     assert.equal(oneShotBytes({ text: "é" }), '{"text":"é"}'.length + 1);
   });
 

@@ -74,7 +74,7 @@ describe("an incompatible update", () => {
     await advance(3000);
     assert.equal(network.served.length, 0);
     assert.notEqual(network.valueAt(PATHS.gold), 1);
-    assert.equal(linesSince(from, /leaves "garden.gold" to the room's host/).length, 1);
+    assert.equal(linesSince(from, `leaves "garden.gold" to the room's host`).length, 1);
     assert.ok(
       pages.every((page) => page.game.host === null),
       `hosts ${pages.map((page) => page.game.host)}`,

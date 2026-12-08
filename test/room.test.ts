@@ -99,7 +99,7 @@ describe("a silent host", () => {
     const claims = hostWritesSince(network, from);
     assert.ok(claims.length >= 1 && claims.every((claim) => claim === BEN.uid || claim === ANNA.uid), `claims ${claims}`);
     assert.equal(network.valueAt(PATHS.host), BEN.uid);
-    assert.equal(linesSince(from, /nothing heard from Anna/).length, 1);
+    assert.equal(linesSince(from, "nothing heard from Anna").length, 1);
   });
 });
 

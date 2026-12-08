@@ -29,10 +29,49 @@ function offendingLines(
 
 const source = (file: string): string => fs.readFileSync(file, "utf8");
 
-// Blanks comments, strings and templates (keeping every newline and column) so the rules read code and nothing else.
+// Blanks comments, strings and templates (keeping newlines and columns) so the rules read code, in one linear pass.
 export function codeOnly(text: string): string {
-  const pattern = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`/g;
-  return text.replace(pattern, (matched) => matched.replace(/[^\n]/g, " "));
+  const out: string[] = [];
+  // an unclosed quote is code; remembering where its scan gave up keeps later quotes on that stretch from rescanning it
+  const unclosedUntil = new Map<string, number>();
+  let index = 0;
+  const blank = (end: number): void => {
+    for (; index < end; index++) out.push(text[index] === "\n" ? "\n" : " ");
+  };
+  while (index < text.length) {
+    const char = text[index]!;
+    const next = text[index + 1];
+    if (char === "/" && next === "/") {
+      const end = text.indexOf("\n", index);
+      blank(end === -1 ? text.length : end);
+    } else if (char === "/" && next === "*") {
+      const end = text.indexOf("*/", index + 2);
+      blank(end === -1 ? text.length : end + 2);
+    } else if ((char === '"' || char === "'" || char === "`") && index >= (unclosedUntil.get(char) ?? -1)) {
+      const { end, closed } = quotedEnd(text, index, char);
+      if (closed) blank(end);
+      else {
+        unclosedUntil.set(char, end);
+        out.push(char);
+        index++;
+      }
+    } else {
+      out.push(char);
+      index++;
+    }
+  }
+  return out.join("");
+}
+
+// a quoted run from `start`: past its closing quote, or where it gives up (a line's end for '' and "", the text's end)
+function quotedEnd(text: string, start: number, quote: string): { end: number; closed: boolean } {
+  for (let at = start + 1; at < text.length; at++) {
+    const char = text[at];
+    if (char === "\\") at++;
+    else if (char === quote) return { end: at + 1, closed: true };
+    else if (char === "\n" && quote !== "`") return { end: at, closed: false };
+  }
+  return { end: text.length, closed: quote === "`" };
 }
 
 const code = (file: string): string => codeOnly(source(file));
