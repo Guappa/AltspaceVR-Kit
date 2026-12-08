@@ -67,6 +67,18 @@ const HOST_SILENT_MS = 5000;
 const SILENCE_CHECK_MS = 1000;
 // checks this far apart mean this page was the one stalled, not the host
 const STALLED_MS = 3 * SILENCE_CHECK_MS;
+// the app may announce a leave before the world's own list of players drops them; past this, silence takes over
+const LEAVE_SETTLE_MS = 2000;
+const LEAVE_POLL_MS = 100;
+
+// Runs `then` once the leaver is out of the room as the world sees it, so an election never counts them as present.
+export function waitUntilGone(leaver: string | null, room: () => Set<string>, then: () => void, waited = 0): void {
+  if (leaver === null || !room().has(leaver) || waited >= LEAVE_SETTLE_MS) {
+    then();
+    return;
+  }
+  setTimeout(() => waitUntilGone(leaver, room, then, waited + LEAVE_POLL_MS), LEAVE_POLL_MS);
+}
 
 // Silence allowed before this player claims the host role: next in line first, each a claim window later in case one stalls
 function claimAfter(host: string | null, me: string | undefined, line: readonly string[]): number | null {
@@ -328,11 +340,15 @@ export async function wireRoom(
     elect();
   });
   scene.On("user-joined", elect);
-  scene.On("user-left", () => {
+  const afterLeaving = (): void => {
     if (challenged() !== null && !game.room().has(challenged()!)) abandon();
     for (const host of refused) if (host !== null && !game.room().has(host)) refused.delete(host);
     if (refused.size === 0) delete game.claimEpisode;
     elect();
+  };
+  scene.On("user-left", (event) => {
+    const leaver = (event.detail as { uid?: unknown } | undefined)?.uid;
+    waitUntilGone(typeof leaver === "string" ? leaver : null, () => game.room(), afterLeaving);
   });
   scene.On("user-leaving", (event) => {
     const { isLastUser, waitUntil } = event.detail;
