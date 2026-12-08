@@ -2,7 +2,7 @@
 name: optimize-meshes-and-materials
 description: "Use when a world adds props or materials, or the Builder warns about its budget: merging, colliders, probes for tiny props, decimation, cheap shaders, textures and lightmaps."
 metadata:
-  sdk-checked: "4.0.37"
+  sdk-checked: "4.0.38"
   sdk-checked-on: "2026-12-08"
 ---
 

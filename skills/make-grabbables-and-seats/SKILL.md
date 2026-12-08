@@ -2,7 +2,7 @@
 name: make-grabbables-and-seats
 description: "Use when adding objects players pick up and throw, or seats they sit in."
 metadata:
-  sdk-checked: "4.0.37"
+  sdk-checked: "4.0.38"
   sdk-checked-on: "2026-12-08"
 ---
 

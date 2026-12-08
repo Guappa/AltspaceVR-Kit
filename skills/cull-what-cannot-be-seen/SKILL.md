@@ -2,7 +2,7 @@
 name: cull-what-cannot-be-seen
 description: "Use when a world has rooms or areas hidden from each other: occlusion culling and drawing only what can be seen from where the player stands."
 metadata:
-  sdk-checked: "4.0.37"
+  sdk-checked: "4.0.38"
   sdk-checked-on: "2026-12-08"
 ---
 

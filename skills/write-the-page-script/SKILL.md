@@ -2,7 +2,7 @@
 name: write-the-page-script
 description: "Use when writing a world's page script (index.html / script.js, the BS API): shared state, trigger zones, player controls and what the page can reach."
 metadata:
-  sdk-checked: "4.0.37"
+  sdk-checked: "4.0.38"
   sdk-checked-on: "2026-12-08"
 ---
 

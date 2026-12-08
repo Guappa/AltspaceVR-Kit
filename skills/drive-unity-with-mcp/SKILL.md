@@ -2,7 +2,7 @@
 name: drive-unity-with-mcp
 description: "Use when an agent controls the Unity editor: UnityMCP, execute_code, scripted edits, checklists and screenshots from code."
 metadata:
-  sdk-checked: "4.0.37"
+  sdk-checked: "4.0.38"
   sdk-checked-on: "2026-12-08"
 ---
 

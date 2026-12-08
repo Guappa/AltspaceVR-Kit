@@ -2,7 +2,7 @@
 name: make-scene-transitions
 description: "Use when players travel between areas or worlds: fades, loading covers and travel effects."
 metadata:
-  sdk-checked: "4.0.37"
+  sdk-checked: "4.0.38"
   sdk-checked-on: "2026-12-08"
 ---
 

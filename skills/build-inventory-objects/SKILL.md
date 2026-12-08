@@ -2,7 +2,7 @@
 name: build-inventory-objects
 description: "Use when making a player inventory object (a prefab built with the Inventory Builder): allowed components, physics, animation and see-through bodies."
 metadata:
-  sdk-checked: "4.0.37"
+  sdk-checked: "4.0.38"
   sdk-checked-on: "2026-12-08"
 ---
 

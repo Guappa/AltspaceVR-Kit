@@ -2,7 +2,7 @@
 name: publish-a-world
 description: "Use before building or uploading a world: Builder checklist, baked-light checks, asset uploads on altvr.app, caching and choosing the right target world."
 metadata:
-  sdk-checked: "4.0.37"
+  sdk-checked: "4.0.38"
   sdk-checked-on: "2026-12-08"
 ---
 

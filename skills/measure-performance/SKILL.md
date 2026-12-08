@@ -2,7 +2,7 @@
 name: measure-performance
 description: "Use before and after adding content, to see what limits a frame and measure its cost in the editor."
 metadata:
-  sdk-checked: "4.0.37"
+  sdk-checked: "4.0.38"
   sdk-checked-on: "2026-12-08"
 ---
 

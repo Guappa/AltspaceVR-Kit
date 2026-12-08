@@ -2,7 +2,7 @@
 name: import-assets
 description: "Use when bringing third-party or downloaded assets into a world: where they live, what stays out of git, and import settings."
 metadata:
-  sdk-checked: "4.0.37"
+  sdk-checked: "4.0.38"
   sdk-checked-on: "2026-12-08"
 ---
 

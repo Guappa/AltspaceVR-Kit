@@ -2,7 +2,7 @@
 name: build-characters
 description: "Use when making a character or creature: modelling, rigging, poses, animation and checking it against its reference."
 metadata:
-  sdk-checked: "4.0.37"
+  sdk-checked: "4.0.38"
   sdk-checked-on: "2026-12-08"
 ---
 

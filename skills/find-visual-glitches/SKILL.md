@@ -2,7 +2,7 @@
 name: find-visual-glitches
 description: "Use when checking a scene for z-fighting, flicker or ground the player can see through."
 metadata:
-  sdk-checked: "4.0.37"
+  sdk-checked: "4.0.38"
   sdk-checked-on: "2026-12-08"
 ---
 
