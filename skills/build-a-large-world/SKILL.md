@@ -1,0 +1,24 @@
+---
+name: build-a-large-world
+description: "Use when a world is bigger than a few hundred metres, or wants a ready-made feature (a video player, a leaderboard, a jukebox) without writing script: the SDK's large-world support and snippets."
+metadata:
+  sdk-checked: "4.0.37"
+  sdk-checked-on: "2026-12-08"
+---
+
+# Build a large world
+
+- **Large worlds:** read the Large Worlds page before laying out a map over a few hundred metres: it covers how far
+  the camera draws, hearing far away, the return point, the safety net and what may not be statically batched when the
+  origin moves.
+- **Snippets** are ready-made features hosted on altvr.app (a video player, a leaderboard, a jukebox) added in Unity
+  with no JavaScript; check for one before building the same feature.
+- A large outdoor map still follows [build-a-low-poly-landscape](../build-a-low-poly-landscape/SKILL.md) and
+  [keep-players-in-bounds](../keep-players-in-bounds/SKILL.md).
+
+## SDK docs
+
+The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
+
+- [building-in-unity/large-worlds.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/large-worlds.md)
+- [building-in-unity/snippets.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/snippets.md)

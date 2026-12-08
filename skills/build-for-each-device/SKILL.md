@@ -1,0 +1,29 @@
+---
+name: build-for-each-device
+description: "Use when a world must look right and fit on every device: the SDK's BS and Mobile shaders, mirrors, Gaussian splats, the Quest 2 and Quest 3 platform filter, the Builder's checks (leftover APV data, the Bundle Analyzer) and the bundle size limit."
+metadata:
+  sdk-checked: "4.0.37"
+  sdk-checked-on: "2026-12-08"
+---
+
+# Build for each device
+
+- **Shaders:** on Quest, other players may see a shader outside the SDK's BS and Mobile set as Unlit (inventory items
+  above all); use the SDK's shaders for what others must see right, and check the rendering page for the current set.
+- **Mirrors** draw the scene again; use the SDK's mirror component and keep it small and out of the way.
+- **Gaussian splats** are a rendering component of their own; read their limits on Quest before using one.
+- **Platform filter:** objects can be kept to Quest 2, Quest 3 or Windows, so one scene carries a lighter version for a
+  weaker device.
+- **The Builder's checks** catch leftovers such as APV data a bake left behind; fix what they list before a build.
+- **Bundle size:** the built world may be up to 1 GiB (the publishing page has every limit); the Builder's analysis
+  shows what takes the space.
+
+## SDK docs
+
+The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
+
+- [components/rendering.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md)
+- [building-in-unity/platform-filter.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/platform-filter.md)
+- [building-in-unity/builder.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/builder.md)
+- [building-in-unity/publishing.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/publishing.md)
+- [reference/performance.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)

@@ -42,10 +42,14 @@
 | --- | --- |
 | [bake-lighting](skills/bake-lighting/SKILL.md) | Use when lighting a world: lights, Bakery settings in code, baking, lightmap resolution and reflection probes. |
 | [build-a-board-game](skills/build-a-board-game/SKILL.md) | Use when adding a table game such as chess: pieces, rules, turns and shared state. |
+| [build-a-large-world](skills/build-a-large-world/SKILL.md) | Use when a world is bigger than a few hundred metres, or wants a ready-made feature (a video player, a leaderboard, a jukebox) without writing script: the SDK's large-world support and snippets. |
 | [build-a-low-poly-landscape](skills/build-a-low-poly-landscape/SKILL.md) | Use when making an outdoor low-poly landscape: big simple faces, mesas, paths and props for detail. |
 | [build-characters](skills/build-characters/SKILL.md) | Use when making a character or creature: modelling, rigging, poses, animation and checking it against its reference. |
+| [build-for-each-device](skills/build-for-each-device/SKILL.md) | Use when a world must look right and fit on every device: the SDK's BS and Mobile shaders, mirrors, Gaussian splats, the Quest 2 and Quest 3 platform filter, the Builder's checks (leftover APV data, the Bundle Analyzer) and the bundle size limit. |
 | [build-game-props-and-effects](skills/build-game-props-and-effects/SKILL.md) | Use when a game needs aimed props, things players build during play, or shots and hit effects. |
 | [build-inventory-objects](skills/build-inventory-objects/SKILL.md) | Use when making a player inventory object (a prefab built with the Inventory Builder): allowed components, physics, animation and see-through bodies. |
+| [capture-photos-and-recordings](skills/capture-photos-and-recordings/SKILL.md) | Use when a world takes photos or recordings of players, or offers a photo spot: the SDK's photo and recording calls. |
+| [configure-world-settings](skills/configure-world-settings/SKILL.md) | Use when a world needs settings that live on altvr.app rather than in Unity or the page: zones, player physics, whether scripts may move players, and anti-cheat for signed changes. |
 | [cull-what-cannot-be-seen](skills/cull-what-cannot-be-seen/SKILL.md) | Use when a world has rooms or areas hidden from each other: occlusion culling and drawing only what can be seen from where the player stands. |
 | [drive-unity-with-mcp](skills/drive-unity-with-mcp/SKILL.md) | Use when an agent controls the Unity editor: UnityMCP, execute_code, scripted edits, checklists and screenshots from code. |
 | [find-visual-glitches](skills/find-visual-glitches/SKILL.md) | Use when checking a scene for z-fighting, flicker or ground the player can see through. |
@@ -64,6 +68,7 @@
 | [place-furniture-and-props](skills/place-furniture-and-props/SKILL.md) | Use when furnishing a room or placing props and scenery players can touch: placement, seats, solidity and real-world plausibility. |
 | [publish-a-world](skills/publish-a-world/SKILL.md) | Use before building or uploading a world: Builder checklist, baked-light checks, asset uploads on altvr.app, caching and choosing the right target world. |
 | [set-up-creation-services](skills/set-up-creation-services/SKILL.md) | Use when a creator starts out or a task needs a service the agent can't reach yet: Unity editor control, a Blender MCP server, generated sound (ElevenLabs) or generated 3D models (Tripo). Says what the kit needs from each, where the provider's own setup guide is, and how to check the service answers. |
+| [share-state-and-sessions](skills/share-state-and-sessions/SKILL.md) | Use when a world shares more than a simple game: keys only the owner may write, server-run matches, private instances and room info, files a world saves, a clock every player agrees on, verifying who hosts, or keeping bots out. |
 | [show-the-outdoors-through-windows](skills/show-the-outdoors-through-windows/SKILL.md) | Use when an indoor world shows an outside view through windows: skyboxes, backdrops, snow and keeping it cheap. |
 | [start-a-world](skills/start-a-world/SKILL.md) | Use when creating a new Altspace world or checking the platform's hard limits: Unity version, SDK registry, URP, layers, upload rules, Quest budgets, object-id limits. |
 | [stay-current-with-the-sdk](skills/stay-current-with-the-sdk/SKILL.md) | Use at the start of a working session, before a build, or when the user pastes an SDK changelog: read the SDK docs, check for updates and bump every world's pin. |

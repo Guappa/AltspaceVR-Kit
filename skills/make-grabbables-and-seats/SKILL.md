@@ -94,6 +94,10 @@ metadata:
 The SDK's Seat prefab; see [place-furniture-and-props](../place-furniture-and-props/SKILL.md) for placement. Sitting does not always report a teleport, so a seat's
 click counts as sitting and with Use Exit Position on, the teleport to its exit as standing up.
 
+- A synced object at rest until someone claims it (a piece on a board, a prop on a shelf) sets `kinematicIfNotOwned`,
+  so nobody's physics moves it before it has an owner. Seats and vehicles have more depth than this skill covers (seat
+  offsets, riders seen by other players, vehicles): read the SDK's Seats page before building either.
+
 ## SDK docs
 
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
