@@ -65,9 +65,14 @@ const body = [
   "",
   list(citing.map((skill) => `${skill.relative}: ${skill.sdkPages.filter((page) => pages.has(page)).join(", ")}`)),
   "",
-  "## Workarounds to re-test",
+  "## Workarounds due for a re-test",
   "",
-  list(workaroundsDue(workarounds, new Date().toISOString().slice(0, 10)).map((item) => `**${item.id}**: ${item.recheck}`)),
+  list(
+    workaroundsDue(workarounds, new Date().toISOString().slice(0, 10))
+      // a re-test is due by its review date; listing every one with every release buries the due ones
+      .filter(({ overdue }) => overdue)
+      .map((item) => `**${item.id}**: ${item.recheck}`),
+  ),
   "",
   "Update each listed skill under the methods-only rule (link the page, keep the method), add skills for new pages, set",
   `\`sdk-checked\` to ${latest}, and run \`npm run check\`.`,
