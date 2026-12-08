@@ -22,6 +22,7 @@ import numpy
 
 API = "https://api.elevenlabs.io"
 KEY_NAME = "ELEVENLABS_API_KEY"
+# defaults only: ElevenLabs renames models, so every command takes --model
 SOUND_MODEL = "eleven_text_to_sound_v3"
 SPEECH_MODEL = "eleven_v4"
 VOICE_CHANGE_MODEL = "eleven_multilingual_sts_v2"
@@ -218,7 +219,7 @@ def sample_rate(audio_format: str) -> int:
 
 
 def sound_effect(arguments: argparse.Namespace) -> None:
-    body = {"text": arguments.prompt, "model_id": SOUND_MODEL, "prompt_influence": arguments.influence, "loop": arguments.loop}
+    body = {"text": arguments.prompt, "model_id": arguments.model, "prompt_influence": arguments.influence, "loop": arguments.loop}
     if arguments.seconds:
         body["duration_seconds"] = arguments.seconds
     audio, audio_format = download("/v1/sound-generation", EFFECT_FORMATS, json.dumps(body).encode())
@@ -236,7 +237,7 @@ def change_voice(arguments: argparse.Namespace) -> None:
     with open(arguments.source, "rb") as handle:
         audio = handle.read()
     parts = [
-        f"--{boundary}\r\nContent-Disposition: form-data; name=\"model_id\"\r\n\r\n{VOICE_CHANGE_MODEL}\r\n".encode(),
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"model_id\"\r\n\r\n{arguments.model}\r\n".encode(),
         f"--{boundary}\r\nContent-Disposition: form-data; name=\"audio\"; filename=\"{os.path.basename(arguments.source)}\"\r\n"
         "Content-Type: application/octet-stream\r\n\r\n".encode() + audio + b"\r\n",
         f"--{boundary}--\r\n".encode(),
@@ -266,6 +267,7 @@ def main() -> None:
     effect.add_argument("--influence", type=float, default=0.3)
     effect.add_argument("--loop", action="store_true")
     effect.add_argument("--kind", choices=sorted(KINDS), default="oneshot")
+    effect.add_argument("--model", default=SOUND_MODEL)
     effect.set_defaults(run=sound_effect)
     speech = commands.add_parser("speak")
     speech.add_argument("voice")
@@ -278,6 +280,7 @@ def main() -> None:
     changer.add_argument("source")
     changer.add_argument("out")
     changer.add_argument("--kind", choices=sorted(KINDS), default="voice")
+    changer.add_argument("--model", default=VOICE_CHANGE_MODEL)
     changer.set_defaults(run=change_voice)
     voices = commands.add_parser("voices")
     voices.add_argument("search", nargs="?")
