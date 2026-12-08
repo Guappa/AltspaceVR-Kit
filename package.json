@@ -59,8 +59,9 @@
     "check:private": "node scripts/scan-private.mjs",
     "skills": "node scripts/index-skills.mjs",
     "check:skills": "node scripts/index-skills.mjs --check",
+    "check:facts": "node scripts/skill-facts.mjs",
     "check:sdk-docs": "node scripts/check-sdk-docs.mjs",
-    "check": "npm run lint && npm run typecheck && npm run build && npm run check:boot && npm run knip && npm run dupes && npm run test && npm run audit && npm run check:private && npm run check:skills"
+    "check": "npm run lint && npm run typecheck && npm run build && npm run check:boot && npm run knip && npm run dupes && npm run test && npm run audit && npm run check:private && npm run check:skills && npm run check:facts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
