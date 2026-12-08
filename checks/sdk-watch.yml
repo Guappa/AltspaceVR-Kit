@@ -50,6 +50,19 @@ jobs:
           number=$(gh issue list --state open --search "in:title \"$title\"" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
           if [ -n "$number" ]; then gh issue edit "$number" --body-file sdk-watch.md
           else gh issue create --title "$title" --body-file sdk-watch.md; fi
+      - name: Close the watch issue once the pin is the newest SDK
+        if: steps.watch.outputs.status == 'current'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="SDK update watch"
+          number=$(gh issue list --state open --search "in:title \"$title\"" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
+          if [ -n "$number" ]; then gh issue close "$number" --comment "The pinned SDK is the newest on the registry."; fi
       - name: Fail when the newer SDK drops a name the kit or the world uses
-        if: steps.watch.outputs.code != '0'
+        if: steps.watch.outputs.code == '2'
         run: exit 1
+      - name: Fail when the watch itself could not run
+        if: steps.watch.outputs.code != '0' && steps.watch.outputs.code != '2'
+        run: |
+          echo "The SDK watch stopped before its report; its log above says why."
+          exit 1

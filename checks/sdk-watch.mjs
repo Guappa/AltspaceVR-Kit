@@ -233,9 +233,15 @@ async function main() {
   const manifest = JSON.parse(fs.readFileSync(options.manifest, "utf8"));
   const pinned = options.pinned ?? pinnedVersion(manifest);
   const registry = registryOf(manifest);
-  const response = await fetch(`${registry}/${PACKAGE}`);
-  if (!response.ok)
-    throw new Error(`SDK watch: the registry ${registry} answered HTTP ${response.status} for ${PACKAGE}; try again later.`);
+  const response = await fetch(`${registry}/${PACKAGE}`).catch(() => null);
+  if (!response?.ok) {
+    // a registry that is down says nothing about the SDK, so the run neither fails nor touches the watch issue
+    if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "status=unreachable\n");
+    console.log(
+      `::warning::SDK watch: the registry ${registry} didn't answer for ${PACKAGE} (${response ? `HTTP ${response.status}` : "no connection"}); the next run checks again.`,
+    );
+    return 0;
+  }
   const packument = await response.json();
   const latest = packument["dist-tags"].latest;
   const status = isNewer(latest, pinned) ? "newer" : "current";
