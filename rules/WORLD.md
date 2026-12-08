@@ -32,5 +32,7 @@ have been shown. Until then call it queued or not built yet.
 - Bought or downloaded assets stay in this world under `Assets/ThirdParty/`, never in a personal asset library: they
   aren't ours to share.
 - Nothing a tool regenerates is committed; `.gitignore` lists them. Add a new kind of generated file to it the moment
-  it appears.
+  it appears. The exception is generated output that ships or that Unity holds by asset ID, which is committed: the
+  uploaded page bundle (`Assets/WebRoot/script.js`), layout JSON Unity reads, installed model FBX files and baked
+  animation clips. A fresh clone then builds and uploads the same world without rerunning every generator.
 - Secrets (API keys) live in environment variables, never in a file in the repo.

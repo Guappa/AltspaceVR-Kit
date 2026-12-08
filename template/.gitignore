@@ -109,12 +109,11 @@ Captures/
 page/node_modules/
 page/.check/
 
-# Anything a tool regenerates: tool scratch, model trials, review renders and the page bundle
+# Anything a tool regenerates and nothing ships: tool scratch, model trials and review renders (the page bundle ships,
+# so Assets/WebRoot/script.js is committed)
 .scratch/
 trials/
 Blender/models/**/review/
-/Assets/WebRoot/script.js
-/Assets/WebRoot/script.js.meta
 # The page's source map, read locally to place an error from the app's log; it never uploads
 /Assets/WebRoot/script.js.map
 /Assets/WebRoot/script.js.map.meta
