@@ -1,7 +1,7 @@
 {
   "name": "com.altspacevr-kit.creator-tools",
   "displayName": "AltspaceVR-Kit Creator Tools",
-  "version": "0.46.0",
+  "version": "0.46.1",
   "unity": "6000.3",
   "description": "Editor tools for building Altspace worlds: collider roles, placement and flicker scans, walkable reach, an unbaked-light build guard and page screens. Source, to read and change.",
   "license": "MIT",
