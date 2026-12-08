@@ -19,7 +19,7 @@ export function readAliveStamp(value: unknown): AliveStamp | null {
   return { uid, at };
 }
 
-// A stale stamp resets a left-behind game for any arrival; an unstamped room with others in it may run a build too old to stamp.
+// Only an arrival alone resets a left-behind game: with anyone present, a quiet host hands over by silence instead.
 export function roomWasEmpty(
   stamp: AliveStamp | null,
   me: string | undefined,
@@ -28,7 +28,8 @@ export function roomWasEmpty(
   staleAfterSeconds: number = STALE_AFTER_SECONDS,
   resumeWithinSeconds: number = RESUME_WITHIN_SECONDS,
 ): boolean {
-  if (stamp === null) return !othersPresent;
+  if (othersPresent) return false;
+  if (stamp === null) return true;
   // the player's own stamp was written on this same device clock, so its age needs no allowance for skew
   const after = stamp.uid === me ? resumeWithinSeconds : staleAfterSeconds;
   return now - stamp.at > after * 1000;

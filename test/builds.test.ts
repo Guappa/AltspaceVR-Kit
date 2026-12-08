@@ -113,8 +113,8 @@ describe("an empty room", () => {
     assert.equal(roomWasEmpty(null, "uid-b", false, NOW), true);
   });
 
-  it("starts fresh among players who aren't running the game, and never while its host still stamps it", () => {
-    assert.equal(roomWasEmpty({ uid: "uid-a", at: NOW - 600_000 }, "uid-b", true, NOW), true);
+  it("never wipes a game while anyone else is present, however long its host has been quiet", () => {
+    assert.equal(roomWasEmpty({ uid: "uid-a", at: NOW - 600_000 }, "uid-b", true, NOW), false);
     assert.equal(roomWasEmpty({ uid: "uid-a", at: NOW - 2000 }, "uid-b", true, NOW), false);
   });
 
