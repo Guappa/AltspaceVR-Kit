@@ -165,16 +165,9 @@ export function docsDiff(pinned, newer) {
   return { added, removed, changed, newLines };
 }
 
-// a workaround whose search terms appear in what the newer SDK adds may be solved natively by it
-export function workaroundsTouched(workarounds, diff) {
-  return workarounds
-    .map((workaround) => {
-      const hits = diff.newLines.filter(({ line }) =>
-        workaround.terms.some((term) => line.toLowerCase().includes(term.toLowerCase())),
-      );
-      return { ...workaround, hits: hits.slice(0, 5), pages: [...new Set(hits.map(({ page }) => page))] };
-    })
-    .filter((workaround) => workaround.hits.length > 0);
+// keyword matches on the docs were noisy and missed real changes, so each workaround carries its own re-test and a date
+export function workaroundsDue(workarounds, today) {
+  return workarounds.map((workaround) => ({ ...workaround, overdue: workaround.reviewBy <= today }));
 }
 
 export function report({ pinned, latest, broken, unchecked, diff, touched }) {
@@ -196,20 +189,10 @@ export function report({ pinned, latest, broken, unchecked, diff, touched }) {
     ["Removed", diff.removed],
   ])
     lines.push(`- ${label}: ${pages.map((page) => `\`${page}\``).join(", ") || "none"}`);
-  lines.push("", "## Workarounds the update may solve natively", "");
-  if (touched.length === 0) lines.push("None of `sdk-workarounds.json`'s search terms appear in the new or changed docs.");
+  lines.push("", "## Workarounds to re-test against this SDK", "");
   for (const workaround of touched) {
-    lines.push(
-      `### ${workaround.id}: may be solved natively now`,
-      "",
-      `Gap: ${workaround.gap}`,
-      "",
-      `Ours: ${workaround.workaround}`,
-      "",
-    );
-    lines.push(`Seen in ${workaround.pages.map((page) => `\`${page}\``).join(", ")}:`, "");
-    for (const { line } of workaround.hits) lines.push(`> ${line}`);
-    lines.push("");
+    const when = workaround.overdue ? ` (review was due ${workaround.reviewBy})` : "";
+    lines.push(`- **${workaround.id}**${when}: ${workaround.recheck} Ours: ${workaround.workaround}`);
   }
   lines.push(
     "",
@@ -258,10 +241,10 @@ async function main() {
   const { broken, unchecked } = contract(usage, before, after);
   const diff = docsDiff(before, after);
   const workarounds = JSON.parse(fs.readFileSync(path.join(kitRoot, "checks", "sdk-workarounds.json"), "utf8"));
-  const touched = workaroundsTouched(workarounds, diff);
+  const touched = workaroundsDue(workarounds, new Date().toISOString().slice(0, 10));
   fs.writeFileSync(options.out, report({ pinned, latest, broken, unchecked, diff, touched }));
   console.log(
-    `SDK watch: ${PACKAGE} ${latest} is out (pinned ${pinned}); ${broken.length} broken name(s), ${touched.length} workaround(s) to look at. Report: ${options.out}`,
+    `SDK watch: ${PACKAGE} ${latest} is out (pinned ${pinned}); ${broken.length} broken name(s), ${touched.filter(({ overdue }) => overdue).length} workaround review(s) due. Report: ${options.out}`,
   );
   return broken.length > 0 ? BREAKING_EXIT : 0;
 }

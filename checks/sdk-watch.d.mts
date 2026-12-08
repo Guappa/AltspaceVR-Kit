@@ -5,7 +5,8 @@ export interface Workaround {
   gap: string;
   workaround: string;
   where: string;
-  terms: string[];
+  recheck: string;
+  reviewBy: string;
 }
 
 export interface DocsDiff {
@@ -29,15 +30,12 @@ export function contract(
   newer: PackageFiles,
 ): { broken: { name: string; where: string[] }[]; unchecked: string[] };
 export function docsDiff(pinned: PackageFiles, newer: PackageFiles): DocsDiff;
-export function workaroundsTouched(
-  workarounds: readonly Workaround[],
-  diff: DocsDiff,
-): (Workaround & { hits: { page: string; line: string }[]; pages: string[] })[];
+export function workaroundsDue(workarounds: readonly Workaround[], today: string): (Workaround & { overdue: boolean })[];
 export function report(parts: {
   pinned: string;
   latest: string;
   broken: { name: string; where: string[] }[];
   unchecked: string[];
   diff: DocsDiff;
-  touched: ReturnType<typeof workaroundsTouched>;
+  touched: ReturnType<typeof workaroundsDue>;
 }): string;

@@ -4,7 +4,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { describe, it } from "node:test";
 import zlib from "node:zlib";
-import { contract, docsDiff, isNewer, pinnedVersion, readPackage, registryOf, workaroundsTouched } from "../checks/sdk-watch.mjs";
+import { contract, docsDiff, isNewer, pinnedVersion, readPackage, registryOf, workaroundsDue } from "../checks/sdk-watch.mjs";
 
 const kitRoot = path.join(import.meta.dirname, "..");
 
@@ -79,7 +79,7 @@ describe("the SDK watch", () => {
     });
   });
 
-  it("flags a workaround whose terms a newer page of the docs mentions", async () => {
+  it("lists every workaround with its re-test, and which reviews are due", async () => {
     const pinned = await readPackage(tarball(PINNED));
     const newer = await readPackage(
       tarball({
@@ -92,9 +92,9 @@ describe("the SDK watch", () => {
     assert.deepEqual(diff.added, ["Docs/reference/transitions.md"]);
     assert.deepEqual(diff.changed, ["Docs/components/billboard.md"]);
     const workarounds = JSON.parse(fs.readFileSync(path.join(kitRoot, "checks", "sdk-workarounds.json"), "utf8"));
-    const flagged = workaroundsTouched(workarounds, diff).map(({ id }: { id: string }) => id);
-    assert.ok(flagged.includes("orbiting-menus"), `flagged ${flagged.join(", ")}`);
-    assert.ok(flagged.includes("closing-copies"));
-    assert.ok(!flagged.includes("owner-only-checks"));
+    const listed = workaroundsDue(workarounds, "2030-01-01");
+    assert.equal(listed.length, workarounds.length);
+    assert.ok(listed.every(({ overdue, recheck }: { overdue: boolean; recheck: string }) => overdue && recheck.length > 0));
+    assert.ok(workaroundsDue(workarounds, "2000-01-01").every(({ overdue }: { overdue: boolean }) => !overdue));
   });
 });

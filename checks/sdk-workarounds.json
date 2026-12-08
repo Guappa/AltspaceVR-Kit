@@ -4,159 +4,151 @@
     "gap": "The queued string state API retries rate limits, but awaited SpaceStateSet can reject with rate_limited.",
     "workaround": "Serialize writes per key, replace queued values with the latest, and retry rate_limited with capped backoff while ownership holds. Pending writes defer host silence claims.",
     "where": "kit src/sdk/stateWrites.ts, src/sdk/store.ts, src/net/room.ts",
-    "terms": ["SpaceStateSet", "rate_limited", "SingleAsync", "retry", "backoff"]
+    "recheck": "Write one key 20 times in a second with awaited SpaceStateSet and log each rejection's code.",
+    "reviewBy": "2027-03-08"
   },
   {
     "id": "closing-copies",
     "gap": "A scene object switched off by the page vanishes at once; the page can't play a hiding animation.",
     "workaround": "Something that goes away swaps itself for a closing copy whose clip shrinks it, switched on before the original goes and off once its clip has run.",
     "where": "a world's view (closing copies built by its generators)",
-    "terms": ["hide animation", "disable animation", "animate on hide", "exit animation", "object fades out", "SetActive fade"]
+    "recheck": "Search the SDK docs for a hide or exit animation on SetActive; switch an animated object off from the page and watch it.",
+    "reviewBy": "2027-03-08"
   },
   {
     "id": "panel-fades",
     "gap": "Page panels have no transitions or animations of their own.",
     "workaround": "The kit's fader steps an element's opacity a few times, and a panel hides by display none, never by switching its object off.",
     "where": "kit src/ui/transitions.ts",
-    "terms": ["ui transition", "transition:", "keyframes", "fade in", "fades in", "opacity animation"]
+    "recheck": "Search the UI docs for transitions or animations; give a panel element a CSS transition and watch it in the app.",
+    "reviewBy": "2027-03-08"
   },
   {
     "id": "clip-restart-by-toggling",
     "gap": "The page can't play a named Legacy clip or set a clip's speed.",
     "workaround": "One copy of a model per clip, each restarted by switching its object off and on; a slowed walk is its own retimed clip.",
     "where": "a world's view and generators",
-    "terms": ["Animation.Play", "PlayAnimation", "CrossFade", "animation speed", "SetSpeed", "play a clip"]
+    "recheck": "Search the docs for a page call that plays a named Legacy clip or sets a clip's speed.",
+    "reviewBy": "2027-03-08"
   },
   {
     "id": "renderer-tints",
     "gap": "No documented page call colours a renderer.",
     "workaround": "Tints go through the undocumented component bridge's renderer property block, checked at boot.",
     "where": "kit src/sdk/capabilities.ts, a world's tint view",
-    "terms": ["SetMaterialColor", "MaterialPropertyBlock", "property block", "material color", "tint"]
+    "recheck": "Search the docs for a documented page call that sets a renderer's material colour.",
+    "reviewBy": "2027-03-08"
   },
   {
     "id": "particle-stops",
     "gap": "Switching a particle system's object off kills its live particles; there is no documented emission control.",
     "workaround": "The page stops emission through the undocumented component bridge and switches the object off once the last pieces have lived out their life.",
     "where": "kit src/sdk/capabilities.ts, a world's coats and shots",
-    "terms": ["ParticleSystem", "SetEmissionRate", "emission", "Stop()"]
+    "recheck": "Search the docs for documented particle emission control; stop a system from the page and see whether live particles finish.",
+    "reviewBy": "2027-03-08"
   },
   {
     "id": "page-never-reloads",
     "gap": "location.reload() reloads the whole space: the player leaves, the instance is destroyed and an empty room starts fresh.",
     "workaround": "A page that sees a newer upload asks its player to rejoin and plays on; it never reloads itself.",
     "where": "kit src/net/updates.ts",
-    "terms": ["reload", "hot reload", "script update", "live update", "refresh the page"]
+    "recheck": "Call location.reload() in a test world and see whether the player stays in the room and can walk.",
+    "reviewBy": "2027-03-08"
   },
   {
     "id": "head-pose-freshness",
     "gap": "pose-update comes only while the player moves, and a desktop client sends it only on a teleport.",
     "workaround": "The kit keeps the last head pose with its age and never places anything by a stale one.",
     "where": "kit src/sdk/placement.ts",
-    "terms": ["pose-update", "head pose", "GetHeadPose", "camera position", "head transform"]
-  },
-  {
-    "id": "hands-never-fire-zones",
-    "gap": "A player's hands never fire a trigger zone, built in the scene or by the page.",
-    "workaround": "Anything meant to react to a hand is a clickable or a grab handle; zones count feet, head and torso contacts.",
-    "where": "kit src/sdk/presence.ts",
-    "terms": ["hand collider", "hand trigger", "trigger-enter", "hands fire", "ColliderEvents"]
+    "recheck": "Log pose-update on a desktop client standing still, turning the head, then teleporting.",
+    "reviewBy": "2027-03-08"
   },
   {
     "id": "orbiting-menus",
     "gap": "A panel faces one way, and the page can't follow each viewer's head.",
     "workaround": "A page-made pivot at a spot's centre carries the SDK's Billboard (Y axis only), and the menu hangs off it toward each viewer.",
     "where": "kit src/ui/spotMenu.ts",
-    "terms": ["face the viewer", "faces the viewer", "faces each viewer", "look at camera", "per viewer", "billboard mode"]
+    "recheck": "Search the docs for a billboard or face-each-viewer option on panels.",
+    "reviewBy": "2027-03-08"
   },
   {
     "id": "scene-stamp",
     "gap": "The app can keep a cached scene bundle while the page script updates, so a page can run against an older scene.",
     "workaround": "A build stamps the scene and the page checks the stamp, asking for a rejoin when they don't match.",
     "where": "kit src/net (build stamp), a world's build",
-    "terms": ["scene cache", "cached scene", "cached bundle", "asset bundle version", "bundle hash", "cache busting"]
+    "recheck": "Upload a page-only change after a scene change and see whether the app runs the new page against the old scene.",
+    "reviewBy": "2027-03-08"
   },
   {
     "id": "owner-only-checks",
     "gap": "A player's isSpaceAdmin comes from their own app and can be faked, and so can the role a role token's reply names until something checks the token's signature.",
     "workaround": "The host serves an owner-only request only when its one-shot's fromAdmin says the world's owner sent it, which the app alone sets; a page shows its owner controls by its role token's role, for display only. SDK 4.0.33's world roles (owner, moderator, staff, visitor) come as an ES256 token that lasts 5 minutes, verifiable against altvr.app's published keys or its verify endpoint, with the world in aud and an optional single-use nonce; a moderator check would have the host (or a Worker) check that signature, aud, exp and a nonce it issued to the sending player.",
     "where": "kit src/sdk/roles.ts, kit src/net/requests.ts",
-    "terms": [
-      "isSpaceAdmin",
-      "role token",
-      "GetRoleToken",
-      "fromAdmin",
-      "owner",
-      "permission",
-      "moderator",
-      "world roles",
-      "jwks"
-    ]
+    "recheck": "Read the World Roles page for whether a role token's signature is still the only proof of a role.",
+    "reviewBy": "2027-03-08"
   },
   {
     "id": "host-guards-owned-keys",
-    "gap": "Space state lets anyone in the room write any key.",
+    "gap": "Protected keys are writable only by the world's owner and moderators, so a game hosted by any player has no key only its host may write.",
     "workaround": "The host puts back any foreign write to a key it owns, and its game never acts on one. Each echo consumes the matching write and all older writes still in flight on that path, so an already-echoed value cannot be replayed as another echo.",
     "where": "kit src/net/owned.ts",
-    "terms": ["protected", "write permission", "SpaceStateSet", "read-only key", "ownership"]
+    "recheck": "Check whether space state offers keys only one chosen player (not the world's owner) may write.",
+    "reviewBy": "2027-03-08"
   },
   {
     "id": "host-election",
     "gap": "The SDK names no host for a shared game, a stalled page stays listed, and space-state changes carry no writer identity.",
     "workaround": "The kit refuses live claims against a present, talking host. Handovers travel in one-shots whose app-stamped sender must be the current host; their optional channel defaults from hostPath. Departure or silence of that host's authenticated snapshots and beats permits takeover. A reconnect drops queued local claims, and a host waking from a measured stall reconciles the stored host before carrying on.",
     "where": "kit src/net/room.ts",
-    "terms": [
-      "host election",
-      "elects a host",
-      "master client",
-      "game authority",
-      "who hosts",
-      "user-leaving",
-      "SpaceStateChange",
-      "writer identity",
-      "fromId"
-    ]
+    "recheck": "Check the Matches and multiplayer pages for a server-chosen host that covers a world's own shared game.",
+    "reviewBy": "2027-03-08"
   },
   {
     "id": "rigidbody-follows-moves",
     "gap": "The app keeps a moving body's physics pose over its transform, so a page that sets only the transform sees it snap back.",
     "workaround": "The page moves the rigidbody too (MovePosition, MoveRotation) and turns bodies by spin, never per frame.",
     "where": "a world's moving views",
-    "terms": ["MovePosition", "MoveRotation", "rigidbody", "transform sync", "kinematic"]
+    "recheck": "Move a non-kinematic body's transform from the page and see whether it snaps back.",
+    "reviewBy": "2027-03-08"
   },
   {
     "id": "panel-pictures-per-visit",
     "gap": "A second visit in one app session never requests a picture address seen on the first, and res: pictures don't load from a world's bundle.",
     "workaround": "Pictures are flat files served beside the page, addressed with a per-visit query.",
     "where": "kit src/ui/elements.ts",
-    "terms": ["backgroundImage", "image cache", "Resources folder", "texture cache", "res:"]
+    "recheck": "Leave a world and rejoin in one app session; see whether a panel requests its picture address again.",
+    "reviewBy": "2027-03-08"
   },
   {
     "id": "panel-hide-by-display",
     "gap": "Switching a page-built panel's object back on rebuilds its tree empty.",
     "workaround": "A panel hides by setting its root's display to none, never by SetActive.",
     "where": "kit src/ui/panel.ts",
-    "terms": ["SetActive", "UIPanel", "rebuild", "panel visibility"]
+    "recheck": "Switch a page-built panel's object off and on and see whether its tree is still there.",
+    "reviewBy": "2027-03-08"
   },
   {
     "id": "padding-per-side",
     "gap": "A two-value padding shorthand isn't applied in panel styles.",
     "workaround": "The kit sets each side's padding on its own.",
     "where": "kit src/ui",
-    "terms": ["padding", "shorthand", "style properties"]
+    "recheck": "Give a panel element a two-value padding and see whether both sides apply.",
+    "reviewBy": "2027-03-08"
   },
   {
     "id": "grab-needs-world-object",
     "gap": "A direct hand grab binds no joint to a page or scene grabbable without the right components; only a distance grab carries it.",
     "workaround": "Hand-held weapons are scene-built with the SDK's grab components and checked in the app.",
     "where": "a world's generators",
-    "terms": ["GrabHandle", "grab", "WorldObject", "Grabbable", "held"]
+    "recheck": "Grab a page-made grabbable by hand without a World Object and see whether it follows the hand.",
+    "reviewBy": "2027-03-08"
   },
   {
     "id": "sounds-by-index",
-    "gap": "The page can't choose a sound by name or load one at runtime.",
+    "gap": "A scene-built AudioSource plays its clips by index, not name; a URL plays through PlayOneShotFromUrl but downloads at play time.",
     "workaround": "Each source holds its clips in a fixed order the page plays by index with PlayOneShot, paced per source.",
     "where": "a world's sound tables",
-    "terms": ["PlayOneShot", "AudioSource.Play", "audio clip", "LoadAudio", "PlaySound"]
+    "recheck": "Search the audio docs for playing a scene-built clip by name rather than by index.",
+    "reviewBy": "2027-03-08"
   }
 ]
