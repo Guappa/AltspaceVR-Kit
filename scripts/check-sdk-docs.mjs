@@ -4,7 +4,6 @@ import { readSkills } from "./skill-files.mjs";
 
 const REPO = "SideQuestVR/BanterSDK";
 const API = `https://api.github.com/repos/${REPO}`;
-const RAW_PACKAGE = `https://raw.githubusercontent.com/${REPO}/main/package.json`;
 const PAGE_LIMIT = 100;
 
 async function getJson(url) {
@@ -36,11 +35,10 @@ async function changedPages(commit) {
     .map((name) => name.slice(5));
 }
 
-function reviewSkill(skill, latestVersion, changes) {
+function reviewSkill(skill, changes) {
   const reasons = [];
+  // a new SDK version alone changes nothing a skill says; only a change to a page it cites can
   if (!skill.sdkChecked || !skill.sdkCheckedOn) reasons.push("no `sdk-checked` / `sdk-checked-on` in its metadata");
-  else if (skill.sdkChecked !== latestVersion)
-    reasons.push(`checked against SDK ${skill.sdkChecked}; the SDK is at ${latestVersion}`);
   const touched = changes
     .filter((change) => !skill.sdkCheckedOn || change.date.slice(0, 10) > skill.sdkCheckedOn)
     .flatMap((change) =>
@@ -51,7 +49,6 @@ function reviewSkill(skill, latestVersion, changes) {
 }
 
 const skills = readSkills();
-const { version: latestVersion } = await (await fetch(RAW_PACKAGE)).json();
 const oldest =
   skills
     .map((skill) => skill.sdkCheckedOn)
@@ -63,12 +60,12 @@ for (const commit of await docsCommitsSince(oldest)) {
 }
 
 const flagged = skills
-  .map((skill) => ({ skill, reasons: reviewSkill(skill, latestVersion, changes) }))
+  .map((skill) => ({ skill, reasons: reviewSkill(skill, changes) }))
   .filter((entry) => entry.reasons.length > 0);
 const lines = flagged.map(({ skill, reasons }) => `- [${skill.name}](${skill.relative}): ${reasons.join("; ")}`);
 const report = flagged.length
-  ? `# Skills to review against the SDK\n\nRead each changed page, update the skill, then set its \`sdk-checked\` to ${latestVersion} and \`sdk-checked-on\` to today.\n\n${lines.join("\n")}\n`
-  : `# Skills to review against the SDK\n\nEvery skill is current with SDK ${latestVersion} and its cited docs.\n`;
+  ? `# Skills to review against the SDK\n\nRead each changed page, update the skill, then set its \`sdk-checked\` to the SDK version you read and \`sdk-checked-on\` to today.\n\n${lines.join("\n")}\n`
+  : `# Skills to review against the SDK\n\nNo page a skill cites has changed since its check.\n`;
 
 const outFlag = process.argv.indexOf("--out");
 if (outFlag !== -1) writeFileSync(process.argv[outFlag + 1], report);
