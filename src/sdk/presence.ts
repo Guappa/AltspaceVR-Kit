@@ -3,13 +3,16 @@ export interface LocalPresence {
   forget(): void;
 }
 
-// Body, head and feet each enter and leave a zone (a hand never fires one), so the local player is inside while any of them is.
+// the player's hands fire zones too, but reaching into a zone isn't standing in it
+const HAND_TAGS = new Set(["BSLocalCharacterLeftHand", "BSLocalCharacterRightHand"]);
+
+// Body, head and feet each enter and leave a zone, so the local player is inside while any of them is.
 export function watchLocalPresence(zone: BS.GameObject, onChange: (inside: boolean) => void): LocalPresence {
   let contacts = 0;
   const track =
     (step: number) =>
-    (event: CustomEvent<{ user?: BS.UserData }>): void => {
-      if (!event.detail.user?.isLocal) return;
+    (event: CustomEvent<{ user?: BS.UserData; tag?: string }>): void => {
+      if (!event.detail.user?.isLocal || HAND_TAGS.has(event.detail.tag ?? "")) return;
       const wasInside = contacts > 0;
       contacts = Math.max(0, contacts + step);
       if (contacts > 0 !== wasInside) onChange(contacts > 0);
