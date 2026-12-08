@@ -9,8 +9,8 @@ const SKIP_DIRS = new Set(["node_modules", ".git", "dist", ".claude", "coverage"
 const TERMS_FILE = ".private-terms";
 // The list of terms and the scan that loads it name what they look for; nothing else may.
 const NOT_SCANNED = new Set([TERMS_FILE, "scripts/scan-private.mjs"]);
-// GitHub reads the repository's owner from these two, so they name its account; the shapes still apply to them.
-const OWNER_FILES = new Set([".github/CODEOWNERS", ".github/ISSUE_TEMPLATE/config.yml"]);
+// these name the account the repository lives under (GitHub reads it, installs fetch from it); the shapes still apply
+const OWNER_FILES = new Set([".github/CODEOWNERS", ".github/ISSUE_TEMPLATE/config.yml", "README.md"]);
 const BINARY = /\.(webp|png|jpe?g|gif|ico|pdf|zip|gz|woff2?)$/i;
 
 // Shapes, not names: these mean the same thing in anyone's checkout.

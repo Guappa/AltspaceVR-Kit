@@ -5,7 +5,8 @@
 ## Start here
 
 - [AGENTS.md](AGENTS.md): where to start, what the kit holds, using it in a world, and the skill index
-- [README.md](README.md): the page package, with examples
+- [README.md](README.md): what the kit is, installing it and a quick start
+- [docs/page-package.md](docs/page-package.md): the page package, with examples
 - [ARCHITECTURE.md](ARCHITECTURE.md): where each part of the page package lives
 
 ## Skills

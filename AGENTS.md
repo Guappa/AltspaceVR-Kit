@@ -13,7 +13,7 @@
 
 | Path | What |
 | --- | --- |
-| `src/` | The page package a world's script imports (`altspacevr-kit/math`, `sdk`, `net`, `ui`, `features`). Tour: [README.md](README.md); map: [ARCHITECTURE.md](ARCHITECTURE.md). |
+| `src/` | The page package a world's script imports (`altspacevr-kit/math`, `sdk`, `net`, `ui`, `features`). Tour: [docs/page-package.md](docs/page-package.md); map: [ARCHITECTURE.md](ARCHITECTURE.md). |
 | `checks/` | The checks and CI a world runs: Biome base, style rules, boot check, jscpd, SDK watch, the world CI workflow. |
 | `skills/<name>/SKILL.md` | One skill per thing a creator wants to do, in the Agent Skills format. |
 | `template/` | A new world's `AGENTS.md`, `CLAUDE.md` and `.gitignore`. |
@@ -23,7 +23,7 @@
 
 ## Using the kit in a world
 
-- Pin a release tag in the world's `page/` (`README.md`, Using it from a world, has the lines).
+- Pin a release tag in the world's `page/` ([docs/page-package.md](docs/page-package.md), Using it from a world, has the lines).
 - Add the Unity tools from the same tag in the world's Package Manager (Add package from git URL):
   `https://github.com/<account>/AltspaceVR-Kit.git?path=/unity#vX.Y.Z`, the path before the tag.
 - After installing, and after every pin move, run `npx altspacevr-kit-skills` in `page/`: it copies that tag's skills into

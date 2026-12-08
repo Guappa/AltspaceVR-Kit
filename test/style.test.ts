@@ -31,6 +31,7 @@ const dependedOn = Object.keys({ ...manifest.dependencies, ...manifest.devDepend
 
 const rootFiles = [
   "README.md",
+  "docs/page-package.md",
   "ARCHITECTURE.md",
   "package.json",
   "biome.jsonc",

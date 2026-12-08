@@ -11,7 +11,7 @@ metadata:
 ## Page script patterns
 
 - The kit (`altspacevr-kit`, pinned by tag in each `page/package.json`) is what every page stands on: read its
-  `README.md` and `ARCHITECTURE.md` before page work, and use what it has (storage, fades, cycles, scene paths,
+  `docs/page-package.md` and `ARCHITECTURE.md` before page work, and use what it has (storage, fades, cycles, scene paths,
   sheets, pacers, boards, the room and its sync) before writing a page's own.
 - A page that does more than one job is TypeScript: modules by job in the world's `page/src`, bundled by esbuild
   (`npm run build` in `page/`) into the one `Assets/WebRoot/script.js`, since only `index.html` and `script.js` upload.

@@ -1,245 +1,71 @@
 # AltspaceVR-Kit
 
-The shared code under every world's page script: a SideQuest world's page is TypeScript bundled into one script the app
-loads, and most of what it needs is the same from world to world. The kit holds that part, and the checks each world
-runs, so a world keeps only its own tables, its look and its rules.
+A creator kit for building worlds for the relaunched Altspace (SideQuest's Creator SDK) by talking to a coding agent.
+It gives the world's page script a tested foundation, gives the agent the know-how to build in Unity and Blender, and
+gives every world the same checks, so someone new to Unity can describe a world and have their agent build it.
 
-This file is the tour of that page package. The kit is also what a creator's agent builds a world with: the skills in
-`skills/`, the world template in `template/` and the tools in `tools/`, all mapped in [AGENTS.md](AGENTS.md).
+It works with any agent that reads `AGENTS.md` and Agent Skills: Claude Code, Codex, Cursor, Gemini CLI, Copilot.
 
-## Areas
+## What's included
 
-Each area imports only the ones below it, and Biome fails the lint on an import that points the other way.
-
-| Import | Holds | May import |
+| Part | What it is | Where |
 | --- | --- | --- |
-| `altspacevr-kit/math` | Plain maths every page computes alike: vector and quaternion maths, readers for numbers off the wire, a seeded random, fades eased at a capped rate, and wall-clock cycles that put every page at the same moment. No SDK. | nothing |
-| `altspacevr-kit/sdk` | With `ui`, the only code that touches `BS.*`: the app's type declarations, the space-state store, presence in a trigger zone, one-shot parsing, whether the local player owns the world, what the app has of the undocumented component bridge (renderer colours, particle stop and play). | `math` |
-| `altspacevr-kit/ui` | Everything a world draws on a panel or the radial menu, in one theme: panels, cards, titles, read-outs, buttons, toggles, sliders, offer cards, menus of them, boards and radial options. | `math`, `sdk` |
-| `altspacevr-kit/net` | Host election over the newest build in the room, silence takeover, the alive stamp and the empty-room reset, updates while people play, the snapshot link and its phase beat, a schema that packs, reads and checks what a snapshot carries, requests that resend until answered, are capped per sender and say whether the world's owner sent them, the host's guard over the keys it owns. | `math`, `sdk` |
-| `altspacevr-kit/features` | Features many worlds share: version boards and HTML screens on the world's browser texture. | `math`, `sdk`, `ui`, `net` |
-| `altspacevr-kit/checks/*` | The shared Biome config, the style rules, the boot check, the jscpd base and a CI template. | |
+| Page package | TypeScript the world's page script imports: the SDK layer, shared state and hosting, UI panels and boards, shared features, maths. | `src/` ([tour](docs/page-package.md), [map](ARCHITECTURE.md)) |
+| Skills | One skill per thing a creator wants to do: lighting, doors, seats, performance on Quest, testing in the app, publishing and more. | `skills/` ([index](AGENTS.md#skills)) |
+| Unity tools | An editor package, as source: collider roles, placement and flicker scans, walkable reach, an unbaked-light build guard, page screens. | `unity/` |
+| World template | A new world's `AGENTS.md`, `CLAUDE.md` and `.gitignore`. | `template/` |
+| Checks | Lint, style, boot and duplicate checks and the CI a world copies, plus a daily SDK watch. | `checks/` |
+| Tools | `sound.py`: sound effects and voices from ElevenLabs, levelled for Unity. | `tools/` |
 
-Nothing in the kit names a world or a world's things; the world passes in what is its own. A lantern garden, say:
+The kit carries no SDK files and no assets: those keep their own terms and stay in the world that uses them.
 
-```ts
-import { guardOwned, watchForUpdates, wireBuilds, wireRequests, wireRoom, wireSnapshots } from "altspacevr-kit/net";
-import { createStore, sharedStateAvailable } from "altspacevr-kit/sdk";
+## Requirements
 
-const store = createStore(scene);
-const link = wireSnapshots(scene, garden, { tag: "lantern-garden-snapshot", read: readGardenSnapshot });
-const channel = { tag: "lantern-garden", read: readGardenRequest, answered: lanternLit };
-const requests = wireRequests(scene, garden, channel, { heartbeat: link });
-store.shared = await sharedStateAvailable(scene, "garden.host", "the lanterns and the score");
-const owned = guardOwned(store, garden, [{ path: "garden.score", feature: "Score", current: () => garden.score }]);
-const builds = await wireBuilds(store, garden, { buildsPath: "garden.builds", build: GARDEN_BUILD });
-const room = await wireRoom(scene, store, garden, link, { hostPath: "garden.host", alivePath: "garden.alive", builds, resetGame });
-watchForUpdates(garden, builds, { scriptUrl: new URL("script.js", location.href).href, onUpdate: showUpdateNotice });
-```
+Unity at the exact version the Creator SDK needs (with Android and Windows build support), Node.js 22.18 or newer,
+Git, and a coding agent. Python, ffmpeg, uv and Blender are needed for the sound tool, the Blender pipeline and the
+MCP servers. The [onboarding skill](skills/onboard-a-new-creator/SKILL.md) lists every version and how to check it.
 
-`garden` is the world's `HostedRoom`: who hosts, whether this page only watches, who is in the room. The host writes the
-keys it owns through `owned.write`, so the guard tells its own writes from anyone else's, and calls
-`link.beat({ id, elapsedSeconds })` between rounds, which `phaseElapsed(link.heardPhase(), id, Date.now())` reads back on
-every page whatever its clock says. Beat about once a second: a newer build counts a beat as the game it could carry on
-only for 2.5 s after it, so a world that beats slower leaves a newer joiner waiting for a snapshot or the old host's
-handover.
+## Quick start
 
-After applying a map change, call `room.deferSilence()` so delayed messages get a fresh silence grace. Long frame stalls
-and pending store writes get that grace automatically. Rate-limited writes retry with the latest queued value per key;
-owned writes stop when this page loses the host role.
+Open a coding agent in an empty folder and ask it to follow this kit's onboarding skill:
 
-Every panel and radial button comes from `altspacevr-kit/ui`, and the style rule `constructsUi` fails a world's test on a
-`new BS.UI...` or `new BS.WorldOption` of its own, so each world looks alike and a fix to one control reaches them all.
-Each primitive takes a `Theme` (colours, the type step per role, card padding and radii, spacing, sizes, fades):
-`DEFAULT_THEME`, or `themeWith({ colours: { ink: "rgb(20, 40, 60)" } })` for a world that asks for its own look, and
-`styles` on a single call for one control. Panels take no CSS transitions, so a card, a button or a row fades by a
-handful of opacity steps (the theme's `fades`), and a fade cut short turns round from where it got to. A menu that
-serves a spot orbits the spot's centre and faces every viewer (`spotMenu(holder).place({ centre, home })`), so it reads
-and takes presses from any side; a world opts one out with `spotMenu(holder, { orbit: false })`. The radial menu
-hands out the app's two slots in the order options are added, an owner-only option waits for the role token, and an
-option that applies only some of the time hides with `show(false)` and keeps its slot:
+> Build me an Altspace world with AltspaceVR-Kit. Follow
+> https://github.com/Guappa/AltspaceVR-Kit/blob/main/skills/onboard-a-new-creator/SKILL.md
 
-```ts
-import { board, openPanel, radialMenu, DEFAULT_THEME } from "altspacevr-kit/ui";
+It installs what's missing, starts the world from the template, connects to Unity and the services you choose, and
+checks that it all works. Then describe what you want to build.
 
-const radial = radialMenu(ownsWorld(scene));
-radial.add({ label: "Light the lanterns", press: () => requests.send({ kind: "light" }) });
-radial.add({ label: "Reset the garden", ownerOnly: true, press: () => requests.send({ kind: "reset" }) });
-const opened = await openPanel(scene, "GardenSign", "the sign at the garden's entrance", [400, 475]);
-if (opened) {
-  const layout = [
-    { kind: "line", key: "lit", variant: "title" },
-    { kind: "line", key: "keepers", variant: "body", gapAbove: 8 },
-  ] as const;
-  const sign = board(opened, DEFAULT_THEME, { face: "painted", layout });
-  const keepers = { names: garden.keeperNames(), compose: (names: readonly string[]) => `Kept by ${names.join(", ")}` };
-  sign.set({ lines: { lit: `${garden.lit} lanterns lit`, keepers } });
-}
-```
+## Install in a world
 
-A board keeps its words inside the face's canvas, the face less its frame: a painted face's frame is a share of the face
-(`faceInset`), a paper face's is its drawn border and padding. `fitBoard` wraps the words, then shrinks the text a step
-at a time to the theme's readable size, and only then shortens players' names (`NamedWords`) with an ellipsis, never a
-world's own words; the canvas clips whatever its estimate of the app's text (Inter's own glyph widths) misses. A world's
-test runs `fitBoard` over its worst cases with `boardCanvas(pixels, face, theme)` to prove its own words fit.
+Pick the newest tag from the [releases](https://github.com/Guappa/AltspaceVR-Kit/tags) and use it for all three:
 
-`card` takes `fit: "top" | "center" | "bottom"` to fit its content, centred horizontally at that anchor, within the
-panel's fixed resolution. The surrounding panel stays clear. `menu` fits at the bottom by default; its fourth argument
-`{ fit: false }` keeps a screen at its frame's size. `board` and `versionBoard` accept the same fitted anchors for free-standing
-paper surfaces, without clipping their canvas. Keep panel resolutions large enough for the largest content, including
-the theme's `offerWordRows`, and leave painted boards at their frame's size.
+1. The page package, in the world's `page/`:
 
-A request's handler gets `(request, by, fromAdmin)`. `fromAdmin` is the app's mark that the world's owner sent the
-one-shot, the one thing about a sender a host can trust, and null for a press made on the host's own page, where
-`ownsWorld(scene)` answers for the host. `isSpaceAdmin` comes from each player's own app, so it decides only what a page
-shows. A space still loading refuses the role token, so `ownsWorld` asks again for up to a minute before it answers no.
+   ```sh
+   npm install altspacevr-kit@git+https://github.com/Guappa/AltspaceVR-Kit.git#vX.Y.Z
+   ```
 
-Lookups hand every caller the same object for a name, and the SDK keeps one transform watch per object, so a page watches
-through `watchTransform(object, properties, handler)`, which shares it; the `watchesTransformDirectly` style rule fails a
-direct `WatchTransform` call. A click reaches the page only on the object holding the collider, and only if it carries a
-BS Object Id; `childrenOf(scene, object)` lists the children that do, for a control whose colliders sit on its parts.
+2. The skills, copied into the world where agents look for them (again after every version move):
 
-A snapshot is declared once as a schema, a field per key with its rounding and its check, and packing and reading both
-come from it. Rows travel as bare arrays, and a row that fails any check turns the whole snapshot down:
+   ```sh
+   npx altspacevr-kit-skills
+   ```
 
-```ts
-import { FIELDS, packRecord, readRecord, type Schema } from "altspacevr-kit/net";
+3. The Unity tools, in Unity's Package Manager > Add package from git URL:
 
-const LANTERN: Schema<Lantern> = { id: FIELDS.count, glow: FIELDS.decimal(2), colour: FIELDS.oneOf(COLOURS) };
-const GARDEN: Schema<GardenSnapshot> = { t: FIELDS.decimal(3), lanterns: FIELDS.listOf(FIELDS.rowOf(LANTERN)) };
-const readGardenSnapshot = (message: unknown): GardenSnapshot | null => readRecord(message, GARDEN);
-link.send(packRecord(snapshot, GARDEN));
-```
+   ```
+   https://github.com/Guappa/AltspaceVR-Kit.git?path=/unity#vX.Y.Z
+   ```
 
-Each build knows itself: the world's build script stamps a `BuildStamp` (`id`, `builtAt`, a `compatibility` number
-the world bumps whenever shared state, one-shot formats or rules change in a way older code can't follow, and the
-`version` players read, which decides nothing), passes it to the bundle and writes `buildBanner(stamp)` as the
-bundle's first line, which every page reads back from the live script once a minute. A page never reloads itself: the
-app reloads the whole space, leaves the room and keeps the loading cage shut, and a room that empties comes back as a
-fresh instance with no state. So every update reaches `onUpdate` for the world to ask its players to rejoin, a
-compatible one with the page playing on, an incompatible one with the page set watch-only and out of the line of hosts.
-The notice names the newer build's version. Only pages on the room's highest compatibility host; a newer build takes the role from an older one
-only once it has heard the game it would carry on. Every interval and limit is a parameter with a named default.
+## Use
 
-Every build shows its version on a board, over a few notes in players' words from a hand-written notes file keyed by
-minor version. A patch keeps its minor's notes and adds at most one line; a pre-release version (`0.3.0-test.<id>`)
-previews the newest notes, the draft of the release it leads up to. One `versionStatus` drives the board and any notice
-the world shows, so they always agree: a newer build the page plays on beside until its game ends, one it can't
-follow, or a loaded scene that
-isn't the one the page was built with (built scenes stay cached for minutes after an upload, pages never are) each swap
-the notes for the world's message, and a stale page never shows its old notes again. The scene generator names an object
-after its build, the page carries the same name, and `carriesSceneBuild` says whether the loaded scene has it:
+- Import from the page package by area: `altspacevr-kit/sdk`, `net`, `ui`, `features`, `math`. The
+  [tour](docs/page-package.md) has examples and the lines a world's own checks take from the kit.
+- Agents read the world's `AGENTS.md` and the synced skills; each skill links the SDK docs pages it relies on.
+- Run the world's checks from `page/` with `npm run check`; its CI starts from `checks/world-checks.yml`.
 
-```ts
-import { versionBoard, versionStatus } from "altspacevr-kit/features";
-import { watchForUpdates } from "altspacevr-kit/net";
-import { carriesSceneBuild, placeBeside } from "altspacevr-kit/sdk";
-import { vec } from "altspacevr-kit/math";
-import { DEFAULT_THEME, floatingPanel } from "altspacevr-kit/ui";
+## Contributing, security and licence
 
-const status = versionStatus(GARDEN_WORDS.version);
-if (!(await carriesSceneBuild(scene, SCENE_STAMP))) status.holdForScene();
-watchForUpdates(garden, builds, { ...watching, onUpdate: (notice) => status.follow(notice, () => garden.phase !== "dusk") });
-const opened = await floatingPanel("VersionBoard", [380, 400]);
-placeBeside(opened.holder, sign, vec(1.8, 0, 0));
-versionBoard(opened, DEFAULT_THEME, { version: GARDEN_BUILD.version, notes: GARDEN_NOTES, words: GARDEN_WORDS.version, status });
-```
-
-The build script stops on `notesProblem(notes, version)`: notes missing for the version, not one-line texts, or more
-than a board holds (`NOTES_FIT`, or a world's own fit for a board of another size).
-
-## Using it from a world
-
-`pageScreens` draws several HTML screens on one `asset_browser_world` texture. Keep one rectangle table for the
-scene and page. `pinSheet(size, { scene, name })` returns `{ root, toClient, dispose }`, pins the viewport, turns back
-retained zoom on the body using visible dimensions/page offsets, and sends the named scene message once. A scene
-OnJsReturnValue graph handles that message with Set World Browser Size after the SDK's default-size reset.
-`scaledSheet` and `scaledScreen` apply one budget scale; `screenArea(sheet.root, region, design)` keeps design pixels
-and scales them into the region. All presses use `wireScreenClicks(quad, region, handler, sheet)`, including the
-turn-back before DOM hit testing. `across` is 0..1 within the selected `data-act` element.
-
-A world composes page parts and supplies content, fonts and its skin:
-
-```ts
-import { pinSheet, screenArea, screenPacer, wireScreenClicks } from "altspacevr-kit/features";
-import { canvasTextMeasure, pageTitle, pagePurse, pageOfferCard, pageCardRow, pageBoardFrame,
-  pageBoardKey } from "altspacevr-kit/ui";
-
-const sheet = pinSheet(layout.size, { scene, name: layout.message });
-const area = screenArea(sheet.root, layout.region, layout.design);
-const measure = canvasTextMeasure();
-const title = pageTitle(measure, skin.title);
-const purse = pagePurse(measure, skin.price);
-const offer = pageOfferCard("buy", measure, skin.offer);
-pageBoardFrame(area, layout.design, {
-  header: [title.root, purse.root], body: pageCardRow([offer.root]),
-});
-const refresh = screenPacer();
-refresh.register(() => {
-  const content = menuContent();
-  return { key: pageBoardKey(content), write() {
-    title.set(content.title); purse.set(content.readout);
-    const choice = content.offers[0];
-    if (choice) offer.set(choice.face, choice.action());
-  } };
-});
-wireScreenClicks(quad, layout.region, () => {
-  const choice = menuContent().offers[0];
-  if (choice?.action().open) choice.press();
-  refresh.force();
-}, sheet);
-refresh.force();
-```
-
-`MenuContent.current` optionally supplies the current panel's image, name, line, tier/tiers and health.
-`pageCurrent` and `pageFooter` can join the assembly; header/body/footer slots can be omitted or supplied by the world.
-Each part retains its nodes and compares fields before writing. `pageChanges` skips repeated per-board keys.
-`screenPacer` defaults to a 250 ms beat, a 100 ms change request and three changed faces per animation frame;
-call `request()` after changes and `force()` after a press. `register()` returns an unregister callback; dispose
-the pacer and sheet when removing the UI. Canvas measurements are memoised and invalidated when fonts finish loading.
-
-The neutral skin uses solid `--board-background`, `--board-title-background`, `--board-card-background`,
-`--board-plaque-background` and `--board-action-background` tokens, with corresponding ink
-tokens, `--board-font`, `--board-card-width` and `--board-gap`. Use opaque colours behind text. Override tokens or
-add world CSS; decorations, pictures, words and fonts are world inputs. Titles, prices and buttons shrink to their
-configured minimum and then ellipsise without reading layout. Bundle HTML, CSS and fonts with uploaded page files.
-Scene quads stay active at load with a BS Object Id, UI-layer collider and pointer range; UV v runs from the bottom.
-
-A page that drives what a player sees by themselves (their own light levels, colours and sound volumes) keeps its
-settings in `deviceStorage` and writes scene lights (`BS.CT.Light`), sound volumes and graph messages directly: each
-change reaches only that player. `objectsUnder(scene, "Room/Lights")` finds a holder's family by path from the object
-table with no bridge call, `hexColour` packs a colour for a graph, `cyclePhase` and `cycleBlend` give every page the same
-moment of a slow wall-clock drift, and `stepFade` eases each channel at a capped rate, turning round from where it got to
-when a player changes their mind. The page steps fades a few times a second, never per frame.
-
-The kit ships as built JavaScript with type declarations (`prepare` runs `tsc` on install, since Node won't strip types
-inside `node_modules`). A world pins a tag, so a kit change reaches it only when the world moves its pin. Use the newest tag
-(`git ls-remote --tags --sort=-v:refname <kit repo> | head -1`, or the repository's Tags page):
-
-```sh
-npm install altspacevr-kit@git+https://github.com/your-account/AltspaceVR-Kit.git#vX.Y.Z
-```
-
-then set the dependency to the shorthand, which the lockfile resolves the same way:
-
-```json
-"dependencies": { "altspacevr-kit": "github:your-account/AltspaceVR-Kit#vX.Y.Z" }
-```
-
-Then copy that tag's skills into the world, where agents look for them, and again after every pin move:
-
-```sh
-npx altspacevr-kit-skills
-```
-
-
-The world's checks build on the kit's:
-
-- `biome.jsonc`: `"extends": ["altspacevr-kit/checks/biome-base.jsonc"]`, then the world's own `files` and one `overrides`
-  entry per area with `noRestrictedImports`.
-- The style test imports `altspacevr-kit/checks/style-rules` (`stackedComments`, `jsDocBlocks`, `moduleScopeMutables`,
-  `singleLetterNames`, `constructsUi`, each taking the root and the files to read) and adds the world's own rules.
-- `node node_modules/altspacevr-kit/checks/check-boot.mjs src --entry src/main.ts --bundle <built script>` loads every module
-  without `BS` under Node's type stripper, then evaluates the bundle against a stub window.
-- `jscpd --config node_modules/altspacevr-kit/checks/jscpd.json --threshold <what the tree meets> <folders>`.
-- `checks/world-checks.yml` is the CI to copy.
+- [CONTRIBUTING.md](CONTRIBUTING.md): proposing a fix or a skill, the checks a pull request passes, the skill rules.
+- [SECURITY.md](SECURITY.md): reporting a vulnerability privately.
+- [MIT licence](LICENSE).

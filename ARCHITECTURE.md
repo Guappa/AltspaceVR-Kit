@@ -1,7 +1,7 @@
 # Architecture
 
 Where each part of the page package lives, how a world starts on the kit and moves its pin, and what the app lets a
-page own. [README.md](README.md) is the tour with examples; this file is the
+page own. [docs/page-package.md](docs/page-package.md) is the tour with examples; this file is the
 map. The rest of the kit (skills, the world template, tools) and its rules are in [AGENTS.md](AGENTS.md).
 
 ## Layout
@@ -100,7 +100,7 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
 ## A world on the kit
 
 A world depends on the kit by tag, so a kit change reaches a world only when that world
-moves its pin. `README.md`, Using it from a world, has the lines a world's checks take from the kit.
+moves its pin. `docs/page-package.md`, Using it from a world, has the lines a world's checks take from the kit.
 
 **Starting a world.** A new world is its own repo. Its creator's agent follows
 `skills/onboard-a-new-creator/SKILL.md`: the tools at the versions the kit needs, the kit's `template/` copied to the
@@ -108,7 +108,7 @@ repo root (`AGENTS.md`, `CLAUDE.md`, the `.gitignore` that keeps regenerated fil
 the services the creator chooses, and a first-run check.
 
 **Adopting it.** Install the newest tag, then name it in the shorthand npm resolves the same way on every machine
-(`README.md`, Using it from a world, has both lines). A world's CI starts from `checks/world-checks.yml`.
+(`docs/page-package.md`, Using it from a world, has both lines). A world's CI starts from `checks/world-checks.yml`.
 
 **Moving a world's pin.** The install line above with the new tag, the dependency set to it, `npx altspacevr-kit-skills`
 in `page/` so the world's agents read the skills of that tag, the world's `npm run check`, and one commit (`build: pin

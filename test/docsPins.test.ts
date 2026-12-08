@@ -6,7 +6,7 @@ import { describe, it } from "node:test";
 const CONCRETE_PIN = /(?:altspacevr-kit|AltspaceVR-Kit)(?:\.git)?#v\d+\.\d+\.\d+/g;
 
 describe("the docs' install lines", () => {
-  for (const doc of ["README.md", "ARCHITECTURE.md"]) {
+  for (const doc of ["README.md", "ARCHITECTURE.md", "docs/page-package.md"]) {
     it(`${doc} names no concrete kit tag`, () => {
       const pins = readFileSync(new URL(`../${doc}`, import.meta.url), "utf8").match(CONCRETE_PIN) ?? [];
       assert.deepEqual(pins, [], `${doc} pins ${pins.join(", ")}; write #vX.Y.Z and point at the newest tag instead`);
