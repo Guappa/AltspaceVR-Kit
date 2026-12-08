@@ -48,7 +48,7 @@ describe("the host key", () => {
       await advance(160);
       assert.equal(network.valueAt(PATHS.host), HOST.uid);
     }
-    const refused = linesSince(from, /claim naming Guest .* was refused/);
+    const refused = linesSince(from, /claim naming Guest \([^)]*\) was refused/);
     assert.equal(refused.length, 1);
     assert.match(refused[0]!.line, /cheat or a broken page/);
   });
