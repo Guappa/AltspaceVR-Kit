@@ -1,0 +1,36 @@
+# Daily: when a newer creator SDK is out than the skills were checked against, open one issue for it, for review.
+name: sdk release
+
+on:
+  schedule:
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      # Pinned by commit, not tag: a tag can be moved to point at other code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - id: report
+        run: node scripts/sdk-release-report.mjs --out sdk-release.md
+      - name: Open one issue per SDK version
+        if: steps.report.outputs.status == 'newer'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ steps.report.outputs.latest }}
+        run: |
+          title="SDK update: $LATEST"
+          found=$(gh issue list --state all --label sdk-update --search "in:title \"$title\"" --json title --jq ".[] | select(.title == \"$title\") | .title" | head -n 1)
+          if [ -n "$found" ]; then echo "An issue for $LATEST exists already."; exit 0; fi
+          gh label create sdk-update --description "A newer creator SDK to bring the skills up to" --force
+          gh issue create --title "$title" --label sdk-update --body-file sdk-release.md

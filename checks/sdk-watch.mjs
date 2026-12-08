@@ -5,7 +5,8 @@ import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
 
-const PACKAGE = "com.sidequest.creator-sdk";
+// the SDK package is named once, in sdk-source.json beside this file
+const PACKAGE = JSON.parse(fs.readFileSync(new URL("./sdk-source.json", import.meta.url), "utf8")).package;
 const BREAKING_EXIT = 2;
 // the SDK's page script and runtime C#, its docs and its changelog: what the report reads of a package, inside its `package/`
 const KEPT = [/^Runtime\/Resources\/injection\.js$/, /^Runtime\/.*\.cs$/, /^Docs\/.*\.md$/, /^CHANGELOG\.md$/];
