@@ -110,7 +110,10 @@ keeps baking. Outdoor props need outdoor probes to blend from (see [bake-lightin
 - Nothing may depend on the depth or opaque texture (soft particles, Shader Graph Scene Color or Scene Depth, refraction,
   depth-fade water): either it breaks on Quest or it pushes the host off its fast on-tile path.
 - Normal maps read flat in stereo and barely show on baked statics (directional mode None): model a bevel you can see,
-  drop the normal map on baked scenery.
+  drop the normal map on baked scenery. Masonry reads as stone without one: a single brick-course texture on
+  world-space UVs (projected along each face's main axis, in metres) keeps the courses at one size and lined up across
+  every piece and seam, and modelled trim (plinth, string course, corner quoins, window and door surrounds,
+  crenellations) gives the relief the bake can shade.
 - The stock URP shaders ignore vertex colours; baking light or AO into vertex colours needs a custom shader. (The SDK's AOBaking component bakes AO into vertex colours on each player's device at load; a palette shade costs nothing.) In a palette
   world a darker shade on a crevice face does the same for free.
 - Depth inside a thin glowing object (bubbles in a tube) is traced per pixel against a fixed handful of procedural
