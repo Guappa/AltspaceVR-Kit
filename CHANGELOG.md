@@ -4,9 +4,9 @@ What each release of AltspaceVR-Kit holds. Work merged since the last release wa
 tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## Unreleased
 
-## [0.52.4] - 2026-12-09
+## 0.52.4 - 2026-12-09
 
 ### Changed
 
@@ -14,21 +14,16 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   the SDK's ready-made mirror, walk-through portals link areas without a fade, and skills link the SDK's pages instead
   of copying its component lists and registry scopes.
 
-## [0.52.3] - 2026-12-09
+## 0.52.3 - 2026-12-09
 
 ### Fixed
 
 - The SDK release report unzips the SDK package before reading it, so it lists the docs a new SDK changes.
 - The testing skills find Play mode's player by its camera, for the player SDK 4.0.44 brings.
 
-## [0.52.2] - 2026-12-09
+## 0.52.2 - 2026-12-09
 
 ### Changed
 
 - Every object in a world has one owner, a generator or hand edits: the base structure is generated once and handed
   over, what repeats or derives is generated, everything else is placed by hand.
-
-[Unreleased]: https://github.com/Guappa/AltspaceVR-Kit/compare/v0.52.4...HEAD
-[0.52.4]: https://github.com/Guappa/AltspaceVR-Kit/compare/v0.52.3...v0.52.4
-[0.52.3]: https://github.com/Guappa/AltspaceVR-Kit/compare/v0.52.2...v0.52.3
-[0.52.2]: https://github.com/Guappa/AltspaceVR-Kit/compare/v0.52.1...v0.52.2
