@@ -26,6 +26,9 @@ npm run check
 and the skill checks. A pull request passes it, and its commits follow
 [Conventional Commits](https://www.conventionalcommits.org/) (`feat(ui): ...`, `fix(skills): ...`).
 
+A pull request that changes what creators or worlds get adds a line under `## [Unreleased]` in
+[CHANGELOG.md](CHANGELOG.md); releases are tagged in batches.
+
 CI also scans the commits a pull request adds for keys and tokens (gitleaks). Keys belong in environment variables;
 if the scan flags one, its run summary says what it found and how to clear it.
 
