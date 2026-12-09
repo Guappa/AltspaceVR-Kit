@@ -11,8 +11,9 @@ use tools.
 **Who it's for:** anyone building an Altspace world with an agent, including people who have never opened Unity. Any
 agent that reads `AGENTS.md` and Agent Skills works: Claude Code, Codex, Cursor, Gemini CLI, Copilot.
 
-**What works out of the box:** the skills, the world template and the page package, with either Unity bridge (MCP for
-Unity or Creator Works MCP). A fresh machine usually lacks Node.js and a few other tools; the onboarding skill checks
+**What works out of the box:** the skills, the world template and the page package. MCP for Unity runs every Unity
+skill, including the kit's checks that run C# in the editor; Creator Works MCP covers scene work and the SDK's Visual
+Scripting, and the agent hands the C#-only steps to the creator. A fresh machine usually lacks Node.js and a few other tools; the onboarding skill checks
 what is there and installs what is missing, so a short install list is the normal first step, not a problem.
 
 **Safe to try:** everything is readable source under the MIT licence. The kit's scripts only copy its skills into a
