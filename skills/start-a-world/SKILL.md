@@ -1,9 +1,9 @@
 ---
 name: start-a-world
-description: "Use when creating a new Altspace world, or a template world players clone and decorate in the in-game editor, or checking the platform's hard limits: Unity version, SDK registry, URP, layers, upload rules, Quest budgets, object-id limits."
+description: "Use when creating a new Altspace world or checking the platform's hard limits: Unity version, SDK registry, URP, layers, upload rules, Quest budgets, object-id limits."
 metadata:
   sdk-checked: "4.0.38"
-  sdk-checked-on: "2026-12-09"
+  sdk-checked-on: "2026-12-08"
 ---
 
 # Start a world
@@ -53,27 +53,6 @@ first world. A new world is a new Unity project in its own repo: copy the kit's 
   from code too: `BS.SDKEditor.BuildChecks.BuildChecklist.Run(scenePath, null, false)` returns its issues and a
   `Summary` ("All checks passed"). Run it on the saved world scene after every Build Scene and before reporting work
   done or committing it.
-
-## A world players clone and decorate
-
-A template world is a base that players clone and furnish with Altspace's in-game editor. The editor isn't in the SDK
-docs yet; check [altvr.app/docs](https://altvr.app/docs/) and the app itself for anything below that the plan relies on.
-
-- **Ship a shell.** Terrain, walls, floors, stairs, doors, water and big scenery; no furniture, props or decoration,
-  which players bring. Leave open floor and wall where building is expected, and keep floors level and walkable so a
-  placed object sits flat.
-- **Match the light to the editor's objects.** They draw at one full brightness with no shadows, even in dark places
-  (measured on SDK 4.0.38). Light the world to sit beside them: bright and even everywhere, interiors and caves
-  included, shade kept shallow, no realtime lights ([bake-lighting](../bake-lighting/SKILL.md)).
-- **Leave most of the frame to what players add.** Placed objects and avatars share the device's budget, so the shell
-  aims well under the [performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)
-  limits in draw calls and triangles; set the template's own targets before building and measure every view against
-  them ([measure-performance](../measure-performance/SKILL.md)).
-- **Check in the app before writing the page:** whether a cloned world keeps the template's page script (synced doors,
-  sounds, effects) and any limit on placed objects. Plan the shell so it still works if a clone drops the script.
-- Preview the look before Unity with editor-style objects in the concept blockout
-  ([block-out-a-concept](../block-out-a-concept/SKILL.md)): drawn unlit, they show at once whether the world's light
-  matches them.
 
 ## SDK docs
 

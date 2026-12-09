@@ -71,10 +71,6 @@ test reads the committed scene for the same (for example `page/test/sceneBake.te
 
 ## Lights
 
-- A world players decorate in the in-game editor lights to match its objects, which ignore the world's light: bake
-  everything, keep a baked shadow close to the sunlit brightness (sky light high against the sun), and give interiors
-  and caves a strong warm ambient so an unlit object and the room around it read at the same brightness
-  ([start-a-world](../start-a-world/SKILL.md), A world players clone and decorate).
 - Judge baked brightness on a Quest as well as a PC: the same lightmaps measured darker on a Quest in one
   world, and the platform disputes how much, so check your own world on both. If a world brightens
   its bake for Quest, keep that as one shared factor on every baked light and the skylight, set where the lights are
