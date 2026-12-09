@@ -2,7 +2,7 @@
 name: port-udon-behaviour
 description: "Use when moving Udon, UdonSharp or other existing Unity behaviour to Altspace: preserve authored values, choose supported Creator SDK equivalents, and verify events, ownership and late joins separately."
 metadata:
-  sdk-checked: "4.0.38"
+  sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
 

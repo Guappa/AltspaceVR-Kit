@@ -2,8 +2,8 @@
 name: start-a-world
 description: "Use when creating a new Altspace world or checking the platform's hard limits: Unity version, SDK registry, URP, layers, upload rules, Quest budgets, object-id limits."
 metadata:
-  sdk-checked: "4.0.38"
-  sdk-checked-on: "2026-12-08"
+  sdk-checked: "4.0.44"
+  sdk-checked-on: "2026-12-09"
 ---
 
 # Start a world
@@ -22,12 +22,13 @@ first world. A new world is a new Unity project in its own repo: copy the kit's 
 
 - **Unity at exactly the version the SDK's [installation](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/installation.md) page names**, with Android +
   Windows build support. Other versions may not load in the app.
-- **SDK registry** ([installation](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/installation.md)): scoped registry `https://greenfield-registry.sdq.st` (scopes `com.sidequest.*`, `com.basis.*`). The host
+- **SDK registry:** add the scoped registry exactly as the SDK's [installation](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/installation.md) page gives it, and
+  compare its scopes after every SDK update, since they grow with the SDK's dependencies. The host
   is a CNAME to `custom.bonto.run`; a DNS filter (a Pi-hole) blocks it unless `greenfield-registry.sdq.st` is on its allow list.
 - **URP**, Linear color space, Forward on Quest (Vulkan), at the URP version the SDK's installation page names. Keep
   reflection-probe blending and box projection on in every URP asset: the app has them on,
   and a variant stripped in our asset is missing in the app.
-- **The World Builder uploads `index.html`, `script.js` and the other files directly in `Assets/WebRoot` of the types
+- **The Builder uploads `index.html`, `script.js` and the other files directly in `Assets/WebRoot` of the types
   and sizes the SDK's [publishing](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/publishing.md) page lists.** Anything else (folders, other types) works in Play
   mode but not once published; read that page for the name rules too. Keep `ProjectSettings/BSWorldWebFiles.json` in git.
 - **Layers are fixed by the client** ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md) is the table of which layer is

@@ -1,22 +1,24 @@
 ---
 name: build-inventory-objects
-description: "Use when making a player inventory object (a prefab built with the Inventory Builder): allowed components, physics, animation and see-through bodies."
+description: "Use when making a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation and see-through bodies."
 metadata:
-  sdk-checked: "4.0.38"
-  sdk-checked-on: "2026-12-08"
+  sdk-checked: "4.0.44"
+  sdk-checked-on: "2026-12-09"
 ---
 
 # Build inventory objects
 
 ## Inventory objects
 
-Players' own objects (see the SDK's inventory-objects page for the current builder and how to open it): one prefab
-each, built and uploaded into the user's inventory. On Quest, other players see an item drawn with a shader outside
-the SDK's BS and Mobile set as Unlit, so an item others will see on Quest uses those shaders; the custom-shader
-methods below are for an item only its owner sees, or for Windows. They carry no page, so they all share one project,
-an `inventory-items` project of its own.
-- Only meshes (skinned too), sprites, lines, trails, particles, lights, 3D audio, Animator/Animation, LOD groups, text (Text Mesh, TMP, BS Text), a Rigidbody with box, sphere, capsule or mesh colliders, and the BS components Text, Billboard, Light, Rigidbody, Physic Material, the colliders, Grababble, Grab Handle and Object Id pass. Visual Scripting graphs are kept but stay off; joints, cameras, canvases and Inspector events are refused. Motion
-  is an animation clip, not code.
+Players' own objects ([inventory objects](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/inventory-objects.md) has the builder and how to open it): one
+prefab each, built and uploaded into the user's inventory. They carry no page, so they all share one project, an
+`inventory-items` project of its own.
+- Other players see the version built for their safety level ([three versions](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/three-versions.md)). Build the
+  Safe version with the shaders Safe players see ([shaders for Safe](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/shaders.md)), so the editor shows what
+  they get, and keep scripts and heavier parts for the Balanced and Full Trust versions. The custom-shader methods
+  below are for the versions that keep their own shaders.
+- Read [what each level may use](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/what-content-may-use.md) before adding a component; the Builder
+  refuses what a version may not hold and names it. Motion is an animation clip, not code.
 - An object without its own collider and a non-kinematic Rigidbody stays where it is let go and hangs in the air. Give
   anything that should fall both, with a no-bounce, high-friction physics material.
 - A custom centre of mass does not survive spawning: a deuce that righted itself from every drop in Unity landed on its
@@ -50,3 +52,6 @@ an `inventory-items` project of its own.
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
 
 - [building-in-unity/inventory-objects.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/inventory-objects.md)
+- [safety-levels/three-versions.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/three-versions.md)
+- [safety-levels/shaders.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/shaders.md)
+- [building-in-unity/what-content-may-use.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/what-content-may-use.md)

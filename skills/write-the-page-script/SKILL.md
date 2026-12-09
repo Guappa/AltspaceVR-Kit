@@ -2,8 +2,8 @@
 name: write-the-page-script
 description: "Use when writing a world's page script (index.html / script.js, the BS API): shared state, trigger zones, player controls and what the page can reach."
 metadata:
-  sdk-checked: "4.0.38"
-  sdk-checked-on: "2026-12-08"
+  sdk-checked: "4.0.44"
+  sdk-checked-on: "2026-12-09"
 ---
 
 # Write the page script
@@ -193,7 +193,7 @@ metadata:
   animated properties must advance unseen; `CullCompletely` pauses evaluation off screen. A Legacy loop can instead
   restart with `SetActive` off and on at cycle boundaries, with Animation culling Always Animate. Toggling restarts a
   sound on the same object too, so keep continuous sound on a separate object.
-- A player's body, head, hands and feet all fire trigger zones in the app (only the body in Play mode); the event's
+- A player's body, head, hands and feet all fire trigger zones; the event's
   `detail.tag` says which. A zone that means "standing here" ignores the hand tags, as the kit's presence does, so
   reaching in doesn't count.
 - A trigger zone for the local player: a box trigger with BS Object Id and BS Collider Events, on a user layer ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)).

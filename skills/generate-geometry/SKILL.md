@@ -2,8 +2,8 @@
 name: generate-geometry
 description: "Use when building a world's shell, rooms or terrain from code: generated meshes, welded built-in forms, a generated skeleton with props as assets."
 metadata:
-  sdk-checked: "4.0.38"
-  sdk-checked-on: "2026-12-08"
+  sdk-checked: "4.0.44"
+  sdk-checked-on: "2026-12-09"
 ---
 
 # Generate geometry

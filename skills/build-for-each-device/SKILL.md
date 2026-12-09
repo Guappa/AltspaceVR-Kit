@@ -2,15 +2,18 @@
 name: build-for-each-device
 description: "Use when a world must look right and fit on every device: the SDK's BS and Mobile shaders, mirrors, Gaussian splats, the Quest 2 and Quest 3 platform filter, the Builder's checks (leftover APV data, the Bundle Analyzer) and the bundle size limit."
 metadata:
-  sdk-checked: "4.0.38"
-  sdk-checked-on: "2026-12-08"
+  sdk-checked: "4.0.44"
+  sdk-checked-on: "2026-12-09"
 ---
 
 # Build for each device
 
-- **Shaders:** on Quest, other players may see a shader outside the SDK's BS and Mobile set as Unlit (inventory items
-  above all); use the SDK's shaders for what others must see right, and check the rendering page for the current set.
-- **Mirrors** draw the scene again; use the SDK's mirror component and keep it small and out of the way.
+- **Shaders:** pick a world's shaders by cost on Quest; the SDK's own mobile set ([Mobile Shaders](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md))
+  is built for it. Inventory objects and avatars other players see follow their safety level
+  ([build-inventory-objects](../build-inventory-objects/SKILL.md)).
+- **Mirrors** draw the scene again for each eye; start from the SDK's ready-made mirror with its view and quality
+  choices ([rendering](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md)), so each player can pick the cheap view, keep it small and out of
+  the way, and give a big one a way to switch off.
 - **Gaussian splats** are a rendering component of their own; read their limits on Quest before using one.
 - **Platform filter:** objects can be kept to Quest 2, Quest 3 or Windows, so one scene carries a lighter version for a
   weaker device.
@@ -23,6 +26,7 @@ metadata:
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
 
 - [components/rendering.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md)
+- [shaders/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md)
 - [building-in-unity/platform-filter.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/platform-filter.md)
 - [building-in-unity/builder.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/builder.md)
 - [building-in-unity/publishing.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/publishing.md)

@@ -2,8 +2,8 @@
 name: build-a-board-game
 description: "Use when adding a table game such as chess: pieces, rules, turns and shared state."
 metadata:
-  sdk-checked: "4.0.38"
-  sdk-checked-on: "2026-12-08"
+  sdk-checked: "4.0.44"
+  sdk-checked-on: "2026-12-09"
 ---
 
 # Build a board game

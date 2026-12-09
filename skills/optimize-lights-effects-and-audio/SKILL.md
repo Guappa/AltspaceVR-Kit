@@ -2,8 +2,8 @@
 name: optimize-lights-effects-and-audio
 description: "Use when a world adds realtime lights, a large outdoor view, many animated enemies, particles or audio, and must still hold frame rate on Quest."
 metadata:
-  sdk-checked: "4.0.38"
-  sdk-checked-on: "2026-12-08"
+  sdk-checked: "4.0.44"
+  sdk-checked-on: "2026-12-09"
 ---
 
 # Optimize lights, effects and audio

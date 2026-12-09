@@ -2,8 +2,8 @@
 name: place-furniture-and-props
 description: "Use when furnishing a room or placing props and scenery players can touch: placement, seats, solidity and real-world plausibility."
 metadata:
-  sdk-checked: "4.0.38"
-  sdk-checked-on: "2026-12-08"
+  sdk-checked: "4.0.44"
+  sdk-checked-on: "2026-12-09"
 ---
 
 # Place furniture and props

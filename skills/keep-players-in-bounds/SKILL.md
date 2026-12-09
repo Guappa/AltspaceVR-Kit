@@ -2,8 +2,8 @@
 name: keep-players-in-bounds
 description: "Use when players must not leave an area, fall off the map or teleport where they shouldn't."
 metadata:
-  sdk-checked: "4.0.38"
-  sdk-checked-on: "2026-12-08"
+  sdk-checked: "4.0.44"
+  sdk-checked-on: "2026-12-09"
 ---
 
 # Keep players in bounds

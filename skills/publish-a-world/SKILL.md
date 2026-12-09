@@ -2,8 +2,8 @@
 name: publish-a-world
 description: "Use before building or uploading a world: Builder checklist, baked-light checks, asset uploads on altvr.app, caching and choosing the right target world."
 metadata:
-  sdk-checked: "4.0.38"
-  sdk-checked-on: "2026-12-08"
+  sdk-checked: "4.0.44"
+  sdk-checked-on: "2026-12-09"
 ---
 
 # Publish a world
@@ -12,7 +12,7 @@ metadata:
 
 Build and upload go through the Builder window, signed in with the user's SideQuest account (https://altvr.app/link).
 Uploading publishes to the world's `https://<address>.<world host>` (the address the Builder shows): confirm with the user before every upload. New
-worlds start Private; changing who can join is done on altvr.app and is the user's call. Assets the page loads (music as .mp3, .ogg or .wav, images, JSON) go in `Assets/WebRoot` and the World Builder uploads them (Upload web files for page-only changes). altvr.app's Edit world > Assets is for deleting files or for uploads made outside the Builder; a Builder upload replaces a same-named file uploaded there.
+worlds start Private; changing who can join is done on altvr.app and is the user's call. Assets the page loads (music as .mp3, .ogg or .wav, images, JSON) go in `Assets/WebRoot` and the Builder uploads them (Upload web files for page-only changes). altvr.app's Edit world > Assets is for deleting files or for uploads made outside the Builder; a Builder upload replaces a same-named file uploaded there.
 - The Assets list shows only the first 20 files in reverse name order and has no next page: delete old files before
   uploading new ones that sort after them, or the old ones drop out of reach. Stay on the page until an upload's files
   are listed; leaving early drops the rest.

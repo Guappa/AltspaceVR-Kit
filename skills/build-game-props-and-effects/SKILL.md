@@ -2,8 +2,8 @@
 name: build-game-props-and-effects
 description: "Use when a game needs aimed props, things players build during play, or shots and hit effects."
 metadata:
-  sdk-checked: "4.0.38"
-  sdk-checked-on: "2026-12-08"
+  sdk-checked: "4.0.44"
+  sdk-checked-on: "2026-12-09"
 ---
 
 # Build game props and effects

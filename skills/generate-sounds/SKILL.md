@@ -2,8 +2,8 @@
 name: generate-sounds
 description: "Use when a world needs sound effects, music or voices: generating them with ElevenLabs and sending numbered previews."
 metadata:
-  sdk-checked: "4.0.38"
-  sdk-checked-on: "2026-12-08"
+  sdk-checked: "4.0.44"
+  sdk-checked-on: "2026-12-09"
 ---
 
 # Generate sounds

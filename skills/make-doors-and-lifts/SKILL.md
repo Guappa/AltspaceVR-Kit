@@ -2,8 +2,8 @@
 name: make-doors-and-lifts
 description: "Use when adding doors players open or lifts that carry them."
 metadata:
-  sdk-checked: "4.0.38"
-  sdk-checked-on: "2026-12-08"
+  sdk-checked: "4.0.44"
+  sdk-checked-on: "2026-12-09"
 ---
 
 # Make doors and lifts
@@ -20,7 +20,7 @@ what draws (see [cull-what-cannot-be-seen](../cull-what-cannot-be-seen/SKILL.md)
   beside it, one on each side, never to a click on the doorway: each button is its own UI-layer trigger with a BS Object
   Id sized to the plate, and plays a short click from the plate for players nearby. Every door needs a plate on both
   sides, so a doorway that fills its wall gets its plate on the wall beside it.
-- Trigger events carry `detail.tag` for the avatar part that touched (the player's tags (body, head, feet, left and right hand; test with `BS.IsPlayerTag(tag)`; Play mode has only `BSLocalCharacter`)); presence counting adds every local part together.
+- Trigger events carry `detail.tag` for the avatar part that touched (the player's tags (body, head, feet, left and right hand; test with `BS.IsPlayerTag(tag)`)); presence counting adds every local part together.
 
 ## Lifts
 

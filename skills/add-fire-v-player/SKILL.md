@@ -2,7 +2,7 @@
 name: add-fire-v-player
 description: "Use when a world wants a shared YouTube player, a playlist players vote on, or karaoke: getting Fire-V-Player, the community player many worlds use, and setting it up from its own guide."
 metadata:
-  sdk-checked: "4.0.38"
+  sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
 

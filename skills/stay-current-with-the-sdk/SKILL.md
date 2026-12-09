@@ -2,8 +2,8 @@
 name: stay-current-with-the-sdk
 description: "Use at the start of a working session, before a build, or when the user pastes an SDK changelog: read the SDK docs, check for updates and bump every world's pin."
 metadata:
-  sdk-checked: "4.0.38"
-  sdk-checked-on: "2026-12-08"
+  sdk-checked: "4.0.44"
+  sdk-checked-on: "2026-12-09"
 ---
 
 # Stay current with the SDK

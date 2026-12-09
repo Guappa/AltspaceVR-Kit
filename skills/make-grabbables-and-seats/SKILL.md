@@ -2,8 +2,8 @@
 name: make-grabbables-and-seats
 description: "Use when adding objects players pick up and throw, or seats they sit in."
 metadata:
-  sdk-checked: "4.0.38"
-  sdk-checked-on: "2026-12-08"
+  sdk-checked: "4.0.44"
+  sdk-checked-on: "2026-12-09"
 ---
 
 # Make grabbables and seats
@@ -80,7 +80,7 @@ metadata:
   Events: grabbing the grip swings the body. Give the body a BS World Object (a grab handle adds one only when it sits on
   the Rigidbody itself) and about 2 kg: a 20 kg body without one grabbed but would not swing, moving only when bumped,
   and the light body with one swings. SDK Play mode can't show the difference, as its hand drives at unlimited strength
-  and finds the body regardless; test grabbing in the app. Graphs on the grip see its grab and release, so an aim line
+  and finds the body regardless (measured on SDK 4.0.37); test grabbing in the app. Graphs on the grip see its grab and release, so an aim line
   switched on and off there shows only to the player holding it.
 - A thrown shot (a bottle from a mounted cannon) arcs, so its weapon carries a launch speed in the world's shared shot
   data, the page tests hits along the curve and lands it on the ground (the kit's `looseLob`), and the aim line is a

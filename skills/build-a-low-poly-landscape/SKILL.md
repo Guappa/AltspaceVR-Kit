@@ -2,8 +2,8 @@
 name: build-a-low-poly-landscape
 description: "Use when making an outdoor low-poly landscape: big simple faces, mesas, paths and props for detail."
 metadata:
-  sdk-checked: "4.0.38"
-  sdk-checked-on: "2026-12-08"
+  sdk-checked: "4.0.44"
+  sdk-checked-on: "2026-12-09"
 ---
 
 # Build a low-poly landscape

@@ -2,8 +2,8 @@
 name: generate-models
 description: "Use when generating 3D models from text or images (Tripo and similar) and preparing them for a world."
 metadata:
-  sdk-checked: "4.0.38"
-  sdk-checked-on: "2026-12-08"
+  sdk-checked: "4.0.44"
+  sdk-checked-on: "2026-12-09"
 ---
 
 # Generate models
