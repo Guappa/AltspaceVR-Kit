@@ -25,9 +25,9 @@ have been shown. Until then call it queued or not built yet.
 
 - The creator starts Unity. Never launch the editor from a shell.
 - Bake lighting only with the creator's yes, once per batch of changes, never between requests.
-- Every object has one owner: a generator or hand edits, never both. Generate the shell once with the runs that follow its
-  edges, plus scatter and derived data (colliders, guards); place everything else by hand in the scene; model in
-  Blender only detailed props. Once a generated area
+- Every object has one owner: a generator or hand edits, never both. Generate the base structure once, with what follows
+  its edges or shape, and what repeats at scale or derives from other geometry; place everything else by hand in the
+  scene; model in Blender only what needs detail Unity can't make. Once a generated area
   is accepted it is handed over and edited in place, committed, with git and Undo as the safety net; never regenerate an
   area for a small change ([generate-geometry](../skills/generate-geometry/SKILL.md), Who owns an object).
 - Show the creator every visual change as pictures.

@@ -10,9 +10,8 @@ metadata:
 
 ## Running Blender
 
-Blender is only for detailed props and models: curved, sculpted or many-part forms Unity can't make. Rooms, placing,
-moving and resizing, and simple shapes (a box, a plank, a panel) happen in Unity
-([generate-geometry](../generate-geometry/SKILL.md), Who owns an object).
+Blender is only for models that need detail Unity can't make. Placing, moving, resizing and simple shapes happen in
+Unity ([generate-geometry](../generate-geometry/SKILL.md), Who owns an object).
 
 Install Blender (setup and the optional Blender MCP server: [set-up-creation-services](../set-up-creation-services/SKILL.md))
 and build every model with a script, never by hand: `blender -b --factory-startup --python <script.py> -- <args>`, the
