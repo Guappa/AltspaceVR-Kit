@@ -82,7 +82,7 @@ export async function readPackage(stream) {
   return files;
 }
 
-async function downloadPackage(url) {
+export async function downloadPackage(url) {
   const response = await fetch(url);
   if (!response.ok || !response.body)
     throw new Error(

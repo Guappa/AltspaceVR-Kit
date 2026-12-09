@@ -1,7 +1,7 @@
 // Reports a newer creator SDK for the kit itself: the docs pages it changed, the skills citing them, and the re-tests.
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { docsDiff, isNewer, readPackage, workaroundsDue } from "../checks/sdk-watch.mjs";
+import { docsDiff, downloadPackage, isNewer, workaroundsDue } from "../checks/sdk-watch.mjs";
 import { kitRoot, readSkills } from "./skill-files.mjs";
 
 // the one place the SDK's registry and package are named; a move of either is a change here alone
@@ -17,11 +17,8 @@ async function fetchJson(url) {
   return response.json();
 }
 
-async function packageAt(packument, version) {
-  const response = await fetch(packument.versions[version].dist.tarball);
-  if (!response.ok)
-    throw new Error(`SDK report: the ${version} package didn't download (HTTP ${response.status}); try again later.`);
-  return readPackage(response.body);
+function packageAt(packument, version) {
+  return downloadPackage(packument.versions[version].dist.tarball);
 }
 
 // the newest SDK the kit's skills were checked against, by their own metadata
