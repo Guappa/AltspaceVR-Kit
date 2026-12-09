@@ -26,6 +26,9 @@ npm run check
 and the skill checks. A pull request passes it, and its commits follow
 [Conventional Commits](https://www.conventionalcommits.org/) (`feat(ui): ...`, `fix(skills): ...`).
 
+CI also scans the commits a pull request adds for keys and tokens (gitleaks). Keys belong in environment variables;
+if the scan flags one, its run summary says what it found and how to clear it.
+
 ## Skills
 
 A skill is `skills/<name>/SKILL.md` in the [Agent Skills](https://agentskills.io/specification) format:

@@ -242,4 +242,4 @@ The world's checks build on the kit's:
 - `node node_modules/altspacevr-kit/checks/check-boot.mjs src --entry src/main.ts --bundle <built script>` loads every module
   without `BS` under Node's type stripper, then evaluates the bundle against a stub window.
 - `jscpd --config node_modules/altspacevr-kit/checks/jscpd.json --threshold <what the tree meets> <folders>`.
-- `checks/world-checks.yml` and `checks/sdk-watch.yml` are the CI to copy once: each calls the kit's own workflow at the tag it names, so moving that tag with the page's pin updates the world's CI.
+- `checks/world-checks.yml` and `checks/sdk-watch.yml` are the CI to copy once: each calls the kit's own workflow at the tag it names, so moving that tag with the page's pin updates the world's CI. The world checks also have a `secrets` job: it scans each pull request's and push's new commits for keys and tokens with gitleaks, and the run summary says what it found and how to fix it.

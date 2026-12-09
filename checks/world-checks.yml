@@ -13,3 +13,5 @@ permissions:
 jobs:
   checks:
     uses: your-account/AltspaceVR-Kit/.github/workflows/world-checks.yml@vX.Y.Z
+  secrets:
+    uses: your-account/AltspaceVR-Kit/.github/workflows/secret-scan.yml@vX.Y.Z

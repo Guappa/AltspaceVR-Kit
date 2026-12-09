@@ -36,4 +36,4 @@ have been shown. Until then call it queued or not built yet.
   it appears. The exception is generated output that ships or that Unity holds by asset ID, which is committed: the
   uploaded page bundle (`Assets/WebRoot/script.js`), layout JSON Unity reads, installed model FBX files and baked
   animation clips. A fresh clone then builds and uploads the same world without rerunning every generator.
-- Secrets (API keys) live in environment variables, never in a file in the repo.
+- Secrets (API keys) live in environment variables, never in a file in the repo; the world's CI scans every change for them.
