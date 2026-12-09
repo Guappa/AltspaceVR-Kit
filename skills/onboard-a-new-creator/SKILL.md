@@ -17,26 +17,40 @@ permission to install software, for the whole list.
 - Their system, and which devices the world is for (assume Quest unless told otherwise).
 - Which creation services they have accounts for (sound, 3D models, others); only those get set up.
 
-## Dependencies
+## What to install
 
-Everything the kit relies on.
+A fresh machine misses most of these, and that is expected: this skill installs them. Check each, install what is
+missing, then check again. Install only the per-feature tools for features the creator wants.
+
+**Required for every world**
 
 | Tool | Needed for | Version | Check |
 | --- | --- | --- | --- |
-| Git | The world's history; installing the kit | any current | `git --version` |
-| Node.js | The page script's build and checks; `npx altspacevr-kit-skills` | 22.18 or newer; 24 LTS recommended | `node --version` |
-| Python | `tools/sound.py`, the Blender pipeline's helpers | 3.11 or newer | `python --version` |
-| Python packages | `tools/requirements.txt` in the kit (`python -m pip install -r` it) | as listed | `python -c "import numpy"` |
-| ffmpeg | Audio conversion in `sound.py` | any current | `ffmpeg -version` |
-| uv | Starting MCP servers (Unity, Blender) | any current | `uv --version` |
-| Unity Hub and the Unity editor | The world itself | exactly the editor version in [start-a-world](../start-a-world/SKILL.md), with **Android Build Support** (OpenJDK, Android SDK & NDK) for Quest and **Windows Build Support** | the Hub lists that editor with both modules |
-| Blender | Building models from scripts | current LTS (5.1 or newer for Blender's own MCP server) | `blender --version` |
-| GitHub CLI (optional) | The SDK docs check | any current | `gh --version` |
+| Git | The world's history; installing the kit | a current release | `git --version` |
+| Node.js | The page script's build and checks; `npx altspacevr-kit-skills` | 22.18 or newer (the current LTS is best) | `node --version` |
+| Unity Hub and the Unity editor | The world itself | exactly the version the SDK's [installation](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/installation.md) page names, with Android and Windows build support | the Hub lists that editor with both modules |
+| A Unity bridge for the agent | The agent working in the editor | see [set-up-creation-services](../set-up-creation-services/SKILL.md) | the agent lists the open scene |
+| uv | Starting the Unity bridge's server | a current release | `uv --version` |
+
+**Per feature: install only when the world uses it**
+
+| Tool | Needed for | Version | Check |
+| --- | --- | --- | --- |
+| Python and the kit's `tools/requirements.txt` | Generated sound (`sound.py`) and the Blender helpers | 3.11 or newer | `python -c "import numpy"` |
+| ffmpeg | Generated sound | a current release | `ffmpeg -version` |
+| Blender | Building models from scripts | the current LTS | `blender --version` |
+| GitHub CLI | Opening issues and pull requests from the agent | a current release | `gh --version` |
+
+An old Git still works; update it when the creator agrees.
 
 The creator signs in to Unity Hub themselves (a free Personal licence works) and opens Unity themselves; an agent never
 launches the editor from a shell.
 
 ## Start the world
+
+Before creating the Unity project, read the SDK's installation page and compare its editor version with the editors
+Unity Hub lists. If the right one is missing, install it first: a project made on another version may not load in the
+app, and an existing project on another version isn't the place to start a new world.
 
 1. A new git repo with the kit's `template/` files at its root (`AGENTS.md`, `CLAUDE.md`, `.gitignore`), the world's
    name filled in.

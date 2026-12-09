@@ -1,12 +1,21 @@
 ---
 name: drive-unity-with-mcp
-description: "Use when an agent controls the Unity editor: UnityMCP, execute_code, scripted edits, checklists and screenshots from code."
+description: "Use when an agent controls the Unity editor through either Unity bridge (MCP for Unity or Creator Works MCP): running editor code, scripted edits, checklists and screenshots from code."
 metadata:
   sdk-checked: "4.0.38"
   sdk-checked-on: "2026-12-08"
 ---
 
 # Drive Unity with MCP
+
+Two Unity bridges work with the kit; use the one the creator has, one per project.
+
+- **MCP for Unity (CoplayDev)** runs editor C# with `execute_code` and sets itself up for most agents.
+- **Creator Works MCP** knows the Creator SDK's `BS.*` contracts and builds Visual Scripting graphs checked by the SDK's
+  own validator; read its tool list for the call that runs editor code.
+
+Where a skill says `execute_code`, use the bridge's tool that runs C# in the editor; everything else (the checklist,
+screenshots, scene edits) is the same code through either.
 
 ## Unity
 

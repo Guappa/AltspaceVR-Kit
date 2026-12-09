@@ -51,7 +51,7 @@
 | [capture-photos-and-recordings](skills/capture-photos-and-recordings/SKILL.md) | Use when a world takes photos or recordings of players, or offers a photo spot: the SDK's photo and recording calls. |
 | [configure-world-settings](skills/configure-world-settings/SKILL.md) | Use when a world needs settings that live on altvr.app rather than in Unity or the page: zones, player physics, whether scripts may move players, and anti-cheat for signed changes. |
 | [cull-what-cannot-be-seen](skills/cull-what-cannot-be-seen/SKILL.md) | Use when a world has rooms or areas hidden from each other: occlusion culling and drawing only what can be seen from where the player stands. |
-| [drive-unity-with-mcp](skills/drive-unity-with-mcp/SKILL.md) | Use when an agent controls the Unity editor: UnityMCP, execute_code, scripted edits, checklists and screenshots from code. |
+| [drive-unity-with-mcp](skills/drive-unity-with-mcp/SKILL.md) | Use when an agent controls the Unity editor through either Unity bridge (MCP for Unity or Creator Works MCP): running editor code, scripted edits, checklists and screenshots from code. |
 | [find-visual-glitches](skills/find-visual-glitches/SKILL.md) | Use when checking a scene for z-fighting, flicker or ground the player can see through. |
 | [generate-geometry](skills/generate-geometry/SKILL.md) | Use when building a world's shell, rooms or terrain from code: generated meshes, welded built-in forms, a generated skeleton with props as assets. |
 | [generate-models](skills/generate-models/SKILL.md) | Use when generating 3D models from text or images (Tripo and similar) and preparing them for a world. |

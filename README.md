@@ -1,10 +1,18 @@
 # AltspaceVR-Kit
 
-A creator kit for building worlds for the relaunched Altspace (SideQuest's Creator SDK) by talking to a coding agent.
-It gives the world's page script a tested foundation, gives the agent the know-how to build in Unity and Blender, and
-gives every world the same checks, so someone new to Unity can describe a world and have their agent build it.
+Build worlds for the relaunched Altspace (SideQuest's Creator SDK) by talking to a coding agent. The kit gives the
+agent what it needs to do the work well: how-to skills for Unity, Blender and the SDK, a tested foundation for the
+world's page script, editor tools, and the checks every world runs.
 
-It works with any agent that reads `AGENTS.md` and Agent Skills: Claude Code, Codex, Cursor, Gemini CLI, Copilot.
+**Who it's for:** anyone building an Altspace world with an agent, including people who have never opened Unity. Any
+agent that reads `AGENTS.md` and Agent Skills works: Claude Code, Codex, Cursor, Gemini CLI, Copilot.
+
+**What works out of the box:** the skills, the world template and the page package, with either Unity bridge (MCP for
+Unity or Creator Works MCP). A fresh machine usually lacks Node.js and a few other tools; the onboarding skill checks
+what is there and installs what is missing, so a short install list is the normal first step, not a problem.
+
+**Safe to try:** everything is readable source under the MIT licence. The kit's scripts only copy its skills into a
+world's own folder, its Unity tools are editor-only, and nothing calls home.
 
 ## What's included
 
