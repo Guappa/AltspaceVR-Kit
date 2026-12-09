@@ -16,7 +16,8 @@ exists. It is a concept, not the world: the Unity build comes from generators
 
 - Keep the blockout in the world's repo (`concept/blockout/`), with its own `package.json` pinning three.js and
   Playwright to exact versions, and its output folder git-ignored. Commit the renders shown to the creator beside it.
-- Build everything from code in metres on Unity's axes (y up), so a measure carries over unchanged. Keep the layout's
+- Build everything from code in metres with y up. three.js is right-handed and Unity left-handed, so z changes sign
+  when a position carries over; flip it in one place, not per value. Keep the layout's
   measures (rooms, walls, stairs, terrain heights) in one data module the scene reads, and carry the same values into
   the Unity generators rather than retyping them.
 - Name each part's group (`roof`, `terrain`, `upper-floor`) so a view can hide a roof or a floor to look inside.
