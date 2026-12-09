@@ -54,8 +54,8 @@ that send anyone who lands outside back to the spawn. Cap the arc too with Scene
   arc the wall is flat there.
 - The walk and the guard check stand only on layers a player can stand on (the SDK's table): a roof, a rock top or a cliff
   cap on a layer that is solid but never ground ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)) is solid to the walk but never ground, or the walk climbs onto it and the guards over it go.
-- Generate the guards from the geometry in the world's rebuild step rather than placing them by hand, so they follow every
-  change, and check them after each build: every outside spot where a standing avatar fits lies inside a guard, and no guard
+- Generate the guards from the geometry with a tool rather than placing them by hand, run it again for the area whose
+  geometry changed, and check them after each build: every outside spot where a standing avatar fits lies inside a guard, and no guard
   touches an avatar on any floor point indoors, on the spawn or at a seat's exit. Count only spots where the avatar's capsule
   (0.25 m radius, 1.9 m tall) fits; one pressed into the hull or standing on a high shelf under the ceiling is nowhere anyone
   stands.

@@ -94,17 +94,20 @@ metadata:
 
 ## Generated skeleton, props as assets
 
-A generated world splits in two, so big changes are one rerun and small ones never need one:
+A generator makes new things; the scene keeps them. Once a generator has built something, it is edited in place like
+anything else, and the generator never runs over it again:
 
-- **The skeleton is generated**: rooms, walls, floors, ceilings, ribs, pipes, windows, doors, the light panels built into
-  ceilings, signs and decals. Rebuilding it replaces it whole.
+- **The skeleton is generated once**: rooms, walls, floors, ceilings, ribs, pipes, windows, doors, the light panels built
+  into ceilings, signs and decals. After that a change to it (a wall moved, a doorway widened, a seam closed) is a direct
+  edit in the scene, committed; a new room or wing comes from a generator run that adds only that part. Regenerating a
+  whole area for a small change costs a rebuild and a bake, and one failed step can empty a whole piece.
 - **Everything placed inside is its own asset**: furniture, consoles, terminals, racks, lockers, crates. The generator
   builds each design once around its own origin and exports a model per design: the visible mesh, a collider-only mesh and
   any blink groups, plus a layout file with the design's seats in its own space and a suggested starting spot per copy. The
   rebuild makes a prefab per design and places each suggested spot once, keeping a ledger of what it has placed, so a copy
-  moved, duplicated or deleted by hand stays that way; updating a design updates every copy where it stands, and rebuilding
-  the skeleton never touches them. To move a copy to a changed suggested spot, delete it and its ledger line, then
-  update: the ledger keeps a placed copy from ever being placed again.
+  moved, duplicated or deleted by hand stays that way, and updating a design updates every copy where it stands. Once a
+  design is finished, its prefab is edited directly rather than rebuilt. To move a copy, move it in the scene: the ledger
+  keeps a placed copy from ever being placed again.
 - Checks that span both run on the scene as it stands, props included: seat feet, exits and headroom, light probes and the
   teleport guards. The generator's z-fight scan places each prop at its suggested spot, so a cupboard built flush against a
   wall is still caught.

@@ -25,6 +25,10 @@ have been shown. Until then call it queued or not built yet.
 
 - The creator starts Unity. Never launch the editor from a shell.
 - Bake lighting only with the creator's yes, once per batch of changes, never between requests.
+- Change what exists by editing it in place, in the scene or its prefab, and commit the edit; git and Undo are the
+  safety net. A generator creates something new once and never runs again over what the scene already holds, because
+  regenerating a whole area for a small change costs a rebuild and a bake and can wipe hand work in one failed step.
+  Placing, moving, resizing and simple shapes happen in Unity; Blender is for detailed props and models.
 - Show the creator every visual change as pictures.
 - Confirm with the creator before every upload, and give every player-visible upload short plain-words patch notes.
 - Every world holds the headset's frame rate on every headset, Quest 2 included, with savings no player notices.

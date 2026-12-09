@@ -10,6 +10,9 @@ metadata:
 
 ## Running Blender
 
+Blender is for detailed props and models. Placing, moving and resizing them, and simple shapes (a box, a plank, a
+panel), happen in Unity, edited in place.
+
 Install Blender (setup and the optional Blender MCP server: [set-up-creation-services](../set-up-creation-services/SKILL.md))
 and build every model with a script, never by hand: `blender -b --factory-startup --python <script.py> -- <args>`, the
 script reading its own arguments after `--`. The script is the model's source; rerunning it rebuilds the model exactly,
