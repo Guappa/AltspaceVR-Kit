@@ -37,7 +37,8 @@ after screenshots from the same viewpoints for every change, up close for anythi
 ## Measuring in the editor
 
 - **Draw calls in Play mode**: `UnityStats.drawCalls`, `setPassCalls`, `triangles` and `shadowCasters` after the frame
-  drawn at a viewpoint (move the `BSDesktopPlayer` root and head, queue a player-loop update, then read). Measure where
+  drawn at a viewpoint (move the player's rig root, the top parent of `Camera.main`, and its head, queue a player-loop
+  update, then read). Measure where
   players stand and a staged worst case (every pad built, a late wave's enemies in view). Static batching doesn't cut draw
   calls: each visible batched renderer is still its own draw, and only the SRP Batcher's set-pass count stays low.
 

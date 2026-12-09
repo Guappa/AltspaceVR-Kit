@@ -37,19 +37,19 @@ metadata:
   the hook-ups, then Stamp Scene Build, then `npm run build`, in that order, every time.
 - A new page build restarts the run in the local room on its first load, wiping a seeded game. Play once to let the build
   settle, stop, seed, and play again.
-- To test trigger zones without a headset, move the object tagged `BSLocalCharacter` (and its Rigidbody) into the zone.
-  To test a teleporter, move its parent rig (`BSDesktopPlayer`) instead: a teleport moves the rig, so a body moved on its
-  own keeps its offset and lands that far from the destination.
+- To test a trigger zone or a teleporter without a headset, move the player's rig root (the top parent of
+  `Camera.main`; [testing in Play mode](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md) describes the player), not the tagged body: a teleport moves the rig, so a body moved on its own keeps its
+  offset and lands that far from the destination.
 - To click an object from `execute_code`, call `BS.BSScene.Instance().Click(collider.gameObject, point, normal)`. It drops
-  the click silently when `BSPointerRange.IsInRange` fails, measured from `Camera.main`: the head hangs off the
-  `BSDesktopPlayer` root, not the body, so move the root to bring the player in range, and confirm
+  the click silently when `BSPointerRange.IsInRange` fails, measured from `Camera.main`: move the rig root to bring
+  the player in range, and confirm
   `EditorApplication.isPlaying` before reading results (an exited Play mode leaves `Camera.main` null and every check
   false).
-- A billboard turns to `Camera.main`, the desktop player's head, never to a positioned screenshot's temporary camera:
-  to show one from several sides, move the `BSDesktopPlayer` root round it and capture the Game view.
+- A billboard turns to `Camera.main`, the player's head, never to a positioned screenshot's temporary camera:
+  to show one from several sides, move the rig root round it and capture the Game view.
 - A positioned `manage_camera` screenshot renders through a temporary camera that doesn't draw page panels. To see them,
-  turn the `BSDesktopPlayer` root (and the Head under it) toward the panel in Play mode and capture the Game view with no
-  camera named.
+  turn the rig root (and the head under it) toward the panel in Play mode and capture the Game view with no camera
+  named.
 - `generate_image` needs a fal or OpenRouter key set in the editor's MCP settings; without one, paint with Pillow from a
   generator script instead.
 - A fix goes where the object's owner is: for an object a generator still owns, into the generator's input (its
@@ -85,9 +85,7 @@ metadata:
   minutes: an older stamp or a quiet host makes the page start a fresh game over it. A Play-mode panel button is
   pressed from `execute_code` by sending `PointerDownEvent`, `PointerUpEvent` and `ClickEvent` to its element in the
   board's `UIDocument`.
-- The SDK's desktop player only carries `BSLocalCharacter` (on its body), and that body is kinematic, so nothing moving
-  can push it; test hand, head and feet checks, and anything that shoves the player, in the app. In SDK
-  Play mode, sitting does not fire `player-teleported`, but a seat's click reaches the page.
+- Test in the app whatever the SDK's [testing in Play mode](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md) page says Play mode doesn't do yet.
 - The console's plain format shows only the first line of a multi-line `Debug.Log`: a Play-mode probe that samples over
   time writes its lines to a file under `Temp/` and the file is read afterwards.
 - A body that floats or sinks only on parts of its path: sample it where it was seen, and compare its height with the

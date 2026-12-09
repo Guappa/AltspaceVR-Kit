@@ -24,9 +24,8 @@ well; follow its pages for setup on each agent and system, the tool list and the
 - Every world's page carries the SDK's `?qa` hook pattern: checks that print `[QA] PASS` / `[QA] FAIL` lines and end
   with `[QA] DONE`, so an agent opens `<world address>?qa=1` and reads the result from the log. A hook never gives
   anything away or changes anything for other players, since anyone can open the address.
-- A test that needs the real rig goes here, never to Play mode, whose desktop player has only the `BSLocalCharacter`
-  body: hands in trigger zones, distance grab and ownership, seats, teleport arcs, and how far the camera
-  draws.
+- A test of what Play mode doesn't do yet ([testing in Play mode](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md)) goes here, along with how far the camera
+  draws and anything that only shows on the device.
 - Check the result of each movement before taking the next action. Reaching a location or getting a successful MCP
   response does not prove which world event ran. For ambiguous outcomes, confirm the expected state change in the
   log or the world's read-only QA hook; mark the cause unverified without that evidence.
