@@ -4,6 +4,10 @@ Build worlds for the relaunched Altspace (SideQuest's Creator SDK) by talking to
 agent what it needs to do the work well: how-to skills for Unity, Blender and the SDK, a tested foundation for the
 world's page script, editor tools, and the checks every world runs.
 
+**Agent-first:** an agent does the building, and the kit is written for it to read. Running one usually means a
+subscription with its AI provider; a local model you run yourself works too, if it can follow long instructions and
+use tools.
+
 **Who it's for:** anyone building an Altspace world with an agent, including people who have never opened Unity. Any
 agent that reads `AGENTS.md` and Agent Skills works: Claude Code, Codex, Cursor, Gemini CLI, Copilot.
 
@@ -30,7 +34,7 @@ The kit carries no SDK files and no assets: those keep their own terms and stay 
 ## Requirements
 
 Unity at the exact version the Creator SDK needs (with Android and Windows build support), Node.js 22.18 or newer,
-Git, and a coding agent. Python, ffmpeg, uv and Blender are needed for the sound tool, the Blender pipeline and the
+Git, and a coding agent (usually a provider subscription, or a capable local model). Python, ffmpeg, uv and Blender are needed for the sound tool, the Blender pipeline and the
 MCP servers. The [onboarding skill](skills/onboard-a-new-creator/SKILL.md) lists every version and how to check it.
 
 ## Quick start
