@@ -10,8 +10,9 @@ metadata:
 
 ## Running Blender
 
-Blender is for detailed props and models. Placing, moving and resizing them, and simple shapes (a box, a plank, a
-panel), happen in Unity, edited in place.
+Blender is only for detailed props and models: curved, sculpted or many-part forms Unity can't make. Rooms, placing,
+moving and resizing, and simple shapes (a box, a plank, a panel) happen in Unity
+([generate-geometry](../generate-geometry/SKILL.md), Who owns an object).
 
 Install Blender (setup and the optional Blender MCP server: [set-up-creation-services](../set-up-creation-services/SKILL.md))
 and build every model with a script, never by hand: `blender -b --factory-startup --python <script.py> -- <args>`, the
@@ -33,6 +34,10 @@ so a fix goes into the script, never into the saved `.blend`. Also used for deci
 
 ## Exporting to Unity
 
+- A model re-exported from Blender keeps what Unity adds only on a Prefab Variant of the imported model: add components
+  there, keep Blender object names and hierarchy stable (a rename or a new parent deletes and re-adds the object, dropping
+  what Unity added), and map materials by name rather than by slot
+  ([FBX Exporter prefabs](https://docs.unity3d.com/Packages/com.unity.formats.fbx@5.0/manual/prefabs.html)).
 - A rigged character with a near and a far mesh exports as one FBX: one armature, meshes named `<name>_LOD0` and
   `<name>_LOD1` skinned to it, IK and pole bones kept out with `use_armature_deform_only` (the clips bake onto the
   deforming bones). Unity builds the LOD group from those names; set its switch heights, two-bone skinning, no

@@ -92,22 +92,50 @@ metadata:
   strip of whatever lies behind on each side of the door, and the filler stands proud of the wall.
 - Occluder Static only on closed solid shell (see [cull-what-cannot-be-seen](../cull-what-cannot-be-seen/SKILL.md)).
 
+## Who owns an object
+
+Regenerating a world from scripts for every nudge makes each small change cost a rebuild and a bake, and one failed
+step can empty a whole piece; a hand fix on live generated output is undone by the next run. Both come from an object
+with two owners. Give each object one, once:
+
+- **Generate the shell once**: floor, walls, ceiling and openings. Runs that follow its edges (skirting, LED strips,
+  trim, railings, crenellations) are generated with it, so they never break where a wall meets them. The shell and its
+  runs are handed over together once accepted; only a redesign that moves walls runs that room's generator again, from
+  its changed input, and hands it over again.
+- **Generate what repeats or derives**: outdoor terrain and scatter (grass, rocks, trees, ground cover) with hand-placed
+  objects as exclusions, repeated modules, and derived data (colliders, teleport guards, view and culling zones,
+  lightmap UVs). Each runs on its own, and only when what it depends on changes, never as part of a whole-world rebuild.
+- **Model in Blender** only a prop or form that needs detail Unity can't make: curved, sculpted, many-part
+  ([use-the-blender-pipeline](../use-the-blender-pipeline/SKILL.md)).
+- **Place and edit everything else by hand in the scene**: furniture, props, doors, lights, the spawn, seats,
+  decoration, sightlines, a shell once accepted, and every nudge, resize, rotate, recolour or delete.
+- **Hand an area over** once it is accepted: move it out of the generator's root (or unpack it, or drop its entry from
+  the generator's list), commit, and from then on edit it in the scene. A one-off fix to something a generator still
+  owns either goes into the generator's input or hands the object over; never leave a hand fix on live generated output.
+- **Each generator writes only under its own named root**, marks what it creates, deletes only marked objects there, and
+  is idempotent: find or create by name, the same input gives the same output and an unchanged diff. Run it only to
+  create something new or to re-derive data from changed geometry, never "to be safe".
+- **A generator that keeps running beside hand work** (scatter around placed props) takes the hand intent as input:
+  exclusion volumes it reads, a layout or overrides file it applies again, painted masks. Running it changes only its
+  own subtree.
+- **Checks run on the scene as committed** (spot lists, placement and z-fight scans, tests), so they catch a bad hand edit
+  as well as a bad run.
+
 ## Generated skeleton, props as assets
 
-A generator makes new things; the scene keeps them. Once a generator has built something, it is edited in place like
-anything else, and the generator never runs over it again:
+A generated world splits in two: a skeleton a generator builds, and props that are their own assets.
 
-- **The skeleton is generated once**: rooms, walls, floors, ceilings, ribs, pipes, windows, doors, the light panels built
-  into ceilings, signs and decals. After that a change to it (a wall moved, a doorway widened, a seam closed) is a direct
-  edit in the scene, committed; a new room or wing comes from a generator run that adds only that part. Regenerating a
-  whole area for a small change costs a rebuild and a bake, and one failed step can empty a whole piece.
+- **The skeleton is generated, then handed over**: rooms, walls, floors, ceilings, ribs, pipes, windows, doors, the light
+  panels built into ceilings, signs and decals. Once the creator accepts an area, the generator stops owning it (see Who
+  owns an object) and later changes to it are edits in the scene; a new room or wing comes from a run that adds only that
+  part.
 - **Everything placed inside is its own asset**: furniture, consoles, terminals, racks, lockers, crates. The generator
   builds each design once around its own origin and exports a model per design: the visible mesh, a collider-only mesh and
   any blink groups, plus a layout file with the design's seats in its own space and a suggested starting spot per copy. The
   rebuild makes a prefab per design and places each suggested spot once, keeping a ledger of what it has placed, so a copy
-  moved, duplicated or deleted by hand stays that way, and updating a design updates every copy where it stands. Once a
-  design is finished, its prefab is edited directly rather than rebuilt. To move a copy, move it in the scene: the ledger
-  keeps a placed copy from ever being placed again.
+  moved, duplicated or deleted by hand stays that way; updating a design updates every copy where it stands, and the
+  skeleton's generator never touches them. To move a copy, move it in the scene: the ledger keeps a placed copy from
+  ever being placed again.
 - Checks that span both run on the scene as it stands, props included: seat feet, exits and headroom, light probes and the
   teleport guards. The generator's z-fight scan places each prop at its suggested spot, so a cupboard built flush against a
   wall is still caught.

@@ -41,7 +41,8 @@ whatever can't be seen from where the local player stands. It is measured, never
 - **Page**: the tool writes `VIEW_ZONES`/`VIEW_GROUPS` into `script.js` between marker comments (only `index.html` and
   `script.js` are uploaded). A group is shown while the local player is in a zone that sees it, through any door it names
   being open; in no zone, everything shows; if a zone object is missing, nothing is hidden.
-- Rerun the tool after moving props, walls or zones; it re-merges, so lightmaps and occlusion need their rebake after it.
+- Rerun the tool once after a batch of moved props, walls or zones, not after each move; it re-merges, so lightmaps and
+  occlusion need one rebake after it.
 - Check it from the avatar, not a free camera: hiding follows the local player, so a Scene-view camera elsewhere sees holes.
   The report lists, per zone, renderers drawn against renderers seen; the check that matters is which room's props each
   zone draws.
@@ -73,7 +74,7 @@ Tools: `Editor/RoomViews.cs` (zones, copies, measuring, the page table), `ViewMe
   assuming the same.
 - **Props follow where they stand, not their group**: a prop switches with the one room whose zone, grown by 0.3 m, holds its
   whole bounds; one reaching outside every room, or fitting two, is never hidden. The user can move props freely, but the
-  copy stays where the prop stood at the last views rebuild, so rebuild them (any props update does) after moving one. A
+  copy stays where the prop stood at the last views rebuild, so rebuild them once after a batch of moves. A
   prop on a wall two rooms share fits both and is never hidden: hang it on a wall only one room owns.
 - **A space reaching below its own floor** (a hold open down to the deck below, a reactor's pit) has a second zone down
   there: standing on the hold's floor counts as the lower deck, and whatever rises out of the pit stays the room's. Such a

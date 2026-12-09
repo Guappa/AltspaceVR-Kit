@@ -63,7 +63,8 @@ counts as done only when the console has no "launch failed", every `<Scene>_LM*_
 start, and every `LightmapSettings.lightmaps` entry has a colour map. A watcher that never fired means the bake failed, not
 that it was slow.
 
-The bake is the last scene change before the stamp. A hook-up run after it rebuilds renderers the bake stored in
+The bake is the last scene change before the stamp; run only the hook-up whose input changed, before the bake, never
+all of them out of habit. A hook-up run after it rebuilds renderers the bake stored in
 `ftLightmapsStorage.bakedRenderers`; their slots go empty and the app draws them with no lightmap, lit by ambient alone:
 bright and shadowless, while every map file still looks right. Comparing map files or probes never shows it; count the
 empty slots. The stamp step refuses a scene with any (an editor check such as `BakeIntegrity.CheckIntact` in the stamp step), and a CI

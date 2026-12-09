@@ -84,7 +84,16 @@ the validator's own output and compilation errors separately from whether the ed
   save keeps them as solid walls that block doorways.
 - `execute_code` falls back to the CodeDom compiler (C# 6) unless Roslyn (Microsoft.CodeAnalysis) is installed, when `compiler: "roslyn"` (or `auto`) gives current C#. Under CodeDom: `Object` is ambiguous (write `UnityEngine.Object`), and the safety check blocks
   `System.IO.File.Delete`. Editor scripts in the project compile with the full C# version.
-- Undo can merge several operations into one group; snapshot state before risky batch edits instead of relying on it.
+- Undo can merge several operations into one group; commit before each batch of edits instead of relying on it.
+  Scripted edits record Undo (`Undo.RecordObject`, `Undo.RegisterCreatedObjectUndo`, and on a prefab instance also
+  `PrefabUtility.RecordPrefabInstancePropertyModifications`), or they can't be undone at all
+  ([Undo](https://docs.unity3d.com/ScriptReference/Undo.html)).
+- Never edit `.unity` or `.prefab` YAML as text: edit scenes and prefabs through the editor's API. Change a prefab in place
+  with `PrefabUtility.LoadPrefabContents` (or `EditPrefabContentsScope`) and save it; unpacking and saving again gives
+  new file IDs and breaks every reference, and saving over a prefab matches children by name, so keep child names unique.
+- Work in small batches and check each one before the next: read the transforms back, read the console, take
+  screenshots from fixed eye-height cameras inside the space, and run the area's checks. Bake once per batch, after the
+  edits settle.
 - `Mathf.SmoothStep(a, b, t)` interpolates from a to b; it is not shader `smoothstep(edge0, edge1, x)`. Procedural masks need
   their own `t = clamp01((x - e0) / (e1 - e0)); t * t * (3 - 2t)`, or every mask comes out partly on everywhere.
 - Writing new pixels into an existing texture file keeps its importer, including per-platform max-size overrides; clear
