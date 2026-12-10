@@ -71,6 +71,8 @@ export function readTableRecord<State>(
   const misses = seatMap(missed, seats, isCount);
   const read = readState(state);
   if (!players || !misses || read === null) return null;
+  // a player sits in one seat at most, so a record with them in two was written by hand
+  if (new Set(players.values()).size !== players.size) return null;
   if (actor !== undefined && (!isCount(actor) || !players.has(actor))) return null;
   const all = [...Array(seats).keys()];
   return {

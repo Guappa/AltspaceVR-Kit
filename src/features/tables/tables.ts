@@ -1,7 +1,7 @@
 import type { RoomBuilds } from "../../net/builds.ts";
 import { guardOwned, type OwnedKey } from "../../net/owned.ts";
 import { wireRequests } from "../../net/requests.ts";
-import type { HostedRoom } from "../../net/room.ts";
+import { CLAIM_MS, type HostedRoom, LEAVE_SETTLE_MS, ROOM_SETTLE_MS } from "../../net/room.ts";
 import { phaseElapsed } from "../../net/snapshotLink.ts";
 import type { Store } from "../../sdk/store.ts";
 import { TEXT } from "../../text.ts";
@@ -18,7 +18,7 @@ export interface TableOptions<State, Action> {
   seats: number;
   game: TableGame<State, Action>;
   rules?: Partial<Omit<TableRules, "seats">>;
-  // whether this page's player stands near the table (a zone round it, from `presence`), which lets them host it
+  // whether this page's player stands near the table (a zone round it, from `presence`), which lets them host it while nobody sits there
   near?(table: number): boolean;
   aliveEverySeconds?: number;
 }
@@ -53,6 +53,10 @@ const TICK_MS = 500;
 const BEAT_MS = 1000;
 // ticks this far apart mean this page was stalled, so it waits for the election before acting on a deadline it slept through
 const STALLED_MS = 3000;
+// the outgoing host's last write can land just after the handover, so its successor takes it on for this long
+const PREDECESSOR_WRITE_MS = 3000;
+// a turn taken over keeps at least this, so its player's press sent to the silent host can still arrive by resend
+const TAKEOVER_SECONDS_LEFT = 2;
 const IDLE_PHASE = "idle";
 const turnPhase = (turn: number): string => `turn:${turn}`;
 
@@ -64,6 +68,8 @@ interface Local {
   // when the host's clock for a turn started, in this page's ms
   clock: { turn: number; startedAt: number };
   beatAt: number;
+  // seated players this page's room list doesn't show, and since when
+  absentSince: Map<string, number>;
 }
 
 // Seats, turns and a deadline per table, each table hosted by one of its own players and handed over when they stall.
@@ -82,13 +88,20 @@ export async function wireTables<State, Action>(
   const pathOf = (table: number): string => `${options.path}.${table}`;
   const read = (value: unknown): TableRecord<State> =>
     readTableRecord(value, options.seats, options.game.readState) ?? turns.empty();
+  const loadedAt = Date.now();
 
-  // seated players first, in seat order, then players standing near, so a table's host is someone at it
+  // the seated players in seat order, or with nobody seated the players standing near, so a table's host is someone at it
   const candidates = (table: number): string[] => {
     const present = world.room();
     const seated = records[table]!.seats.filter((uid): uid is string => uid !== null && present.has(uid));
-    const near = [...(locals[table]?.near ?? [])].filter((uid) => present.has(uid) && !seated.includes(uid)).sort();
-    return [...seated, ...near];
+    if (seated.length > 0) return seated;
+    return [...(locals[table]?.near ?? [])].filter((uid) => present.has(uid)).sort();
+  };
+
+  const fromPredecessor = (table: number, value: unknown): boolean => {
+    if (Date.now() - locals[table]!.hosting.heldSince() > PREDECESSOR_WRITE_MS) return false;
+    const record = readTableRecord(value, options.seats, options.game.readState);
+    return record !== null && record.move > records[table]!.move;
   };
 
   for (const table of tables) {
@@ -114,11 +127,24 @@ export async function wireTables<State, Action>(
       resetTable,
       aliveEverySeconds: options.aliveEverySeconds,
     });
-    const key: OwnedKey = { path: recordPath, feature: FEATURE, current: () => storedTable(records[table]!) };
-    locals[table] = { hosting, key, near, nearHere: false, clock: { turn: -1, startedAt: Date.now() }, beatAt: 0 };
+    const key: OwnedKey = {
+      path: recordPath,
+      feature: FEATURE,
+      current: () => storedTable(records[table]!),
+      adopts: (value) => fromPredecessor(table, value),
+    };
+    locals[table] = {
+      hosting,
+      key,
+      near,
+      nearHere: false,
+      clock: { turn: -1, startedAt: Date.now() },
+      beatAt: 0,
+      absentSince: new Map(),
+    };
     store.watch(recordPath, (value) => {
       // the host's own record is the newest; an echo of an older write of its own would only turn it back
-      if (hosting.room.isHost()) return;
+      if (hosting.room.isHost() && !fromPredecessor(table, value)) return;
       records[table] = read(value);
       hosting.candidatesChanged();
     });
@@ -156,21 +182,30 @@ export async function wireTables<State, Action>(
     return channel;
   });
 
-  // the host's clock for a turn it took over carries on from its predecessor's beat, so a handover gives no extra time
+  // a turn taken over carries on from the predecessor's last beat: no extra time, and none of its silence charged
   const turnStartedAt = (table: number, now: number): number => {
     const local = locals[table]!;
     const { turn } = records[table]!;
     if (local.clock.turn !== turn) {
-      const heard = phaseElapsed(local.hosting.link.heardPhase(), turnPhase(turn), now);
-      local.clock = { turn, startedAt: now - (heard ?? 0) * 1000 };
+      const heard = local.hosting.link.heardPhase();
+      const elapsed =
+        heard?.id === turnPhase(turn) ? Math.min(heard.elapsedSeconds, rules.turnSeconds - TAKEOVER_SECONDS_LEFT) : 0;
+      local.clock = { turn, startedAt: now - Math.max(0, elapsed) * 1000 };
     }
     return local.clock.startedAt;
   };
 
-  const freeLeavers = (table: number, record: TableRecord<State>): TableRecord<State> => {
+  // a player missing from the room list only briefly (the list catching up, a reconnect) keeps their seat
+  const freeLeavers = (table: number, record: TableRecord<State>, now: number): TableRecord<State> => {
     const present = world.room();
+    const { absentSince } = locals[table]!;
+    for (const uid of absentSince.keys()) if (present.has(uid) || !record.seats.includes(uid)) absentSince.delete(uid);
     return record.seats.reduce((kept, uid, seat) => {
       if (uid === null || present.has(uid)) return kept;
+      const since = absentSince.get(uid) ?? now;
+      absentSince.set(uid, since);
+      if (now - since < LEAVE_SETTLE_MS) return kept;
+      absentSince.delete(uid);
       console.log(TEXT.tables.left(table, world.nameOf(uid)));
       return turns.free(kept, seat);
     }, record);
@@ -188,20 +223,28 @@ export async function wireTables<State, Action>(
     return turns.timeUp(record);
   };
 
-  const pruneNear = (table: number): void => {
+  // one leaf a leaver, so a flag written meanwhile by someone else survives; an empty object is how space state drops a key
+  const forgetNear = (table: number, uid: string): void => {
+    void store.write(`${pathOf(table)}.near.${uid}`, {}, FEATURE);
+  };
+
+  const pruneNear = (table: number, now: number): void => {
+    // the room list fills in over the first moments, so a player not in it yet may well be near
+    if (now - loadedAt < ROOM_SETTLE_MS) return;
     const { near } = locals[table]!;
     const present = world.room();
-    if ([...near].every((uid) => present.has(uid))) return;
-    const kept = Object.fromEntries([...near].filter((uid) => present.has(uid)).map((uid) => [uid, true]));
-    void store.write(`${pathOf(table)}.near`, kept, FEATURE);
+    for (const uid of [...near].filter((kept) => !present.has(kept))) {
+      near.delete(uid);
+      forgetNear(table, uid);
+    }
   };
 
   const host = (table: number, now: number): void => {
     const local = locals[table]!;
     const before = records[table]!;
-    const next = runOutTurn(table, freeLeavers(table, before), now);
+    const next = runOutTurn(table, freeLeavers(table, before, now), now);
     if (next !== before) apply(table, next);
-    pruneNear(table);
+    pruneNear(table, now);
     if (now - local.beatAt < BEAT_MS) return;
     local.beatAt = now;
     const { actor, turn } = records[table]!;
@@ -215,17 +258,20 @@ export async function wireTables<State, Action>(
     const nearHere = options.near?.(table) ?? false;
     if (!me || world.watchOnly || nearHere === local.nearHere) return;
     local.nearHere = nearHere;
-    void store.write(`${pathOf(table)}.near.${me}`, nearHere, FEATURE);
+    if (nearHere) void store.write(`${pathOf(table)}.near.${me}`, true, FEATURE);
+    else forgetNear(table, me);
   };
 
   let tickedAt = Date.now();
+  // the room's own check after a stall settles who hosts within a claim window, and a table it lost meanwhile runs on a dead clock
+  let wokeAt = Number.NEGATIVE_INFINITY;
   setInterval(() => {
     const now = Date.now();
-    const stalled = now - tickedAt > STALLED_MS;
+    if (now - tickedAt > STALLED_MS) wokeAt = now;
     tickedAt = now;
     for (const table of tables) {
       followNear(table);
-      if (!stalled && locals[table]!.hosting.room.isHost()) host(table, now);
+      if (now - wokeAt >= CLAIM_MS && locals[table]!.hosting.room.isHost()) host(table, now);
     }
   }, TICK_MS);
 

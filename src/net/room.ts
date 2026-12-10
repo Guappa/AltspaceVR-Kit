@@ -59,7 +59,7 @@ const readHost = (value: unknown): string | null => (typeof value === "string" ?
 // the room's player list fills in over the first moments after loading, so a recorded host isn't replaced until then
 export const ROOM_SETTLE_MS = 5000;
 // a chosen player whose page never takes the role (an older copy of the world, a stalled page) is passed over after this
-const CLAIM_MS = 3000;
+export const CLAIM_MS = 3000;
 // two pages that see the room differently would claim against each other at network speed, so each lost claim waits longer
 const LONGEST_CLAIM_BACKOFF_MS = 60_000;
 // a stalled page or a headset taken off keeps its player in the room while their game stops, so a silent host is taken over from
@@ -68,7 +68,7 @@ const SILENCE_CHECK_MS = 1000;
 // checks this far apart mean this page was the one stalled, not the host
 const STALLED_MS = 3 * SILENCE_CHECK_MS;
 // the app may announce a leave before the world's own list of players drops them; past this, silence takes over
-const LEAVE_SETTLE_MS = 2000;
+export const LEAVE_SETTLE_MS = 2000;
 const LEAVE_POLL_MS = 100;
 
 // Runs `then` once the leaver is out of the room as the world sees it, so an election never counts them as present.

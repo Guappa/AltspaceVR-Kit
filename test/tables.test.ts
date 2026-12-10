@@ -12,7 +12,18 @@ import {
 } from "../src/features/index.ts";
 import { sameStoredValue } from "../src/sdk/index.ts";
 import { arcadeRoom, BUILD, playerOf } from "./support/arcadeRoom.ts";
-import { advance, closeRooms, crash, elapsed, type FakePage, join, linesSince, type Network, runAs } from "./support/fakeRoom.ts";
+import {
+  advance,
+  closeRooms,
+  crash,
+  elapsed,
+  type FakePage,
+  join,
+  leave,
+  linesSince,
+  type Network,
+  runAs,
+} from "./support/fakeRoom.ts";
 import { RACE, RACE_GOAL, type RaceState, type RaceStep } from "./support/tableRace.ts";
 
 type RaceTables = Tables<RaceState, RaceStep>;
@@ -84,6 +95,8 @@ describe("a table's turns", () => {
     assert.ok(sameStoredValue(stored, JSON.parse(JSON.stringify(stored))));
     assert.equal(readTableRecord({ ...stored, actor: 1 }, RULES.seats, RACE.readState), null, "an actor in an empty seat");
     assert.equal(readTableRecord({ ...stored, seated: { 9: "ann" } }, RULES.seats, RACE.readState), null);
+    const twice = { ...stored, seated: { 0: "ann", 2: "ann", 3: "cy" } };
+    assert.equal(readTableRecord(twice, RULES.seats, RACE.readState), null, "one player in two seats");
   });
 });
 
@@ -241,12 +254,18 @@ describe("tables in a room", () => {
     await playTurn(room, 0, 2);
     const before = room.tables[3]!.view(0);
     assert.deepEqual([before.host, before.seats[before.actor!]], [room.pages[1]!.uid, room.pages[3]!.uid]);
+    await advance(4000);
+    const beforeStall = room.tables[3]!.view(0).secondsLeft!;
     room.pages[1]!.stalled = true;
     await advance(12_000);
     for (const index of [0, 2, 3]) assert.equal(room.tables[index]!.view(0).host, room.pages[2]!.uid);
     const after = room.tables[3]!.view(0);
     assert.deepEqual([after.turn, after.actor, after.state], [before.turn, before.actor, before.state]);
-    assert.ok(after.secondsLeft! < 30 - 10, "the new host's clock carries on from the old one's beat");
+    const left = after.secondsLeft!;
+    assert.ok(
+      left < beforeStall - 5 && left > beforeStall - 9,
+      `${left} s left: the clock carries on from the last beat, not counting the silence`,
+    );
     await playTurn(room, 0, 3);
     assert.equal(room.tables[0]!.view(0).state.count, 7, "the new host serves the next action");
     room.pages[1]!.stalled = false;
@@ -296,5 +315,149 @@ describe("tables in a room", () => {
     const current = room.tables[0]!.view(0);
     assert.deepEqual([view.turn, view.actor, view.state, view.host], [current.turn, current.actor, current.state, current.host]);
     assert.ok(view.secondsLeft !== null && Math.abs(view.secondsLeft - current.secondsLeft!) < 1.5);
+  });
+
+  it("keeps the outgoing host's last write: a host who stands, and an action served as the host leaves", async () => {
+    const room = await tableRoom(4);
+    await sitDown(room, 0, [
+      [1, 0],
+      [2, 1],
+    ]);
+    await as(room.pages[1]!, () => room.tables[1]!.stand(0));
+    await advance(4000);
+    for (const tables of room.tables) {
+      const view = tables.view(0);
+      assert.deepEqual([view.host, view.seats[0]], [room.pages[2]!.uid, null], "the new host keeps the old one stood");
+    }
+    await sitDown(room, 0, [
+      [1, 0],
+      [3, 2],
+    ]);
+    assert.equal(room.tables[0]!.view(0).host, room.pages[2]!.uid);
+    while (actor(room, 0) !== room.pages[3]!.uid) await playTurn(room, 0, 1);
+    const before = room.tables[0]!.view(0).state.count;
+    assert.ok(await as(room.pages[3]!, () => room.tables[3]!.act(0, 3)));
+    await advance(60);
+    await leave(room.network, room.pages[2]!.uid);
+    await advance(4000);
+    for (const index of [0, 1, 3]) {
+      const view = room.tables[index]!.view(0);
+      assert.deepEqual([view.host, view.state.count], [room.pages[1]!.uid, before + 3], "the action served at the leave stays");
+    }
+  });
+
+  it("hands a table to its seated players even from a player whose near flag stays up", async () => {
+    const room = await tableRoom(3);
+    const forger = room.pages[2]!;
+    await as(forger, () => forger.store.write(`lounge.tables.0.near.${forger.uid}`, true, "Forged"));
+    await advance(8000);
+    assert.equal(room.tables[0]!.view(0).host, forger.uid, "nobody seated, so a player near hosts");
+    await sitDown(room, 0, [
+      [0, 0],
+      [1, 1],
+    ]);
+    await advance(4000);
+    for (const tables of room.tables) assert.equal(tables.view(0).host, room.pages[0]!.uid);
+  });
+
+  it("keeps a host that wakes from a stall off its tables until the room has settled who hosts them", async () => {
+    const room = await tableRoom(4, { turnSeconds: 12 });
+    await sitDown(room, 0, [
+      [1, 0],
+      [2, 1],
+      [3, 2],
+    ]);
+    await playTurn(room, 0, 2);
+    await playTurn(room, 0, 2);
+    const sleeper = room.pages[1]!;
+    const before = room.tables[3]!.view(0);
+    const wakeAt = Date.now() + 12_000;
+    // the new host's claim reaches the woken page only after its first ticks awake
+    room.network.stateDelays = (page, path) =>
+      page === sleeper && path === "lounge.tables.0.host" ? Math.max(0, wakeAt + 1500 - Date.now()) : 0;
+    sleeper.stalled = true;
+    await advance(12_000);
+    sleeper.stalled = false;
+    const woke = elapsed();
+    await advance(2500);
+    const wrote = room.network.writes.filter(
+      (write) => write.by === sleeper.uid && write.at >= woke && write.path.includes(".0.record"),
+    );
+    const beat = room.network.oneShots.filter(
+      (shot) => shot.from === sleeper.uid && shot.at >= woke && shot.tag === "lounge-tables:0:beat",
+    );
+    assert.deepEqual([wrote.length, beat.length], [0, 0], "no turn run out and no beat on the clock it slept through");
+    await advance(1000);
+    for (const tables of room.tables) {
+      const view = tables.view(0);
+      assert.deepEqual([view.host, view.turn, view.state], [room.pages[2]!.uid, before.turn, before.state]);
+    }
+  });
+
+  it("charges the player none of a silent host's silence, so their press reaches the host who takes over", async () => {
+    const room = await tableRoom(4, { turnSeconds: 6 });
+    await sitDown(room, 0, [
+      [1, 0],
+      [2, 1],
+      [3, 2],
+    ]);
+    await playTurn(room, 0, 2);
+    await playTurn(room, 0, 2);
+    const successor = room.pages[2]!;
+    // the resend reaches the new host after its first ticks
+    room.network.delays = ({ to, message }) => (to === successor && message.tag === "lounge-tables:0:ask" ? 1000 : 0);
+    room.pages[1]!.stalled = true;
+    const from = elapsed();
+    assert.ok(await as(room.pages[3]!, () => room.tables[3]!.act(0, 3)));
+    await advance(10_000);
+    for (const index of [0, 2, 3]) {
+      const view = room.tables[index]!.view(0);
+      assert.deepEqual([view.host, view.state.count], [successor.uid, 7]);
+    }
+    assert.equal(linesSince(from, "turn ran past").length, 0);
+  });
+
+  it("drops only the leaver's near flag, so one raised meanwhile stays", async () => {
+    const room = await tableRoom(4);
+    const [, host, arriving, leaver] = room.pages as [FakePage, FakePage, FakePage, FakePage];
+    room.near.set(host.uid, [false, true]);
+    room.near.set(leaver.uid, [false, true]);
+    await advance(8000);
+    assert.equal(room.tables[0]!.view(1).host, host.uid);
+    // the arriving flag reaches the host only after it has seen the leaver go
+    room.network.stateDelays = (page, path) => (page === host && path === `lounge.tables.1.near.${arriving.uid}` ? 3000 : 0);
+    room.near.set(arriving.uid, [false, true]);
+    await advance(600);
+    crash(room.network, leaver.uid);
+    await advance(6000);
+    assert.deepEqual(room.network.valueAt("lounge.tables.1.near"), { [host.uid]: true, [arriving.uid]: true });
+  });
+
+  it("keeps an idle table cheap: a slow alive stamp, and no near flag left once a player walks off", async () => {
+    const room = await tableRoom(3);
+    room.near.set(room.pages[2]!.uid, [true, false]);
+    await advance(4000);
+    room.near.set(room.pages[2]!.uid, [false, false]);
+    const from = elapsed();
+    await advance(20_000);
+    assert.equal(room.network.valueAt("lounge.tables.0.near"), undefined);
+    const stamps = room.network.writes.filter((write) => write.at >= from && write.path === "lounge.tables.0.alive");
+    assert.ok(stamps.length <= 2, `${stamps.length} alive stamps in 20 s`);
+  });
+
+  it("keeps the seat of a player the host's room list misses only briefly", async () => {
+    const room = await tableRoom(3);
+    await sitDown(room, 0, [
+      [1, 0],
+      [2, 1],
+    ]);
+    const host = room.pages[1]!;
+    const player = room.pages[2]!;
+    const member = host.view.get(player.uid)!;
+    host.view.delete(player.uid);
+    await advance(1000);
+    host.view.set(player.uid, member);
+    await advance(3000);
+    for (const tables of room.tables) assert.equal(tables.view(0).seats[1], player.uid);
   });
 });

@@ -73,13 +73,15 @@ the game as a `TableGame`: `fresh`, `readState`, `readAction`, a pure `act` that
   tells the tables: `sit(table, seat)` from the seat's click (or the world's own join button, which calls the seat's
   `Sit()`), `stand(table)` when the player gets up. The host keeps who sits where, frees the seat of a player who stands
   or leaves the world, and shows every page the same seats, a late joiner included.
+- **Whether a player is close enough to sit is the world's check**: the host seats whoever asks for a free seat, so
+  offer `sit` only from the seat's own click or a zone round the table.
 - **Turns go through the table's host.** A press is a request naming the move it follows; the host serves it only from
   the seated player whose turn it is, so a modified page can't play someone else's turn or play twice. The table's
   record is a key its host owns. Turns run in seat order once `minPlayers` sit, each with `turnSeconds`; a deadline
   that passes runs the game's `timeUp` and passes the turn on, a player who leaves on their turn gets the same, and one
   who lets `freeAfterMissedTurns` turns in a row run out is stood up so the table plays on.
-- **Each table has its own host**, elected from its seated players first and then the players near it (the world
-  passes `near`, a zone round the table read with the kit's `presence`). A table nobody is at stays with the room's
+- **Each table has its own host**, elected from its seated players, or with nobody seated the players near it (the
+  world passes `near`, a zone round the table read with the kit's `presence`). A table nobody is at stays with the room's
   line of hosts. One page never hosts every busy table, and a host that stalls is taken over from by the next player
   at that table alone, who carries the turn and its clock on; the other tables never notice.
 - **Hidden information isn't hidden from the host.** Everything a table keeps is in space state; a game with private

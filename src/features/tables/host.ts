@@ -1,4 +1,5 @@
 import type { RoomBuilds } from "../../net/builds.ts";
+import { ALIVE_EVERY_SECONDS, STALE_AFTER_SECONDS } from "../../net/alive.ts";
 import { type HostedRoom, type RoomHandover, wireRoom } from "../../net/room.ts";
 import { type SnapshotLink, wireSnapshots } from "../../net/snapshotLink.ts";
 import type { Store } from "../../sdk/store.ts";
@@ -22,7 +23,12 @@ export interface TableHosting {
   handover: RoomHandover;
   // the candidates may have changed, so the table elects again if its host is no longer one
   candidatesChanged(): void;
+  // when this page last took the table's role, in its own ms
+  heldSince(): number;
 }
+
+// a table's stamp only tells a player arriving alone whether it was left behind, so it beats far less often than the room's
+const TABLE_ALIVE_EVERY_SECONDS = 10;
 
 // Each table runs the room's own election, over its candidates only, so a table's host is one of its players.
 export async function hostTable(
@@ -30,10 +36,18 @@ export async function hostTable(
   store: Store,
   world: HostedRoom,
   builds: RoomBuilds,
-  { table, path, tag, candidates, resetTable, aliveEverySeconds }: TableHostOptions,
+  { table, path, tag, candidates, resetTable, aliveEverySeconds = TABLE_ALIVE_EVERY_SECONDS }: TableHostOptions,
 ): Promise<TableHosting> {
+  let host: string | null = null;
+  let heldSince = Number.NEGATIVE_INFINITY;
   const room: HostedRoom = {
-    host: null,
+    get host() {
+      return host;
+    },
+    set host(next) {
+      if (next !== host && next !== null && next === world.me()) heldSince = Date.now();
+      host = next;
+    },
     get watchOnly() {
       return world.watchOnly;
     },
@@ -68,6 +82,7 @@ export async function hostTable(
     builds: tableBuilds,
     resetGame: resetTable,
     aliveEverySeconds,
+    staleAfterSeconds: (aliveEverySeconds * STALE_AFTER_SECONDS) / ALIVE_EVERY_SECONDS,
   });
   return {
     room,
@@ -79,5 +94,6 @@ export async function hostTable(
       lastLine = line;
       for (const listener of listeners) listener();
     },
+    heldSince: () => heldSince,
   };
 }

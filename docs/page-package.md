@@ -313,11 +313,12 @@ their turn gets the same, a player who lets `freeAfterMissedTurns` turns run out
 leaves returns to `fresh()`. `view(table)` gives every page the same seats, actor, turn and state, with `secondsLeft`
 counted from the host's beat.
 
-Every table runs the room's own election (`wireRoom`) over its own candidates: its seated players in seat order, then
-the players near it (each page writes its own `near` flag under `${path}.${table}.near`), within the room's line of
+Every table runs the room's own election (`wireRoom`) over its own candidates: its seated players in seat order, or
+with nobody seated the players near it (each page writes its own `near` flag under `${path}.${table}.near`), within the room's line of
 hosts. A table with nobody at it stays with the room's line. So busy tables spread over their own players' pages, a
 silent table host is taken over from by the next player at that table alone, and the new host carries the turn on with
-the clock it heard in the old host's beat (`${tag}:${table}:beat`, once a second). `hosted()` lists the tables this
+the clock it heard in the old host's last beat (`${tag}:${table}:beat`, once a second), so the old host's silence
+isn't charged to the player. `hosted()` lists the tables this
 page hosts. Each table host also writes the table's alive stamp, so a room arriving empty starts every table fresh.
 
 The kit ships as built JavaScript with type declarations (`prepare` runs `tsc` on install, since Node won't strip types

@@ -7,6 +7,8 @@ export interface OwnedKey {
   feature: string;
   // the host's own value, which it writes back over anyone else's
   current(): unknown;
+  // a stranger's value the host takes on instead of putting its own back, such as the last write of the host before it
+  adopts?(value: unknown): boolean;
 }
 
 export interface OwnedWrites {
@@ -58,7 +60,7 @@ export function guardOwned(store: Store, game: HostedRoom, owned: readonly Owned
       while (echoed >= 0 && !sameStoredValue(pending[echoed]!.value, value)) echoed -= 1;
       written.set(key.path, echoed < 0 ? pending : pending.slice(echoed + 1));
       if (echoed >= 0) return true;
-      if (sameStoredValue(value, key.current())) return true;
+      if (sameStoredValue(value, key.current()) || key.adopts?.(value)) return true;
       if (episode) episode.activityAt = Date.now();
       if (episode && restored.has(key.path)) return false;
       if (episode) restored.add(key.path);
