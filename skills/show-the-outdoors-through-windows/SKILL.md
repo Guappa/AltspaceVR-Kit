@@ -2,6 +2,7 @@
 name: show-the-outdoors-through-windows
 description: "Use when an indoor world shows an outside view through windows: skyboxes, backdrops, snow and keeping it cheap."
 metadata:
+  category: "world"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---

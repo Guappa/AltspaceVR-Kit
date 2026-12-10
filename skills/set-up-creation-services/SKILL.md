@@ -2,6 +2,7 @@
 name: set-up-creation-services
 description: "Use when a creator starts out or a task needs a service the agent can't reach yet: Unity editor control, a Blender MCP server, generated sound (ElevenLabs) or generated 3D models (Tripo). Says what the kit needs from each, where the provider's own setup guide is, and how to check the service answers."
 metadata:
+  category: "start"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
@@ -32,8 +33,8 @@ provider's steps. For each one the creator wants:
 | --- | --- | --- | --- | --- |
 | MCP for Unity (CoplayDev) | The agent reads and edits the open scene, runs editor code, takes screenshots, runs the checklist ([drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md)); set up by itself for most agents | github.com/CoplayDev/unity-mcp | Installed in the world's Unity project, pinned to a release tag, and registered with the agent | The agent lists the open scene's root objects |
 | Creator Works MCP | Unity scene inspection and authoring, Creator SDK reference lookup and Visual Scripting tools. Not a substitute for CoplayDev's arbitrary editor C# calls ([drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md)) | [Creator Works MCP README](https://github.com/BOBWORKS-XR/CREATOR-WORKS-UNITY-MCP#readme) | The bridge is installed for the world's project and registered with the agent | The bridge reports the intended project and the agent reads its open scene |
-| Blender MCP (optional) | Hand modelling with the agent watching; the scripted pipeline needs only Blender itself ([use-the-blender-pipeline](../use-the-blender-pipeline/SKILL.md)) | Blender Lab's official MCP server (blender.org, Blender 5.1 or newer), or the community MCP for Blender (github.com/ahujasid/blender-mcp; check its security advisories) | Registered with the agent | The agent lists the open Blender scene's objects |
-| ElevenLabs | Sound effects, music and voices through the kit's `tools/sound.py` ([generate-sounds](../generate-sounds/SKILL.md)); a hosted MCP server is useful for browsing voices | elevenlabs.io/docs | `ELEVENLABS_API_KEY` for `sound.py` | `python <kit>/tools/sound.py voices` lists the account's voices |
+| Blender MCP (optional) | Inspecting a model, or guided modelling with the agent watching, captured in the model's script afterwards; the scripted pipeline needs only Blender itself ([use-the-blender-pipeline](../use-the-blender-pipeline/SKILL.md)) | Blender Lab's official MCP server (blender.org, Blender 5.1 or newer), or the community MCP for Blender (github.com/ahujasid/blender-mcp; check its security advisories) | Registered with the agent | The agent lists the open Blender scene's objects |
+| ElevenLabs | Sound effects, music and voices through the kit's `tools/sound.py` ([make-sounds](../make-sounds/SKILL.md)); a hosted MCP server is useful for browsing voices | elevenlabs.io/docs | `ELEVENLABS_API_KEY` for `sound.py` | `python <kit>/tools/sound.py voices` lists the account's voices |
 | Tripo | 3D models from text or images, segmentation, rigging ([generate-models](../generate-models/SKILL.md)) | tripo3d.ai (its MCP page) | Its MCP server registered with the agent | The agent lists the account's models |
 
 A provider's plan limits (credits, commercial use) are the creator's to check before a big batch; ask, don't assume.

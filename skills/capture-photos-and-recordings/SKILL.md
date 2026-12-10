@@ -2,6 +2,7 @@
 name: capture-photos-and-recordings
 description: "Use when a world takes photos or recordings of players, or offers a photo spot: the SDK's photo and recording calls."
 metadata:
+  category: "interaction"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---

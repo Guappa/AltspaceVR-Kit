@@ -1,0 +1,11 @@
+[
+  { "id": "start", "title": "Getting started" },
+  { "id": "world", "title": "Building the world" },
+  { "id": "models", "title": "Models and assets" },
+  { "id": "lighting", "title": "Lighting" },
+  { "id": "sound", "title": "Sound" },
+  { "id": "performance", "title": "Performance" },
+  { "id": "interaction", "title": "Interaction and games" },
+  { "id": "page", "title": "Page script and multiplayer" },
+  { "id": "testing", "title": "Testing and publishing" }
+]

@@ -1,7 +1,8 @@
 ---
 name: build-a-low-poly-landscape
-description: "Use when making an outdoor low-poly landscape: big simple faces, mesas, paths and props for detail."
+description: "Use when making an outdoor world or landscape: big simple faces, mesas, paths and props for detail, and the sky, fog, far scenery, far clipping plane and shadows outdoors; mesh ground or Terrain, scatter budgets, impostors and wayfinding (landmarks, paths and light that lead the eye)."
 metadata:
+  category: "world"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
@@ -10,6 +11,11 @@ metadata:
 
 ## Low-poly landscapes
 
+- We recommend generated mesh ground over Unity Terrain, because a mesh keeps the big faces, palette colours, lightmaps
+  and merging this skill builds on, and creators report Terrain heavy on standalone headsets (on forums; we know of no
+  Meta or Unity page that measures it); alternative: Terrain, which the app includes
+  ([troubleshooting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/troubleshooting.md)), measured on
+  a Quest against a mesh of the same ground before a world commits to it.
 - A heightfield is for walkable ground only. Cliffs, hills and anything out of bounds are separate meshes with a few big
   faces (prisms with a grassy cap, a ridge strip for far mountains): a grid fine enough to draw a steep face splits it into
   rows of upright slivers, and a striped wall reads worse than a plain one. Big faces are also what keeps such worlds fast.
@@ -74,9 +80,65 @@ metadata:
   a share stored in the mesh's second UV channel (0 at the roots, 1 at the crown's top), phased by world position so
   neighbours sway out of step. Keep the copy's stereo macros (`UNITY_SETUP_INSTANCE_ID`, `UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO`) in the edited vertex function and check it in a headset: a shader that drops them shows in one eye only, which flat Play mode never shows. It needs no script, keeps static batching and costs no draw call, where a transform clip
   per tree costs a draw each. The channel is free only on probe-lit meshes, so swaying models are never lightmapped.
-- Small static dressing (tufts, flowers, bushes, rocks, logs, fences, lanterns) is merged by the generator into one mesh
-  per square of ground (about 30 m) and lightmapped with the map's own models: placed one by one, every tuft is a draw
-  call and hundreds stand in view. Only what moves, sways or the page and hook-ups look up by name stays a piece.
+- Small static dressing (tufts, flowers, bushes, rocks, logs, fences, lanterns) is merged into one mesh per square of
+  ground ([optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md) has the merge and the square's
+  size) and lightmapped with the map's own models: placed one by one, every tuft is a draw call and hundreds stand in
+  view. Only what moves, sways or the page and hook-ups look up by name stays a piece.
+- Check the merged dressing against the triangle budget from the worst viewpoint (the walkable spot that sees the most
+  squares at once), not square by square. Give each merged square of small dressing (tufts, flowers, pebbles) an LOD
+  Group whose last level is Culled a short way out ([cull-what-cannot-be-seen](../cull-what-cannot-be-seen/SKILL.md)),
+  so it drops out where nobody sees it. Plant densely only where movement is blocked anyway (behind a fence, on a bank
+  past the bounds), as Meta advises for dense foliage
+  ([art and performance](https://developers.meta.com/horizon/design/art-and-performance/)): nobody expects to walk
+  through it there, and its overdraw stays off the paths.
+
+## Sky, distance and shadows
+
+- A world sets its own clipping planes with the SDK's Scene Settings in the scene (`clippingPlane`), the far plane at the
+  farthest anything stands from where a player can be. The SDK's default far plane is 1,500 m; a far plane set too short slices distant scenery flat, and it pops as a player turns their head (a flat cut shows more at the edges of the view than ahead). Clipping popping out of view as the head turns is the far plane, never
+  occlusion, which depends only on where the player stands.
+- Never leave Unity's default skybox in a scene; Meta names it computationally expensive on standalone headsets
+  ([mobile performance](https://developers.meta.com/horizon/documentation/unity/unity-mobile-performance-intro/)). We
+  recommend a sky dome of about a hundred vertices with an unlit material drawn after the opaques as the default,
+  because it draws only the pixels the scenery leaves and carries a painted gradient or clouds in its vertex colours or
+  one small texture; alternative: a cubemap skybox, measured against the dome on a Quest.
+- URP's built-in fog is worked out inside each shader, with no extra pass, and linear fog is the cheapest mode; Meta's
+  "avoid fog" means the old full-screen effect. Match the fog colour to the sky's horizon so the far ground melts into it,
+  and keep a sky dome on a shader without fog, or it fogs to a flat colour. Scene fog off strips the fog variants.
+  Set the fog colour and the sky's horizon colour from one value in the generator, so a change to one never leaves a
+  band where the far ground meets the sky.
+- Ground mist is a few thin see-through layers following the ground, ankle to waist, each broken into wisps by one
+  tiling noise texture sampled at two sizes drifting apart. Flat vertex-alpha sheets read as frosted glass or snow, and
+  thick low layers swallow the headstones. Thin the layers round the viewer and let them gather with distance; the
+  depth comes from that and the scene fog. Volumetric fog assets raymarch from a runtime script or renderer feature,
+  which the app never runs.
+- Fog that fills the air (not only the ground) is thick scene fog plus soft cloud cards hanging at every height, the one
+  exception to opaque-only effects: every card in one mesh (one draw), turned to the viewer in the vertex shader (no
+  script, no BS Billboard), and dissolved within a few metres so a player walks into clear air and the cards nearest
+  the eye, the ones that fill the screen, never draw. Measure the frame on a Quest before adding more cards.
+- Far scenery is a few big merged faces (mesas, a ridge strip). Billboards that turn to face the viewer warp with head
+  movement in VR; a fixed card or a merged cluster, kept far, is the cheap stand-in. Avoid long, thin or sparse merged
+  bounds, which never cull.
+  Alternative for far trees: impostors (each tree rendered at edit time from many directions into an atlas, drawn on a
+  quad whose shader picks the view nearest the camera's), which hold a tree's shape from more angles than a fixed card;
+  check them in a headset, since a turning quad can warp with head movement as billboards do.
+- Distance culling with LOD Groups and which outdoor shapes occlude:
+  [cull-what-cannot-be-seen](../cull-what-cannot-be-seen/SKILL.md). Shadows outdoors: only what moves casts realtime
+  shadows, and static scenery's shadows are baked with the hook [light-a-world](../light-a-world/SKILL.md) describes
+  (Who receives what), which also has the blob shadow.
+
+## Wayfinding
+
+Players find their way by what they see from afar, so the way through a landscape is built, not left to a map:
+
+- A landmark (a tower, a lone big tree, a lit beacon, a gap in a ridge) stands at every point where paths split, tall or
+  bright enough to be seen from the one before it.
+- Paths read as paths: a colour and a width the ground has nowhere else, running toward the next landmark, with dressing
+  along their edges rather than across them.
+- Light leads the eye: the way on is brighter than the dead ends, and a lit landmark or a warm window at the end of a
+  path draws players toward it at dusk and night.
+- Check it by standing at the arrival point and at every fork: the next goal is in view without turning round. Where the
+  spawn faces and what greets an arrival: [design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md).
 
 ## SDK docs
 
@@ -84,3 +146,5 @@ The SDK's own pages are the source of truth for component fields, limits and API
 
 - [components/rendering.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md)
 - [building-in-unity/large-worlds.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/large-worlds.md)
+- [components/player-setup.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/player-setup.md)
+- [reference/performance.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)

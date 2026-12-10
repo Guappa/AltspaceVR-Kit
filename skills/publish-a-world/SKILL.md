@@ -1,7 +1,8 @@
 ---
 name: publish-a-world
-description: "Use before building or uploading a world: Builder checklist, baked-light checks, asset uploads on altvr.app, caching and choosing the right target world."
+description: "Use before building or uploading a world: Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the right target world, and the pre-release gate a release passes first."
 metadata:
+  category: "testing"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
@@ -18,6 +19,18 @@ worlds start Private; changing who can join is done on altvr.app and is the user
   are listed; leaving early drops the rest.
 - The host caches a missing file's 404 for a while (the SDK's [troubleshooting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/troubleshooting.md) page says how long; the page and script are never cached): check an upload only after it has finished, and with a query on the address (the kit's `pageFile` adds a `visit` one, so the game never reads a plain
   address).
+- The build checklist ([builder](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/builder.md)) is
+  the source of truth before any build; fix what it lists. It runs from code too:
+  `BS.SDKEditor.BuildChecks.BuildChecklist.Run(scenePath, null, forBuild)` (null targets for the default platforms;
+  measured on SDK 4.0.44) returns a `BuildChecklistResult` (`Issues`, `Blockers`, `Summary`, which reads "All checks
+  passed"); read the method in the installed SDK after an SDK update. Run it on the saved world scene after every scene change or Build Scene, before reporting work done or
+  committing it, and before a build.
+- A Builder build can leave the editor's quality settings stripped: only the PC level, no Mobile level for Android and
+  no per-platform defaults. The Setup panel then warns "doesn't render with URP everywhere" (Android: no active quality
+  level), and the next project save writes the stripped copy over `ProjectSettings/QualitySettings.asset`. The file on
+  disk stays right until then: restart Unity to reload it, and never commit a QualitySettings diff that drops the
+  Mobile level. Toggling a Player Setting and saving assets count as that save, so after a build restart Unity before
+  either, and before entering Play mode.
 - Save the scene immediately before starting a build. With unsaved changes (a bake leaves the scene dirty) the Builder
   opens a modal save prompt that blocks the editor: every UnityMCP call then times out with "ping not answered", and
   nothing moves until someone clicks it. The checklist itself takes a few seconds, so a build that has stalled longer than
@@ -38,6 +51,23 @@ worlds start Private; changing who can join is done on altvr.app and is the user
   bundle alone, or a scene rebuild from a page-only upload. For stale page assets, check the exact URLs the page
   requests (including query strings) and compare their contents with the intended files. Report cache headers when
   they help explain a mismatch, rather than assuming a fresh page means every asset is fresh.
+
+## The pre-release gate
+
+A release that players will see passes these in order, each pass or fail, and stops at the first fail; store platforms
+fail apps most on frame rate and comfort
+([common review failures](https://developers.meta.com/horizon/resources/publish-common-vrc-failures/)), and a world is
+no different:
+
+1. The build checklist is clean on the saved world scene (Publishing, above).
+2. Every error and warning in the console is accounted for ([test-in-play-mode](../test-in-play-mode/SKILL.md)).
+3. The page's QA hooks print `[QA] DONE` with no `[QA] FAIL` in the uploaded test world
+   ([test-in-the-app](../test-in-the-app/SKILL.md)).
+4. The multiplayer test matrix passes ([test-multiplayer-locally](../test-multiplayer-locally/SKILL.md)).
+5. A Quest 2 holds its frame rate with no stale frames in the busiest moments
+   ([measure-performance](../measure-performance/SKILL.md)).
+6. The comfort pass holds ([design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md)).
+7. The destination world and its visibility are confirmed with the creator, with the patch notes.
 
 ## SDK docs
 

@@ -1,7 +1,8 @@
 ---
 name: build-characters
-description: "Use when making a character or creature: modelling, rigging, poses, animation and checking it against its reference."
+description: "Use when making a character or creature: modelling, rigging, poses, animation, skinning and animation cost, and checking it against its reference."
 metadata:
+  category: "models"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
@@ -37,8 +38,9 @@ metadata:
 - Find a generated model's joints from slices of its face centres weighted by area, per height band and per side: where
   the legs part, where the arms leave the body, where each limb's centre line bends. Raw vertices crowd where detail is
   and pull the centres off.
-- Bone-heat weights, cut to two bones a vertex and normalised before any preview, so Blender shows what two-bone skinning
-  in the engine will play. Any vertex the heat solve leaves unweighted gets its nearest bone.
+- Bone-heat weights, cut to the bones a vertex the engine will play (two, or four for a character with finger or thumb
+  bones: Skinning and animation cost, below) and normalised before any preview, so Blender shows what the engine plays.
+  Any vertex the heat solve leaves unweighted gets its nearest bone.
 - The heat solve fails on a mesh too dense for it with only a one-line console warning that names no bone: every vertex falls to its nearest bone and the body bends in
   rigid chunks. Read how many it left and fail the build past a couple of percent. A layered generated mesh solves on a
   closed voxel copy (2 cm voxels for a 1.8 m figure; 1.2 cm already gets no solution) whose weights the mesh takes by
@@ -121,6 +123,9 @@ metadata:
   the ground (lying keys exactly touching it), slide any foot target past ~95% of the leg's length along the ground
   toward the hip, lift a heel a bent leg's skin pulls under, and add a fitted key wherever the interpolation between
   two fitted keys still dips.
+- Writing a Legacy clip from code: `SetCurve` on one component of a vector property (`localPosition.x`) fills the
+  components you don't write with zero, so a bone whose position or rotation changes at all gets every component written,
+  constant ones included.
 - For variety in a creature's idle, give one model an Animator controller and let the page choose states or trigger
   transitions through `BS.Unity.Animator`. A long composed loop is also useful for a fixed sequence (hold a pose, add
   breathing, play a rare action once). Fit the animation to its surface each frame in the editor
@@ -129,6 +134,17 @@ metadata:
   over a second or two; let the limbs sink into it after the creature settles. Pack actions that move spine bones (big
   stretches) read as rubber at full strength: blend them partly over the resting pose. Render a contact sheet of the
   whole action and list each joint's largest per-frame turn before calling it smooth.
+
+## Skinning and animation cost
+
+- Skinned enemies: Skinned Mesh Renderer Quality 2 Bones, Update When Offscreen off, and the Legacy Animation component's
+  Culling Type Based On Renderers so nobody animates what no one sees (a clip that moves the root then freezes off-screen,
+  and a clip on an object with no renderer, a light's flicker, may never play under that setting).
+- A lone character with finger or thumb bones takes 4 Bones: its hand vertices blend forearm, hand, fingers and thumb,
+  and 2 Bones caves the hand in. Blender's renders use every weight, so they hide this; judge a posed hand in Unity.
+- For an Animator, `CullUpdateTransforms` skips off-screen bone transforms, retargeting and IK while the controller
+  continues to advance; it is not zero total Animator cost. `CullCompletely` stops off-screen evaluation too, but pauses
+  its state progression. Choose by whether unseen transitions must finish, and keep Update When Offscreen off on skins.
 
 ## SDK docs
 

@@ -1,7 +1,8 @@
 ---
 name: find-visual-glitches
-description: "Use when checking a scene for z-fighting, flicker or ground the player can see through."
+description: "Use when checking a scene for z-fighting, flicker or ground the player can see through, or comparing views against stored visual baselines after a change (an optimization, a rebake, a regenerated area)."
 metadata:
+  category: "performance"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
@@ -28,3 +29,16 @@ whose first hit has `Vector3.Dot(hit.normal, direction) > 0` sees the back of th
 downward ray hitting nothing sees the void. On a ground mesh either is a hole; on grass and flower cards it is expected.
 A single ray through an edge two meshes share is a numerical graze, not a gap. A clean scan with a player's report
 standing usually means the head entered a steep bank while standing at its foot.
+
+## Visual baselines
+
+A change meant to look the same (an optimization, a merge, a rebake, an SDK update) is proven with renders, not by eye:
+
+- Keep a set of fixed viewpoints at eye height (1.6 m standing, 1.1 m seated) in every room and at every lookout, placed
+  by code from a height measured off the ground, not a rounded copy of it: a few centimetres off reads as a change
+  everywhere.
+- Render them with the real lighting before and after, and store the accepted set as the baseline (outside `Assets`,
+  git-ignored with the other captures) so the next change compares against it, not against memory.
+- Compare per pixel with a tolerance measured first: render the baseline twice and take the largest difference as noise,
+  since views with flames, snow or sway move by themselves. A view past the tolerance is shown to the creator side by
+  side with its difference image, and a new baseline is stored only once they accept it.

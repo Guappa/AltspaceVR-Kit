@@ -2,6 +2,7 @@
 name: test-in-the-app
 description: "Use when a world must be tested where Play mode can't reach it: in the real Windows or Quest app, driven by an agent through the app's own MCP server (move, look, click, grab, read state and snapshots), with QA hooks in the page and the app's log."
 metadata:
+  category: "testing"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
@@ -29,7 +30,9 @@ well; follow its pages for setup on each agent and system, the tool list and the
 - Check the result of each movement before taking the next action. Reaching a location or getting a successful MCP
   response does not prove which world event ran. For ambiguous outcomes, confirm the expected state change in the
   log or the world's read-only QA hook; mark the cause unverified without that evidence.
-- Frame rate, comfort and how it feels still take a person in a headset ([measure-performance](../measure-performance/SKILL.md)).
+- Frame rate is measured on the headset with OVR Metrics Tool ([measure-performance](../measure-performance/SKILL.md));
+  comfort and how it feels still take a person in a headset, against the comfort pass in
+  [design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md).
 
 ## Starting and reloading
 

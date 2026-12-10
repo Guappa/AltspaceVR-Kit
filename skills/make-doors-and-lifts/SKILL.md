@@ -1,7 +1,8 @@
 ---
 name: make-doors-and-lifts
-description: "Use when adding doors players open or lifts that carry them."
+description: "Use when adding doors players open or lifts that carry them, including a ride that stays comfortable (constant speed, a cage, a fade for long drops)."
 metadata:
+  category: "interaction"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
@@ -11,24 +12,33 @@ metadata:
 ## Doors
 
 Doors open for everyone through shared state and start closed. A sliding door moves along its local x (`slide`, signed), a
-hinged one turns about its local y (`swing`). A door that blocks a walkway when hinged slides along the wall instead. A door
-can name a realtime spill light (the bake sees it shut). Whether a door stands open also feeds the room views that decide
+hinged one turns about its local y (`swing`). A door that blocks a walkway when hinged slides along the wall instead. A door's
+spill light is in [light-a-world](../light-a-world/SKILL.md). Whether a door stands open also feeds the room views that decide
 what draws (see [cull-what-cannot-be-seen](../cull-what-cannot-be-seen/SKILL.md)).
-- A door that shuts by itself stores when it opened rather than open or shut: every player's copy closes it at the same
+- A door that shuts by itself stores when it opened, on the shared clock, rather than open or shut
+  ([write-the-page-script](../write-the-page-script/SKILL.md), Shared time): every player's copy closes it at the same
   moment, and a player loading in later finds it shut without anyone having to reset the state.
 - Where opening a door should be deliberate (a horror world), the door answers only to the button on the control plate
   beside it, one on each side, never to a click on the doorway: each button is its own UI-layer trigger with a BS Object
   Id sized to the plate, and plays a short click from the plate for players nearby. Every door needs a plate on both
   sides, so a doorway that fills its wall gets its plate on the wall beside it.
-- Trigger events carry `detail.tag` for the avatar part that touched (the player's tags (body, head, feet, left and right hand; test with `BS.IsPlayerTag(tag)`)); presence counting adds every local part together.
+- A door's zone counts presence as [write-the-page-script](../write-the-page-script/SKILL.md) does: by the avatar
+  part's tag, hands left out, so reaching into the doorway doesn't count as standing in it.
 
 ## Lifts
 
 - A ride is shared as where it left from, where it goes and when it started, never as a position: every player computes
-  the car's height from the clock, so all copies agree and a late joiner finds it where it really is. A call while a ride
+  the car's height from the shared clock ([write-the-page-script](../write-the-page-script/SKILL.md), Shared time), so
+  all copies agree and a late joiner finds it where it really is. A call while a ride
   is running is ignored, and a deck that isn't built yet has its button dark and refuses.
 - The phases run gates closing, car moving, gates opening, each with its own sound (a clank as they shut, the motor loop
   switched on only while moving, a chime where it arrives).
+- A ride stays comfortable when it moves at one constant speed with short, rare changes of speed (the inner ear feels
+  acceleration, not speed), and when the car has walls, a cage or a frame round the rider, so most of the view moves
+  with them ([locomotion comfort](https://developers.meta.com/horizon/design/locomotion-comfort-usability/)). A long
+  drop (several decks, a mine shaft) fades to black, carries the rider in one teleport and fades back
+  ([make-scene-transitions](../make-scene-transitions/SKILL.md)) rather than riding the whole way. The comfort pass:
+  [design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md).
 - A rider is whoever stands in a trigger that is a child of the car, so it moves with it. While the car moves, the rider is carried with `TeleportTo` to the car's floor every frame (it needs the world's
   "Scripts may move players" setting on altvr.app, and it is the one per-frame call the kit accepts, for lack of a
   native way): a
@@ -42,8 +52,8 @@ what draws (see [cull-what-cannot-be-seen](../cull-what-cannot-be-seen/SKILL.md)
   still in the zone they left, and the room behind a lower deck's gates doesn't draw (the sky shows through). While the
   car carries a rider, the views drawn are those of the landing zone the car is nearest, a zone the lift table names for
   each deck.
-- The car and gate leaves are the only moving parts of the deck: they are not static, and they light from probes, since a
-  lightmap is baked for one position.
+- The car and gate leaves are the only moving parts of the deck and are never batching static; how each is lit (the
+  riding car from probes, a leaf in its shut pose) is in [light-a-world](../light-a-world/SKILL.md), Who receives what.
 
 ## SDK docs
 

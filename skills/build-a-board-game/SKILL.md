@@ -2,6 +2,7 @@
 name: build-a-board-game
 description: "Use when adding a table game such as chess: pieces, rules, turns and shared state."
 metadata:
+  category: "interaction"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
@@ -10,7 +11,10 @@ metadata:
 
 ## Games (chess)
 
-chess.js (BSD-2-Clause, notice kept) checks moves; the whole game is one space-state key. A dropped piece snaps to its
+chess.js (BSD-2-Clause, notice kept) checks moves; the whole game is one space-state key. The pieces are grabbables but
+not synced objects: the key holds where each one stands, and every player's page places the pieces from it, so a
+board's thirty-odd pieces add nothing to the synced objects the room's first player sends
+([make-grabbables-and-seats](../make-grabbables-and-seats/SKILL.md)). A dropped piece snaps to its
 square's centre at the board's height when legal and its colour's turn, and back otherwise. Captured pieces line up beside
 the board; castling moves the rook, en passant takes the passed pawn, promotion swaps in a spare queen kept switched off
 until then. A desk bell resets the board for a seated player; give it a shape people recognise. A board model is square, so

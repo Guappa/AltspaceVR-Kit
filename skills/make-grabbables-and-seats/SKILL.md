@@ -2,6 +2,7 @@
 name: make-grabbables-and-seats
 description: "Use when adding objects players pick up and throw, or seats they sit in."
 metadata:
+  category: "interaction"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
@@ -17,7 +18,17 @@ metadata:
   with only trigger colliders needs its centre of mass and inertia set by hand.
 - The hand holds an object with a joint, so a held object must be dynamic: a kinematic one pins the hand. Switch it dynamic
   on grab and kinematic again on drop.
+- A synced object at rest until someone claims it (a crate on the floor, a prop on a shelf) sets `kinematicIfNotOwned`,
+  so nobody's physics moves it before it has an owner.
 - Only the right player may move a piece: release the grab at once (`ReleaseGrab`) when it isn't theirs.
+- Nobody takes an object out of another player's hand: while one player holds it, release a second grab at once
+  (`ReleaseGrab`), and let ownership pass only when the holder lets go
+  ([networked physics in VR](https://gafferongames.com/post/networked_physics_in_virtual_reality/)). A tug of war over
+  ownership sends the object back and forth between two copies.
+- The SDK already shows what a grab will do: a hand hologram of the next grab's pose (Show Runtime Visual, on by
+  default, [easy prefabs](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/easy-prefabs.md)).
+  Leave it on rather than adding a highlight of your own, and add a short sound on grab or press where the action needs
+  confirming.
 - Keep scene-placed synced objects few: the first player in the room owns them all and sends every one's pose, and with
   50 or more that player turned invisible to everyone else. Things everyone takes their own of come from a Spawner Object:
   each copy belongs to the player who grabbed it, so the load spreads, and `maxSpawned` caps the copies.
@@ -62,11 +73,6 @@ metadata:
   A call with an `out` result (`Physics.Raycast`'s hit) fills it only when flow passes through the call, so it goes in
   the trigger's chain, not only on a value wire. A float formatted into the call reads with the player's decimal comma;
   send whole numbers (centimetres) instead.
-- The page knows nothing of the scene's colliders: a shot it flies goes through walls unless the graph casts along it and
-  sends how far it may go. A test shot sent to the page by hand passes that distance too; 0 flies the full reach,
-  through the ground.
-- A loosed projectile is the size of the one the weapon shows loaded, its tip at the shot's start: a longer one reaches
-  back past the grip and seems to leave from beside the hand. Measure both against each other after scaling a weapon.
 - A graph that reacts to touch (On BS Trigger Enter) runs on every player's copy, and every copy touches: report only
   from the copy the local player moves. Copies anyone else holds follow kinematically, so "Rigidbody not kinematic" picks
   the holder's, and a speed floor on its `linearVelocity` keeps a dropped weapon from striking whatever walks into it.
@@ -74,29 +80,24 @@ metadata:
   and then saves the scene clears the selection first, or the preview is saved as a second, broken copy.
 - In Play mode, `EventBus.Trigger("OnGunTrigger", new CustomEventArgs(BSScene.UnityId(holder).ToString(), new object[] {
   HandSide.RIGHT }))` fires a held object's trigger graph as a controller would; `"OnGrab"` and `"OnRelease"` the same way.
-- A mounted weapon a player aims (a mounted crossbow on a wall) is a body jointed to the world at its pivot (a Configurable Joint
-  with motion locked and limited swing and tilt, no gravity, a hand's weight of mass, enough angular damping that it
-  stays where it was left) and a grip child with its own collider on the Grabbable layer, a Point grab handle and Held
-  Events: grabbing the grip swings the body. Give the body a BS World Object (a grab handle adds one only when it sits on
-  the Rigidbody itself) and about 2 kg: a 20 kg body without one grabbed but would not swing, moving only when bumped,
-  and the light body with one swings. SDK Play mode can't show the difference, as its hand drives at unlimited strength
-  and finds the body regardless (measured on SDK 4.0.37); test grabbing in the app. Graphs on the grip see its grab and release, so an aim line
-  switched on and off there shows only to the player holding it.
-- A thrown shot (a bottle from a mounted cannon) arcs, so its weapon carries a launch speed in the world's shared shot
-  data, the page tests hits along the curve and lands it on the ground (the kit's `looseLob`), and the aim line is a
-  dotted curve with no script: each dot's hanger rides the barrel at the distance the throw covers by its moment, a
-  Rotation Constraint to the still mount holds the hanger level, and the dot hangs gravity's drop below it, so the curve
-  stays true at every tilt and turn. The editor evaluates constraints only in Play mode; level the hangers by hand to
-  judge the line in edit-mode renders. A mount that turns all the way round has its joint's turn axis Free.
+- A mounted weapon a player aims by hand (a launcher on a wall mount) is a body jointed to the world at its pivot (a
+  Configurable Joint with motion locked and limited swing and tilt, no gravity, a hand's weight of mass, enough angular
+  damping that it stays where it was left) and a grip child with its own collider on the Grabbable layer, a Point grab
+  handle and Held Events: grabbing the grip swings the body. Give the body a BS World Object (a grab handle adds one
+  only when it sits on the Rigidbody itself) and about 2 kg: a 20 kg body without one grabbed but would not swing,
+  moving only when bumped, and the light body with one swings. SDK Play mode can't show the difference, as its hand
+  drives at unlimited strength and finds the body regardless (measured on SDK 4.0.37); test grabbing in the app. Graphs
+  on the grip see its grab and release, so an aim line switched on and off there shows only to the player holding it. A
+  weapon the page aims at its targets is a skinned turret instead
+  ([build-game-props-and-effects](../build-game-props-and-effects/SKILL.md), Aimed props).
 
 ## Seats
 
 The SDK's Seat prefab; see [place-furniture-and-props](../place-furniture-and-props/SKILL.md) for placement. Sitting does not always report a teleport, so a seat's
 click counts as sitting and with Use Exit Position on, the teleport to its exit as standing up.
 
-- A synced object at rest until someone claims it (a piece on a board, a prop on a shelf) sets `kinematicIfNotOwned`,
-  so nobody's physics moves it before it has an owner. Seats and vehicles have more depth than this skill covers (seat
-  offsets, riders seen by other players, vehicles): read the SDK's Seats page before building either.
+- Seats and vehicles have more depth than this skill covers (seat offsets, riders seen by other players, vehicles):
+  read the SDK's Seats page before building either.
 
 ## SDK docs
 

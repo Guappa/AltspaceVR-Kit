@@ -1,7 +1,8 @@
 ---
 name: make-scene-transitions
-description: "Use when players travel between areas or worlds: fades, loading covers and travel effects."
+description: "Use when players travel between areas or worlds: fades to black, loading covers and indicators, travel effects and walk-through portals."
 metadata:
+  category: "interaction"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
@@ -13,26 +14,17 @@ metadata:
 - A doorway between two areas can be a walk-through portal pair ([easy prefabs](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/easy-prefabs.md)): the player
   keeps walking through it with no stop or fade, so it needs no transition. Keep fades and loading covers for travel
   that jumps.
-- Every visible change of state has a transition, like a walk blending into a run: an effect's particles, a tint, a
-  shell, a health bar, a damage stage, a panel, a barricade going up. Nothing switches from one frame to the next; it
-  reads as a bug.
-- Use an Animator controller on the object for transitions (an emission ramp, a colour fade, a scale or alpha in),
-  driven by page parameters with short blends and interruption paths. A fixed Legacy effect can also start by toggling;
-  neither needs a page loop that sets animation values each frame. A particle effect ends by a clip that ramps
-  its emission to zero so the particles already out live out their life; switching the object off kills them at once.
-  Where the app has the SDK's `BS.Unity.ParticleSystem`, the page's `Stop()` does the same with no clip.
-- Give the same object's Animator an exit state and keep it active until that state finishes. An enter/exit parameter
-  with reversal transitions lets a closing object reopen without swapping meshes or snapping poses. A separate closing
-  copy is only needed by an existing Legacy setup that switches objects, not by the page API. Keep any such copy under
-  the same holder as the original so both share its pose.
-- Something that keeps a pose the page set (a weapon's aim, a banner's sway) goes away with the original parts: the
-  page moves them into an empty holder whose clip carries them off (a tower sinking into its pad) with
-  `SetParent(holder, false)`, which keeps their local pose, then hides them and moves them back once the clip is
-  done. The holder rests at the parts' own origin and its clip returns it there after the page has taken them
-  back, so parts moved in later never jump.
-- For independently controlled tints, the page can ease the active skinned renderer's colour without restarting its
-  animation, about ten small steps a second, every character's steps
-  sharing one bridge-call budget a tick (the furthest behind first), and snaps it for a character that arrives tinted.
+- Any jump or hitch is covered: fade to black before the player is moved or anything heavy loads, keep the head tracked
+  the whole time, play sound while the view is black, and fade back once the far side is ready
+  ([maintain head tracking](https://developers.google.com/vr/develop/unity/guides/maintain-head-tracking)). The cover is
+  an unlit black shell on the head (an inside-out sphere attached at `HEAD`,
+  [player setup](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/player-setup.md)) faded by a clip
+  the page starts, never by the page per frame. A wait longer than the fade shows a loading indicator fixed in the world
+  in front of the player, not pinned to the view, so the room around it still answers their head; Meta lists blinks and
+  environmental sound among the ways to soften a teleport
+  ([locomotion comfort](https://developers.meta.com/horizon/design/locomotion-comfort-usability/)).
+- How a thing in the world changes state (an Animator transition, a particle effect ending, a tint easing) is in
+  [build-game-props-and-effects](../build-game-props-and-effects/SKILL.md), State changes.
 
 ## SDK docs
 

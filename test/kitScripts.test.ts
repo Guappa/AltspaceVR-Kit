@@ -61,6 +61,7 @@ describe("the kit's own scripts", () => {
       "scripts/skill-files.mjs": kitFile("scripts/skill-files.mjs"),
       "AGENTS.md": crlf(kitFile("AGENTS.md")),
       "llms.txt": crlf(kitFile("llms.txt")),
+      "rules/SKILL-INDEX.md": crlf(kitFile("rules/SKILL-INDEX.md")),
     });
     fs.cpSync(path.join(kitRoot, "skills"), path.join(root, "skills"), { recursive: true });
     fs.symlinkSync(path.join(kitRoot, "node_modules"), path.join(root, "node_modules"), "junction");
@@ -71,10 +72,13 @@ describe("the kit's own scripts", () => {
   });
 
   it("flags a skill whose cited docs page changed on the day it was checked", () => {
-    const skills = fs.readdirSync(path.join(kitRoot, "skills")).map((name) => ({
-      name,
-      text: fs.readFileSync(path.join(kitRoot, "skills", name, "SKILL.md"), "utf8"),
-    }));
+    const skills = fs
+      .readdirSync(path.join(kitRoot, "skills"), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map(({ name }) => ({
+        name,
+        text: fs.readFileSync(path.join(kitRoot, "skills", name, "SKILL.md"), "utf8"),
+      }));
     const checkedOn = (text: string): string | undefined => /sdk-checked-on: "?(\d{4}-\d{2}-\d{2})/.exec(text)?.[1];
     const oldest = skills
       .map(({ text }) => checkedOn(text))

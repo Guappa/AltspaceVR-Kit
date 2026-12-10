@@ -1,7 +1,8 @@
 ---
 name: stay-current-with-the-sdk
-description: "Use at the start of a working session, before a build, or when the user pastes an SDK changelog: read the SDK docs, check for updates and bump every world's pin."
+description: "Use at the start of a working session, before a build, or when the user pastes an SDK changelog: read the SDK docs, check for updates and, on the creator's yes, bump this world's SDK pin."
 metadata:
+  category: "start"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
@@ -18,13 +19,14 @@ metadata:
 - At the start of a working session and before any build, check whether the world's pinned SDK is the newest: the
   world's SDK watch (`checks/sdk-watch.yml`, copied from the kit) runs daily and keeps one issue open while a newer SDK
   is out, listing the docs pages that changed and any SDK name the world or the kit uses that the new version drops.
-  Read the changed pages, tell the creator what changed and whether it affects the world, and update the SDK when it is
-  behind (then `ProjectSetup.FixAll()`, the checklist and a Play-mode test). The online docs describe the newest SDK, so
-  a feature there may need an update first.
-- A world's SDK update goes through its `sdk-watch` report (the issue its daily workflow keeps, or a hand run of the
-  workflow) and then a deliberate pin bump with a Play-mode pass, never a silent bump.
-- Every SDK update, docs change or pasted changelog gets read against each world: for every change that could make one
-  better, tell the user which world and what it would do there, whether a fix, a change, an addition or something we can
+  Read the changed pages and tell the creator what changed and whether it affects the world. The online docs describe
+  the newest SDK, so a feature there may need an update first.
+- An SDK update is proposed, never silent: from the `sdk-watch` report (the issue its daily workflow keeps, or a hand
+  run of the workflow), propose it to the creator with what it changes. On their yes, bump this world's SDK pin, compare
+  the scoped registry's scopes with the installation page ([start-a-world](../start-a-world/SKILL.md)), run
+  `ProjectSetup.FixAll()`, the build checklist ([publish-a-world](../publish-a-world/SKILL.md)) and a Play-mode pass.
+- Every SDK update, docs change or pasted changelog gets read against the world: for every change that could make it
+  better, tell the user what it would do there, whether a fix, a change, an addition or something we can
   remove (a workaround the SDK now covers). Say so even when the gain is small; the user decides what to take up.
 - A release can reach the registry before its commits reach `SideQuestVR/BanterSDK`, so an update with no docs commits
   still gets a changelog: ask the user for the one posted on Discord, or diff the old and new package.
