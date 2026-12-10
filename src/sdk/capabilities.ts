@@ -48,6 +48,15 @@ export const CAPABILITIES = {
   playerPhysics: ["PlayerPhysics"],
   bodies: ["Rigidbody#MovePosition", "Rigidbody#MoveRotation"],
   headAttachments: ["AttachedObject#Attach", "AvatarBoneName.HEAD"],
+  headWear: [
+    "AttachedObject#Attach",
+    "AttachedObject#Detach",
+    "AvatarBoneName.HEAD",
+    "ColliderEvents",
+    "IsPlayerTag",
+    "PlayerTag.HEAD",
+  ],
+  sceneSettings: ["SceneSettings", "Scene#SetSettings"],
   billboards: ["Billboard"],
   worldOptions: ["WorldOption"],
   // looked for on the element the kit builds: the app defines AddClass on each concrete element, not on their UIElement base

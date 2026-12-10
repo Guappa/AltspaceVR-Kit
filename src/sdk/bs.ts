@@ -133,6 +133,7 @@ declare global {
       objects?: Record<string, GameObject | undefined>;
       localUser?: UserData;
       users: Record<string, UserData | undefined>;
+      SetSettings(settings: SceneSettings): Promise<void>;
       On(event: "space-state", handler: (event: CustomEvent<SpaceStateDetail>) => void): void;
       On(event: "unity-loaded", handler: () => void): void;
       On(event: "user-joined" | "user-left", handler: (event: CustomEvent<UserData>) => void): void;
@@ -202,7 +203,13 @@ declare global {
       // only components on objects that carry a BS Object Id come back
       GetComponentAsync<Kind>(type: abstract new () => Kind): Promise<Kind | null>;
       GetComponentsInChildrenAsync<Kind>(type: abstract new () => Kind, includeInactive: boolean): Promise<Kind[]>;
-      On(event: "trigger-enter" | "trigger-exit", handler: (event: CustomEvent<{ user?: UserData }>) => void): void;
+      // needs a ColliderEvents on the object; `tag` names what came in, a BS.PlayerTag for a part of the local player
+      On(
+        event: "trigger-enter" | "trigger-exit",
+        handler: (event: CustomEvent<{ user?: UserData; tag?: string; name?: string }>) => void,
+      ): void;
+      // a player's hand takes the object or lets it go
+      On(event: "grab" | "drop", handler: (event: CustomEvent<{ point?: VectorValue; side: number }>) => void): void;
       On(event: "world-option", handler: (event: CustomEvent<{ isOn: boolean }>) => void): void;
       On(event: "click", handler: (event: CustomEvent<{ point: VectorValue }>) => void): void;
       // the laser or mouse on a UI-layer collider of this object, at most once a frame and only once it has moved
@@ -275,10 +282,34 @@ declare global {
 
     const AvatarBoneName: { readonly HEAD: number };
 
-    // pins its object to the local player, whatever uid it is given; a head point follows every look
+    // pins its object to the local player, whatever uid it is given; `autoSync` shows it on the wearer to everyone else
     class AttachedObject extends Component {
-      constructor(options: { avatarAttachmentPoint: number; attachmentPosition: Vector3 });
+      constructor(options: {
+        avatarAttachmentPoint: number;
+        attachmentPosition: Vector3;
+        attachmentRotation?: Quaternion;
+        autoSync?: boolean;
+      });
       Attach(uid: string): Promise<void>;
+      Detach(uid: string): Promise<void>;
+    }
+
+    // sends the object's collisions and trigger contacts to the page as events on it
+    class ColliderEvents extends Component {}
+
+    // the local player's own parts, as a trigger or collision event's `tag` names them
+    const PlayerTag: {
+      readonly HEAD: string;
+      readonly BODY: string;
+      readonly LEFT_HAND: string;
+      readonly RIGHT_HAND: string;
+      readonly FEET: string;
+    };
+    function IsPlayerTag(tag: string): boolean;
+
+    // what the space lets the local player do and hear; a setting left unset goes out at its default, and altvr.app's win
+    class SceneSettings {
+      VoiceDistanceMultiplier: number;
     }
 
     // turns its object to each viewer's camera position, the forward axis pointing away from them; the app runs it per viewer

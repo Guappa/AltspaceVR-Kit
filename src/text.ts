@@ -238,6 +238,8 @@ export const TEXT = {
       playerPhysics: "areas that change how a player moves (ice, mud) feel like ordinary ground.",
       bodies: "a moving body set going by the page doesn't keep its place.",
       headAttachments: "notices pinned to a player's view don't show.",
+      headWear: "things a player puts on their head (headphones, hats) stay in the hand.",
+      sceneSettings: "the world can't change what a player hears or may do, such as how far voices carry.",
       billboards: "a menu that orbits its spot doesn't turn to face a viewer.",
       worldOptions: "the radial menu's options don't show.",
       panels: "boards and menus don't show.",
