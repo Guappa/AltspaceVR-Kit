@@ -6,6 +6,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Changed
+
+- A glow behind a wall-mounted screen or panel is baked from a ring of small lights and an emissive edge strip.
+
 ## [0.52.4] - 2026-12-09
 
 ### Changed

@@ -117,6 +117,10 @@ test reads the committed scene for the same (for example `page/test/sceneBake.te
   smaller than a pixel at that distance, yet it still costs per-pixel lighting on everything in range. Use an unlit object
   and an additive halo on a shader without fog (a small unlit glow shader); night fog thick enough to hide the far forest hides
   any fogged light too.
+- A soft glow on the wall behind a mounted screen or panel (an ambilight) is baked, not drawn: a see-through glow sheet
+  over the wall shows streaks and a hard edge. Set a ring of small baked lights just off the wall, behind the panel's
+  edge (about 15 to 20 cm), and give the panel an emissive edge strip; the bake falls off evenly from the frame
+  over about 30 to 50 cm and costs nothing at runtime.
 - Bakery converts light colours to linear before baking, so a colour picked in sRGB bakes more saturated than it looks.
 - Something near-black beside a strong realtime light (a fire grate) is a dark metal: Metallic 1 with a dark base colour.
   A non-metal reflects at least 4 % specular however dark its colour, which next to a fire reads as bronze.
