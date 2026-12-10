@@ -4,6 +4,7 @@ import {
   type AnnouncedBuild,
   type BuildStamp,
   buildBanner,
+  type HostedRoom,
   hostLine,
   newerBuild,
   readAliveStamp,
@@ -12,7 +13,9 @@ import {
   roomBuilds,
   roomWasEmpty,
   updateFor,
+  wireBuilds,
 } from "../src/net/index.ts";
+import type { Store } from "../src/sdk/store.ts";
 
 const OLD: BuildStamp = { id: "a1b2c3d", builtAt: 1000, compatibility: 1, version: "1.0.0" };
 const LATER: BuildStamp = { ...OLD, id: "e4f5a6b", builtAt: 2000, version: "1.1.0" };
@@ -123,5 +126,28 @@ describe("an empty room", () => {
     for (const spoiled of [null, "x", { uid: 1, at: 5 }, { uid: "uid-a", at: Number.POSITIVE_INFINITY }]) {
       assert.equal(readAliveStamp(spoiled), null);
     }
+  });
+});
+
+describe("a build announcement", () => {
+  it("goes out once the page knows its player, when it didn't yet at first", async (context) => {
+    context.mock.timers.enable({ apis: ["setTimeout"] });
+    const writes: string[] = [];
+    const store = {
+      shared: true,
+      watch() {},
+      read: async () => undefined,
+      share: async (path: string) => {
+        writes.push(path);
+        return true;
+      },
+    } as unknown as Store;
+    let me: string | undefined;
+    const game = { me: () => me, room: () => new Set<string>() } as unknown as HostedRoom;
+    const builds = await wireBuilds(store, game, { buildsPath: "builds", build: OLD });
+    await builds.announce();
+    me = "uid-anna";
+    context.mock.timers.tick(5000);
+    assert.deepEqual(writes, ["builds.uid-anna"]);
   });
 });

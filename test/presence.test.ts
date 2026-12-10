@@ -100,3 +100,23 @@ describe("forgetting a zone's count", () => {
     assert.deepEqual(zone.changes, [true, false, true, false]);
   });
 });
+
+describe("a zone the app won't switch", () => {
+  it("warns instead of leaving the refusal unhandled", async (context) => {
+    const warnings = context.mock.method(console, "warn", () => {});
+    const unhandled: unknown[] = [];
+    const note = (reason: unknown): void => void unhandled.push(reason);
+    process.on("unhandledRejection", note);
+    context.after(() => process.off("unhandledRejection", note));
+    const zone = {
+      name: "Pool",
+      On() {},
+      SetActive: () => Promise.reject({ code: "not_found" }),
+    } as unknown as BS.GameObject;
+    watchLocalPresence(zone, () => {});
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(unhandled, []);
+    assert.equal(warnings.mock.callCount(), 2);
+    assert.match(String(warnings.mock.calls[0]?.arguments[0]), /Zone Pool: .*\(not_found\)/);
+  });
+});

@@ -37,14 +37,15 @@ function llmsText(skills, agents) {
 
 const skills = readSkills();
 const agentsPath = path.join(root, AGENTS_FILE);
-const agents = readFileSync(agentsPath, "utf8");
+// a checkout that turns line endings into CRLF still holds the same index
+const agents = readFileSync(agentsPath, "utf8").replace(/\r\n/g, "\n");
 const from = agents.indexOf(START);
 const to = agents.indexOf(END);
 if (from === -1 || to === -1) throw new Error(`${AGENTS_FILE} needs the ${START} and ${END} markers around its skill table.`);
 const nextAgents = agents.slice(0, from) + agentsIndex(skills) + agents.slice(to + END.length);
 const nextLlms = llmsText(skills, nextAgents);
 const llmsPath = path.join(root, LLMS_FILE);
-const currentLlms = existsSync(llmsPath) ? readFileSync(llmsPath, "utf8") : "";
+const currentLlms = existsSync(llmsPath) ? readFileSync(llmsPath, "utf8").replace(/\r\n/g, "\n") : "";
 
 if (process.argv.includes("--check")) {
   const stale = [nextAgents !== agents && AGENTS_FILE, nextLlms !== currentLlms && LLMS_FILE].filter(Boolean);

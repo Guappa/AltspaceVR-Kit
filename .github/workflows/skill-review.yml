@@ -19,13 +19,17 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
+          cache: npm
+      - run: npm ci
       - name: List skills the SDK has moved past
         id: review
         env:
           GH_TOKEN: ${{ github.token }}
+        # the script writes its report only once it has read every change, so no report means it stopped, not stale skills
         run: |
           if node scripts/check-sdk-docs.mjs --out skill-review.md; then echo "stale=false" >> "$GITHUB_OUTPUT"
-          else echo "stale=true" >> "$GITHUB_OUTPUT"; fi
+          elif [ -f skill-review.md ]; then echo "stale=true" >> "$GITHUB_OUTPUT"
+          else echo "The skill review stopped before its report; its error above says why."; exit 1; fi
       - name: Keep the review issue current
         env:
           GH_TOKEN: ${{ github.token }}

@@ -25,8 +25,9 @@ export function watchJoins({ scene, message, words, chime, clock = Date.now }: J
     const last = lastNotice.get(user.uid);
     lastNotice.set(user.uid, now);
     if (last !== undefined && now - last < REJOIN_QUIET_MS) return;
-    const text = words(user.name);
-    void scene.SendToVisualScripting(message, text.length > LONGEST_NOTICE ? `${text.slice(0, LONGEST_NOTICE - 1)}…` : text);
+    const letters = Array.from(words(user.name));
+    const shown = letters.length > LONGEST_NOTICE ? [...letters.slice(0, LONGEST_NOTICE - 1), "…"] : letters;
+    void scene.SendToVisualScripting(message, shown.join(""));
     chime?.PlayOneShot(0);
   });
 }

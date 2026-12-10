@@ -73,6 +73,34 @@ describe("a build announced in the room", () => {
   });
 });
 
+describe("the live script's banner", () => {
+  it("is read even when the rest of the stream fails to cancel, with no rejection left unhandled", async (context) => {
+    context.mock.timers.enable({ apis: ["setInterval"] });
+    const unhandled: unknown[] = [];
+    const note = (reason: unknown): void => void unhandled.push(reason);
+    process.on("unhandledRejection", note);
+    context.after(() => process.off("unhandledRejection", note));
+    const banner = new TextEncoder().encode(`${buildBanner(UPLOADED)}\n`);
+    globalThis.fetch = (async () =>
+      ({
+        ok: true,
+        body: {
+          getReader: () => ({
+            read: async () => ({ value: banner, done: false }),
+            cancel: async () => {
+              throw new Error("the stream already failed");
+            },
+          }),
+        },
+      }) as unknown as Response) as typeof fetch;
+    const page = watchingPage();
+    await settle();
+    await settle();
+    assert.equal(page.notices[0]?.kind, "incompatible");
+    assert.deepEqual(unhandled, []);
+  });
+});
+
 describe("the line of hosts", () => {
   it("passes over an announcement above every compatibility this page can vouch for", () => {
     const announced = (stamp: BuildStamp): AnnouncedBuild => ({ ...stamp, watchOnly: false });

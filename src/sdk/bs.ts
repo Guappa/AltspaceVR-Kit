@@ -112,8 +112,8 @@ declare global {
       Off(event: string, handler: (event: never) => void): void;
       GetRoleToken(nonce?: string): Promise<RoleToken>;
       SetSpawnPoint(east: number, up: number, north: number, yaw: number): Promise<void>;
-      // which room this is and the world it belongs to; `world` is null outside a SideQuest world (Play mode)
-      GetRoomInfo?(): Promise<{ world: { isOwner: boolean } | null }>;
+      // which room this is and its world: `world` is null outside a SideQuest world, `ok` false when the app can't answer
+      GetRoomInfo?(): Promise<{ ok: boolean; error?: string; world?: { isOwner: boolean } | null }>;
       // reaches a graph's On BullSchript Callback Received with this return id, on any object, with no object id needed
       SendToVisualScripting(returnId: string, data: unknown): Promise<void>;
       // moves the local player, turned to `yaw` degrees, their own movement stopped when `stop` holds

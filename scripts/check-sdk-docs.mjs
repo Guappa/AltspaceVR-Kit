@@ -40,7 +40,8 @@ function reviewSkill(skill, changes) {
   // a new SDK version alone changes nothing a skill says; only a change to a page it cites can
   if (!skill.sdkChecked || !skill.sdkCheckedOn) reasons.push("no `sdk-checked` / `sdk-checked-on` in its metadata");
   const touched = changes
-    .filter((change) => !skill.sdkCheckedOn || change.date.slice(0, 10) > skill.sdkCheckedOn)
+    // a check records only its day, so a change that same day may have come after it
+    .filter((change) => !skill.sdkCheckedOn || change.date.slice(0, 10) >= skill.sdkCheckedOn)
     .flatMap((change) =>
       change.pages.filter((page) => skill.sdkPages.includes(page)).map((page) => `${page} (${change.sha.slice(0, 7)})`),
     );

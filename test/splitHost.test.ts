@@ -204,6 +204,24 @@ describe("a reset during a slow connection", () => {
     }
   });
 
+  it("ends the dispute a claim window after a won silence claim, so a late beat or a stranger's write changes nothing", async () => {
+    const { network, host, guest } = await hostedRoom();
+    host.stalled = true;
+    for (let step = 0; step < 100 && !guest.game.isHost(); step++) await advance(100);
+    assert.equal(guest.game.isHost(), true);
+    await advance(7000);
+    assert.equal(guest.game.claimEpisode, undefined);
+    for (const value of [8, 9]) {
+      await runAs(host, () => host.scene.SpaceStateSet(PATHS.gold, value));
+      await advance(500);
+      assert.equal(network.valueAt(PATHS.gold), guest.garden.gold);
+    }
+    await runAs(host, () => host.link.beat({ id: "break", elapsedSeconds: 1 }));
+    await advance(500);
+    assert.equal(guest.game.isHost(), true);
+    assert.equal(network.valueAt(PATHS.host), guest.uid);
+  });
+
   it("never admits an unsent superseded value as an owned echo", async () => {
     const { network, host, guest } = await hostedRoom();
     const seen: unknown[] = [];

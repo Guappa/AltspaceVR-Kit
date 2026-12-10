@@ -120,6 +120,32 @@ it("shortens long numbers before the type gets small, and keeps them in full whi
   assert.equal(compactNumber(999_999), "1M");
 });
 
+it("leaves decimals, times and dates whole, and shortens a number that ends a sentence", () => {
+  assert.equal(compactNumbers("3.14159 and 12500.75 and 1/1/20241"), "3.14159 and 12500.75 and 1/1/20241");
+  assert.equal(compactNumbers("You hold 12500."), "You hold 12.5k.");
+});
+
+it("keeps a bounded number of measured widths", (context) => {
+  let measured = 0;
+  const canvas = {
+    getContext: () => ({
+      font: "",
+      measureText: (text: string) => {
+        measured++;
+        return { width: text.length };
+      },
+    }),
+  };
+  Object.defineProperty(globalThis, "document", { configurable: true, value: { createElement: () => canvas } });
+  context.after(() => Reflect.deleteProperty(globalThis, "document"));
+  const measure = canvasTextMeasure();
+  measure("first", "20px serif");
+  for (let count = 0; count < 5000; count++) measure(String(count), "20px serif");
+  const before = measured;
+  measure("first", "20px serif");
+  assert.equal(measured, before + 1);
+});
+
 it("lets a card's description shrink and clip, so its price and button keep their place", () => {
   const rule = /:where\(\.page-board\) \.line\{([^}]*)\}/.exec(PAGE_BOARD_STYLE)?.[1] ?? "";
   assert.match(rule, /min-height:0/);
@@ -201,4 +227,41 @@ it("composes every board part, retains nodes and writes nothing for unchanged co
   changed(pageBoardKey(content), write);
   assert.equal(body.querySelector(".amount")!.textContent, "43");
   assert.equal(body.querySelector(".name")!.textContent, "Next");
+});
+
+it("reads an offer badge as the UI Kit does: no tone is an overlay, and a list shows its first entry", (context) => {
+  const body = pageDocument(context);
+  const style = { family: "sans-serif", size: 20, minimum: 12, width: 200 };
+  const card = pageOfferCard("0", canvasTextMeasure(), { title: style, price: style, button: style, disabled: style });
+  body.append(card.root as never);
+  const shownBadge = (badge: string): [string, boolean] => {
+    card.set({ image: "offer.png", title: "Next", line: "Details", price: "10", badge }, { text: "Buy", open: true });
+    const made = body.querySelector(".badge")!;
+    return [made.textContent, made.classList.contains("gold")];
+  };
+  assert.deepEqual(shownBadge("New"), ["New", false]);
+  assert.deepEqual(shownBadge("gold:STAFF PICK;danger:LIVE"), ["STAFF PICK", true]);
+  assert.deepEqual(shownBadge("A\\;B"), ["A;B", false]);
+});
+
+it("gives each footer slot of a shared variant its own action", (context) => {
+  pageDocument(context);
+  const style = { family: "sans-serif", size: 20, minimum: 12, width: 200 };
+  const pressed: string[] = [];
+  const footer = pageFooter(canvasTextMeasure(), style, [
+    { action: "back", variant: "secondary" },
+    { action: "skip", variant: "secondary" },
+  ]);
+  const action = (text: string) => ({
+    variant: "secondary" as const,
+    label: () => ({ text, open: true }),
+    press: () => {
+      pressed.push(text);
+    },
+  });
+  footer.set(null, [action("Back"), action("Skip")]);
+  footer.press("skip");
+  footer.press("back");
+  assert.deepEqual(pressed, ["Skip", "Back"]);
+  assert.deepEqual(Array.from(footer.root.children, (button) => button.textContent).slice(1), ["Back", "Skip"]);
 });

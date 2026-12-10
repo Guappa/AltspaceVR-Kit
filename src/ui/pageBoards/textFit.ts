@@ -19,6 +19,9 @@ export interface FittedText {
 
 export type MeasurePageText = (text: string, font: string) => number;
 
+// a board that counts measures a new string at each change, so the oldest widths go once this many are kept
+const MEASURED_WIDTHS_KEPT = 2000;
+
 export function canvasTextMeasure(): MeasurePageText {
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d")!;
@@ -30,6 +33,7 @@ export function canvasTextMeasure(): MeasurePageText {
     if (cached !== undefined) return cached;
     context.font = font;
     const width = context.measureText(text).width;
+    if (widths.size >= MEASURED_WIDTHS_KEPT) widths.delete(widths.keys().next().value!);
     widths.set(key, width);
     return width;
   };
@@ -43,7 +47,9 @@ export function compactNumber(value: number): string {
   return value >= 10_000 ? short(value / 1_000, "k") : String(value);
 }
 
-export const compactNumbers = (text: string): string => text.replace(/\d{5,}/g, (digits) => compactNumber(Number(digits)));
+// only whole numbers shorten: digits joined to more by a point, comma, colon or slash are a decimal, time or date
+export const compactNumbers = (text: string): string =>
+  text.replace(/(?<![\d.,:/])\d{5,}(?!\d|[.,:/]\d)/g, (digits) => compactNumber(Number(digits)));
 
 // a board keeps its full numbers while they fit near its size; past that, long numbers shorten before the type gets small
 const FULL_NUMBERS_SHARE = 0.75;

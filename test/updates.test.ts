@@ -80,6 +80,21 @@ describe("an incompatible update", () => {
       `hosts ${pages.map((page) => page.game.host)}`,
     );
   });
+
+  it("has a host left watching hand the game on at once, before its own announcement comes back", async () => {
+    const network = new Network(FIRST);
+    const anna = await join(network, ANNA, FIRST);
+    await advance(SETTLE_MS);
+    network.liveBuild = INCOMPATIBLE;
+    network.writeDelay = (page, path) => (page === anna && path.startsWith(PATHS.builds) ? 20_000 : 0);
+    await join(network, CLEO, INCOMPATIBLE);
+    await advance(2000);
+    assert.equal(anna.game.watchOnly, true);
+    assert.ok(
+      network.livePages().every((page) => page.game.host === CLEO.uid),
+      `hosts ${network.livePages().map((page) => page.game.host)}`,
+    );
+  });
 });
 
 describe("a forged announcement", () => {

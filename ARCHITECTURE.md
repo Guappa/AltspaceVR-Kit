@@ -26,7 +26,8 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   without it; a page reads it once at boot, logs one `[capabilities]` line and a warning per missing group, and
   `unityBridge.ts` turns the undocumented component bridge's groups into what the page may call.
   `oneShots.ts` reads tagged one-shots and their sender; `roles.ts` asks the app's role token whether the local player
-  owns the world. `quadClicks.ts` supplies world corners and click points for unit quads, refreshing after parent moves.
+  owns the world. `quadClicks.ts` supplies world corners and click points for unit quads, reading the corners afresh
+  on each click.
   `placement.ts`, `bsValues.ts` (vectors, and `hexColour` for a colour a graph parses), `deviceStorage.ts` and
   `errors.ts` are small helpers.
 - `src/ui/` draws every panel and radial button in one theme: one file per primitive (`panel`, `card`, `title`,
@@ -52,8 +53,9 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   reads and checks a record.
   `RoomWiring.handoverTag` is optional and defaults to `${hostPath}:handover`.
   A silence claim remembers the host it challenged: that host's refusal or authenticated beat withdraws the claim
-  while the host remains present. Pending store writes and long local frames restart the silence grace. After applying
-  a map change, a world calls the returned `RoomHandover.deferSilence()` to give delayed messages the same grace.
+  while the host remains present, up to a silence window after the claim lands. Pending store writes and long local
+  frames restart the silence grace. After applying a map change, a world calls the returned
+  `RoomHandover.deferSilence()` to give delayed messages the same grace.
   `HostedRoom.claimEpisode` belongs to the election and owned-key guards: each key is restored once during a dispute,
   which ends after a claim window without a conflicting claim, beat or owned value. Following another host also ends it.
   `Store.write` and `share` accept an ownership predicate checked before each attempt; `guardOwned` supplies it for

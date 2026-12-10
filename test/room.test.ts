@@ -70,6 +70,15 @@ describe("host election", () => {
     await advance(5000);
     assert.ok(agreeOn(network, BEN.uid), `hosts ${hostsSeen(network)}`);
   });
+
+  it("elects while its own build announcement is still retrying", async () => {
+    const network = new Network(FIRST);
+    network.stateError = (_page, path) => (path.startsWith(PATHS.builds) && elapsed() < 20_000 ? "not_connected" : null);
+    const anna = await join(network, ANNA, FIRST);
+    await advance(1000);
+    assert.equal(anna.game.isHost(), true);
+    assert.equal(network.valueAt(PATHS.host), ANNA.uid);
+  });
 });
 
 describe("a silent host", () => {
