@@ -152,6 +152,9 @@ export const TEXT = {
       teleport: "the page can't move a player, so a player stays where they stand.",
       spawnPoint: "the page can't move the spawn point, so arrivals land where the world's altvr.app settings put them.",
       graphMessages: "the page can't hand work to the scene's graphs, so it does that work itself, call by call.",
+      inputNames: "the page can't tell keys and controller buttons apart by name, so mounts and other controls get no input.",
+      inputBlocking:
+        "a rider's stick and buttons also do the app's own moving, jumping and teleporting; pass blockWhileRiding: false to wireMounts.",
       objectPlacement: "the page can't move, turn, show or hide anything in the scene.",
       objectComponents: "the page can't reach sounds and bodies or add its own parts, so they stay silent or missing.",
       lights: "scene lights keep their built colour and brightness, so a player's light settings don't change them.",
@@ -223,5 +226,25 @@ export const TEXT = {
       `Table ${table + 1}: ${name} let ${turns} turns in a row run out (a stalled page, a headset taken off or a player who walked away), so the host stands them up and the table plays on. They can sit again.`,
     left: (table: number, name: string): string =>
       `Table ${table + 1}: ${name} left the world, so the host frees their seat and the table plays on.`,
+  },
+  controls: {
+    unknownName: (kind: string, name: string): string =>
+      `Controls: the app has no ${kind} named "${name}", so that binding does nothing. Check the spelling against BS.KeyCode, BS.ButtonType and BS.HandSide on the SDK's enums page.`,
+  },
+  mounts: {
+    turnedDown: (want: string, mount: number, name: string): string =>
+      `Mount ${mount}: the host turned down ${name}'s ${want} (someone else rides it, the player rides another one, or the request names a ride that has moved on).`,
+    taken: (mount: number, name: string): string =>
+      `Mount ${mount}: ${name} is riding it, so this page didn't ask for it. Try again once they get off.`,
+    ridesAnother: (mount: number, riding: number): string =>
+      `Mount ${mount}: this player already rides mount ${riding}, and a player rides one mount at a time. Get off that one first.`,
+    released: (mount: number, name: string): string =>
+      `Mount ${mount}: the host frees it from ${name} (they left the world, or their page sent nothing for a while), so anyone can ride it.`,
+    notAsked: (mount: number): string =>
+      `Mount ${mount}: the room shows this player riding it from before this page loaded, so the page lets it go; ride it again to get back on.`,
+    movedOff: (mount: number): string =>
+      `Mount ${mount}: the player was teleported (a portal, a respawn or the seat's own exit), so they are off it and it is free again.`,
+    sentHome: (mount: number, seconds: number): string =>
+      `Mount ${mount}: nobody has ridden it for ${seconds} s, so its graph takes it back to its home marker.`,
   },
 } as const;

@@ -1,0 +1,111 @@
+export type ControlAxis = "moveX" | "moveY" | "turn";
+export type ControlButton = "jump" | "action" | "exit";
+
+// what a player means, whatever they hold: axes from -1 to 1 (right and forward positive), buttons held or not
+export interface ControlIntents {
+  moveX: number;
+  moveY: number;
+  turn: number;
+  jump: boolean;
+  action: boolean;
+  exit: boolean;
+}
+
+export const CONTROL_AXES: readonly ControlAxis[] = ["moveX", "moveY", "turn"];
+export const CONTROL_BUTTONS: readonly ControlButton[] = ["jump", "action", "exit"];
+
+export const NEUTRAL_INTENTS: ControlIntents = { moveX: 0, moveY: 0, turn: 0, jump: false, action: false, exit: false };
+
+// names as the SDK's enums spell them (BS.HandSide, BS.ButtonType, BS.KeyCode), read only once the app has loaded
+export type HandName = "LEFT" | "RIGHT";
+
+export interface StickAxis {
+  hand: HandName;
+  along: "x" | "y";
+}
+
+// a button on one hand, or on either when `hand` is left out
+export interface ButtonBinding {
+  button: string;
+  hand?: HandName;
+}
+
+export interface KeyAxis {
+  less: readonly string[];
+  more: readonly string[];
+}
+
+export interface ControlScheme {
+  sticks: Readonly<Record<ControlAxis, StickAxis | null>>;
+  // a trigger pushes its axis forward as far as it is pulled, as a throttle does
+  triggers: Readonly<Record<ControlAxis, HandName | null>>;
+  buttons: Readonly<Record<ControlButton, readonly ButtonBinding[]>>;
+  keyAxes: Readonly<Record<ControlAxis, KeyAxis>>;
+  keyButtons: Readonly<Record<ControlButton, readonly string[]>>;
+  // a stick resting off-centre reads as still below this
+  deadZone: number;
+  // axes move in steps of one over this, so a hand's tremor changes no intent
+  stepsPerUnit: number;
+}
+
+export type ControlRebinding = { [Part in keyof ControlScheme]?: Partial<ControlScheme[Part]> };
+
+// device-neutral grab and trigger come from every device; B and Y and the right A are blocked from the app while riding
+const SHARED_BUTTONS: ControlScheme["buttons"] = {
+  jump: [{ button: "PRIMARY", hand: "RIGHT" }],
+  action: [{ button: "TRIGGER_ACTION" }],
+  exit: [{ button: "SECONDARY" }],
+};
+
+// keys the app keeps for itself (G and H grab, 1 and 3 trigger, Q and E grapple) stay out of every default
+const SHARED_KEY_BUTTONS: ControlScheme["keyButtons"] = { jump: ["Space"], action: ["F"], exit: ["X"] };
+
+const NO_TRIGGERS: ControlScheme["triggers"] = { moveX: null, moveY: null, turn: null };
+
+const STEER_KEYS: ControlScheme["keyAxes"] = {
+  moveX: { less: [], more: [] },
+  moveY: { less: ["S", "DownArrow"], more: ["W", "UpArrow"] },
+  turn: { less: ["A", "LeftArrow"], more: ["D", "RightArrow"] },
+};
+
+const STEER: ControlScheme = {
+  sticks: { moveX: null, moveY: { hand: "LEFT", along: "y" }, turn: { hand: "LEFT", along: "x" } },
+  triggers: NO_TRIGGERS,
+  buttons: SHARED_BUTTONS,
+  keyAxes: STEER_KEYS,
+  keyButtons: SHARED_KEY_BUTTONS,
+  deadZone: 0.15,
+  stepsPerUnit: 10,
+};
+
+// steer: one stick drives and turns; twin-stick: one moves, the other turns, for what strafes; throttle: a trigger drives
+export const CONTROL_SCHEMES = {
+  steer: STEER,
+  "twin-stick": {
+    ...STEER,
+    sticks: { moveX: { hand: "LEFT", along: "x" }, moveY: { hand: "LEFT", along: "y" }, turn: { hand: "RIGHT", along: "x" } },
+    keyAxes: {
+      moveX: { less: ["A"], more: ["D"] },
+      moveY: { less: ["S"], more: ["W"] },
+      turn: { less: ["LeftArrow"], more: ["RightArrow"] },
+    },
+  },
+  throttle: { ...STEER, triggers: { ...NO_TRIGGERS, moveY: "LEFT" } },
+} as const satisfies Record<string, ControlScheme>;
+
+export type ControlSchemeName = keyof typeof CONTROL_SCHEMES;
+
+export const DEFAULT_CONTROL_SCHEME: ControlSchemeName = "steer";
+
+// A scheme with some bindings changed; each part named replaces only the entries it names.
+export function rebindControls(scheme: ControlScheme, changes: ControlRebinding): ControlScheme {
+  return {
+    sticks: { ...scheme.sticks, ...changes.sticks },
+    triggers: { ...scheme.triggers, ...changes.triggers },
+    buttons: { ...scheme.buttons, ...changes.buttons },
+    keyAxes: { ...scheme.keyAxes, ...changes.keyAxes },
+    keyButtons: { ...scheme.keyButtons, ...changes.keyButtons },
+    deadZone: changes.deadZone ?? scheme.deadZone,
+    stepsPerUnit: changes.stepsPerUnit ?? scheme.stepsPerUnit,
+  };
+}

@@ -102,7 +102,7 @@
 | [build-game-props-and-effects](skills/build-game-props-and-effects/SKILL.md) | Use when a game needs aimed props, things players build during play, a transition for every visible change of state (Animator states, particle effects ending, tints), shots and hit effects, or pools of enemies and particles and what they cost. |
 | [capture-photos-and-recordings](skills/capture-photos-and-recordings/SKILL.md) | Use when a world takes photos or recordings of players, or offers a photo spot: the SDK's photo and recording calls. |
 | [make-doors-and-lifts](skills/make-doors-and-lifts/SKILL.md) | Use when adding doors players open or lifts that carry them, including a ride that stays comfortable (constant speed, a cage, a fade for long drops). |
-| [make-grabbables-and-seats](skills/make-grabbables-and-seats/SKILL.md) | Use when adding objects players pick up and throw, or seats they sit in. |
+| [make-grabbables-and-seats](skills/make-grabbables-and-seats/SKILL.md) | Use when adding objects players pick up and throw, seats they sit in, or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph and the page's rider lock and controls. |
 | [make-scene-transitions](skills/make-scene-transitions/SKILL.md) | Use when players travel between areas or worlds: fades to black, loading covers and indicators, travel effects and walk-through portals. |
 | [port-udon-behaviour](skills/port-udon-behaviour/SKILL.md) | Use when moving Udon, UdonSharp or other existing Unity behaviour to Altspace: preserve authored values, choose supported Creator SDK equivalents, and verify events, ownership and late joins separately. |
 

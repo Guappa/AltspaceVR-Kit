@@ -90,6 +90,13 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   standing up one who keeps missing), `host.ts` the room's own election run per table over its seated and nearby
   players, and `tables.ts` the wiring (requests through the table's host, the record as a key it owns, the beat that
   carries the turn's clock to every page and to the next host).
+  `controls/` turns the app's input events into named intents: `schemes.ts` the intents, the creator's schemes by
+  the SDK's enum names and `rebindControls`, `mapper.ts` the pure mapping from events to intents (dead zone, steps,
+  keys and sticks added), `controls.ts` the wiring to the scene's events. Anything a player steers takes these intents.
+  `mounts/` holds who rides each mount: `record.ts` a mount's rider lock and the requests for it, `host.ts` what the
+  host serves and when it frees a mount or sends it home, `intentLink.ts` the intents to the mount's graph on change at
+  a capped rate, `mounts.ts` the wiring (claim through the host, the rider's beat, getting on and off through the
+  graph, blocking the app's own use of the controls while riding). The mount moves in its own graph, never the page.
   `travelVeil.ts` pins a world's shell round the page's own player's head and plays one 0-to-1 timeline in `_Tint`'s
   alpha (`_Glow` the swirl's colour): shut at `VEIL_SHUT_AT`, the jump, the rush to `VEIL_OPEN_FROM`, then open; a failed
   jump still opens. The world's shader draws every beat from that value.
@@ -159,7 +166,7 @@ the rows that need them; the pick weighs performance first, then reliability.
 | Trigger zones | `new BS.GameObject`, `SetLayer` to the zone layer, `BoxCollider` with `isTrigger`, `ColliderEvents` | Fires for the same parts as a scene-built zone in the same place, within 0 to 14 ms of it: body, head, hands and feet (the event's `detail.tag` names which; Play mode has the body only). Twenty page zones beside fifteen scene ones raise no errors; frame time wasn't measured, as a zone only raises events and the page polls nothing. | The page creates them. Anything that reacts to a hand is a clickable or a grab handle. |
 | Clickables | The same with a solid collider on the UI layer | Clicks arrive under the same pointer range as a scene object's (about 3 m for the desktop laser); the event carries the hit `point` and `normal`. | The page creates them. |
 | Grab handles | `GrabHandle` on a page-made body with a `Rigidbody` | Grab and drop events arrive, and a distance pull carries the object to the hand. A direct hand grab registers but binds no joint, so the object keeps its own physics; the fix to prove is a World Object on the body, which a mounted body needed before it would swing. | Page-made where a distance pull is enough; anything carried in the hand stays scene-built until the fix is proven. |
-| Synced objects and mounts | `SyncedObject`, joints | Not measured from the page. | Scene-built. |
+| Synced objects and mounts | `SyncedObject`, joints | Not measured from the page. | Scene-built. A mount's drive graph moves it; the page holds the rider lock and sends intents (`features/mounts`). |
 | Sound | Scene-built pooled `AudioSource`s the page moves with `SetPosition` and plays by clip index | A moved pooled source plays at its new spot. A page can also play a sound from a URL (`PlayOneShotFromUrl`). | Scene-built pools, clips by index; long music streams from the world's assets. |
 | Animation | Legacy clips on scene objects, restarted by `SetActive` off and on | As built. | Scene-built. |
 | Visibility and transforms | `SetActive`, `SetPosition`, `SetLocalScale` on scene objects | As built. | The page drives scene objects. |

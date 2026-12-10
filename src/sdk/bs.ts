@@ -81,6 +81,39 @@ declare global {
       fromAdmin: boolean;
     }
 
+    // a key's Unity KeyCode number, from a physical keyboard, in the app and in Play mode
+    interface KeyDetail {
+      key: number;
+    }
+
+    // controller events reach the page in the app only, never in Play mode
+    interface ButtonDetail {
+      button: number;
+      side: number;
+    }
+
+    interface StickDetail {
+      hand: number;
+      x: number;
+      y: number;
+    }
+
+    interface TriggerDetail {
+      hand: number;
+      value: number;
+    }
+
+    interface TeleportDetail {
+      position: VectorValue;
+      rotation: VectorValue;
+      isSpawn: boolean;
+    }
+
+    // Unity's KeyCode names and numbers, and the controller's buttons and hands, each by its name
+    const KeyCode: Readonly<Record<string, number>>;
+    const ButtonType: Readonly<Record<string, number>>;
+    const HandSide: { readonly LEFT: number; readonly RIGHT: number };
+
     interface RoleToken {
       token: string;
       role: "owner" | "moderator" | "staff" | "visitor";
@@ -99,6 +132,16 @@ declare global {
       On(event: "user-joined" | "user-left", handler: (event: CustomEvent<UserData>) => void): void;
       On(event: "user-leaving", handler: (event: CustomEvent<LeavingDetail>) => void): void;
       On(event: "one-shot", handler: (event: CustomEvent<OneShotDetail>) => void): void;
+      On(event: "key-press" | "key-release", handler: (event: CustomEvent<KeyDetail>) => void): void;
+      On(event: "button-pressed" | "button-released", handler: (event: CustomEvent<ButtonDetail>) => void): void;
+      On(event: "controller-axis-update", handler: (event: CustomEvent<StickDetail>) => void): void;
+      On(event: "trigger-axis-update", handler: (event: CustomEvent<TriggerDetail>) => void): void;
+      // the local player moved by a teleport of any kind: a script's, a portal's, a seat's, a respawn
+      On(event: "player-teleported", handler: (event: CustomEvent<TeleportDetail>) => void): void;
+      // each stops the app using that control, while the page still hears it; a block stays until lifted
+      SetBlockLeftThumbstick(blocked: boolean): Promise<void>;
+      SetBlockRightPrimary(blocked: boolean): Promise<void>;
+      SetBlockRightSecondary(blocked: boolean): Promise<void>;
       OneShot(message: object): Promise<void>;
       Find(name: string): Promise<GameObject | null>;
       // a hierarchy path, each object on it carrying a BS Object Id; a top-level object's path is its plain name

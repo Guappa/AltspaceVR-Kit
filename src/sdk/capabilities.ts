@@ -13,6 +13,8 @@ export const CAPABILITIES = {
   teleport: ["Scene#TeleportTo"],
   spawnPoint: ["Scene#SetSpawnPoint"],
   graphMessages: ["Scene#SendToVisualScripting"],
+  inputNames: ["KeyCode.Space", "ButtonType.PRIMARY", "HandSide.LEFT"],
+  inputBlocking: ["Scene#SetBlockLeftThumbstick", "Scene#SetBlockRightPrimary", "Scene#SetBlockRightSecondary"],
   objectPlacement: [
     "GameObject#SetActive",
     "GameObject#SetPosition",

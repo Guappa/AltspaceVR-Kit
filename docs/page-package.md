@@ -17,7 +17,7 @@ Each area imports only the ones below it, and Biome fails the lint on an import 
 | `altspacevr-kit/sdk` | With `ui`, the only code that touches `BS.*`: the app's type declarations, the space-state store, presence in a trigger zone, one-shot parsing, whether the local player owns the world, what the app has of the undocumented component bridge (renderer colours, particle stop and play). | `math` |
 | `altspacevr-kit/ui` | Everything a world draws on a panel or the radial menu, in one theme: panels, cards, titles, read-outs, buttons, toggles, sliders, offer cards, menus of them, boards and radial options. | `math`, `sdk` |
 | `altspacevr-kit/net` | Host election over the newest build in the room, silence takeover, the alive stamp and the empty-room reset, updates while people play, the snapshot link and its phase beat, a schema that packs, reads and checks what a snapshot carries, requests that resend until answered, are capped per sender and say whether the world's owner sent them, the host's guard over the keys it owns, and deterministic sessions: one page plays, the rest replay its inputs. | `math`, `sdk` |
-| `altspacevr-kit/features` | Features many worlds share: version boards, HTML screens on the world's browser texture, the score server link, arcade stations, the drop-and-merge template, and tables of seated players taking turns. | `math`, `sdk`, `ui`, `net` |
+| `altspacevr-kit/features` | Features many worlds share: version boards, HTML screens on the world's browser texture, the score server link, arcade stations, the drop-and-merge template, tables of seated players taking turns, mounts one player rides at a time, and controller and keyboard input as named intents. | `math`, `sdk`, `ui`, `net` |
 | `altspacevr-kit/checks/*` | The shared Biome config, the style rules, the boot check, the jscpd base and a CI template. | |
 
 Nothing in the kit names a world or a world's things; the world passes in what is its own. A lantern garden, say:
@@ -320,6 +320,48 @@ silent table host is taken over from by the next player at that table alone, and
 the clock it heard in the old host's last beat (`${tag}:${table}:beat`, once a second), so the old host's silence
 isn't charged to the player. `hosted()` lists the tables this
 page hosts. Each table host also writes the table's alive stamp, so a room arriving empty starts every table fresh.
+
+## Mounts and controls
+
+A mount (a horse, a cart, a boat) is scene-built: a synced physics body with an SDK seat on it and a drive graph that
+moves it, as `skills/make-grabbables-and-seats` lays out. The page holds the rider lock and passes on what the rider
+wants; it never moves the body.
+
+```ts
+import { CONTROL_SCHEMES, rebindControls, watchControls, wireMounts } from "altspacevr-kit/features";
+
+const mounts = await wireMounts(scene, store, garden, {
+  path: "garden.mounts", tag: "garden-mounts", graphs: ["Pony1", "Pony2"],
+  timing: { homeAfterSeconds: 120 },
+});
+const scheme = rebindControls(CONTROL_SCHEMES.steer, { keyButtons: { exit: ["Return"] } });
+watchControls(scene, { scheme, onChange: (intents) => mounts.steer(intents) });
+ponyTargets.forEach((target, pony) => target.On("click", () => mounts.ride(pony)));
+const { rider, riderName, mine, asking } = mounts.view(pony);
+```
+
+`ride` and `leave` go to the host as requests naming the ride they mean; the host keeps one record per mount under
+`${path}.${mount}` (`ride`, a count, and `rider`) as keys it owns, and serves a mount to one rider, one mount a rider.
+The granted page sends the mount's graph `${graph}:ride` 1 (the graph takes ownership and sits the player) and blocks
+the app's own use of the move stick, jump and teleport (`blockWhileRiding`, on by default); getting off sends `ride` 0
+and lifts the blocks. The lock is released when the rider gets off (`dismount()` or the `exit` intent), leaves the
+world, sends no beat (`${tag}:beat`, every `beatSeconds`, 5) for `silentReleaseAfterSeconds` (20), or is teleported
+off the seat more than two seconds after getting on; a page that finds its player riding from before it loaded lets
+go. A mount ridden and then left free for `homeAfterSeconds` (90) is sent `${graph}:home` once, from the host's page.
+`steer(intents)` passes `moveX`, `moveY`, `turn`, `jump` and `action` to the ridden mount's graph as
+`${graph}:<intent>`, each only when it changes and at most `sendsPerSecond` (10) times a second, the latest value
+landing last; a page that rides nothing sends nothing. `view(mount)` gives the ride count, the rider and their name,
+whether this page's player rides it and whether it is still asking; `riding()` names the mount this player rides.
+
+`watchControls(scene, { scheme, onChange })` turns the app's `key-press`, `key-release`, `button-pressed`,
+`button-released`, `controller-axis-update` and `trigger-axis-update` events into `ControlIntents`: `moveX`, `moveY`
+and `turn` from -1 to 1 in tenths, and `jump`, `action` and `exit` held or not, told to `onChange` only on a change.
+A scheme names its bindings as the SDK's enums do (`BS.KeyCode`, `BS.ButtonType`, `BS.HandSide`), read once the app
+has loaded, and a name the app lacks is warned about once. `steer` is the default (left stick and W/S drive, its
+sideways and A/D turn), `twin-stick` moves on the left stick and turns on the right, and `throttle` drives with the
+left trigger; all three jump on the right A or Space, act on either hand's `TRIGGER_ACTION` or F, and get off on B, Y
+or X. `rebindControls(scheme, changes)` replaces only the entries named. The mapper underneath
+(`createIntentMapper`) is pure, so anything else a player steers can take the same intents.
 
 The kit ships as built JavaScript with type declarations (`prepare` runs `tsc` on install, since Node won't strip types
 inside `node_modules`). A world pins a tag, so a kit change reaches it only when the world moves its pin. Use the newest tag

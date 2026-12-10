@@ -1,10 +1,10 @@
 ---
 name: make-grabbables-and-seats
-description: "Use when adding objects players pick up and throw, or seats they sit in."
+description: "Use when adding objects players pick up and throw, seats they sit in, or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph and the page's rider lock and controls."
 metadata:
   category: "interaction"
   sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  sdk-checked-on: "2026-12-10"
 ---
 
 # Make grabbables and seats
@@ -99,6 +99,109 @@ click counts as sitting and with Use Exit Position on, the teleport to its exit 
 - Seats and vehicles have more depth than this skill covers (seat offsets, riders seen by other players, vehicles):
   read the SDK's Seats page before building either.
 
+## Mounts
+
+A mount is a body one player rides and steers: a horse, a cart, a boat. Unity carries the whole ride: the body is a
+scene-built synced physics object, an SDK seat on it holds the rider, and a drive graph on it turns the rider's intent
+into forces. The page holds who rides (`wireMounts`) and passes on what they want (`watchControls`), on change only. It
+never drives the body: rotation and velocity reach a page frames late, so a drive loop there pushes against where the
+body was, overshoots and wobbles, and pays a bridge round trip for every force.
+
+### The prefab
+
+- The root is the body: a Rigidbody (interpolated, X and Z rotation frozen or the centre of mass set low, so it
+  can't tip; any lean on a slope is a visual child's), its solid colliders, a BS Object Id, and a BS Synced Object
+  with take-ownership on collision and on proximity both off, or a player walking up takes the ridden mount from its
+  rider, or sets a parked one falling
+  ([multiplayer overview](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md)).
+- The seat is the SDK's, a child of the body, so the rider becomes the body's owner and their own physics drives it.
+  Give the seat no click collider of its own: clicking it would seat a player the lock never granted, so the drive
+  graph sits and stands the rider instead. Turn Unseat On Move and Unseat On Jump off (the stick and the jump button
+  are the controls now), put the exit point beside the mount clear of its colliders, and keep the view upright unless
+  the mount banks ([seats](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/seats.md)).
+- A click target is a child collider on the clickable layer; the page hears its `click` and calls `mounts.ride(i)`.
+- A home marker is an empty object where the mount lives. The graph reads it, so moving the stable moves the home with
+  no page change.
+- The visual child carries the Animator: a `Speed` float through a blend tree from standing to walking to running.
+
+### The drive graph
+
+One Script Machine on the body. Every node must be on the app's allow list, which Play mode doesn't enforce, so build
+with the Builder's checklist on
+([Visual Scripting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md)).
+
+- Messages: one On BullSchript Callback Received for each, filtered by its Return ID, `<graph>:<message>`, `<graph>`
+  being the mount's entry in `wireMounts`' `graphs`: `ride`, `home`, `moveX`, `moveY`, `turn`, `jump` and `action`.
+  `scene.SendToVisualScripting` reaches only the graph on the sender's own machine, so only the rider's graph hears
+  intents ([space browser](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/browser/space-browser.md)). The
+  value comes as JSON text: read it with Parse String Invariant into an object variable, never a parse that follows
+  the player's locale and reads a decimal comma.
+- `ride` 1: Take Ownership on the Synced Object, then the seat's Sit member; `ride` 0: its Stand member, and every input
+  variable back to zero
+  ([player setup](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/player-setup.md)). Keep a
+  `riding` variable beside them.
+- On Fixed Update, only while `riding` and Do I Own: read the live `linearVelocity`, push along the body's forward
+  toward the target speed (`moveY` times the forward speed, a slower one backwards) with AddForce, cancel sideways
+  slip with a second force so it follows its nose, and set the yaw rate from `turn`. Ease the force so a full stick
+  reaches top speed over about a second rather than at once.
+- Jump: on `jump` turning 1, a short ray down checks the ground and a cooldown stops a second jump in the air; then one
+  upward velocity change (AddForce, VelocityChange). Never write the whole velocity, which throws away the speed the
+  body had ([physics](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/physics.md)).
+- Riderless and owned: brake the horizontal velocity to nothing, so a mount whose rider's app closed doesn't coast on
+  across the world for whoever inherits it.
+- `home`: Take Ownership, zero both velocities, MovePosition and MoveRotation to the home marker; do nothing when
+  already there. The page sends it only with nobody aboard, since a vehicle jumped in one step throws its riders
+  ([seats](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/seats.md)).
+- Animation, on every copy: On Update, the distance the body moved since the last frame over the frame's time, eased a
+  little, sets the Animator's `Speed`. Copies a player doesn't own are kinematic and follow the owner, so their
+  Rigidbody has no speed to read, and motion read this way keeps a mount pushing against a wall from galloping in place.
+  Match each clip's stride to the speed it plays at ([build-characters](../build-characters/SKILL.md)); hoof or wheel
+  loops take pitch and volume from the same number.
+
+### The page
+
+```ts
+import { watchControls, wireMounts } from "altspacevr-kit/features";
+
+const mounts = await wireMounts(scene, store, room, { path: "meadow.mounts", tag: "meadow-mounts", graphs: ["Pony1", "Pony2"] });
+watchControls(scene, { scheme: "steer", onChange: (intents) => mounts.steer(intents) });
+ponyTargets.forEach((target, pony) => target.On("click", () => mounts.ride(pony)));
+offButton.On("click", () => mounts.dismount());
+const { rider, riderName, mine, asking } = mounts.view(ponyShown);
+```
+
+- The rider lock is a key the host owns, one per mount. A ride goes to the first who asks and to nobody else until it
+  is free again: when the rider gets off (`dismount()` or the exit intent), leaves the world, goes quiet (their page
+  beats while riding), or is teleported off. A page that finds its player riding from before it loaded lets go.
+- Intents go to the rider's graph only when they change, each at a capped rate with the latest value landing last.
+- While riding, the page blocks the app's own use of the move stick, the right A (jump) and B (teleport), and lifts
+  the blocks on getting off; pass `blockWhileRiding: false` where the boot report lacks `inputBlocking`
+  ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md)).
+- `watchControls` turns the app's controller and keyboard events into the same intents. Schemes: `steer` (the
+  default: one stick drives and turns, W/S and A/D on desktop), `twin-stick` (one stick moves, the other turns) and
+  `throttle` (a trigger drives). Change a binding with `rebindControls`, by the names on the SDK's enums page
+  ([enums](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/enums.md)). Bindings never take the
+  keys the app keeps for grabbing, triggers and grappling.
+
+### Comfort and access
+
+- There is always a way off on every device: the exit intent (B or Y, X on desktop) and a button the world shows.
+  With unseating turned off, the app no longer offers one.
+- A mount is a ride, so the ride rules apply: steady speeds, eased changes, a level view, never a jump in one step
+  ([design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md),
+  [make-doors-and-lifts](../make-doors-and-lifts/SKILL.md)). A little of the seat's view smoothing softens sharp turns
+  ([seats](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/seats.md)); offer a slow pace.
+- The default scheme drives with one hand, and every button intent comes from either hand or the keyboard.
+
+### Testing
+
+- Controller events never reach a page in Play mode, while keys do, so test the ride there with the desktop keys and
+  the headset's controllers in the app
+  ([testing in Play mode](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md),
+  [test-in-play-mode](../test-in-play-mode/SKILL.md), [test-in-the-app](../test-in-the-app/SKILL.md)).
+- With two players ([test-multiplayer-locally](../test-multiplayer-locally/SKILL.md)): both click one mount at once,
+  the rider leaves mid-ride, a third joins while it moves, and the mount goes home only after the idle time.
+
 ## SDK docs
 
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
@@ -107,3 +210,9 @@ The SDK's own pages are the source of truth for component fields, limits and API
 - [components/player-setup.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/player-setup.md)
 - [building-in-unity/seats.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/seats.md)
 - [javascript-api/scene-settings.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md)
+- [multiplayer/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md)
+- [visual-scripting/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md)
+- [browser/space-browser.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/browser/space-browser.md)
+- [components/physics.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/physics.md)
+- [reference/enums.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/enums.md)
+- [getting-started/testing-in-play-mode.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md)
