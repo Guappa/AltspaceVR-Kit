@@ -31,9 +31,16 @@ function cornerReader(face: BS.GameObject): () => Promise<FaceCorners | null> {
 
 export function quadClicks(face: BS.GameObject, press: (corners: FaceCorners, point: Vec3) => void): void {
   const read = cornerReader(face);
-  // a parent's move or scale can change the corners at any time, so each press reads them afresh
+  // read as the pointer arrives, so a press acts at once; each visit reads afresh, as a parent may move between visits
+  let corners: Promise<FaceCorners | null> | null = null;
+  face.On("pointer-enter", () => {
+    corners = read();
+  });
+  face.On("pointer-exit", () => {
+    corners = null;
+  });
   face.On("click", async (event) => {
-    const current = await read();
+    const current = await (corners ?? read());
     if (current) press(current, event.detail.point);
   });
 }

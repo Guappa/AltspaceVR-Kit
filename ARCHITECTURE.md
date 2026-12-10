@@ -35,8 +35,8 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   without it; a page reads it once at boot, logs one `[capabilities]` line and a warning per missing group, and
   `unityBridge.ts` turns the undocumented component bridge's groups into what the page may call.
   `oneShots.ts` reads tagged one-shots and their sender; `roles.ts` asks the app's role token whether the local player
-  owns the world. `quadClicks.ts` supplies world corners and click points for unit quads, reading the corners afresh
-  on each click, and the laser's aim point on one, reading them once per visit of the pointer. `scenePools.ts` takes members
+  owns the world. `quadClicks.ts` supplies world corners and click points for unit quads, reading the corners once
+  per visit of the pointer (or at a click with no visit before it), and the laser's aim point on one the same way. `scenePools.ts` takes members
   of a scene-built pool in turn: `effectPool` bursts an effect at a spot and switches it off after its time,
   `soundPool` gathers one turn's sounds, moves each source with an awaited `SetPosition` and then plays it. `surfaces.ts` switches the
   SDK's Player Physics on while the local player stands in a zone, for ice or mud that comes and goes in play.
