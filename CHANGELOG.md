@@ -8,6 +8,11 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- Seats, turns and tables: `wireTables` in `altspacevr-kit/features` keeps who sits where at each table, runs turns in
+  seat order through the table's host with a deadline, acts for a player out of time or gone and stands up one who
+  keeps missing, and gives every page, a late joiner included, the same seats, turn and time left. Each table elects
+  its own host from its seated and nearby players and hands over when that host stalls, so one slow page never holds
+  up the other tables. The game's rules stay the world's own (`TableGame`); `build-a-board-game` says how.
 - Arcade machines: deterministic sessions in `altspacevr-kit/net` (`wireSessions`: the player's page plays live, every
   other page replays its numbered inputs a little behind, rolls back for a late one, asks for lost ones, loads a
   snapshot in parts on joining late or on a differing hash), stations in `altspacevr-kit/features` (`wireStations`:

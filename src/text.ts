@@ -213,4 +213,15 @@ export const TEXT = {
     unscored: (reason: string): string =>
       `Station: the world's score server didn't start a run (${reason}), so this one plays from a seed of the page's own and isn't sent for the board.`,
   },
+  tables: {
+    atTable: (name: string, table: number): string => `${name} at table ${table + 1}`,
+    turnedDown: (want: string, table: number, name: string): string =>
+      `Table ${table + 1}: the host turned down ${name}'s ${want} (the seat is taken, the player already sits here, it isn't their turn, or the action names a move that has passed).`,
+    timeUp: (table: number, name: string, seconds: number): string =>
+      `Table ${table + 1}: ${name}'s turn ran past ${seconds} s, so the table acts for them and passes the turn on.`,
+    stoodUp: (table: number, name: string, turns: number): string =>
+      `Table ${table + 1}: ${name} let ${turns} turns in a row run out (a stalled page, a headset taken off or a player who walked away), so the host stands them up and the table plays on. They can sit again.`,
+    left: (table: number, name: string): string =>
+      `Table ${table + 1}: ${name} left the world, so the host frees their seat and the table plays on.`,
+  },
 } as const;

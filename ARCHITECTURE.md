@@ -85,6 +85,11 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   serves and when it frees a machine, `stations.ts` the wiring (claim through the host, play, watch, free, submit the
   run to the score server). `dropAndMerge/` is a game template on it: `game.ts` the pure game (sizes and scores from the
   world) that pages and the score server's replay share, `screen.ts` its canvas on a page screen.
+  `tables/` seats players and runs their turns: `record.ts` a table's record and the requests for it, `turns.ts` the
+  pure rules every host applies alike (seats, seat order, the deadline, acting for a player out of time or gone,
+  standing up one who keeps missing), `host.ts` the room's own election run per table over its seated and nearby
+  players, and `tables.ts` the wiring (requests through the table's host, the record as a key it owns, the beat that
+  carries the turn's clock to every page and to the next host).
   `travelVeil.ts` pins a world's shell round the page's own player's head and plays one 0-to-1 timeline in `_Tint`'s
   alpha (`_Glow` the swirl's colour): shut at `VEIL_SHUT_AT`, the jump, the rush to `VEIL_OPEN_FROM`, then open; a failed
   jump still opens. The world's shader draws every beat from that value.

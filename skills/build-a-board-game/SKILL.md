@@ -1,6 +1,6 @@
 ---
 name: build-a-board-game
-description: "Use when adding a table or arcade game: a board game such as chess (pieces, rules, turns, shared state), or machines players claim and play while everyone watches (deterministic sessions, 2D circle physics, a drop-and-merge template, runs a score server replays)."
+description: "Use when adding a table or arcade game: a board game such as chess (pieces, rules, turns, shared state), seated players taking turns with a deadline at several tables, each hosted by its own players, or machines players claim and play while everyone watches (deterministic sessions, 2D circle physics, a drop-and-merge template, runs a score server replays)."
 metadata:
   category: "interaction"
   sdk-checked: "4.0.44"
@@ -60,9 +60,39 @@ The drop-and-merge template (`dropAndMergeGame`) takes the world's sizes (a radi
 the line: a piece drops where the player aims, two touching pieces of one size merge into the next and score it, two
 of the largest vanish for its score, and a landed piece above the line for the world's time ends the game.
 
+## Seats, turns and tables
+
+A table game where seated players take turns (a dice race, a word game, a card game) stands on `wireTables` in
+`altspacevr-kit/features`; the kit's `docs/page-package.md`, Seats, turns and tables, has the code. The world gives
+the game as a `TableGame`: `fresh`, `readState`, `readAction`, a pure `act` that says whether the turn ends, and
+`timeUp`, what the table does for a player out of time. The rules stay the world's own.
+
+- **Seats are the SDK's Seat component**, set up as
+  [make-grabbables-and-seats](../make-grabbables-and-seats/SKILL.md) says. The component raises no events of its own
+  ([player-setup](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/player-setup.md)), so the page
+  tells the tables: `sit(table, seat)` from the seat's click (or the world's own join button, which calls the seat's
+  `Sit()`), `stand(table)` when the player gets up. The host keeps who sits where, frees the seat of a player who stands
+  or leaves the world, and shows every page the same seats, a late joiner included.
+- **Turns go through the table's host.** A press is a request naming the move it follows; the host serves it only from
+  the seated player whose turn it is, so a modified page can't play someone else's turn or play twice. The table's
+  record is a key its host owns. Turns run in seat order once `minPlayers` sit, each with `turnSeconds`; a deadline
+  that passes runs the game's `timeUp` and passes the turn on, a player who leaves on their turn gets the same, and one
+  who lets `freeAfterMissedTurns` turns in a row run out is stood up so the table plays on.
+- **Each table has its own host**, elected from its seated players first and then the players near it (the world
+  passes `near`, a zone round the table read with the kit's `presence`). A table nobody is at stays with the room's
+  line of hosts. One page never hosts every busy table, and a host that stalls is taken over from by the next player
+  at that table alone, who carries the turn and its clock on; the other tables never notice.
+- **Hidden information isn't hidden from the host.** Everything a table keeps is in space state; a game with private
+  hands or hidden rolls needs a server of the world's own
+  ([share-state-and-sessions](../share-state-and-sessions/SKILL.md)).
+- **Test the game pure first**: play it through `tableTurns` in Node (seats, turn order, a time-up, a refusal), then
+  test in a room of several players ([test-multiplayer-locally](../test-multiplayer-locally/SKILL.md)) with a host
+  that stalls, one who leaves mid-turn and a late joiner.
+
 ## SDK docs
 
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
 
 - [javascript-api/user-multiplayer.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/user-multiplayer.md)
 - [javascript-api/scene-events.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-events.md)
+- [components/player-setup.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/player-setup.md)

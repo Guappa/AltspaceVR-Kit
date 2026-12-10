@@ -17,7 +17,7 @@ Each area imports only the ones below it, and Biome fails the lint on an import 
 | `altspacevr-kit/sdk` | With `ui`, the only code that touches `BS.*`: the app's type declarations, the space-state store, presence in a trigger zone, one-shot parsing, whether the local player owns the world, what the app has of the undocumented component bridge (renderer colours, particle stop and play). | `math` |
 | `altspacevr-kit/ui` | Everything a world draws on a panel or the radial menu, in one theme: panels, cards, titles, read-outs, buttons, toggles, sliders, offer cards, menus of them, boards and radial options. | `math`, `sdk` |
 | `altspacevr-kit/net` | Host election over the newest build in the room, silence takeover, the alive stamp and the empty-room reset, updates while people play, the snapshot link and its phase beat, a schema that packs, reads and checks what a snapshot carries, requests that resend until answered, are capped per sender and say whether the world's owner sent them, the host's guard over the keys it owns, and deterministic sessions: one page plays, the rest replay its inputs. | `math`, `sdk` |
-| `altspacevr-kit/features` | Features many worlds share: version boards, HTML screens on the world's browser texture, the score server link, arcade stations and the drop-and-merge template. | `math`, `sdk`, `ui`, `net` |
+| `altspacevr-kit/features` | Features many worlds share: version boards, HTML screens on the world's browser texture, the score server link, arcade stations, the drop-and-merge template, and tables of seated players taking turns. | `math`, `sdk`, `ui`, `net` |
 | `altspacevr-kit/checks/*` | The shared Biome config, the style rules, the boot check, the jscpd base and a CI template. | |
 
 Nothing in the kit names a world or a world's things; the world passes in what is its own. A lantern garden, say:
@@ -280,6 +280,45 @@ moved) with sleep, a mass ratio cap so a small body isn't crushed, merged bodies
 hook over touching pairs in a fixed order. Every busy machine costs every page: a full container of the example's sizes
 (about 80 pieces) measured about 0.1 ms a tick in Node on a desktop, unmeasured on Quest; measure a room of busy
 machines there before adding machines.
+
+## Seats, turns and tables
+
+Tables where seated players take turns run on `wireTables` (`altspacevr-kit/features`). The world gives its game as a
+pure `TableGame<State, Action>`: `fresh()`, `readState`, `readAction`, `act(state, seat, action)` returning the next
+state and whether the turn ends (or null to turn it down), and `timeUp(state, seat)` for a player out of time:
+
+```ts
+import { wireTables } from "altspacevr-kit/features";
+import { watchLocalPresence } from "altspacevr-kit/sdk";
+
+const near = [false, false];
+tableZones.forEach((zone, table) => watchLocalPresence(zone, (inside) => (near[table] = inside)));
+const tables = await wireTables(scene, store, garden, builds, {
+  path: "garden.tables", tag: "garden-tables", count: 2, seats: 4, game: lanternRace,
+  rules: { minPlayers: 2, turnSeconds: 20, freeAfterMissedTurns: 3 },
+  near: (table) => near[table]!,
+});
+seatObjects[0][1].On("click", () => tables.sit(0, 1));
+pushButton.On("click", () => tables.act(0, { lanterns: 2 }));
+const { seats, actor, myTurn, secondsLeft, state } = tables.view(0);
+```
+
+The SDK's Seat component raises no events, so the world calls `sit` from the seat's click (or its own join button,
+which calls the seat's `Sit()`) and `stand` when the player gets up. Each table keeps one record under
+`${path}.${table}.record`, a key its host owns: the seats, whose turn it is, a `move` count every action names so a
+repeat is stale, a `turn` count, each seat's missed turns in a row and the game's state. `sit`, `stand` and `act` go
+to the table's host as requests, and the host serves an action only from the seated player whose turn it is. Turns
+run in seat order once `minPlayers` sit; a turn past `turnSeconds` runs `timeUp` and passes on, a player who leaves on
+their turn gets the same, a player who lets `freeAfterMissedTurns` turns run out is stood up, and a table everyone
+leaves returns to `fresh()`. `view(table)` gives every page the same seats, actor, turn and state, with `secondsLeft`
+counted from the host's beat.
+
+Every table runs the room's own election (`wireRoom`) over its own candidates: its seated players in seat order, then
+the players near it (each page writes its own `near` flag under `${path}.${table}.near`), within the room's line of
+hosts. A table with nobody at it stays with the room's line. So busy tables spread over their own players' pages, a
+silent table host is taken over from by the next player at that table alone, and the new host carries the turn on with
+the clock it heard in the old host's beat (`${tag}:${table}:beat`, once a second). `hosted()` lists the tables this
+page hosts. Each table host also writes the table's alive stamp, so a room arriving empty starts every table fresh.
 
 The kit ships as built JavaScript with type declarations (`prepare` runs `tsc` on install, since Node won't strip types
 inside `node_modules`). A world pins a tag, so a kit change reaches it only when the world moves its pin. Use the newest tag

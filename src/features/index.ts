@@ -9,3 +9,6 @@ export * from "./stations/record.ts";
 export * from "./stations/stations.ts";
 export * from "./dropAndMerge/game.ts";
 export * from "./dropAndMerge/screen.ts";
+export * from "./tables/record.ts";
+export * from "./tables/tables.ts";
+export * from "./tables/turns.ts";
