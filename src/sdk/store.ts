@@ -1,5 +1,6 @@
 import { TEXT } from "../text.ts";
 import { errorCode } from "./errors.ts";
+import { type Branch, isPlainObject, stateWriteProblem } from "./stateKeys.ts";
 import { queueStateWrites } from "./stateWrites.ts";
 
 // a write arrives one leaf per event, old leaves deleted first, so watchers wait for the burst to end
@@ -30,12 +31,6 @@ export interface Store {
   write(path: string, value: unknown, feature: string, allowed?: () => boolean): Promise<void>;
   // a replaced or cancelled queued value reports false, as does a value kept only on this client
   share(path: string, value: unknown, feature: string, allowed?: () => boolean): Promise<boolean>;
-}
-
-type Branch = { [key: string]: unknown };
-
-function isPlainObject(value: unknown): value is Branch {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 // space state keeps an object only as its leaves, so an undefined member or an empty object never comes back
@@ -72,6 +67,7 @@ export function createStore(scene: StateScene): Store {
   const watchers = new Map<string, Watcher[]>();
   const screens = new Map<string, Screen[]>();
   const pending = new Map<string, { live: boolean; timer: ReturnType<typeof setTimeout> }>();
+  const refusedPaths = new Set<string>();
 
   const setLeaves = (path: string, value: unknown): void => {
     if (!isPlainObject(value)) {
@@ -156,6 +152,12 @@ export function createStore(scene: StateScene): Store {
     },
     async share(path, value, feature, allowed = () => true) {
       if (!allowed()) return false;
+      const problem = stateWriteProblem(path, value);
+      if (problem) {
+        if (!refusedPaths.has(path)) console.warn(TEXT.store.keyRefused(feature, path, problem));
+        refusedPaths.add(path);
+        return false;
+      }
       if (!store.shared) {
         keepLocally(path, value);
         return false;

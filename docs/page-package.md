@@ -14,7 +14,7 @@ Each area imports only the ones below it, and Biome fails the lint on an import 
 | Import | Holds | May import |
 | --- | --- | --- |
 | `altspacevr-kit/math` | Plain maths every page computes alike: vector and quaternion maths, readers for numbers off the wire, a seeded random, fades eased at a capped rate, wall-clock cycles that put every page at the same moment, a day's shared seed, timelines of cues from one start, an aim filter for a shaking laser, unbiased crypto picks and shuffles, hashes, and deterministic 2D circle physics in whole numbers. No SDK. | nothing |
-| `altspacevr-kit/sdk` | With `ui`, the only code that touches `BS.*`: the app's type declarations, the space-state store, presence in a trigger zone, one-shot parsing, whether the local player owns the world, what the app has of the undocumented component bridge (renderer colours, particle stop and play), pools of scene-built effects and sounds, areas that change how the player moves, and the reader of the objects Unity's scene export marks. | `math` |
+| `altspacevr-kit/sdk` | With `ui`, the only code that touches `BS.*`: the app's type declarations, the space-state store and its key limits, which player this page is, settings kept on the device, presence in a trigger zone, one-shot parsing, whether the local player owns the world, what the app has of the undocumented component bridge (renderer colours, particle stop and play), pools of scene-built effects and sounds, areas that change how the player moves, and the reader of the objects Unity's scene export marks. | `math` |
 | `altspacevr-kit/ui` | Everything a world draws on a panel or the radial menu, in one theme: panels, cards, titles, read-outs, buttons, toggles, sliders, offer cards, menus of them, boards and radial options; and the world's words in the player's language. | `math`, `sdk` |
 | `altspacevr-kit/net` | Host election over the newest build in the room, silence takeover, the alive stamp and the empty-room reset, updates while people play, the snapshot link and its phase beat, a schema that packs, reads and checks what a snapshot carries, requests that resend until answered, are capped per sender and say whether the world's owner sent them, the host's guard over the keys it owns, and deterministic sessions: one page plays, the rest replay its inputs. | `math`, `sdk` |
 | `altspacevr-kit/features` | Features many worlds share: version boards, HTML screens on the world's browser texture, the score server link, play credits and dealt secrets on it, arcade stations, the drop-and-merge template, tables of seated players taking turns with hands sealed by their host, mounts one player rides at a time, controller and keyboard input as named intents, shows and rides played from one shared start, and each player's own comfort choices. | `math`, `sdk`, `ui`, `net` |
@@ -37,7 +37,9 @@ const room = await wireRoom(scene, store, garden, link, { hostPath: "garden.host
 watchForUpdates(garden, builds, { scriptUrl: new URL("script.js", location.href).href, onUpdate: showUpdateNotice });
 ```
 
-`garden` is the world's `HostedRoom`: who hosts, whether this page only watches, who is in the room. The host writes the
+`garden` is the world's `HostedRoom`: who hosts, whether this page only watches, who is in the room. Its `me()` returns
+`localPlayer(scene)?.uid`, which finds this page's player in the room's list when the app's `localUser` carries only a
+session id or the not-joined placeholder, and is undefined until the app names the player. The host writes the
 keys it owns through `owned.write`, so the guard tells its own writes from anyone else's, and calls
 `link.beat({ id, elapsedSeconds })` between rounds, which `phaseElapsed(link.heardPhase(), id, Date.now())` reads back on
 every page whatever its clock says. Beat about once a second: a newer build counts a beat as the game it could carry on
@@ -47,6 +49,19 @@ handover.
 After applying a map change, call `room.deferSilence()` so delayed messages get a fresh silence grace. Long frame stalls
 and pending store writes get that grace automatically. Rate-limited writes retry with the latest queued value per key;
 owned writes stop when this page loses the host role.
+
+The store refuses a write whose key, or any member name of the object written, breaks the app's key limits
+(`STATE_KEY_LIMITS`, from the SDK's scene API page: the length of a dotted part, tighter for characters the app
+encodes, of the whole key and the number of parts, and no empty part), warning once per key with the part at fault,
+so Play mode catches what the app would refuse with `invalid_path`. `stateWriteProblem(path, value)` is the same check
+for a test. A part built from a player's id or a name goes through `keyPart(text)`, which keeps text that fits and
+turns longer text, or text with a dot, into the same short hash on every page; the value carries the original:
+
+```ts
+import { keyPart } from "altspacevr-kit/sdk";
+
+await store.write(`garden.wishes.${keyPart(uid)}`, { uid, wish }, "Wishes");
+```
 
 Every panel and radial button comes from `altspacevr-kit/ui`, and the style rule `constructsUi` fails a world's test on a
 `new BS.UI...` or `new BS.WorldOption` of its own, so each world looks alike and a fix to one control reaches them all.
@@ -231,7 +246,7 @@ configured minimum and then ellipsise without reading layout. Bundle HTML, CSS a
 Scene quads stay active at load with a BS Object Id, UI-layer collider and pointer range; UV v runs from the bottom.
 
 A page that drives what a player sees by themselves (their own light levels, colours and sound volumes) keeps its
-settings in `deviceStorage` and writes scene lights (`BS.CT.Light`), sound volumes and graph messages directly: each
+settings with `savedChoices` (on `deviceStorage`) and writes scene lights (`BS.CT.Light`), sound volumes and graph messages directly: each
 change reaches only that player. `objectsUnder(scene, "Room/Lights")` finds a holder's family by path from the object
 table with no bridge call, `hexColour` packs a colour for a graph, `cyclePhase` and `cycleBlend` give every page the same
 moment of a slow wall-clock drift, and `stepFade` eases each channel at a capped rate, turning round from where it got to
@@ -365,10 +380,19 @@ and `stop` ends it for good, removing the holder it made. It
 needs the world's "Scripts may change physics" set to Any script, and a surface that never changes is a Settings Zone
 in the scene instead (`configure-world-settings`). `wireScreenAim(face, rect, aim)` follows the laser on a page screen in
 sheet pixels through `aimFilter`, a 1€ filter that holds a resting aim still and keeps up with a sweep, and hands
-`null` when the laser leaves; the function it returns stops following. `comfortSettings()` keeps a player's turning, reduced flashing and reduced motion on their
-device, reads back only the fields that still check out (a snap turn held between 1 and 180 degrees), hands out
-choices that can't be changed in place, and tells each watcher at once and on every change, one that throws logged
-without keeping the change from the rest.
+`null` when the laser leaves; the function it returns stops following. `comfortSettings({ defaults, resetAt, storage })`
+keeps a player's turning, reduced flashing and reduced motion on their device, reads back only the fields that still
+check out (a snap turn held between 1 and 180 degrees), hands out choices that can't be changed in place, and tells
+each watcher at once and on every change, one that throws logged without keeping the change from the rest.
+
+Settings a player keeps on their device are versioned through `savedChoices({ storage, key, defaults, resetAt })` in
+`altspacevr-kit/sdk`, which `comfortSettings` and a slider's `rememberAs` use too. Only the fields a player chose are
+saved, each with the world's default it was chosen against and the settings version: `chosen()` hands back a choice
+only while that default is unchanged, so a default the world changes reaches everyone who left the field alone and
+replaces a choice made against the old one. A field whose meaning changes while its default stays is listed in
+`resetAt` with the next version (`{ glow: 2 }`), which drops older saves of it and keeps every other choice; the
+highest version there is the one new saves carry. A save without a version keeps nothing. `chosen()` returns what the
+device kept, unchecked, for the caller to read as it reads anything untrusted.
 `dailySeed(ms, salt)` is the same for everyone on one UTC day. `fairRandomInt(bound)` and `shuffled(items)` draw from
 `crypto.getRandomValues` with rejection sampling, so no number is favoured; `shuffled` takes a seeded `below` where
 every page must shuffle alike.

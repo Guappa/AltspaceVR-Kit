@@ -37,7 +37,8 @@ before any script. Where a mechanism lives in another skill, this one links it.
 - Each player's own comfort choices (snap or smooth turning where the world turns them, flashing held steady, camera
   shake and sway left out) are kept on their device with the kit's `comfortSettings` and offered on a panel near the
   spawn; everything the world itself turns, flashes or shakes reads them. They change only what the world does, never
-  the app's own turning.
+  the app's own turning. A calmer default the world sets later reaches every player who never chose that field
+  ([write-the-page-script](../write-the-page-script/SKILL.md), saved settings).
 - Keep a comfort test scene beside the world: one of each way of moving it uses (a slope, a stair, a ramp, a doorway, a
   tunnel, a low ceiling, a ledge, a ride), as Meta suggests for testing locomotion
   ([virtual environments](https://developers.meta.com/horizon/design/locomotion-virtual-environments/)). Walk it in a

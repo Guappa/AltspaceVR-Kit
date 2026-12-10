@@ -1,6 +1,6 @@
 ---
 name: build-characters
-description: "Use when making a character or creature: modelling, rigging, poses, animation, skinning and animation cost, and checking it against its reference."
+description: "Use when making a character or creature: modelling, rigging, poses, animation, colliders a hand stops at, skinning and animation cost, and checking it against its reference."
 metadata:
   category: "models"
   sdk-checked: "4.0.44"
@@ -134,6 +134,14 @@ metadata:
   over a second or two; let the limbs sink into it after the creature settles. Pack actions that move spine bones (big
   stretches) read as rubber at full strength: blend them partly over the resting pose. Render a contact sheet of the
   whole action and list each joint's largest per-frame turn before calling it smooth.
+
+- An animated creature players can touch carries a sphere collider on every bone that moves the body (body, head,
+  legs, tail), each on a kinematic Rigidbody so the animation carries it, sized to the skin plus its fur or clothing.
+  Hands then stop at the surface a player sees, wherever the pose has put it, and the creature never pushes players
+  about. Put the spheres on a layer hands can't pass and keep each at the visible surface, as
+  [place-furniture-and-props](../place-furniture-and-props/SKILL.md), Hand-solid scenery, holds for every collider.
+  Fit them from the skin each bone carries after weighting, never by eye, and check from several poses that no hand
+  sinks into fur or stops in the air beside it.
 
 ## Skinning and animation cost
 

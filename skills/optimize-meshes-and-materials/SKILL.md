@@ -62,8 +62,9 @@ Physics tests primitives far more cheaply than meshes, and a collider only has t
   the ground; a world that sets no TeleportMaxRange leaves each player's own) from one. Ground collides as the coarse walkable-only mesh above, never as the
   render terrain: the app raycasts against it constantly for teleport arcs and avatar footing.
 - A moving collider is the one kind that costs physics every frame, so simulated crowds (enemies, projectiles, corpses)
-  get none at all: a script works out their hits by distance. The few moving things players touch keep a few
-  primitives: door and gate leaves, a lift's rider trigger, a grabbable's grip.
+  get none at all: a script works out their hits by distance. The few moving things players touch keep primitives:
+  door and gate leaves, a lift's rider trigger, a grabbable's grip, and a creature players pet or hold, which carries a
+  sphere on each moving bone ([build-characters](../build-characters/SKILL.md)).
 
 ## Tiny props take light from probes
 

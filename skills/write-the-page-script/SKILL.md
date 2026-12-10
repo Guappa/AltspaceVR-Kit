@@ -90,6 +90,13 @@ metadata:
 - Everything shared goes through space state: one key per feature (`music.on`, `door.<name>.open`, `chess.game`,
   `santa.startsAt`), read on load so a late joiner picks it up as it stands. Store a start time rather than a running
   state where everyone must agree on when something ends.
+- Every dotted part of a key, and every member name of an object written to one, has a length limit, tighter for
+  characters the app encodes, and the app refuses a key past it
+  ([scene API](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-api.md), Limits). A part
+  built from a player's id or a name can pass it (an id spelled out character by character did), so build such a part
+  with the kit's `keyPart`, which keeps text that fits and turns longer text into the same short hash on every page,
+  and carry the original in the value. The kit's store refuses a key past the limits before the app does, with a
+  console line naming the key and the part, so Play mode catches it too.
 - JSON space state keeps an object as its leaves: `SpaceStateSet("pad.Pad1", { tower, tier })` arrives in the
   `space-state` event as `pad.Pad1.tower` and `pad.Pad1.tier`, never as `pad.Pad1`. A watcher on the object's own path
   hears nothing (a plain number works, which hides the bug), so keep the leaves and rebuild a watched path's object
@@ -114,6 +121,12 @@ metadata:
   applies to, written once when that phase begins, so every client and a late joiner read one value and it can't shift
   mid-round. A write that only changes the setting must not replay the phase's start effects: skip a live write whose
   phase, round and start time match the current ones.
+- A setting a player keeps on their device (a volume, a colour, a comfort choice) goes through the kit's
+  `savedChoices` (sliders' `rememberAs` and `comfortSettings` already do): each choice is saved with the world's
+  default it was chosen against, so a default the world changes reaches every player who never chose that field, and
+  a choice stands only while its default does. A field whose meaning changes while its default stays (a colour that
+  now means another part of the room) gets the next settings version in `resetAt`, which drops saves of it from older
+  versions and keeps the player's other choices.
 - Local-only effects (hiding rooms, UI panels) happen on the local client and never touch space state. Hide rooms with
   `SetActive`, but never a page-built UI panel: switching its object back on rebuilds its tree empty. Set its root
   element's `style.display` to `"none"` instead, which also takes it out of the pointer's reach.
@@ -171,6 +184,10 @@ metadata:
   ([fencing tokens](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html)). Two claims at once
   still settle by the last write, as above; the epoch is what makes a stalled former host's late snapshot harmless
   instead of a jump back in time.
+- Which player this page is comes from the kit's `localPlayer(scene)`, never `scene.localUser` read alone: the app can
+  hand the local user with no uid, only its `rsess_` session id, or with the placeholder id before the join, while the
+  room's list holds the whole entry. `localPlayer` finds it there by session id, uid or `isLocal`, and is undefined
+  until the app names the player; the world's `HostedRoom.me()` returns `localPlayer(scene)?.uid`.
 - Players' actions reach the host as one-shots carrying a tag of the page's own (one-shots reach every page in the room,
   never come back to their sender, and name the sender by session id: its uid is the user whose `id` matches `fromId`).
   The host applies its own actions directly, checks each request against what it serves now (a purchase must match an
@@ -342,12 +359,13 @@ metadata:
   player: FireRat's Fire-V-Player puts a grid button on the left wrist that unfolds its volume, skip and play buttons
   (its `HAND_PLACES` in https://vidya.firer.at/core.js shows the placements and offsets; many worlds use it).
 - Attach with the `AttachedObject` component: `avatarAttachmentPoint` a hand bone or `HEAD`, the offsets, then
-  `Attach(scene.localUser.uid)`. `LegacyAttachObject` still works (SDK `Docs/reference/legacy-apis.md`), but the
-  component is the documented path. With `autoSync` off only the local player sees it, so each player builds their
-  own and owner-only buttons exist on the owner's page alone.
+  `Attach("me")`: an attachment always goes on the local player, and `scene.localUser.uid` can be missing.
+  `LegacyAttachObject` still works (SDK `Docs/reference/legacy-apis.md`), but the component is the documented path.
+  With `autoSync` off only the local player sees it, so each player builds their own and owner-only buttons exist on
+  the owner's page alone.
 - A wrist in VR; a desktop player can't turn a wrist to look at it, so pin it to a corner of the view on the head
   (Fire-V-Player's corner sits at about 0.6, -0.35, 0.5 at 0.075 scale). Offer Off and remember the choice per
-  player, as the launcher ignores the Customize setting that hides world buttons.
+  player (`savedChoices`, above), as the launcher ignores the Customize setting that hides world buttons.
 - It can carry any number of actions: a shop reached from anywhere (weapon upgrades), game controls, media, the
   owner's tools. Every press is still a request the host checks as it would a board's. Keep one registry of actions
   that every front-end (boards, spot menus, radial, wrist) reads, with a rule per action for where it may be used

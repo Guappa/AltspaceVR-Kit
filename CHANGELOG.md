@@ -6,6 +6,34 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- `localPlayer(scene)` in `altspacevr-kit/sdk` names this page's player when the app's `localUser` carries only an
+  `rsess_` session id or the not-joined placeholder, finding the entry in the room's list by session id, uid or
+  `isLocal`; a world's `HostedRoom.me()` returns `localPlayer(scene)?.uid`.
+- `keyPart(text)`, `stateKeyProblem`, `stateWriteProblem` and `STATE_KEY_LIMITS` in `altspacevr-kit/sdk`: the app's
+  space-state key limits, and a stable short hash for a part built from text that would pass them.
+- `savedChoices` in `altspacevr-kit/sdk` keeps a player's settings on the device, each choice with the default it was
+  chosen against and the settings version.
+- Skills: light the page tints or dims per player (start colours saved in the scene, tint zones past the walls, one
+  dim factor for the whole light), Bakery light strips by distance from the wall and Light Mesh self shadow
+  (`light-a-world`); bone sphere colliders on animated creatures (`build-characters`); player identity, key parts and
+  saved settings (`write-the-page-script`).
+
+### Changed
+
+- `comfortSettings` takes one options object, `{ defaults, resetAt, storage }`, and saves through `savedChoices`: a
+  default the world changes reaches players who never chose that field and replaces a choice made against the old
+  one, and `resetAt` resets a field whose meaning changed. Comfort choices and remembered slider values saved before
+  this release carry no settings version and are dropped once.
+- A slider's `rememberAs` value is kept only while the slider's `start` is the one it was chosen against.
+
+### Fixed
+
+- The store refuses a space-state write whose key or object member names break the app's key limits, warning once per
+  key with the part at fault, so Play mode catches what the app refuses with `invalid_path`.
+- `write-the-page-script` attaches to the player with `Attach("me")`, as `scene.localUser.uid` can be missing.
+
 ## [0.54.0] - 2026-12-10
 
 ### Added

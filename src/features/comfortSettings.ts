@@ -1,6 +1,7 @@
 import { isNumber } from "../math/readers.ts";
 import { type DeviceStorage, deviceStorage } from "../sdk/deviceStorage.ts";
 import { errorCode } from "../sdk/errors.ts";
+import { savedChoices } from "../sdk/savedChoices.ts";
 import { TEXT } from "../text.ts";
 
 // A player's own comfort choices, kept on their device: what the world itself turns, flashes or shakes follows them.
@@ -19,6 +20,13 @@ export interface ComfortSettings {
   change(choices: Partial<ComfortChoices>): void;
   // told at once with the current choices, then on every change; the returned function stops it
   watch(listener: (choices: ComfortChoices) => void): () => void;
+}
+
+export interface ComfortOptions {
+  defaults?: ComfortChoices;
+  // the settings version at which the world reset a choice whose default stayed the same but whose meaning changed
+  resetAt?: Partial<Record<keyof ComfortChoices, number>>;
+  storage?: DeviceStorage;
 }
 
 export const COMFORT_DEFAULTS: ComfortChoices = {
@@ -54,17 +62,21 @@ function tell(listener: (choices: ComfortChoices) => void, choices: ComfortChoic
   }
 }
 
-export function comfortSettings(
-  defaults: ComfortChoices = COMFORT_DEFAULTS,
-  storage: DeviceStorage = deviceStorage((reason) => console.warn(TEXT.ui.notRemembered(TEXT.comfort.label, reason))),
-): ComfortSettings {
-  let choices = readChoices(storage.read(COMFORT_STORAGE_KEY), defaults);
+export function comfortSettings(options: ComfortOptions = {}): ComfortSettings {
+  const defaults = options.defaults ?? COMFORT_DEFAULTS;
+  const saved = savedChoices({
+    key: COMFORT_STORAGE_KEY,
+    defaults,
+    resetAt: options.resetAt,
+    storage: options.storage ?? deviceStorage((reason) => console.warn(TEXT.ui.notRemembered(TEXT.comfort.label, reason))),
+  });
+  let choices = readChoices(saved.chosen(), defaults);
   const listeners = new Set<(choices: ComfortChoices) => void>();
   return {
     current: () => choices,
     change(changed) {
       choices = readChoices({ ...choices, ...changed }, choices);
-      storage.write(COMFORT_STORAGE_KEY, choices);
+      saved.choose(Object.fromEntries(Object.keys(changed).map((field) => [field, choices[field as keyof ComfortChoices]])));
       for (const listener of listeners) tell(listener, choices);
     },
     watch(listener) {

@@ -40,6 +40,10 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   of a scene-built pool in turn: `effectPool` bursts an effect at a spot and switches it off after its time,
   `soundPool` gathers one turn's sounds, moves each source with an awaited `SetPosition` and then plays it. `surfaces.ts` switches the
   SDK's Player Physics on while the local player stands in a zone, for ice or mud that comes and goes in play.
+  `stateKeys.ts` holds the app's space-state key limits, the check the store runs on every write and `keyPart`, which
+  shortens a too-long part to a stable hash. `localPlayer.ts` names this page's player from the room's list when the
+  app's `localUser` lacks a uid. `savedChoices.ts` keeps a player's settings on the device, each choice with the default
+  it was chosen against and the settings version, so a changed default reaches players who never chose that field.
   `placement.ts`, `bsValues.ts` (vectors, and `hexColour` for a colour a graph parses), `deviceStorage.ts` and
   `errors.ts` are small helpers.
 - `src/ui/` draws every panel and radial button in one theme: one file per primitive (`panel`, `card`, `title`,
@@ -116,7 +120,7 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   graph, blocking the app's own use of the controls while riding). The mount moves in its own graph, never the page.
   `shows.ts` plays a timeline from its shared start: the cue a late joiner lands in with the seconds into it, every
   later cue on time, every cue a late timer slept through. `comfortSettings.ts` keeps each player's own comfort
-  choices (turning, reduced flashing, reduced motion) in device storage for whatever the world turns, flashes or
+  choices (turning, reduced flashing, reduced motion) through `savedChoices` for whatever the world turns, flashes or
   shakes. `pageScreens.ts`'s `wireScreenAim` follows the laser on a screen in sheet pixels through the aim filter.
   `travelVeil.ts` pins a world's shell round the page's own player's head and plays one 0-to-1 timeline in `_Tint`'s
   alpha (`_Glow` the swirl's colour): shut at `VEIL_SHUT_AT`, the jump, the rush to `VEIL_OPEN_FROM`, then open; a failed

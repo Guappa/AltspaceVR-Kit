@@ -1,6 +1,6 @@
 ---
 name: light-a-world
-description: "Use when lighting a world: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also probe layout, light leaks, checking a bake, albedo ranges, and flicker or strobe limits for comfort."
+description: "Use when lighting a world: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also probe layout, light leaks, checking a bake, albedo ranges, and flicker or strobe limits for comfort."
 metadata:
   category: "lighting"
   sdk-checked: "4.0.44"
@@ -171,14 +171,16 @@ Look at the result before judging it, in this order:
   any fogged light too.
 - **A soft glow from a lit or backlit object onto the surfaces around it** (a TV ambilight, a screen's glow, a backlit
   sign or panel, an LED strip or cove, a glowing frame, a picture light) is baked from real lights, not drawn: a
-  see-through glow sheet or card over the surface shows streaks and a hard edge. Place small baked lights just off the
-  surface along the object's edge, give the object an emissive edge, and scale the lights' offset and spacing to the
-  object's size so the falloff stays even. Behind a TV-sized panel, lights about 15 to 20 cm in from its edge fall off
-  evenly over about 30 to 50 cm from the frame, at no runtime cost.
+  see-through glow sheet or card over the surface shows streaks and a hard edge. Place small baked lights along the
+  object's edge, give the object an emissive edge, and scale the lights' offset and spacing to the object's size so the
+  falloff stays even. Behind a TV-sized panel, lights about 15 to 20 cm in from its edge fall off evenly over about 30
+  to 50 cm from the frame, at no runtime cost. Distance from the lit surface decides the look: a light strip about 3 cm
+  from a wall burns a white line into it, about 20 cm out it washes the wall softly.
   Alternative: a Bakery Light Mesh on the emissive edge, which bakes the edge's own shape as the light source
   ([Bakery manual](https://geom.io/bakery/wiki/index.php?title=Manual)); we recommend trying it on one object beside the
   hand-spaced lights, because it removes the spacing work but its falloff close to the surface differs, and keeping
-  whichever reads evener.
+  whichever reads evener. Keep its Self Shadow on: with it off, the samples nearest the mesh leave it out, and the
+  surface right beside the glow bakes a dark band.
 - Bakery converts light colours to linear before baking, so a colour picked in sRGB bakes more saturated than it looks.
 - Something near-black beside a strong realtime light (a fire grate) is a dark metal: Metallic 1 with a dark base colour.
   A non-metal reflects at least 4 % specular however dark its colour, which next to a fire reads as bronze.
@@ -234,6 +236,24 @@ ceiling into pieces small enough that no lit piece's bounds is reached by more o
 the bounds is under its range; unlit glow shaders take no light slot and are skipped). Windows draws more lights per
 object than Quest, so test the split on Quest; Forward+ also makes editor camera captures render black with a
 render-graph error.
+
+## Light the page recolours
+
+A world whose page tints or dims baked light per player (a colour each corner of a room takes from a control) draws the
+choice in a surface shader over the baked maps; the page itself writes only lights, colours and graph messages
+([write-the-page-script](../write-the-page-script/SKILL.md)).
+
+- Every glow, fill light and shader global the page recolours is saved in the scene in the colour the page starts it
+  in, so the editor shows what a player first sees and a bake lights the room as the game starts it. A scene left in
+  another colour misleads every lighting judgement made in the editor, and a baked light bakes that colour for good. A
+  test reads the saved scene against the page's start colours.
+- A tint zone reaches past the walls, floor and ceiling that bound it, and feathers only toward open space (another
+  zone, the middle of the room). A feather that ends inside the room leaves the walls at half strength, which shows as
+  a stripe of the baked colour along every inside corner.
+- A hue or dim scales the zone's whole light by one factor, the same for every texel. A tint whose amount comes from
+  each texel's own colour (a coloured share estimated texel by texel) multiplies the lightmap's block compression
+  error into coloured blocks and halos. Judge a tint with the lightmaps compressed as the build ships them: an editor
+  view of uncompressed maps shows neither.
 
 ## Who receives what
 

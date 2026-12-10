@@ -24,7 +24,7 @@ others where they meet.
 
 ### Models and assets
 
-- [build-characters](../skills/build-characters/SKILL.md): Use when making a character or creature: modelling, rigging, poses, animation, skinning and animation cost, and checking it against its reference.
+- [build-characters](../skills/build-characters/SKILL.md): Use when making a character or creature: modelling, rigging, poses, animation, colliders a hand stops at, skinning and animation cost, and checking it against its reference.
 - [build-inventory-objects](../skills/build-inventory-objects/SKILL.md): Use when making a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation and see-through bodies.
 - [generate-models](../skills/generate-models/SKILL.md): Use when generating 3D models from text or images (Tripo and similar) and preparing them for a world.
 - [import-assets](../skills/import-assets/SKILL.md): Use when bringing third-party or downloaded models, textures and packs into a world: where they live, what stays out of git, and import settings. Sound files are in make-sounds.
@@ -32,7 +32,7 @@ others where they meet.
 
 ### Lighting
 
-- [light-a-world](../skills/light-a-world/SKILL.md): Use when lighting a world: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also probe layout, light leaks, checking a bake, albedo ranges, and flicker or strobe limits for comfort.
+- [light-a-world](../skills/light-a-world/SKILL.md): Use when lighting a world: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also probe layout, light leaks, checking a bake, albedo ranges, and flicker or strobe limits for comfort.
 
 ### Sound
 
