@@ -1,7 +1,8 @@
 import { DurableObject } from "cloudflare:workers";
 import { declaredLengthRefusal, refusalResponse, scoreKeeper } from "../core/keeper.ts";
 import { nonceBook, usableSecret } from "../core/nonces.ts";
-import { refuse } from "../core/refusals.ts";
+import { exactOrigin } from "../core/origin.ts";
+import { REFUSALS, refuse } from "../core/refusals.ts";
 import { type SqlDatabase, sqlSpentNonces, sqlStore } from "../core/store.ts";
 import { GAMES } from "../games.ts";
 import { sideQuestKeys, signatureVerifier } from "../roleKeys.ts";
@@ -29,17 +30,20 @@ export class ScoreKeeper extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     const secret = env.NONCE_SECRET;
+    const origin = exactOrigin(env.WORLD_ORIGIN);
     const database = durableSql(ctx.storage);
-    this.handle = usableSecret(secret)
+    this.handle = !origin
+      ? async () => Response.json(refuse("origin-unset"), { status: REFUSALS["origin-unset"].status })
+      : usableSecret(secret)
       ? scoreKeeper({
           worldId: env.WORLD_ID,
-          worldOrigin: env.WORLD_ORIGIN,
+          worldOrigin: origin,
           games: GAMES,
           store: sqlStore(database),
           nonces: nonceBook(secret, sqlSpentNonces(database)),
           verifySignature: signatureVerifier(sideQuestKeys()),
         })
-      : async () => refusalResponse(env.WORLD_ORIGIN, refuse("secret-unset"));
+      : async () => refusalResponse(origin, refuse("secret-unset"));
   }
 
   override fetch(request: Request): Promise<Response> {
@@ -49,11 +53,13 @@ export class ScoreKeeper extends DurableObject<Env> {
 
 // Turned away here, before the Durable Object: a flood from one address, and a body with no length or too long one.
 async function screen(request: Request, env: Env): Promise<Response | null> {
+  const origin = exactOrigin(env.WORLD_ORIGIN);
+  if (!origin) return Response.json(refuse("origin-unset"), { status: REFUSALS["origin-unset"].status });
   if (request.method !== "POST") return null;
   const { success } = await env.ADDRESS_LIMIT.limit({ key: request.headers.get("CF-Connecting-IP") ?? "" });
-  if (!success) return refusalResponse(env.WORLD_ORIGIN, refuse("rate-limited"));
+  if (!success) return refusalResponse(origin, refuse("rate-limited"));
   const unread = declaredLengthRefusal(request);
-  return unread ? refusalResponse(env.WORLD_ORIGIN, unread) : null;
+  return unread ? refusalResponse(origin, unread) : null;
 }
 
 export default {

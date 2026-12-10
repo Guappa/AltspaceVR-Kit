@@ -47,7 +47,7 @@ check it before listing a long replayed game there.
 | Setting | What |
 | --- | --- |
 | `WORLD_ID` | The world's id, from `GetRoleToken`'s `worldId` or `BS.PersistFileBridge.info(scene)`. |
-| `WORLD_ORIGIN` | The world's page origin as its address shows it, `https://<address>.<world host>` (the Builder shows the address). |
+| `WORLD_ORIGIN` | The world's page origin as its address shows it, `https://<address>.<world host>` with no trailing slash or path (the Builder shows the address). |
 | `NONCE_SECRET` | A secret of 32 or more random characters that signs the nonces, such as the output of `openssl rand -hex 32`. Keep it out of the repo; changing it voids the nonces and run ids already issued. |
 | `DATA_DIR` | Node only: a folder that survives restarts. Defaults to `data`. |
 | `PORT` | Node only. Defaults to 3000. |

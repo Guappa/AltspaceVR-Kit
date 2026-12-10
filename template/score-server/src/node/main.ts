@@ -1,4 +1,5 @@
 import { MIN_SECRET_LENGTH, usableSecret } from "../core/nonces.ts";
+import { exactOrigin } from "../core/origin.ts";
 import { REFUSALS } from "../core/refusals.ts";
 import { GAMES } from "../games.ts";
 import { sideQuestKeys, signatureVerifier } from "../roleKeys.ts";
@@ -24,7 +25,7 @@ if (!usableSecret(nonceSecret)) stop(REFUSALS["secret-unset"].detail);
 
 const running = await startServer({
   worldId: setting("WORLD_ID"),
-  worldOrigin: setting("WORLD_ORIGIN"),
+  worldOrigin: exactOrigin(setting("WORLD_ORIGIN")) ?? stop(REFUSALS["origin-unset"].detail),
   nonceSecret,
   games: GAMES,
   verifySignature: signatureVerifier(sideQuestKeys()),

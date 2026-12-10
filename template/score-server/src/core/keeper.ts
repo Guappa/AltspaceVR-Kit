@@ -24,7 +24,6 @@ type BodyRead = { read: true; body: unknown } | { read: false; refusal: Refused 
 // each slot holds up to SAVE_CAP_BYTES, so the slots a player may fill bound what one account can store
 export const MOST_SAVE_SLOTS = 16;
 
-
 const gameNamed = (games: KeeperSetup["games"], name: string): GameDefinition | undefined =>
   Object.hasOwn(games, name) ? games[name] : undefined;
 

@@ -7,7 +7,7 @@
   "vars": {
     // the world's id, from GetRoleToken's worldId or BS.PersistFileBridge.info(scene)
     "WORLD_ID": "0",
-    // the world's page origin as its address shows it, the only origin allowed to call
+    // the world's page origin, https://<address>.<world host>, no trailing slash or path: the only origin allowed to call; replace the placeholder
     "WORLD_ORIGIN": "https://my-world.example"
   },
   // NONCE_SECRET is a secret, not a var: `npx wrangler secret put NONCE_SECRET` (and a line in .dev.vars for `wrangler dev`)
