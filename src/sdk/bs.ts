@@ -101,6 +101,8 @@ declare global {
       On(event: "one-shot", handler: (event: CustomEvent<OneShotDetail>) => void): void;
       OneShot(message: object): Promise<void>;
       Find(name: string): Promise<GameObject | null>;
+      // a hierarchy path, each object on it carrying a BS Object Id; a top-level object's path is its plain name
+      FindByPath(path: string): Promise<GameObject | undefined>;
       SpaceStateGet(path: string): Promise<unknown>;
       SpaceStateSet(path: string, value: unknown): Promise<void>;
       // every public key at once, with the revision a later space-state event is newer than

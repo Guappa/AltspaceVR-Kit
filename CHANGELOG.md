@@ -11,6 +11,13 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - A soft glow from a lit or backlit object onto nearby surfaces (a TV ambilight, a sign, an LED cove) is baked from small
   lights along its edge plus an emissive edge, scaled to the object's size.
 
+## [0.53.0] - 2026-12-10
+
+### Added
+
+- `BS.Scene.FindByPath` in the SDK types: `Find` matches a bare name only, so an object found by its place in the
+  hierarchy (one of several objects with the same name) needs the path call.
+
 ## [0.52.4] - 2026-12-09
 
 ### Changed
