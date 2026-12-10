@@ -41,7 +41,7 @@
 | Skill | Read it when |
 | --- | --- |
 | [add-fire-v-player](skills/add-fire-v-player/SKILL.md) | Use when a world wants a shared YouTube player, a playlist players vote on, or karaoke: getting Fire-V-Player, the community player many worlds use, and setting it up from its own guide. |
-| [bake-lighting](skills/bake-lighting/SKILL.md) | Use when lighting a world: lights, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution and reflection probes. |
+| [bake-lighting](skills/bake-lighting/SKILL.md) | Use when lighting a world: lights, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution and reflection probes, and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). |
 | [build-a-board-game](skills/build-a-board-game/SKILL.md) | Use when adding a table game such as chess: pieces, rules, turns and shared state. |
 | [build-a-large-world](skills/build-a-large-world/SKILL.md) | Use when a world is bigger than a few hundred metres, or wants a ready-made feature (a video player, a leaderboard, a jukebox) without writing script: the SDK's large-world support and snippets. |
 | [build-a-low-poly-landscape](skills/build-a-low-poly-landscape/SKILL.md) | Use when making an outdoor low-poly landscape: big simple faces, mesas, paths and props for detail. |

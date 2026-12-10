@@ -1,6 +1,6 @@
 ---
 name: bake-lighting
-description: "Use when lighting a world: lights, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution and reflection probes."
+description: "Use when lighting a world: lights, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution and reflection probes, and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames)."
 metadata:
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
@@ -117,10 +117,12 @@ test reads the committed scene for the same (for example `page/test/sceneBake.te
   smaller than a pixel at that distance, yet it still costs per-pixel lighting on everything in range. Use an unlit object
   and an additive halo on a shader without fog (a small unlit glow shader); night fog thick enough to hide the far forest hides
   any fogged light too.
-- A soft glow on the wall behind a mounted screen or panel (an ambilight) is baked, not drawn: a see-through glow sheet
-  over the wall shows streaks and a hard edge. Set a ring of small baked lights just off the wall, behind the panel's
-  edge (about 15 to 20 cm), and give the panel an emissive edge strip; the bake falls off evenly from the frame
-  over about 30 to 50 cm and costs nothing at runtime.
+- **A soft glow from a lit or backlit object onto the surfaces around it** (a TV ambilight, a screen's glow, a backlit
+  sign or panel, an LED strip or cove, a glowing frame, a picture light) is baked from real lights, not drawn: a
+  see-through glow sheet or card over the surface shows streaks and a hard edge. Place small baked lights just off the
+  surface along the object's edge, give the object an emissive edge, and scale the lights' offset and spacing to the
+  object's size so the falloff stays even. Behind a TV-sized panel, lights about 15 to 20 cm in from its edge fall off
+  evenly over about 30 to 50 cm from the frame, at no runtime cost.
 - Bakery converts light colours to linear before baking, so a colour picked in sRGB bakes more saturated than it looks.
 - Something near-black beside a strong realtime light (a fire grate) is a dark metal: Metallic 1 with a dark base colour.
   A non-metal reflects at least 4 % specular however dark its colour, which next to a fire reads as bronze.

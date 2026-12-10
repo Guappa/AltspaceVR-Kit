@@ -8,7 +8,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Changed
 
-- A glow behind a wall-mounted screen or panel is baked from a ring of small lights and an emissive edge strip.
+- A soft glow from a lit or backlit object onto nearby surfaces (a TV ambilight, a sign, an LED cove) is baked from small
+  lights along its edge plus an emissive edge, scaled to the object's size.
 
 ## [0.52.4] - 2026-12-09
 
