@@ -105,7 +105,8 @@ function readBoardAnswer(value: Fields): Board | null {
 // A page's link to its world's own score server: every request proves the player with a fresh single-use role token.
 export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">, options: ScoreServerOptions): ScoreServer {
   const send = options.fetch ?? fetch;
-  const base = options.url.replace(/\/+$/, "");
+  let base = options.url;
+  while (base.endsWith("/")) base = base.slice(0, -1);
   let lastWarned: string | null = null;
   let lastTold: string | null = null;
 
