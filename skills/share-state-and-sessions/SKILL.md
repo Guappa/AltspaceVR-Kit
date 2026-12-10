@@ -48,17 +48,20 @@ the results out:
 
 - The page uses the kit's `scoreServer` (`altspacevr-kit/features`): each request fetches a nonce from the server,
   asks the app for a role token carrying it and sends the token; `submitRun` with a run id made once per run
-  (`newRunId`), `readBoard` with the player's own place, `loadSave` and a debounced `save` that tells the player when
-  a save didn't keep. In SDK Play mode it logs once that there is no token and the game plays on
+  (`newRunId`, or `startRun` for a replayed game, which also hands the page the server's seed to play),
+  `readBoard` with the player's own place, `loadSave` and a debounced `save` that tells the player when a save didn't
+  keep and sends it again only when the fault may pass (the server unreachable, busy or failing). In SDK Play mode it logs once that there is no token and the game plays on
   ([World Roles](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/world-roles.md) says why).
 - The server is the kit's `template/score-server/`, copied from the kit's repository at the pinned tag into the world's
   repo. The world lists its games in `src/games.ts`: bounds per game (most per run, runs a minute, gain a day) and, for
-  a deterministic game, a `replay(seed, inputs)` whose score wins over the page's. Its README has the endpoints and
-  the deploy steps.
+  a deterministic game, a `replay(seed, inputs)` run against the seed the server issued, whose score wins over the
+  page's. Its README has the endpoints and the deploy steps.
 - Any of three hosts runs it, with the same endpoints and checks: Cloudflare (a Worker with one Durable Object per
-  world), Bonto (the Node host as an app; a sleeping app wakes on its next request) or any other Node host of the
-  creator's own, behind HTTPS.
+  world), Bonto (the Node host as an app; a sleeping app wakes on its next request) or a VPS or machine of the
+  creator's own (the README's "Run it on any host").
 - A run's inputs prove the score they make, not that a person played them, so a replayed game keeps its bounds too.
+- Board names are whatever players call themselves: the server strips control and bidi characters, and the page shows
+  them as plain text, never as HTML or rich text.
 
 Security on every host, the Worker included:
 
@@ -66,9 +69,10 @@ Security on every host, the Worker included:
 - Verify the role token on the server, as
   [World Roles](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/world-roles.md) says, and take
   the player only from it; a role or a player the page names proves nothing.
-- Limit how fast each player and each address is served: the template limits runs per player, and the host adds a
-  per-address limit (Cloudflare's rate limiting rules, or the proxy in front of a Node host).
-- Secrets (signing keys, API keys) live in the host's environment, never in the page or the repo.
+- Limit how fast each player and each address is served: the template limits runs per player, and requests per
+  address on both hosts (a Workers rate-limiting binding, or a token bucket on Node).
+- Secrets (the template's `NONCE_SECRET`, signing keys, API keys) live in the host's environment, never in the page or
+  the repo.
 - Validate and size-cap every input, and count each run id once, so a retry never counts twice.
 - Log no tokens or personal data, and back up the board and save data regularly (the Durable Object's storage, or the
   Node host's `DATA_DIR`).

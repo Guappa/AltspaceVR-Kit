@@ -15,7 +15,8 @@ function seededSequence(seed: string): () => number {
   };
 }
 
-// An example game: the page lights a seeded sequence and the player presses it back; the score is how far they got.
+// An example game: the page starts a run with `startRun`, lights the sequence of the seed the server issued with it and
+// the player presses it back; the score is how far they got.
 function echoLights(seed: string, inputs: readonly unknown[]): number {
   const next = seededSequence(seed);
   let matched = 0;

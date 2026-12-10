@@ -6,6 +6,14 @@ import { TEXT } from "../text.ts";
 export const SAVE_AFTER_MS = 2_000;
 // refusals a fresh nonce and token fix: a slow request outlived its token, or a restarted server forgot the nonce
 const FRESH_TOKEN_FIXES: ReadonlySet<string> = new Set(["token-expired", "nonce-unknown"]);
+// a save refused for one of these may keep next time; any other refusal would refuse the same data again
+const PASSING_SAVE_FAULTS: ReadonlySet<string> = new Set([
+  "unreachable",
+  "server-error",
+  "server-fault",
+  "rate-limited",
+  "keys-unreachable",
+]);
 
 export interface ScoreServerOptions {
   // the server's address, such as https://scores.example.com, with no path after it
@@ -18,11 +26,16 @@ export interface ScoreServerOptions {
 
 export interface RunSubmission {
   game: string;
-  // made once per run on the page (`newRunId`) and reused on every retry, so the server counts the run once
+  // from `startRun` for a game the server replays, else `newRunId`; reused on every retry, so the server counts it once
   runId: string;
   score?: number;
-  seed?: string;
   inputs?: readonly unknown[];
+}
+
+export interface RunStart {
+  runId: string;
+  // the seed the server replays the run's inputs against, so the game plays from this one
+  seed: string;
 }
 
 export interface RunCounted {
@@ -50,6 +63,8 @@ export interface Board {
 export type ServerAnswer<Value> = { ok: true; value: Value } | { ok: false; reason: string; message: string };
 
 export interface ScoreServer {
+  // for a game the server replays: a run id and the seed to play, issued by the server
+  startRun(): Promise<ServerAnswer<RunStart>>;
   submitRun(run: RunSubmission): Promise<ServerAnswer<RunCounted>>;
   readBoard(game: string, options?: { limit?: number }): Promise<ServerAnswer<Board>>;
   // null when the slot was never saved
@@ -158,6 +173,8 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
   let timer: ReturnType<typeof setTimeout> | undefined;
   let saving: Promise<void> = Promise.resolve();
 
+  let crashLogged = false;
+
   const storeOne = async (slot: string, data: string): Promise<void> => {
     const answer = await ask("/save", { slot, data });
     if (answer.ok) {
@@ -165,7 +182,7 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
       return;
     }
     // kept for the next save unless a newer one replaced it meanwhile, which is what the player's message promises
-    if (!pending.has(slot)) pending.set(slot, data);
+    if (PASSING_SAVE_FAULTS.has(answer.reason) && !pending.has(slot)) pending.set(slot, data);
     const told = answer.reason === "play-mode" ? TEXT.scores.saveOffInPlayMode : TEXT.scores.saveFailed;
     if (told !== lastTold) options.tell(told);
     lastTold = told;
@@ -175,13 +192,26 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
     clearTimeout(timer);
     const batch = [...pending];
     pending.clear();
-    saving = saving.then(async () => {
-      for (const [slot, data] of batch) await storeOne(slot, data);
-    });
+    saving = saving
+      .then(async () => {
+        for (const [slot, data] of batch) await storeOne(slot, data);
+      })
+      .catch((error: unknown) => {
+        if (!crashLogged) console.error(TEXT.scores.savingCrashed(errorCode(error)), error);
+        crashLogged = true;
+      });
     return saving;
   };
 
   return {
+    async startRun() {
+      const issued = await post("/nonce", {});
+      if (!issued.ok) return warnOnce(issued);
+      const { nonce, seed } = issued.value;
+      if (typeof nonce !== "string" || typeof seed !== "string")
+        return warnOnce(failure("unreadable-answer", TEXT.scores.unreadableAnswer("/nonce")));
+      return { ok: true, value: { runId: nonce, seed } };
+    },
     submitRun: (run) => readWith("/run", { ...run, name: scene.localUser?.name ?? "" }, readRunCounted),
     readBoard: (game, { limit } = {}) => readWith("/board", { game, limit }, readBoardAnswer),
     loadSave: (slot) =>
@@ -196,7 +226,12 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
         }
       }).then((answer) => (answer.ok ? { ok: true, value: answer.value.parsed } : answer)),
     save(slot, data) {
-      pending.set(slot, JSON.stringify(data));
+      const text: string | undefined = JSON.stringify(data);
+      if (text === undefined) {
+        console.warn(TEXT.scores.unsavable(slot));
+        return;
+      }
+      pending.set(slot, text);
       clearTimeout(timer);
       timer = setTimeout(() => void flushSaves(), options.saveAfterMs ?? SAVE_AFTER_MS);
     },

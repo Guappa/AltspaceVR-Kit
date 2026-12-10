@@ -1,6 +1,9 @@
 import { type Refused, refuse } from "./refusals.ts";
 
 const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+// the day's gain counts the last 24 hours by the hour, so no clock time hands out a fresh allowance
+const HOURS_PER_DAY = 24;
 // a page retries a run within minutes, so the newest few hundred ids per player per game are enough to count each once
 const REMEMBERED_RUNS = 500;
 
@@ -14,13 +17,14 @@ export interface GameDefinition {
   bounds: Bounds;
   // "best" ranks a player by their best run, "total" by everything they have scored
   ranking: "best" | "total";
-  // a deterministic game's own scoring, run on the server, whose result wins over the score the page sends
+  // a deterministic game's own scoring against the seed the server issued, whose result wins over the page's score
   replay?(seed: string, inputs: readonly unknown[]): number;
 }
 
 export interface RunClaim {
   runId: string;
   score?: number;
+  // the seed the server issued with the run id, never one the page sends
   seed?: string;
   inputs?: readonly unknown[];
 }
@@ -29,8 +33,7 @@ export interface PlayerRecord {
   name: string;
   best: number;
   total: number;
-  day: string;
-  gainedToday: number;
+  gains: Array<[hour: number, gained: number]>;
   recentRunsAt: number[];
   counted: Array<[runId: string, score: number]>;
 }
@@ -45,13 +48,22 @@ export const emptyRecord = (name: string): PlayerRecord => ({
   name,
   best: 0,
   total: 0,
-  day: "",
-  gainedToday: 0,
+  gains: [],
   recentRunsAt: [],
   counted: [],
 });
 
-const dayOf = (now: number): string => new Date(now).toISOString().slice(0, 10);
+export const countedBefore = (record: PlayerRecord, runId: string): number | null =>
+  record.counted.find(([counted]) => counted === runId)?.[1] ?? null;
+
+function gainedWithin(record: PlayerRecord, now: number, score: number): PlayerRecord["gains"] {
+  const hour = Math.floor(now / HOUR_MS);
+  const recent = record.gains.filter(([at]) => hour - at < HOURS_PER_DAY);
+  const current = recent.find(([at]) => at === hour);
+  return current ? recent.map(([at, gained]): [number, number] => [at, at === hour ? gained + score : gained]) : [...recent, [hour, score]];
+}
+
+const gainOf = (gains: PlayerRecord["gains"]): number => gains.reduce((sum, [, gained]) => sum + gained, 0);
 
 export const rankedScore = (definition: GameDefinition, record: PlayerRecord): number =>
   definition.ranking === "best" ? record.best : record.total;
@@ -66,17 +78,16 @@ function scoreOf(definition: GameDefinition, claim: RunClaim): number | Refused 
 
 // Counts a run once, from the player's own record: a runId already counted answers as before and changes nothing.
 export function countRun(definition: GameDefinition, record: PlayerRecord, claim: RunClaim, now: number): RunCounted | Refused {
-  const earlier = record.counted.find(([runId]) => runId === claim.runId);
-  if (earlier) return { score: earlier[1], duplicate: true, record };
+  const earlier = countedBefore(record, claim.runId);
+  if (earlier !== null) return { score: earlier, duplicate: true, record };
   const score = scoreOf(definition, claim);
   if (typeof score !== "number") return score;
   const { bounds } = definition;
   if (!Number.isInteger(score) || score < 0 || score > bounds.maxScorePerRun) return refuse("score-out-of-bounds");
   const recentRunsAt = record.recentRunsAt.filter((at) => now - at < MINUTE_MS);
   if (recentRunsAt.length >= bounds.maxRunsPerMinute) return refuse("too-many-runs");
-  const day = dayOf(now);
-  const gainedToday = (record.day === day ? record.gainedToday : 0) + score;
-  if (gainedToday > bounds.maxGainPerDay) return refuse("daily-gain-exceeded");
+  const gains = gainedWithin(record, now, score);
+  if (gainOf(gains) > bounds.maxGainPerDay) return refuse("daily-gain-exceeded");
   return {
     score,
     duplicate: false,
@@ -84,8 +95,7 @@ export function countRun(definition: GameDefinition, record: PlayerRecord, claim
       ...record,
       best: Math.max(record.best, score),
       total: record.total + score,
-      day,
-      gainedToday,
+      gains,
       recentRunsAt: [...recentRunsAt, now],
       counted: [...record.counted, [claim.runId, score] as [string, number]].slice(-REMEMBERED_RUNS),
     },

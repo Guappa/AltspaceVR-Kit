@@ -6,6 +6,8 @@ export const ROLE_TOKEN_TYPE = "sq-world-role+jwt";
 
 // jose checks expiry with the signature, and names an expired token by this code
 const JOSE_EXPIRED = "ERR_JWT_EXPIRED";
+// jose's codes for a key set it couldn't fetch or read; fetch itself fails with a TypeError
+const JOSE_KEYS_UNREACHABLE: ReadonlySet<unknown> = new Set(["ERR_JWKS_TIMEOUT", "ERR_JWKS_INVALID", "ERR_JOSE_GENERIC"]);
 const ROLES = ["owner", "moderator", "staff", "visitor"] as const;
 
 export type Role = (typeof ROLES)[number];
@@ -22,11 +24,18 @@ export interface TokenChecks {
   // checks the signature alone and hands back the claims, or throws
   verifySignature(token: string): Promise<unknown>;
   // true once for a nonce this server issued and hasn't seen used or run out
-  spendNonce(nonce: string): boolean;
+  spendNonce(nonce: string): Promise<boolean>;
   nowSeconds(): number;
 }
 
 const isRole = (value: unknown): value is Role => ROLES.some((role) => role === value);
+
+function signatureRefusal(error: unknown): Refused {
+  if (error instanceof TypeError) return refuse("keys-unreachable");
+  const code = typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
+  if (code === JOSE_EXPIRED) return refuse("token-expired");
+  return refuse(JOSE_KEYS_UNREACHABLE.has(code) ? "keys-unreachable" : "token-invalid");
+}
 
 function readClaims(payload: unknown, worldId: string, nowSeconds: number): (Identity & { nonce: string }) | Refused {
   if (typeof payload !== "object" || payload === null) return refuse("token-invalid");
@@ -46,11 +55,10 @@ export async function identify(token: string, checks: TokenChecks): Promise<Iden
   try {
     payload = await checks.verifySignature(token);
   } catch (error) {
-    const expired = typeof error === "object" && error !== null && "code" in error && error.code === JOSE_EXPIRED;
-    return refuse(expired ? "token-expired" : "token-invalid");
+    return signatureRefusal(error);
   }
   const claims = readClaims(payload, checks.worldId, checks.nowSeconds());
   if (isRefused(claims)) return claims;
-  if (!checks.spendNonce(claims.nonce)) return refuse("nonce-unknown");
+  if (!(await checks.spendNonce(claims.nonce))) return refuse("nonce-unknown");
   return { player: claims.player, role: claims.role, staff: claims.staff };
 }

@@ -57,6 +57,10 @@ export const TEXT = {
       `Scores: the world's server answered ${path} in a shape this page can't read (a server and page from different kit versions). Deploy the server from the kit tag the page pins.`,
     unreadableSave: (slot: string): string =>
       `Scores: the save in "${slot}" is no longer valid JSON, so it loads as empty; the next save replaces it.`,
+    unsavable: (slot: string): string =>
+      `Scores: the data for save slot "${slot}" has no JSON form (undefined, a function or a symbol), so nothing is sent; save an object, array, string, number or boolean.`,
+    savingCrashed: (reason: string): string =>
+      `Scores: a save failed on an error in the page (${reason}); later saves still go up. The error follows this line.`,
     saveFailed: "Your progress wasn't saved just now. It saves again the next time it changes, so keep playing.",
     saveOffInPlayMode: "Saving is off in Play mode; publish the world to keep progress.",
   },

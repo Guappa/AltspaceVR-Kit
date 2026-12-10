@@ -15,7 +15,12 @@ interface Fake {
 
 const SERVER_URL = "https://scores.example.com/";
 
-function fake(context: TestContext, route: Route, token: (nonce: string) => string | Error = (nonce) => `signed:${nonce}`): Fake {
+function fake(
+  context: TestContext,
+  route: Route,
+  token: (nonce: string) => string | Error = (nonce) => `signed:${nonce}`,
+  tell: (line: string) => void = () => undefined,
+): Fake {
   const calls: Fake["calls"] = [];
   const told: string[] = [];
   const warned: string[] = [];
@@ -25,7 +30,7 @@ function fake(context: TestContext, route: Route, token: (nonce: string) => stri
     const path = new URL(String(url)).pathname;
     const body = JSON.parse(String(init?.body)) as Body;
     calls.push({ path, body });
-    if (path === "/nonce") return Response.json({ nonce: `n${++nonces}` });
+    if (path === "/nonce") return Response.json({ nonce: `n${++nonces}`, seed: `seed-${nonces}` });
     return route(path, body);
   };
   const scene = {
@@ -36,7 +41,14 @@ function fake(context: TestContext, route: Route, token: (nonce: string) => stri
       return { token: answer, role: "visitor" as const, staff: false, expiresAt: "" };
     },
   };
-  const server = scoreServer(scene, { url: SERVER_URL, tell: (line) => void told.push(line), fetch: fetchFake });
+  const server = scoreServer(scene, {
+    url: SERVER_URL,
+    tell: (line) => {
+      told.push(line);
+      tell(line);
+    },
+    fetch: fetchFake,
+  });
   return { server, calls, told, warned };
 }
 
@@ -54,6 +66,14 @@ describe("a run", () => {
       ["/nonce", "/run"],
     );
     assert.deepEqual(calls[1]?.body, { game: "echo-lights", runId: "run-1", score: 99, name: "Anna", token: "signed:n1" });
+  });
+
+  it("starts a replayed run with the server's run id and seed, and sends no seed of its own", async (context) => {
+    const { server, calls } = fake(context, () => Response.json(counted));
+    const started = await server.startRun();
+    assert.deepEqual(started, { ok: true, value: { runId: "n1", seed: "seed-1" } });
+    await server.submitRun({ game: "echo-lights", runId: "n1", inputs: [1, 2] });
+    assert.deepEqual(calls.at(-1)?.body, { game: "echo-lights", runId: "n1", inputs: [1, 2], name: "Anna", token: "signed:n2" });
   });
 
   it("asks once for a fresh nonce and token when the server finds the token expired or its nonce forgotten", async (context) => {
@@ -172,5 +192,50 @@ describe("the board and saves", () => {
       ["progress", JSON.stringify({ level: 1 })],
       ["settings", JSON.stringify({ volume: 0.6 })],
     ]);
+  });
+
+  it("drops a save the server refuses for its data, rather than sending it again with every later save", async (context) => {
+    const outcomes = [refusal("too-many-slots", 422)];
+    const { server, calls } = fake(context, () => outcomes.shift() ?? Response.json({ savedAt: 1 }));
+    server.save("slot-17", { level: 1 });
+    await server.flushSaves();
+    server.save("progress", { level: 2 });
+    await server.flushSaves();
+    const saved = calls.filter((call) => call.path === "/save").map((call) => call.body.slot);
+    assert.deepEqual(saved, ["slot-17", "progress"]);
+  });
+
+  it("sends nothing for data with no JSON form, and says why", async (context) => {
+    const { server, calls, warned } = fake(context, assert.fail);
+    server.save("progress", undefined);
+    await server.flushSaves();
+    assert.equal(calls.length, 0);
+    assert.deepEqual(warned, [TEXT.scores.unsavable("progress")]);
+  });
+
+  it("keeps later saves going after one fails on an error, and logs it once", async (context) => {
+    const errors: string[] = [];
+    context.mock.method(console, "error", (line: string) => void errors.push(line));
+    const outcomes = [503, 503];
+    const { server, calls } = fake(
+      context,
+      () => {
+        const status = outcomes.shift();
+        return status ? new Response("", { status }) : Response.json({ savedAt: 1 });
+      },
+      undefined,
+      () => {
+        throw new Error("tell broke");
+      },
+    );
+    for (const level of [1, 2, 3]) {
+      server.save("progress", { level });
+      await server.flushSaves();
+    }
+    assert.deepEqual(
+      calls.filter((call) => call.path === "/save").map((call) => call.body.data),
+      [1, 2, 3].map((level) => JSON.stringify({ level })),
+    );
+    assert.deepEqual(errors, [TEXT.scores.savingCrashed("tell broke")]);
   });
 });

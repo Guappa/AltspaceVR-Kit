@@ -1,14 +1,18 @@
 import { DurableObject } from "cloudflare:workers";
-import { scoreKeeper } from "../core/keeper.ts";
-import { nonceBook } from "../core/nonces.ts";
-import { type SqlDatabase, sqlStore } from "../core/store.ts";
+import { declaredLengthRefusal, refusalResponse, scoreKeeper } from "../core/keeper.ts";
+import { nonceBook, usableSecret } from "../core/nonces.ts";
+import { refuse } from "../core/refusals.ts";
+import { type SqlDatabase, sqlSpentNonces, sqlStore } from "../core/store.ts";
 import { GAMES } from "../games.ts";
 import { sideQuestKeys, signatureVerifier } from "../roleKeys.ts";
 
 interface Env {
   WORLD_ID: string;
   WORLD_ADDRESS: string;
+  // a Worker secret: `npx wrangler secret put NONCE_SECRET`
+  NONCE_SECRET?: string;
   SCORE_KEEPER: DurableObjectNamespace<ScoreKeeper>;
+  ADDRESS_LIMIT: RateLimit;
 }
 
 function durableSql(storage: DurableObjectStorage): SqlDatabase {
@@ -24,14 +28,18 @@ export class ScoreKeeper extends DurableObject<Env> {
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    this.handle = scoreKeeper({
-      worldId: env.WORLD_ID,
-      worldAddress: env.WORLD_ADDRESS,
-      games: GAMES,
-      store: sqlStore(durableSql(ctx.storage)),
-      nonces: nonceBook(),
-      verifySignature: signatureVerifier(sideQuestKeys()),
-    });
+    const secret = env.NONCE_SECRET;
+    const database = durableSql(ctx.storage);
+    this.handle = usableSecret(secret)
+      ? scoreKeeper({
+          worldId: env.WORLD_ID,
+          worldAddress: env.WORLD_ADDRESS,
+          games: GAMES,
+          store: sqlStore(database),
+          nonces: nonceBook(secret, sqlSpentNonces(database)),
+          verifySignature: signatureVerifier(sideQuestKeys()),
+        })
+      : async () => refusalResponse(env.WORLD_ADDRESS, refuse("secret-unset"));
   }
 
   override fetch(request: Request): Promise<Response> {
@@ -39,7 +47,17 @@ export class ScoreKeeper extends DurableObject<Env> {
   }
 }
 
+// Turned away here, before the Durable Object: a flood from one address, and a body with no length or too long one.
+async function screen(request: Request, env: Env): Promise<Response | null> {
+  if (request.method !== "POST") return null;
+  const { success } = await env.ADDRESS_LIMIT.limit({ key: request.headers.get("CF-Connecting-IP") ?? "" });
+  if (!success) return refusalResponse(env.WORLD_ADDRESS, refuse("rate-limited"));
+  const unread = declaredLengthRefusal(request);
+  return unread ? refusalResponse(env.WORLD_ADDRESS, unread) : null;
+}
+
 export default {
   // one Durable Object takes the world's every request in turn, so a nonce is spent once and no two runs race a bound
-  fetch: (request, env) => env.SCORE_KEEPER.get(env.SCORE_KEEPER.idFromName("world")).fetch(request),
+  fetch: async (request, env) =>
+    (await screen(request, env)) ?? env.SCORE_KEEPER.get(env.SCORE_KEEPER.idFromName("world")).fetch(request),
 } satisfies ExportedHandler<Env>;

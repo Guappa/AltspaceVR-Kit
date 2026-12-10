@@ -2,11 +2,24 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { type BoardEntry, placeOnBoard, rankOf } from "../template/score-server/src/core/board.ts";
 import { identify, ROLE_TOKEN_ISSUER, type TokenChecks } from "../template/score-server/src/core/claims.ts";
-import { NONCE_LIFE_MS, nonceBook } from "../template/score-server/src/core/nonces.ts";
-import { readRunRequest, readSaveRequest, SAVE_CAP_BYTES } from "../template/score-server/src/core/requests.ts";
+import { declaredLengthRefusal } from "../template/score-server/src/core/keeper.ts";
+import { NONCE_LIFE_MS, nonceBook, RUN_LIFE_MS, type SpentNonces } from "../template/score-server/src/core/nonces.ts";
+import { boardName, readRunRequest, readSaveRequest, SAVE_CAP_BYTES } from "../template/score-server/src/core/requests.ts";
 import { countRun, emptyRecord, type GameDefinition, type PlayerRecord } from "../template/score-server/src/core/runs.ts";
 
 const NOW = Date.UTC(2026, 11, 10, 12);
+const SECRET = "a-test-secret-of-at-least-32-characters";
+
+function spentInMemory(): SpentNonces {
+  const spentUntil = new Map<string, number>();
+  return {
+    markSpent(nonce, until, now) {
+      if ((spentUntil.get(nonce) ?? 0) > now) return false;
+      spentUntil.set(nonce, until);
+      return true;
+    },
+  };
+}
 const TAKES_SCORE: GameDefinition = {
   bounds: { maxScorePerRun: 100, maxRunsPerMinute: 3, maxGainPerDay: 250 },
   ranking: "best",
@@ -38,14 +51,16 @@ describe("a run's bounds", () => {
     assert.equal(counted(TAKES_SCORE, record, "run-4", 1, NOW + 60_000).total, 4);
   });
 
-  it("refuses an impossible jump past the day's gain, and starts a fresh day at midnight UTC", () => {
-    const record = counted(TAKES_SCORE, emptyRecord("Anna"), "run-1", 100);
-    const nearly = counted(TAKES_SCORE, record, "run-2", 100, NOW + 60_000);
-    assert.deepEqual(countRun(TAKES_SCORE, nearly, { runId: "run-3", score: 51 }, NOW + 120_000), {
+  it("refuses an impossible jump past the gain of the last 24 hours, midnight or not, and frees it hour by hour", () => {
+    const lateEvening = Date.UTC(2026, 11, 10, 23, 30);
+    const record = counted(TAKES_SCORE, emptyRecord("Anna"), "run-1", 100, lateEvening);
+    const nearly = counted(TAKES_SCORE, record, "run-2", 100, lateEvening + 60_000);
+    const afterMidnight = Date.UTC(2026, 11, 11, 0, 30);
+    assert.deepEqual(countRun(TAKES_SCORE, nearly, { runId: "run-3", score: 51 }, afterMidnight), {
       refused: "daily-gain-exceeded",
     });
-    const tomorrow = Date.UTC(2026, 11, 11, 0, 1);
-    assert.equal(counted(TAKES_SCORE, nearly, "run-3", 51, tomorrow).gainedToday, 51);
+    const nextEvening = Date.UTC(2026, 11, 11, 23, 30);
+    assert.equal(counted(TAKES_SCORE, nearly, "run-3", 51, nextEvening).total, 251);
   });
 
   it("counts a run id once: a retry answers the first score and changes nothing", () => {
@@ -96,6 +111,21 @@ describe("the board", () => {
 });
 
 describe("requests", () => {
+  it("keeps a board name to what shows as text: no control characters, line breaks or bidi overrides", () => {
+    assert.equal(boardName("  An\u202Ena\u0000\n\u2066Ben\u2069  "), "AnnaBen");
+    assert.equal(boardName("x".repeat(40)).length, 32);
+    const run = readRunRequest({ token: "t", game: "g", runId: "run-1", name: "\u202Eevil" });
+    assert.equal("name" in run && run.name, "evil");
+  });
+
+  it("turns a Worker's body away by its declared length: none at all, or past what the server reads", () => {
+    const post = (headers: Record<string, string>): Request =>
+      new Request("https://scores.test/save", { method: "POST", headers });
+    assert.deepEqual(declaredLengthRefusal(post({})), { refused: "length-required" });
+    assert.deepEqual(declaredLengthRefusal(post({ "content-length": String(1024 * 1024) })), { refused: "too-large" });
+    assert.equal(declaredLengthRefusal(post({ "content-length": "200" })), null);
+  });
+
   it("refuses a save past the cap per slot", () => {
     const at = (bytes: number): unknown => ({ token: "t", slot: "progress", data: "x".repeat(bytes) });
     assert.equal("refused" in readSaveRequest(at(SAVE_CAP_BYTES)), false);
@@ -120,7 +150,10 @@ describe("the role token", () => {
     exp: NOW / 1000 + 300,
     ...overrides,
   });
-  const checksFor = (payload: Record<string, unknown>, spendNonce: TokenChecks["spendNonce"] = () => true): TokenChecks => ({
+  const checksFor = (
+    payload: Record<string, unknown>,
+    spendNonce: TokenChecks["spendNonce"] = async () => true,
+  ): TokenChecks => ({
     worldId: WORLD,
     verifySignature: async () => payload,
     spendNonce,
@@ -138,18 +171,41 @@ describe("the role token", () => {
     assert.deepEqual(await identify("token", forged), { refused: "token-invalid" });
   });
 
+  it("tells keys it couldn't fetch from a forged token, so the page may try again", async () => {
+    const failing = (error: Error): TokenChecks => ({ ...checksFor(claims()), verifySignature: () => Promise.reject(error) });
+    assert.deepEqual(await identify("token", failing(new TypeError("fetch failed"))), { refused: "keys-unreachable" });
+    const timedOut = Object.assign(new Error("request timed out"), { code: "ERR_JWKS_TIMEOUT" });
+    assert.deepEqual(await identify("token", failing(timedOut)), { refused: "keys-unreachable" });
+    const badSignature = Object.assign(new Error("signature verification failed"), {
+      code: "ERR_JWS_SIGNATURE_VERIFICATION_FAILED",
+    });
+    assert.deepEqual(await identify("token", failing(badSignature)), { refused: "token-invalid" });
+  });
+
   it("spends a nonce once: the same token twice is refused the second time", async () => {
-    const book = nonceBook(() => "n1");
-    assert.equal(book.issue(NOW), "n1");
-    const checks = checksFor(claims(), (nonce) => book.spend(nonce, NOW + 1_000));
+    const book = nonceBook(SECRET, spentInMemory());
+    const { nonce } = await book.issue(NOW);
+    const checks = checksFor(claims({ nonce }), async (spent) => (await book.spend(spent, NOW + 1_000, NONCE_LIFE_MS)) !== null);
     assert.equal("refused" in (await identify("token", checks)), false);
     assert.deepEqual(await identify("token", checks), { refused: "nonce-unknown" });
   });
 
-  it("refuses a nonce this server never issued or one past its life", () => {
-    const book = nonceBook(() => "n1");
-    assert.equal(book.spend("made-up", NOW), false);
-    book.issue(NOW);
-    assert.equal(book.spend("n1", NOW + NONCE_LIFE_MS), false);
+  it("refuses a nonce this server never signed, one signed with another secret and one past its life", async () => {
+    const book = nonceBook(SECRET, spentInMemory());
+    const { nonce } = await book.issue(NOW);
+    const [time, seed] = nonce.split("_");
+    assert.equal(await book.spend(`${time}_${seed}_${"0".repeat(32)}`, NOW, NONCE_LIFE_MS), null);
+    assert.equal(await book.spend("made-up", NOW, NONCE_LIFE_MS), null);
+    const elsewhere = await nonceBook(`${SECRET}-other`, spentInMemory()).issue(NOW);
+    assert.equal(await book.spend(elsewhere.nonce, NOW, NONCE_LIFE_MS), null);
+    assert.equal(await book.spend(nonce, NOW + NONCE_LIFE_MS, NONCE_LIFE_MS), null);
+    assert.notEqual(await book.spend(nonce, NOW + NONCE_LIFE_MS, RUN_LIFE_MS), null);
+  });
+
+  it("keeps nothing for a nonce it issues, so a flood of asks never turns a real player away", async () => {
+    const book = nonceBook(SECRET, spentInMemory());
+    for (let asked = 0; asked < 25_000; asked++) await book.issue(NOW);
+    const { nonce, seed } = await book.issue(NOW);
+    assert.equal((await book.spend(nonce, NOW + 1_000, NONCE_LIFE_MS))?.seed, seed);
   });
 });

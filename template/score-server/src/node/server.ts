@@ -3,15 +3,32 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { type KeeperSetup, scoreKeeper } from "../core/keeper.ts";
+import { type KeeperSetup, refusalResponse, scoreKeeper } from "../core/keeper.ts";
 import { nonceBook } from "../core/nonces.ts";
+import { refuse } from "../core/refusals.ts";
 import { MOST_BODY_BYTES } from "../core/requests.ts";
-import { type SqlDatabase, sqlStore } from "../core/store.ts";
+import { type SqlDatabase, sqlSpentNonces, sqlStore } from "../core/store.ts";
+import { type BucketLimits, addressLimiter } from "./addressLimit.ts";
+
+export interface NodeLimits extends BucketLimits {
+  // the most a request may take to arrive whole, so a slow body can't hold a connection open
+  requestTimeoutMs: number;
+}
+
+export const NODE_LIMITS: NodeLimits = { burst: 60, perSecond: 2, mostAddresses: 10_000, requestTimeoutMs: 15_000 };
+const MOST_HEADERS_MS = 10_000;
+// Node checks those timeouts on this interval, 30 s by default, which would let a slow body outstay its limit
+const TIMEOUT_CHECKS_PER_LIMIT = 3;
 
 export interface NodeServerOptions extends Pick<KeeperSetup, "worldId" | "worldAddress" | "games" | "verifySignature"> {
   // a folder that outlives a restart; the runs, boards and saves live in one SQLite file there
   dataDir: string;
   port: number;
+  // signs and checks nonces; at least 32 characters, from the host's environment
+  nonceSecret: string;
+  // behind a reverse proxy every request comes from the proxy, so the address is the one it adds to X-Forwarded-For
+  trustProxy?: boolean;
+  limits?: Partial<NodeLimits>;
 }
 
 export interface RunningServer {
@@ -55,25 +72,48 @@ async function toRequest(incoming: IncomingMessage): Promise<Request> {
   return new Request(url, { method: incoming.method, headers, body: reads ? new Uint8Array(await bodyOf(incoming)) : null });
 }
 
+function addressOf(incoming: IncomingMessage, trustProxy: boolean): string {
+  const forwarded = incoming.headers["x-forwarded-for"];
+  const proxied = trustProxy && typeof forwarded === "string" ? forwarded.split(",").at(-1)?.trim() : undefined;
+  return proxied || incoming.socket.remoteAddress || "";
+}
+
 async function send(response: Response, outgoing: ServerResponse): Promise<void> {
   outgoing.writeHead(response.status, Object.fromEntries(response.headers));
   outgoing.end(Buffer.from(await response.arrayBuffer()));
 }
 
-// Nonces stay in this one process's memory; runs, boards and saves go to disk, so a sleeping app wakes with them.
+// Runs, boards, saves and spent nonces go to disk, so a sleeping app wakes with them and takes no token twice.
 export async function startServer(options: NodeServerOptions): Promise<RunningServer> {
   mkdirSync(options.dataDir, { recursive: true });
   const database = new DatabaseSync(path.join(options.dataDir, "scores.sqlite"));
-  const handle = scoreKeeper({ ...options, store: sqlStore(fileSql(database)), nonces: nonceBook() });
-  const server = createServer((incoming, outgoing) => {
-    toRequest(incoming)
-      .then(handle)
-      .then((response) => send(response, outgoing))
-      .catch((error: unknown) => {
-        console.error(error);
-        outgoing.destroy();
-      });
-  });
+  const sql = fileSql(database);
+  const nonces = nonceBook(options.nonceSecret, sqlSpentNonces(sql));
+  const handle = scoreKeeper({ ...options, store: sqlStore(sql), nonces });
+  const limits = { ...NODE_LIMITS, ...options.limits };
+  const allow = addressLimiter(limits);
+  const respond = async (incoming: IncomingMessage): Promise<Response> => {
+    if (incoming.method !== "POST" || allow(addressOf(incoming, options.trustProxy ?? false), Date.now()))
+      return handle(await toRequest(incoming));
+    incoming.resume();
+    return refusalResponse(options.worldAddress, refuse("rate-limited"));
+  };
+  const server = createServer(
+    {
+      requestTimeout: limits.requestTimeoutMs,
+      headersTimeout: Math.min(MOST_HEADERS_MS, limits.requestTimeoutMs),
+      connectionsCheckingInterval: limits.requestTimeoutMs / TIMEOUT_CHECKS_PER_LIMIT,
+    },
+    (incoming, outgoing) => {
+      respond(incoming)
+        .then((response) => send(response, outgoing))
+        .catch((error: unknown) => {
+          // a client that hung up or timed out mid-body is no server fault
+          if (!incoming.destroyed) console.error(error);
+          outgoing.destroy();
+        });
+    },
+  );
   await new Promise<void>((resolve) => server.listen(options.port, resolve));
   const { port } = server.address() as AddressInfo;
   return {
