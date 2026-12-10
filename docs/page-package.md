@@ -246,24 +246,32 @@ balance and draws every outcome from the world's own tables (`src/ledger.ts`, `s
 page only names what it wants:
 
 ```ts
-import { creditLedger, newRunId, serverDeals } from "altspacevr-kit/features";
+import { creditLedger, serverDeals } from "altspacevr-kit/features";
 
 const credits = creditLedger(scene, { url: SCORES_URL });
 const shown = await credits.balance();
 if (shown.ok) oddsBoard.set(shown.value.games["colour-wheel"]!);
-const round = newRunId();
-await credits.stake({ game: "colour-wheel", roundId: round, pick: "gold", amount: 10 });
-const settled = await credits.settle("colour-wheel", round);
+// the table's host starts the round and puts its id and closesAt in the table's record
+const round = await credits.round("colour-wheel");
+await credits.stake({ game: "colour-wheel", roundId: table.state.roundId, pick: "gold", amount: 10 });
+// every staker, once closesAt has passed
+const settled = await credits.settle("colour-wheel", table.state.roundId);
 const deals = serverDeals(scene, { url: SCORES_URL });
+// the host, from the account each seated page published: one entry a seat, null for an empty one
+const dealt = await deals.start("number-tiles", table.state.accounts);
 const mine = await deals.items("number-tiles", table.state.dealId, mySeat);
 ```
 
-`stake` and `settle` are each taken once per player and round id, so a page resends either after a fault; a round's
-outcome is drawn on its first settle, the same for every player in it, and it takes no stakes after. `balance()`
+Rounds and deals are the server's: `round` (the table's host) gets a round id that takes stakes until its `closesAt`,
+the game's `stakeSeconds` after the start, and settles only after it, so no staker can close a round early or stake on
+one the server never issued. `stake` and `settle` are each taken once per player and round, so a page resends either
+after a fault; the outcome is drawn on the first settle after the window, the same for every player in it. `balance()`
 carries every game's odds (each pick's chance, what it pays and its average return) for the page to show beside the
-stake, and the top-ups left in the last 24 hours. `items` deals the asking player's seat on the first ask and answers
-the same after, `show` shows that seat at the end and `shown` reads every shown seat from the server. Each answer is
-`{ ok, value }` or `{ ok: false, reason, message }`, as the score server's are.
+stake, and the top-ups left in the last 24 hours, or `topUp: "off"` where the world gives none. `account()` is this
+player's account id as the server knows it; each seated page publishes it, and the host's `start` names those accounts
+in the deal's roster and gets the deal id. `items` deals a seat only to the account the roster names, on the first ask
+and the same after, `show` shows that seat at the end and `shown` reads every shown seat from the server. Each answer
+is `{ ok, value }` or `{ ok: false, reason, message }`, as the score server's are.
 
 ## Arcade machines
 

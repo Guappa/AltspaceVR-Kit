@@ -63,22 +63,49 @@ export const REFUSALS = {
     detail:
       "this player already staked on this round with another pick or amount, and a round takes one stake a player; resend the first stake, or use a new round id.",
   },
+  "round-unknown": {
+    status: 404,
+    detail:
+      "the server issued no such round for this game, or it ended over 30 days ago; have the table's host start one with /ledger/round (creditLedger's round) and stake on its roundId.",
+  },
   "round-closed": {
     status: 409,
-    detail: "this round's outcome is already drawn, so it takes no more stakes; stake on the next round with a new round id.",
+    detail: "this round's stake window has ended, so it takes no more stakes; stake on the next round the host starts.",
+  },
+  "round-open": {
+    status: 409,
+    detail: "this round still takes stakes, so it can't settle yet; settle once its closesAt has passed.",
+  },
+  "too-many-rounds": {
+    status: 429,
+    detail: "this player already hosts the most open rounds the server allows (MOST_OPEN_ROUNDS in src/core/ledgerStore.ts); start the next once one closes.",
   },
   "no-stake": {
     status: 404,
     detail: "this player has no stake on this round to settle; stake first, with the same game and round id.",
   },
-  "seat-taken": {
-    status: 409,
+  "deal-unknown": {
+    status: 404,
     detail:
-      "another player already holds this seat in the deal; ask for the seat this player sits in, and if it is theirs, end the deal and deal again with a new deal id.",
+      "the server issued no such deal for this game, or it is over 12 hours old; have the table's host start one with /deal/start (serverDeals' start) and use its dealId.",
   },
-  "holds-another-seat": {
-    status: 409,
-    detail: "this player already holds another seat in this deal, and a deal gives one seat a player.",
+  "roster-invalid": {
+    status: 422,
+    detail:
+      "a deal's roster needs one entry a seat in src/deals.ts, each an account id (serverDeals' account) or null for an empty seat, with at least one account and none twice.",
+  },
+  "too-many-deals": {
+    status: 429,
+    detail: "this player already deals the most open deals the server allows (MOST_OPEN_DEALS in src/core/dealStore.ts); a deal closes 12 hours after it starts.",
+  },
+  "not-your-seat": {
+    status: 403,
+    detail:
+      "the deal's roster gives this seat to another account or to nobody; ask for the seat the roster names this player in, or have the host start a new deal with this player in its roster.",
+  },
+  "draw-too-large": {
+    status: 422,
+    detail: "the ask would add more items at once than the deal's mostDraw in src/deals.ts; draw no more than that per ask, as the game's turns allow.",
   },
   "too-many-items": {
     status: 422,

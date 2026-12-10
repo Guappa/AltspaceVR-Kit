@@ -9,6 +9,8 @@ const CURVE = { name: "ECDH", namedCurve: "P-256" } as const;
 const IV_BYTES = 12;
 const SALT_BYTES = 16;
 const COMMITMENT = /^[0-9a-f]{64}$/;
+// a seat's key as String(seat) writes it, so "01" or "1.0" can't name a seat the showdown looks up as "1"
+const SEAT_KEY = /^(0|[1-9][0-9]*)$/;
 
 export interface SealKeys {
   // what other pages seal to, published in this player's user state
@@ -217,7 +219,7 @@ export function readSealedSeats(value: unknown, seats: number): Record<string, S
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
   const entries = Object.entries(value as Record<string, unknown>);
   const readable = entries.every(([seat, sealed]) => {
-    if (!Number.isInteger(Number(seat)) || Number(seat) < 0 || Number(seat) >= seats) return false;
+    if (!SEAT_KEY.test(seat) || Number(seat) >= seats) return false;
     const { commitment, box } = (sealed ?? {}) as Partial<SealedSeat>;
     return (
       typeof commitment === "string" && COMMITMENT.test(commitment) && isText(box?.from) && isText(box.iv) && isText(box.box)

@@ -26,10 +26,13 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS spent_nonces (nonce TEXT PRIMARY KEY, until INTEGER NOT NULL)",
   "CREATE INDEX IF NOT EXISTS spent_nonces_until ON spent_nonces (until)",
   "CREATE TABLE IF NOT EXISTS ledger_accounts (player TEXT PRIMARY KEY, account TEXT NOT NULL)",
-  "CREATE TABLE IF NOT EXISTS ledger_rounds (game TEXT NOT NULL, round TEXT NOT NULL, outcome TEXT NOT NULL, drawn_at INTEGER NOT NULL, PRIMARY KEY (game, round))",
+  "CREATE TABLE IF NOT EXISTS ledger_rounds (game TEXT NOT NULL, round TEXT NOT NULL, host TEXT NOT NULL, closes_at INTEGER NOT NULL, outcome TEXT, PRIMARY KEY (game, round))",
+  "CREATE INDEX IF NOT EXISTS ledger_rounds_host ON ledger_rounds (host, closes_at)",
   "CREATE TABLE IF NOT EXISTS ledger_stakes (game TEXT NOT NULL, round TEXT NOT NULL, player TEXT NOT NULL, stake TEXT NOT NULL, settled_at INTEGER, PRIMARY KEY (game, round, player))",
-  "CREATE TABLE IF NOT EXISTS deals (game TEXT NOT NULL, deal TEXT NOT NULL, record TEXT NOT NULL, dealt_at INTEGER NOT NULL, PRIMARY KEY (game, deal))",
+  "CREATE INDEX IF NOT EXISTS ledger_stakes_player ON ledger_stakes (player)",
+  "CREATE TABLE IF NOT EXISTS deals (game TEXT NOT NULL, deal TEXT NOT NULL, dealer TEXT NOT NULL, record TEXT NOT NULL, dealt_at INTEGER NOT NULL, PRIMARY KEY (game, deal))",
   "CREATE INDEX IF NOT EXISTS deals_dealt_at ON deals (dealt_at)",
+  "CREATE INDEX IF NOT EXISTS deals_dealer ON deals (dealer, dealt_at)",
 ];
 
 export const firstText = (rows: Array<Record<string, unknown>>, column: string): string | null => {

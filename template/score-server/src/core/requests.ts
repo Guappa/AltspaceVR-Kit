@@ -75,9 +75,17 @@ export function readLoadRequest(body: unknown): LoadRequest | Refused {
   return matches(fields.slot, SLOT) ? { token: fields.token as string, slot: fields.slot } : refuse("bad-request", "slot");
 }
 
-export interface RoundRequest extends Signed {
+export interface GameRequest extends Signed {
   game: string;
-  // shared by every player staking on one round, and new for each round
+}
+
+export interface DealStartRequest extends GameRequest {
+  // one entry a seat: the account the seat is dealt to, or null for a seat nobody holds; checked against the deal
+  roster: unknown[];
+}
+
+export interface RoundRequest extends GameRequest {
+  // a round the server issued, shared by every player staking on it
   roundId: string;
 }
 
@@ -86,8 +94,8 @@ export interface StakeRequest extends RoundRequest {
   amount: number;
 }
 
-export interface DealRequest extends Signed {
-  game: string;
+export interface DealRequest extends GameRequest {
+  // a deal the server issued
   dealId: string;
 }
 
@@ -102,13 +110,25 @@ export function readSigned(body: unknown): Signed | Refused {
   return isRefused(fields) ? fields : { token: fields.token as string };
 }
 
-// a game's name and the id of one round or deal of it, which the page makes and every player in it shares
-function gameAndId(body: unknown, idField: string): { token: string; game: string; id: string } | Refused {
+export function readGameRequest(body: unknown): GameRequest | Refused {
   const fields = signed(body);
   if (isRefused(fields)) return fields;
-  const { token, game, [idField]: id } = fields;
-  if (typeof game !== "string") return refuse("bad-request", "game");
-  return matches(id, RUN_ID) ? { token: token as string, game, id } : refuse("bad-request", idField);
+  return typeof fields.game === "string" ? { token: fields.token as string, game: fields.game } : refuse("bad-request", "game");
+}
+
+export function readDealStartRequest(body: unknown): DealStartRequest | Refused {
+  const request = readGameRequest(body);
+  if (isRefused(request)) return request;
+  const { roster } = body as Fields;
+  return Array.isArray(roster) ? { ...request, roster } : refuse("bad-request", "roster");
+}
+
+// a game's name and the id of one round or deal of it, which the server issued and every player in it shares
+function gameAndId(body: unknown, idField: string): { token: string; game: string; id: string } | Refused {
+  const request = readGameRequest(body);
+  if (isRefused(request)) return request;
+  const id = (body as Fields)[idField];
+  return matches(id, RUN_ID) ? { ...request, id } : refuse("bad-request", idField);
 }
 
 export function readRoundRequest(body: unknown): RoundRequest | Refused {

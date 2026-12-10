@@ -86,8 +86,8 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   `serverLink.ts` is a page's link to its world's own server (`template/score-server/`): a nonce, a role token made for
   it and the request on every call, a fresh token once for a refusal one fixes, each failure warned once.
   `scoreServer.ts` stands on it: runs with a page-made run id, the board, and saves debounced into one.
-  `creditLedger.ts` is play credits on the same server: balance and odds, capped top-ups, a stake and a settle each
-  taken once per round id, the outcome the server's own draw.
+  `creditLedger.ts` is play credits on the same server: balance and odds, capped top-ups, rounds the server issues
+  with a stake window, a stake and a settle each taken once per round, the outcome the server's own draw.
   `stations/` puts sessions on machines: `record.ts` a machine's record and the requests for it, `host.ts` what the host
   serves and when it frees a machine, `stations.ts` the wiring (claim through the host, play, watch, free, submit the
   run to the score server). `dropAndMerge/` is a game template on it: `game.ts` the pure game (sizes and scores from the
@@ -99,7 +99,7 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   carries the turn's clock to every page and to the next host, and `hostChange` for an awaited change on the host).
   `sealed.ts` is hidden hands a dealer may know: device-kept ECDH keys published in user state, boxes sealed to one
   seat and bound to their context, salted commitments and the showdown check every page runs. `serverDeals.ts` is
-  hands nobody but their holder sees, dealt by the score server.
+  hands nobody but their holder sees, dealt by the score server to the accounts in the host's roster.
   `controls/` turns the app's input events into named intents: `schemes.ts` the intents, the creator's schemes by
   the SDK's enum names and `rebindControls`, `mapper.ts` the pure mapping from events to intents (dead zone, steps,
   keys and sticks added), `controls.ts` the wiring to the scene's events. Anything a player steers takes these intents.

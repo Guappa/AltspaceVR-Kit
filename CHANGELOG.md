@@ -9,12 +9,14 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ### Added
 
 - Play credits: `creditLedger` in `altspacevr-kit/features` reads the balance and every game's odds, tops up, stakes
-  and settles against the world's score server, which keeps every balance, takes a stake and pays a settle once per
-  player and round id, and draws each round's outcome once from the world's own outcome table (`src/ledger.ts`, new
-  `/ledger/*` endpoints on both hosts). Play money only, with no route to buy, send or cash out credits, top-ups capped
-  a day, a ceiling on every balance and the odds shown; `share-state-and-sessions` holds the method and the rules.
+  and settles against the world's score server, which issues each round to the table's host with a stake window,
+  keeps every balance, takes a stake and pays a settle once per player and round, and draws each round's outcome once
+  after its window from the world's own outcome table (`src/ledger.ts`, new `/ledger/*` endpoints on both hosts). Play
+  money only, with no route to buy, send or cash out credits, top-ups capped a day, a ceiling on every balance and the
+  odds shown; `share-state-and-sessions` holds the method and the rules.
 - Hidden hands: `serverDeals` deals each player's seat from a pile the score server shuffles (`src/deals.ts`,
-  `/deal/*`), so no page learns another's; `sealKeys`, `dealSealed`, `openSeat` and `checkShowdown` seal hands a
+  `/deal/*`) for a deal the table's host starts with a roster of the seated accounts, so no page learns another's and
+  no seat goes to an account the roster doesn't name; `sealKeys`, `dealSealed`, `openSeat` and `checkShowdown` seal hands a
   table's host deals to each seat's own key with salted commitments every page checks at showdown, and
   `Tables.hostChange` keeps an awaited change on the table's host. `build-a-board-game` says which to use and what
   each can't hide.

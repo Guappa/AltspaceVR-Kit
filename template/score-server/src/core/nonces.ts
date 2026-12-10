@@ -39,6 +39,8 @@ export const usableSecret = (secret: string | undefined): secret is string =>
 
 const hex = (bytes: Uint8Array): string => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 
+export const randomHex = (bytes: number): string => hex(crypto.getRandomValues(new Uint8Array(bytes)));
+
 function sameText(first: string, second: string): boolean {
   if (first.length !== second.length) return false;
   let difference = 0;
@@ -51,7 +53,7 @@ function sameText(first: string, second: string): boolean {
 export function nonceBook(
   secret: string,
   spent: SpentNonces,
-  randomHex: () => string = () => hex(crypto.getRandomValues(new Uint8Array(RANDOM_BYTES))),
+  seedHex: () => string = () => randomHex(RANDOM_BYTES),
 ): NonceBook {
   const key = crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [
     "sign",
@@ -60,7 +62,7 @@ export function nonceBook(
     hex(new Uint8Array(await crypto.subtle.sign("HMAC", await key, new TextEncoder().encode(payload))).slice(0, MAC_BYTES));
   const book: NonceBook = {
     async issue(now) {
-      const seed = randomHex();
+      const seed = seedHex();
       const payload = `${now.toString(36)}_${seed}`;
       return { nonce: `${payload}_${await macOf(payload)}`, seed };
     },

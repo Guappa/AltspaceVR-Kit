@@ -3,6 +3,14 @@ const NAMES_IN = "en";
 
 const baseOf = (tag: string): string => tag.toLowerCase().split("-")[0]!;
 
+export function isLanguageTag(language: string): boolean {
+  try {
+    return Intl.getCanonicalLocales(language).length === 1;
+  } catch {
+    return false;
+  }
+}
+
 function canonical(wanted: string): string | null {
   try {
     return Intl.getCanonicalLocales(wanted)[0] ?? null;
@@ -19,7 +27,7 @@ function byName(available: readonly string[], name: string): string | null {
     [english.of(tag), english.of(baseOf(tag)), new Intl.DisplayNames([tag], { type: "language" }).of(tag)]
       .filter((text) => text !== undefined)
       .map((text) => text.toLowerCase());
-  return available.find((tag) => named(tag).includes(wanted)) ?? null;
+  return available.find((tag) => isLanguageTag(tag) && named(tag).includes(wanted)) ?? null;
 }
 
 function matchOne(available: readonly string[], wanted: string): string | null {

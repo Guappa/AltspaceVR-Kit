@@ -11,8 +11,8 @@ of the hosts below. Both serve the same endpoints and allow calls only from the 
 | Path | What |
 | --- | --- |
 | `src/games.ts` | The world's games: each one's bounds, ranking and optional `replay(seed, inputs)`. |
-| `src/ledger.ts` | The world's play credits: the start balance, the ceiling, the top-up and its daily cap, and each game's outcome table. |
-| `src/deals.ts` | The world's piles the server shuffles and deals a seat at a time: the items, the hand, the most a seat holds, the seats. |
+| `src/ledger.ts` | The world's play credits: the start balance, the ceiling, the top-up and its daily cap, and each game's stake window and outcome table. |
+| `src/deals.ts` | The world's piles the server shuffles and deals a seat at a time: the items, the hand, the most one ask draws, the most a seat holds, the seats. |
 | `src/kit/` | The kit's pure code a replay or a deal runs (the drop-and-merge example, its circle physics, `replayRun`, the shuffle), copied byte for byte from the kit's `src/` at the tag the page pins. Copy it again with every pin move, or the server scores runs the page played differently. |
 | `src/core/` | Everything both hosts share: token checks, nonces, bounds, replay, run ids, the board, saves, the endpoints. |
 | `src/cloudflare/worker.ts` | The Cloudflare host: a Worker and one Durable Object per world. |
@@ -33,10 +33,13 @@ with its HTTP status (`src/core/refusals.ts` lists them).
 | `/board` | `game`, `limit?` | `{ rows: [{ rank, name, score, mine }], mine: { rank, score } }` |
 | `/load` | `slot` | `{ data }`, null for a slot never saved |
 | `/save` | `slot`, `data` (a string) | `{ savedAt }` |
-| `/ledger/balance` | none | `{ balance, topUp: { amount, below, left, nextAt }, games: { <game>: [{ pick, chance, pays, returns }] } }` |
+| `/account` | none | `{ account }`, the token's account id |
+| `/ledger/balance` | none | `{ balance, topUp: { amount, below, left, nextAt } or "off", games: { <game>: [{ pick, chance, pays, returns }] } }` |
 | `/ledger/top-up` | none | as `/ledger/balance` |
+| `/ledger/round` | `game` | `{ roundId, closesAt }` |
 | `/ledger/stake` | `game`, `roundId`, `pick`, `amount` | `{ balance, duplicate, odds }` |
 | `/ledger/settle` | `game`, `roundId` | `{ outcome, paid, balance, duplicate }` |
+| `/deal/start` | `game`, `roster` (one account id or null a seat) | `{ dealId }` |
 | `/deal/items` | `game`, `dealId`, `seat`, `count?` | `{ seat, items, left }` |
 | `/deal/show` | `game`, `dealId` | `{ shown: [{ seat, items }] }` |
 | `/deal/shown` | `game`, `dealId` | `{ shown: [{ seat, items }], held: [seat] }` |
@@ -48,15 +51,31 @@ good for 30 minutes and counts for one player only. A player keeps up to 16 save
 control and bidi characters; show them as plain text, never as HTML or rich text.
 
 Play credits are worth nothing and can't be bought, sent or cashed out: the ledger has no route for it, and none takes a
-balance from the page. A player's account opens at `startBalance` on first use. A stake is taken once per player and
-round id, and a round's outcome is drawn once, from the game's outcome table with the platform's random source, on the
-first settle anyone sends; the round takes no stake after. Each player's settle pays once, even after a restart, and a
-settled round is remembered for 30 days (`ROUND_MEMORY_MS` in `src/core/ledgerStore.ts`). A top-up is there only for a
-balance below `topUp.below`, `topUp.mostPerDay` times in any 24 hours, and no balance grows past `mostBalance`.
+balance from the page. A player's account opens at `startBalance` on first use. A round is the server's: the table's
+host starts it with `/ledger/round` (up to 8 open at once, `MOST_OPEN_ROUNDS` in `src/core/ledgerStore.ts`), it takes
+stakes until `closesAt`, the game's `stakeSeconds` later, and it settles only from then on, so a stake on a made-up
+round is refused and no staker can close a round early. A stake is taken once per player and round, and a round's
+outcome is drawn once, from the game's outcome table with the platform's random source, on the first settle after the
+window. Each player's settle pays once, even after a restart; a stake whose pick or drawn outcome the world has since
+taken out of the game is refunded whole. A round and its stakes are kept for 30 days after it closes
+(`ROUND_MEMORY_MS`); a stake nobody settled in that time is dropped with its credits, so a page settles each stake it
+made. A top-up is there only for a balance below `topUp.below`, counting what the player has on unsettled stakes,
+`topUp.mostPerDay` times in any 24 hours, and no balance grows past `mostBalance`; with `amount` or `mostPerDay` at 0
+the balance answers `topUp: "off"`.
 
-A deal is shuffled on the first ask for it and kept for 12 hours (`DEAL_LIFE_MS` in `src/core/dealStore.ts`). A seat
-goes to the first account that asks for it, one seat an account; `/deal/items` answers its holder alone and the same on
-every ask, dealing more only as `count` grows. `/deal/shown` answers anyone with the seats their holders showed.
+A deal is the server's too: the table's host starts it with `/deal/start` and a roster, one entry a seat, each the
+account id a seated page got from `/account` or null for an empty seat, no account twice. The server shuffles the pile
+then, answers a fresh `dealId`, and keeps the deal for 12 hours (`DEAL_LIFE_MS` in `src/core/dealStore.ts`); a dealer
+holds up to 16 deals in that time (`MOST_OPEN_DEALS`). `/deal/items` refuses a deal it didn't issue and deals a seat
+only to the account its roster names, the same on every ask, more only as `count` grows: one ask adds at most the
+deal's `mostDraw` past the first hand, and a seat holds at most `mostItems`. Which turn may draw is the game's to
+decide; the server only caps how many. `/deal/shown` answers anyone with the seats their holders showed.
+
+The roster is only as honest as the host and the accounts the pages publish. A page that publishes another account's
+id gets a seat nobody it controls can read, and the real holder of that account isn't at the table; the host sees the
+seat stay undealt and can stand that player up. A host can name an account of its own in another player's seat: that
+player's `/deal/items` is then refused with `not-your-seat`, so the player's page knows the deal isn't fair and
+says so rather than playing it.
 
 The server checks `src/ledger.ts` and `src/deals.ts` as it starts: the Node host stops with the problem, and a Worker
 logs it and answers every request with `rules-invalid`.

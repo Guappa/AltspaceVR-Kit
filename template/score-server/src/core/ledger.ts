@@ -1,8 +1,10 @@
-import type { RandomBelow } from "../kit/math/shuffle.ts";
+import { MOST_RANDOM_LIMIT, type RandomBelow } from "../kit/math/shuffle.ts";
 import { type Refused, refuse } from "./refusals.ts";
 
 const DAY_MS = 24 * 60 * 60_000;
 const NAME = /^[A-Za-z0-9_-]{1,40}$/;
+// a round's stake window, so a round started and forgotten still closes within the day
+const MOST_STAKE_SECONDS = 24 * 60 * 60;
 
 export interface Outcome {
   // how often it comes up against the game's other outcomes
@@ -13,6 +15,8 @@ export interface Outcome {
 
 export interface LedgerGame {
   mostStake: number;
+  // how long a round takes stakes after its host starts it; it settles only once this has passed
+  stakeSeconds: number;
   outcomes: Readonly<Record<string, Outcome>>;
 }
 
@@ -25,7 +29,7 @@ export interface LedgerRules {
     amount: number;
     // top-ups in any 24 hours
     mostPerDay: number;
-    // a top-up is there only for a balance below this
+    // a top-up is there only for a balance, open stakes included, below this
     below: number;
   };
   games: Readonly<Record<string, LedgerGame>>;
@@ -44,6 +48,18 @@ export interface LedgerAccount {
   balance: number;
   topUpsAt: number[];
 }
+
+// "off" where the world gives no top-ups at all
+export type TopUpState =
+  | "off"
+  | {
+      amount: number;
+      below: number;
+      // top-ups left in the last 24 hours
+      left: number;
+      // when the oldest top-up of the last 24 hours leaves them, so another is free; null while one is free now
+      nextAt: number | null;
+    };
 
 export interface HeldStake {
   pick: string;
@@ -75,6 +91,8 @@ export function oddsOf(game: LedgerGame): PickOdds[] {
 function gameProblem(name: string, game: LedgerGame): string | null {
   if (!NAME.test(name)) return `the game name "${name}" must be 1 to 40 letters, digits, - or _`;
   if (!isWhole(game.mostStake, 1)) return `${name}: mostStake must be a whole number of at least 1`;
+  if (!isWhole(game.stakeSeconds, 1) || game.stakeSeconds > MOST_STAKE_SECONDS)
+    return `${name}: stakeSeconds must be a whole number from 1 to ${MOST_STAKE_SECONDS}`;
   const outcomes = Object.entries(game.outcomes);
   if (outcomes.length < 2) return `${name}: list at least two outcomes, so a stake can lose as well as win`;
   for (const [pick, { weight, pays }] of outcomes) {
@@ -82,6 +100,8 @@ function gameProblem(name: string, game: LedgerGame): string | null {
     if (!isWhole(weight, 1)) return `${name}.${pick}: weight must be a whole number of at least 1`;
     if (!Number.isFinite(pays) || pays < 0) return `${name}.${pick}: pays must be a number of 0 or more`;
   }
+  if (totalWeight(game) > MOST_RANDOM_LIMIT)
+    return `${name}: the outcomes' weights add up past 2^32, more than the server's draw reaches; scale them down`;
   return null;
 }
 
@@ -101,20 +121,21 @@ export function ledgerRulesProblem(rules: LedgerRules): string | null {
 
 export const newAccount = (rules: LedgerRules): LedgerAccount => ({ balance: rules.startBalance, topUpsAt: [] });
 
-export const topUpsWithin = (account: LedgerAccount, now: number): number[] =>
-  account.topUpsAt.filter((at) => now - at < DAY_MS);
+const topUpsWithin = (account: LedgerAccount, now: number): number[] => account.topUpsAt.filter((at) => now - at < DAY_MS);
 
-// when the oldest top-up of the last 24 hours leaves them, so another is free; null while one is free now
-export function nextTopUpAt(rules: LedgerRules, account: LedgerAccount, now: number): number | null {
+export function topUpState(rules: LedgerRules, account: LedgerAccount, now: number): TopUpState {
+  const { amount, below, mostPerDay } = rules.topUp;
+  if (amount === 0 || mostPerDay === 0) return "off";
   const recent = topUpsWithin(account, now);
-  if (recent.length < rules.topUp.mostPerDay) return null;
-  return Math.min(...recent) + DAY_MS;
+  const nextAt = recent.length < mostPerDay ? null : Math.min(...recent) + DAY_MS;
+  return { amount, below, left: Math.max(0, mostPerDay - recent.length), nextAt };
 }
 
-export function toppedUp(rules: LedgerRules, account: LedgerAccount, now: number): LedgerAccount | Refused {
+// `staked` is what the player has on rounds not yet settled, which counts toward the floor as the balance does
+export function toppedUp(rules: LedgerRules, account: LedgerAccount, now: number, staked: number): LedgerAccount | Refused {
   const recent = topUpsWithin(account, now);
   if (recent.length >= rules.topUp.mostPerDay) return refuse("top-up-limit");
-  if (account.balance >= rules.topUp.below) return refuse("top-up-not-needed");
+  if (account.balance + staked >= rules.topUp.below) return refuse("top-up-not-needed");
   return { balance: Math.min(rules.mostBalance, account.balance + rules.topUp.amount), topUpsAt: [...recent, now] };
 }
 
@@ -139,7 +160,7 @@ export function staked(
   };
 }
 
-// What a held stake pays against the round's outcome; the balance stays within the cap.
+// What a held stake pays against the round's outcome, within the cap; a pick or outcome since taken out of the game refunds it.
 export function settled(
   rules: LedgerRules,
   game: LedgerGame,
@@ -147,7 +168,9 @@ export function settled(
   stake: HeldStake,
   outcome: string,
 ): { account: LedgerAccount; paid: number } {
-  const paid = stake.pick === outcome ? Math.floor(stake.amount * game.outcomes[outcome]!.pays) : 0;
+  const played = Object.hasOwn(game.outcomes, outcome) && Object.hasOwn(game.outcomes, stake.pick);
+  const won = (): number => (stake.pick === outcome ? Math.floor(stake.amount * game.outcomes[outcome]!.pays) : 0);
+  const paid = played ? won() : stake.amount;
   return { account: { ...account, balance: Math.min(rules.mostBalance, account.balance + paid) }, paid };
 }
 

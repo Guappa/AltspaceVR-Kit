@@ -1,4 +1,5 @@
 import { TEXT } from "../../text.ts";
+import { isLanguageTag } from "./language.ts";
 
 export type PluralForm = Intl.LDMLPluralRule;
 // a plain row reads alike for every count; a plural row has a form for each the language tells apart, chosen by `count`
@@ -15,14 +16,6 @@ const rowTexts = (row: MessageRow): string[] =>
 
 export const placeholdersOf = (row: MessageRow): string[] =>
   [...new Set(rowTexts(row).flatMap((text) => [...text.matchAll(PLACEHOLDER)].map((match) => match[1]!)))].sort();
-
-function isLanguageTag(language: string): boolean {
-  try {
-    return Intl.getCanonicalLocales(language).length === 1;
-  } catch {
-    return false;
-  }
-}
 
 const formsOf = (language: string): PluralForm[] => new Intl.PluralRules(language).resolvedOptions().pluralCategories;
 

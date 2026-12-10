@@ -86,7 +86,8 @@ the game as a `TableGame`: `fresh`, `readState`, `readAction`, a pure `act` that
   at that table alone, who carries the turn and its clock on; the other tables never notice.
 - **Hidden hands, two honest ways.** Everything a table keeps is in space state, which every page reads, and a page
   can't send one player anything the others can't hear. With no server, whoever deals sees every hand.
-  - Where nobody may see a hand but its holder, the table's host included, the world's score server deals them
+  - Where nobody may see a hand but its holder, the table's host included, the world's score server deals them: the
+    host starts each deal with the seated players' accounts and puts the deal id in the table's state
     ([share-state-and-sessions](../share-state-and-sessions/SKILL.md), Secrets the server deals).
   - Where the dealer may know every hand but nobody else may (a dealer who doesn't play, or a game where it doesn't
     matter), the host seals them. Each page keeps a key pair on its device (`sealKeys`) and publishes the public half
@@ -100,8 +101,9 @@ the game as a `TableGame`: `fresh`, `readState`, `readAction`, a pure `act` that
     breaks that seat.
   - A new host never saw a sealed pile, so it can't deal more from it: end the round rather than deal again from a
     guess. Openings the players hold still settle the showdown without the old host.
-- **Stakes on a table** settle on the score server, never by a page's word
-  ([share-state-and-sessions](../share-state-and-sessions/SKILL.md), Play credits).
+- **Stakes on a table** settle on the score server, never by a page's word: the host starts each round there and puts
+  its id and closing time in the table's state ([share-state-and-sessions](../share-state-and-sessions/SKILL.md), Play
+  credits).
 - **Test the game pure first**: play it through `tableTurns` in Node (seats, turn order, a time-up, a refusal), then
   test in a room of several players ([test-multiplayer-locally](../test-multiplayer-locally/SKILL.md)) with a host
   that stalls, one who leaves mid-turn and a late joiner.

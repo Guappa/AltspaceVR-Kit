@@ -8,10 +8,12 @@ export const LEDGER: LedgerRules = {
   games: {
     "coin-toss": {
       mostStake: 100,
+      stakeSeconds: 20,
       outcomes: { heads: { weight: 1, pays: 1.9 }, tails: { weight: 1, pays: 1.9 } },
     },
     "colour-wheel": {
       mostStake: 50,
+      stakeSeconds: 30,
       outcomes: { red: { weight: 9, pays: 2 }, blue: { weight: 9, pays: 2 }, gold: { weight: 1, pays: 15 } },
     },
   },

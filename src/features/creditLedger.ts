@@ -11,27 +11,38 @@ export interface PickOdds {
   returns: number;
 }
 
+// "off" where the world gives no top-ups at all
+export type TopUp =
+  | "off"
+  | {
+      amount: number;
+      // a top-up is there only for a balance, open stakes included, below this
+      below: number;
+      // top-ups left in the last 24 hours
+      left: number;
+      // when the next one frees up, in ms since 1970; null while one is free
+      nextAt: number | null;
+    };
+
 export interface LedgerBalance {
   balance: number;
-  topUp: {
-    amount: number;
-    // a top-up is there only for a balance below this
-    below: number;
-    // top-ups left in the last 24 hours
-    left: number;
-    // when the next one frees up, in ms since 1970; null while one is free
-    nextAt: number | null;
-  };
+  topUp: TopUp;
   // every game's odds, to show beside its stakes
   games: Record<string, PickOdds[]>;
 }
 
 export interface Stake {
   game: string;
-  // shared by everyone staking on one round and new for each (`newRunId`, or one the table's host puts in its record)
+  // a round the server issued to the table's host (`round`), which the host puts in its record for every page
   roundId: string;
   pick: string;
   amount: number;
+}
+
+export interface RoundStarted {
+  roundId: string;
+  // stakes are taken until this, in ms since 1970 by the server's clock, and the round settles from it on
+  closesAt: number;
 }
 
 export interface StakeTaken {
@@ -53,9 +64,11 @@ export interface RoundSettled {
 export interface CreditLedger {
   balance(): Promise<ServerAnswer<LedgerBalance>>;
   topUp(): Promise<ServerAnswer<LedgerBalance>>;
+  // for the table's host alone: a new round that takes stakes for the game's stakeSeconds
+  round(game: string): Promise<ServerAnswer<RoundStarted>>;
   // safe to send again with the same round id: the server takes it once
   stake(stake: Stake): Promise<ServerAnswer<StakeTaken>>;
-  // safe to send again: the first settle draws the round's outcome and pays, every later one answers the same
+  // once the round's closesAt has passed; safe to send again: the first settle draws the outcome, every later one answers the same
   settle(game: string, roundId: string): Promise<ServerAnswer<RoundSettled>>;
 }
 
@@ -83,10 +96,16 @@ function readOddsTables(value: unknown): Record<string, PickOdds[]> | null {
 function readBalance(value: Fields): LedgerBalance | null {
   const topUp = fieldsOf(value.topUp);
   const games = readOddsTables(value.games);
-  if (!isCount(value.balance) || !topUp || !games) return null;
-  const { amount, below, left, nextAt } = topUp;
+  if (!isCount(value.balance) || !games) return null;
+  if (value.topUp === "off") return { balance: value.balance, topUp: "off", games };
+  const { amount, below, left, nextAt } = topUp ?? {};
   if (!isCount(amount) || !isCount(below) || !isCount(left) || !(nextAt === null || isNumber(nextAt))) return null;
   return { balance: value.balance, topUp: { amount, below, left, nextAt }, games };
+}
+
+function readRoundStarted(value: Fields): RoundStarted | null {
+  const { roundId, closesAt } = value;
+  return typeof roundId === "string" && isCount(closesAt) ? { roundId, closesAt } : null;
 }
 
 function readStakeTaken(value: Fields): StakeTaken | null {
@@ -107,6 +126,7 @@ export function creditLedger(scene: Pick<BS.Scene, "GetRoleToken">, options: Ser
   return {
     balance: () => link.read("/ledger/balance", {}, readBalance),
     topUp: () => link.read("/ledger/top-up", {}, readBalance),
+    round: (game) => link.read("/ledger/round", { game }, readRoundStarted),
     stake: (stake) => link.read("/ledger/stake", { ...stake }, readStakeTaken),
     settle: (game, roundId) => link.read("/ledger/settle", { game, roundId }, readRoundSettled),
   };

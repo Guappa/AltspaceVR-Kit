@@ -43,6 +43,11 @@ describe("page words", () => {
     assert.equal(chooseLanguage(["en", "pt-BR"], ["Portuguese"], "en"), "pt-BR");
     assert.equal(chooseLanguage(["en", "pt-BR"], ["pt-PT"], "en"), "pt-BR", "the same language of another region");
     assert.equal(chooseLanguage(["en", "sv"], ["Klingon", undefined, "fr-FR"], "en"), "en");
+    assert.equal(
+      chooseLanguage(["not a language", "sv"], ["Swedish"], "en"),
+      "sv",
+      "a file that isn't a language is passed over",
+    );
     const words = pageWords(CATALOG, { fallback: "en", browserLanguages: ["sv"] });
     assert.ok(words.useLanguage("Russian"));
     assert.equal(words.say("lanterns", { count: 2 }), "2 фонаря");
@@ -59,6 +64,9 @@ describe("page words", () => {
     assert.equal(words.say("welcome"), "Välkommen till trädgården, {name}");
     words.say("welcome");
     assert.equal(warned.length, 2);
+    const russianPartial: MessageCatalog<string> = { en, ru: { welcome: ru.welcome, odds: ru.odds } };
+    const russian = pageWords(russianPartial, { fallback: "en", browserLanguages: ["ru"] });
+    assert.equal(russian.say("lanterns", { count: 21 }), "21 lanterns lit", "the fallback row's own plural rules");
   });
 
   it("writes a row into a board's element through the board's text fit", (context) => {

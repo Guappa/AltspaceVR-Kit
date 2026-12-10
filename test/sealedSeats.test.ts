@@ -102,6 +102,8 @@ describe("a sealed deal", () => {
     assert.deepEqual(readSealedSeats(stored, 3), dealt.seats);
     assert.equal(readSealedSeats(stored, 2), null, "a seat past the table's");
     assert.equal(readSealedSeats({ 0: { commitment: "not hex", box: dealt.seats["0"]!.box } }, 3), null);
+    for (const key of ["01", "1.0", " 1", "1e0"])
+      assert.equal(readSealedSeats({ [key]: dealt.seats["1"] }, 3), null, `"${key}" names seat 1 only loosely`);
   });
 
   it("holds every honest opening at showdown and breaks a forged, repeated or conjured one", async () => {

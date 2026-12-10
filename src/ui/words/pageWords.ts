@@ -54,25 +54,29 @@ export function pageWords<Key extends string>(catalog: MessageCatalog<Key>, opti
     warned.add(key);
   };
 
-  const rowOf = (key: Key): MessageRow | null => {
+  const fallbackPlurals = new Intl.PluralRules(options.fallback);
+
+  // a row read from the fallback picks its plural form by the fallback's rules, the language its forms are written for
+  const rowOf = (key: Key): { row: MessageRow; plurals: Intl.PluralRules } | null => {
     const own = catalog[current.language];
-    if (own && Object.hasOwn(own, key)) return own[key];
+    if (own && Object.hasOwn(own, key)) return { row: own[key], plurals: current.plurals };
     const fallback = catalog[options.fallback];
-    return fallback && Object.hasOwn(fallback, key) ? fallback[key] : null;
+    return fallback && Object.hasOwn(fallback, key) ? { row: fallback[key], plurals: fallbackPlurals } : null;
   };
 
-  const formOf = (row: Exclude<MessageRow, string>, count: unknown): string => {
-    const form = typeof count === "number" ? current.plurals.select(count) : "other";
+  const formOf = (row: Exclude<MessageRow, string>, plurals: Intl.PluralRules, count: unknown): string => {
+    const form = typeof count === "number" ? plurals.select(count) : "other";
     return row[form] ?? row.other ?? Object.values(row).find((text) => text !== undefined) ?? "";
   };
 
   const say = (key: Key, values: WordValues = {}): string => {
-    const row = rowOf(key);
-    if (row === null) {
+    const found = rowOf(key);
+    if (found === null) {
       warnOnce(`row:${key}`, TEXT.words.missingRow(key, current.language));
       return key;
     }
-    const text = typeof row === "string" ? row : formOf(row, values.count);
+    const { row, plurals } = found;
+    const text = typeof row === "string" ? row : formOf(row, plurals, values.count);
     return text.replace(PLACEHOLDER, (whole, name: string) => {
       const value = Object.hasOwn(values, name) ? values[name] : undefined;
       if (value === undefined) {

@@ -6,10 +6,17 @@ import type { DealStore } from "./dealStore.ts";
 import { type LedgerRules, ledgerRulesProblem } from "./ledger.ts";
 import { ledgerRoutes } from "./ledgerRoutes.ts";
 import type { LedgerStore } from "./ledgerStore.ts";
-import { NONCE_LIFE_MS, type NonceBook, RUN_LIFE_MS } from "./nonces.ts";
+import { NONCE_LIFE_MS, type NonceBook, RUN_LIFE_MS, randomHex } from "./nonces.ts";
 import { cryptoRandomBelow, type RandomBelow } from "../kit/math/shuffle.ts";
 import { isRefused, REFUSALS, type Refused, refuse } from "./refusals.ts";
-import { MOST_BODY_BYTES, readBoardRequest, readLoadRequest, readRunRequest, readSaveRequest } from "./requests.ts";
+import {
+  MOST_BODY_BYTES,
+  readBoardRequest,
+  readLoadRequest,
+  readRunRequest,
+  readSaveRequest,
+  readSigned,
+} from "./requests.ts";
 import { type Answer, definedAs, type Identify, type Route } from "./route.ts";
 import { countedBefore, countRun, emptyRecord, type GameDefinition, rankedScore } from "./runs.ts";
 import type { ScoreStore } from "./store.ts";
@@ -30,9 +37,13 @@ export interface KeeperSetup {
   verifySignature(token: string): Promise<unknown>;
   now?(): number;
   randomBelow?: RandomBelow;
+  // a fresh id nobody can guess, for a round or a deal the server issues
+  newId?(): string;
 }
 
 type BodyRead = { read: true; body: unknown } | { read: false; refusal: Refused };
+
+const ISSUED_ID_BYTES = 16;
 
 // each slot holds up to SAVE_CAP_BYTES, so the slots a player may fill bound what one account can store
 export const MOST_SAVE_SLOTS = 16;
@@ -45,6 +56,7 @@ function routes(setup: KeeperSetup): Record<string, Route> {
   const { games, store, nonces } = setup;
   const now = setup.now ?? Date.now;
   const randomBelow = setup.randomBelow ?? cryptoRandomBelow;
+  const newId = setup.newId ?? ((): string => randomHex(ISSUED_ID_BYTES));
   const who: Identify = (token) =>
     identify(token, {
       worldId: setup.worldId,
@@ -54,6 +66,13 @@ function routes(setup: KeeperSetup): Record<string, Route> {
     });
   return {
     "/nonce": async () => ({ ...(await nonces.issue(now())) }),
+    // the player's own account id, for a table's host to name in a deal's roster
+    "/account": async (body) => {
+      const request = readSigned(body);
+      if (isRefused(request)) return request;
+      const identity = await who(request.token);
+      return isRefused(identity) ? identity : { account: identity.player };
+    },
     "/run": async (body) => {
       const run = readRunRequest(body);
       if (isRefused(run)) return run;
@@ -116,8 +135,8 @@ function routes(setup: KeeperSetup): Record<string, Route> {
       store.keepSave(identity.player, request.slot, request.data, savedAt);
       return { savedAt };
     },
-    ...ledgerRoutes({ rules: setup.ledger, store: setup.ledgerStore, randomBelow, now }, who),
-    ...dealRoutes({ deals: setup.deals, store: setup.dealStore, randomBelow, now }, who),
+    ...ledgerRoutes({ rules: setup.ledger, store: setup.ledgerStore, randomBelow, newId, now }, who),
+    ...dealRoutes({ deals: setup.deals, store: setup.dealStore, randomBelow, newId, now }, who),
   };
 }
 
