@@ -8,6 +8,7 @@ export const CAPABILITIES = {
   objectPaths: ["Scene#FindByPath"],
   spaceState: ["Scene#SpaceStateGet", "Scene#SpaceStateSet"],
   spaceStateListing: ["Scene#SpaceStateGetAll", "Scene#SpaceStateDelete", "Scene#Off"],
+  userState: ["Scene#UserStateSet", "Scene#UserStateGet"],
   oneShots: ["Scene#OneShot"],
   roleToken: ["Scene#GetRoleToken"],
   teleport: ["Scene#TeleportTo"],

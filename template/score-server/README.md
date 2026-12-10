@@ -1,8 +1,9 @@
 # Score server
 
-A world's own server for leaderboards and saves players can't fake. The page proves who its player is with a role token
+A world's own server for leaderboards, saves, play credits and dealt secrets players can't fake. The page proves who its player is with a role token
 for a nonce this server issued; the server checks the token, works out each run's score and totals itself, and keys
-everything by the token's subject. The kit's page helper (`scoreServer` in `altspacevr-kit/features`) talks to it.
+everything by the token's subject. The kit's page helpers in `altspacevr-kit/features` talk to it: `scoreServer` for runs, boards and saves,
+`creditLedger` for play credits, `serverDeals` for dealt secrets.
 
 Copy this folder into the world's repo (beside `page/`), list the world's games in `src/games.ts`, and run it on one
 of the hosts below. Both serve the same endpoints and allow calls only from the world's own page origin (`WORLD_ORIGIN`).
@@ -10,7 +11,9 @@ of the hosts below. Both serve the same endpoints and allow calls only from the 
 | Path | What |
 | --- | --- |
 | `src/games.ts` | The world's games: each one's bounds, ranking and optional `replay(seed, inputs)`. |
-| `src/kit/` | The kit's pure game code a replay runs (the drop-and-merge example, its circle physics and `replayRun`), copied byte for byte from the kit's `src/` at the tag the page pins. Copy it again with every pin move, or the server scores runs the page played differently. |
+| `src/ledger.ts` | The world's play credits: the start balance, the ceiling, the top-up and its daily cap, and each game's outcome table. |
+| `src/deals.ts` | The world's piles the server shuffles and deals a seat at a time: the items, the hand, the most a seat holds, the seats. |
+| `src/kit/` | The kit's pure code a replay or a deal runs (the drop-and-merge example, its circle physics, `replayRun`, the shuffle), copied byte for byte from the kit's `src/` at the tag the page pins. Copy it again with every pin move, or the server scores runs the page played differently. |
 | `src/core/` | Everything both hosts share: token checks, nonces, bounds, replay, run ids, the board, saves, the endpoints. |
 | `src/cloudflare/worker.ts` | The Cloudflare host: a Worker and one Durable Object per world. |
 | `src/node/` | The Node host: `node:http`, a per-address limit, runs, boards and saves in a SQLite file under `DATA_DIR`. |
@@ -30,12 +33,33 @@ with its HTTP status (`src/core/refusals.ts` lists them).
 | `/board` | `game`, `limit?` | `{ rows: [{ rank, name, score, mine }], mine: { rank, score } }` |
 | `/load` | `slot` | `{ data }`, null for a slot never saved |
 | `/save` | `slot`, `data` (a string) | `{ savedAt }` |
+| `/ledger/balance` | none | `{ balance, topUp: { amount, below, left, nextAt }, games: { <game>: [{ pick, chance, pays, returns }] } }` |
+| `/ledger/top-up` | none | as `/ledger/balance` |
+| `/ledger/stake` | `game`, `roundId`, `pick`, `amount` | `{ balance, duplicate, odds }` |
+| `/ledger/settle` | `game`, `roundId` | `{ outcome, paid, balance, duplicate }` |
+| `/deal/items` | `game`, `dealId`, `seat`, `count?` | `{ seat, items, left }` |
+| `/deal/show` | `game`, `dealId` | `{ shown: [{ seat, items }] }` |
+| `/deal/shown` | `game`, `dealId` | `{ shown: [{ seat, items }], held: [seat] }` |
 
 A game with a `replay` plays from a seed the server issues: the page's `startRun` takes a nonce from `/nonce` as the
 run's `runId` and plays its `seed`, and the server replays the run's inputs against that seed alone. Such a run id is
 good for 30 minutes and counts for one player only. A player keeps up to 16 save slots (`MOST_SAVE_SLOTS` in
 `src/core/keeper.ts`), and a day's gain is counted over the last 24 hours, hour by hour. Board names arrive stripped of
 control and bidi characters; show them as plain text, never as HTML or rich text.
+
+Play credits are worth nothing and can't be bought, sent or cashed out: the ledger has no route for it, and none takes a
+balance from the page. A player's account opens at `startBalance` on first use. A stake is taken once per player and
+round id, and a round's outcome is drawn once, from the game's outcome table with the platform's random source, on the
+first settle anyone sends; the round takes no stake after. Each player's settle pays once, even after a restart, and a
+settled round is remembered for 30 days (`ROUND_MEMORY_MS` in `src/core/ledgerStore.ts`). A top-up is there only for a
+balance below `topUp.below`, `topUp.mostPerDay` times in any 24 hours, and no balance grows past `mostBalance`.
+
+A deal is shuffled on the first ask for it and kept for 12 hours (`DEAL_LIFE_MS` in `src/core/dealStore.ts`). A seat
+goes to the first account that asks for it, one seat an account; `/deal/items` answers its holder alone and the same on
+every ask, dealing more only as `count` grows. `/deal/shown` answers anyone with the seats their holders showed.
+
+The server checks `src/ledger.ts` and `src/deals.ts` as it starts: the Node host stops with the problem, and a Worker
+logs it and answers every request with `rules-invalid`.
 
 A replay runs on the server's CPU, so a replayed game caps its ticks (`mostTicks` in `src/games.ts`): the example's
 full container measured about 0.1 ms a tick in Node on a desktop, so a twenty-minute run replays in about seven seconds. Cloudflare's
@@ -92,4 +116,4 @@ A VPS or a machine of your own runs the Node host as it is, no container needed:
 ## Check it
 
 `npm run typecheck` checks both hosts. The kit's own tests run the shared logic and the Node host end to end over HTTP
-with a locally signed token.
+with a locally signed token, the ledger and the deals included.

@@ -1,6 +1,6 @@
 ---
 name: build-a-board-game
-description: "Use when adding a table or arcade game: a board game such as chess (pieces, rules, turns, shared state), seated players taking turns with a deadline at several tables, each hosted by its own players, or machines players claim and play while everyone watches (deterministic sessions, 2D circle physics, a drop-and-merge template, runs a score server replays)."
+description: "Use when adding a table or arcade game: a board game such as chess (pieces, rules, turns, shared state), seated players taking turns with a deadline at several tables, each hosted by its own players, hidden hands dealt by a server or sealed by the table's host, or machines players claim and play while everyone watches (deterministic sessions, 2D circle physics, a drop-and-merge template, runs a score server replays)."
 metadata:
   category: "interaction"
   sdk-checked: "4.0.44"
@@ -84,9 +84,24 @@ the game as a `TableGame`: `fresh`, `readState`, `readAction`, a pure `act` that
   world passes `near`, a zone round the table read with the kit's `presence`). A table nobody is at stays with the room's
   line of hosts. One page never hosts every busy table, and a host that stalls is taken over from by the next player
   at that table alone, who carries the turn and its clock on; the other tables never notice.
-- **Hidden information isn't hidden from the host.** Everything a table keeps is in space state; a game with private
-  hands or hidden rolls needs a server of the world's own
-  ([share-state-and-sessions](../share-state-and-sessions/SKILL.md)).
+- **Hidden hands, two honest ways.** Everything a table keeps is in space state, which every page reads, and a page
+  can't send one player anything the others can't hear. With no server, whoever deals sees every hand.
+  - Where nobody may see a hand but its holder, the table's host included, the world's score server deals them
+    ([share-state-and-sessions](../share-state-and-sessions/SKILL.md), Secrets the server deals).
+  - Where the dealer may know every hand but nobody else may (a dealer who doesn't play, or a game where it doesn't
+    matter), the host seals them. Each page keeps a key pair on its device (`sealKeys`) and publishes the public half
+    in its own user state (`publishSealKey`), which only its player can write
+    ([multiplayer overview](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md)). The host
+    shuffles with `shuffled(pile, cryptoRandomBelow)`, commits to each seat's items and seals them to that seat's key
+    (`dealSealed`), and puts the sealed seats in the table's state with `hostChange`, since sealing awaits and `act`
+    can't. Each player opens their own (`openSeat`, checked against the seat's commitment, so a dealer can't seal one
+    hand and commit another). At the end each player shows their opening by any route (an action, a request), and every
+    page runs `checkShowdown` over the commitments, the pile and each other, so a forged, repeated or invented item
+    breaks that seat.
+  - A new host never saw a sealed pile, so it can't deal more from it: end the round rather than deal again from a
+    guess. Openings the players hold still settle the showdown without the old host.
+- **Stakes on a table** settle on the score server, never by a page's word
+  ([share-state-and-sessions](../share-state-and-sessions/SKILL.md), Play credits).
 - **Test the game pure first**: play it through `tableTurns` in Node (seats, turn order, a time-up, a refusal), then
   test in a room of several players ([test-multiplayer-locally](../test-multiplayer-locally/SKILL.md)) with a host
   that stalls, one who leaves mid-turn and a late joiner.
@@ -98,3 +113,4 @@ The SDK's own pages are the source of truth for component fields, limits and API
 - [javascript-api/user-multiplayer.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/user-multiplayer.md)
 - [javascript-api/scene-events.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-events.md)
 - [components/player-setup.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/player-setup.md)
+- [multiplayer/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md)

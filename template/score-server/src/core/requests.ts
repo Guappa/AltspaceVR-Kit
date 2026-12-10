@@ -75,6 +75,72 @@ export function readLoadRequest(body: unknown): LoadRequest | Refused {
   return matches(fields.slot, SLOT) ? { token: fields.token as string, slot: fields.slot } : refuse("bad-request", "slot");
 }
 
+export interface RoundRequest extends Signed {
+  game: string;
+  // shared by every player staking on one round, and new for each round
+  roundId: string;
+}
+
+export interface StakeRequest extends RoundRequest {
+  pick: string;
+  amount: number;
+}
+
+export interface DealRequest extends Signed {
+  game: string;
+  dealId: string;
+}
+
+export interface SeatRequest extends DealRequest {
+  seat: number;
+  // how many items the seat should hold in all; left out, the deal's hand or what it holds already
+  count?: number;
+}
+
+export function readSigned(body: unknown): Signed | Refused {
+  const fields = signed(body);
+  return isRefused(fields) ? fields : { token: fields.token as string };
+}
+
+// a game's name and the id of one round or deal of it, which the page makes and every player in it shares
+function gameAndId(body: unknown, idField: string): { token: string; game: string; id: string } | Refused {
+  const fields = signed(body);
+  if (isRefused(fields)) return fields;
+  const { token, game, [idField]: id } = fields;
+  if (typeof game !== "string") return refuse("bad-request", "game");
+  return matches(id, RUN_ID) ? { token: token as string, game, id } : refuse("bad-request", idField);
+}
+
+export function readRoundRequest(body: unknown): RoundRequest | Refused {
+  const named = gameAndId(body, "roundId");
+  return isRefused(named) ? named : { token: named.token, game: named.game, roundId: named.id };
+}
+
+export function readStakeRequest(body: unknown): StakeRequest | Refused {
+  const round = readRoundRequest(body);
+  if (isRefused(round)) return round;
+  const { pick, amount } = body as Fields;
+  if (typeof pick !== "string") return refuse("bad-request", "pick");
+  if (typeof amount !== "number") return refuse("bad-request", "amount");
+  return { ...round, pick, amount };
+}
+
+export function readDealRequest(body: unknown): DealRequest | Refused {
+  const named = gameAndId(body, "dealId");
+  return isRefused(named) ? named : { token: named.token, game: named.game, dealId: named.id };
+}
+
+const isIndex = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
+
+export function readSeatRequest(body: unknown): SeatRequest | Refused {
+  const deal = readDealRequest(body);
+  if (isRefused(deal)) return deal;
+  const { seat, count } = body as Fields;
+  if (!isIndex(seat)) return refuse("bad-request", "seat");
+  if (count === undefined) return { ...deal, seat };
+  return isIndex(count) ? { ...deal, seat, count } : refuse("bad-request", "count");
+}
+
 export function readSaveRequest(body: unknown): SaveRequest | Refused {
   const load = readLoadRequest(body);
   if (isRefused(load)) return load;

@@ -460,4 +460,32 @@ describe("tables in a room", () => {
     await advance(3000);
     for (const tables of room.tables) assert.equal(tables.view(0).seats[1], player.uid);
   });
+
+  it("keeps an awaited change from the table's host only, and only if nothing moved while it waited", async () => {
+    const room = await tableRoom(3);
+    await sitDown(room, 0, [
+      [1, 0],
+      [2, 1],
+    ]);
+    const [host, player] = [1, 2];
+    const before = room.tables[0]!.view(0).move;
+    const toSeven = async (): Promise<RaceState> => ({ count: 7, wins: 0, winner: -1 });
+    assert.equal(
+      await as(room.pages[player]!, () => room.tables[player]!.hostChange(0, toSeven)),
+      false,
+      "a player who doesn't host",
+    );
+    assert.ok(await as(room.pages[host]!, () => room.tables[host]!.hostChange(0, toSeven)));
+    await advance(1500);
+    for (const tables of room.tables) assert.deepEqual([tables.view(0).state.count, tables.view(0).move], [7, before + 1]);
+    const overtaken = as(room.pages[host]!, () =>
+      room.tables[host]!.hostChange(0, async () => {
+        await advance(1);
+        await playTurn(room, 0, 2);
+        return { count: 1, wins: 0, winner: -1 };
+      }),
+    );
+    assert.equal(await overtaken, false, "an action served meanwhile wins");
+    assert.equal(room.tables[0]!.view(0).state.count, 9);
+  });
 });

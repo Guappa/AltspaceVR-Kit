@@ -25,14 +25,19 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS saves (player TEXT NOT NULL, slot TEXT NOT NULL, data TEXT NOT NULL, saved_at INTEGER NOT NULL, PRIMARY KEY (player, slot))",
   "CREATE TABLE IF NOT EXISTS spent_nonces (nonce TEXT PRIMARY KEY, until INTEGER NOT NULL)",
   "CREATE INDEX IF NOT EXISTS spent_nonces_until ON spent_nonces (until)",
+  "CREATE TABLE IF NOT EXISTS ledger_accounts (player TEXT PRIMARY KEY, account TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS ledger_rounds (game TEXT NOT NULL, round TEXT NOT NULL, outcome TEXT NOT NULL, drawn_at INTEGER NOT NULL, PRIMARY KEY (game, round))",
+  "CREATE TABLE IF NOT EXISTS ledger_stakes (game TEXT NOT NULL, round TEXT NOT NULL, player TEXT NOT NULL, stake TEXT NOT NULL, settled_at INTEGER, PRIMARY KEY (game, round, player))",
+  "CREATE TABLE IF NOT EXISTS deals (game TEXT NOT NULL, deal TEXT NOT NULL, record TEXT NOT NULL, dealt_at INTEGER NOT NULL, PRIMARY KEY (game, deal))",
+  "CREATE INDEX IF NOT EXISTS deals_dealt_at ON deals (dealt_at)",
 ];
 
-const firstText = (rows: Array<Record<string, unknown>>, column: string): string | null => {
+export const firstText = (rows: Array<Record<string, unknown>>, column: string): string | null => {
   const value = rows[0]?.[column];
   return typeof value === "string" ? value : null;
 };
 
-const createTables = (database: SqlDatabase): void => {
+export const createTables = (database: SqlDatabase): void => {
   for (const statement of SCHEMA) database.run(statement);
 };
 

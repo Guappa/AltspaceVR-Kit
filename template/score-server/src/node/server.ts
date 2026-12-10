@@ -3,7 +3,9 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { sqlDeals } from "../core/dealStore.ts";
 import { type KeeperSetup, refusalResponse, scoreKeeper } from "../core/keeper.ts";
+import { sqlLedger } from "../core/ledgerStore.ts";
 import { nonceBook } from "../core/nonces.ts";
 import { refuse } from "../core/refusals.ts";
 import { MOST_BODY_BYTES } from "../core/requests.ts";
@@ -20,7 +22,8 @@ const MOST_HEADERS_MS = 10_000;
 // Node checks those timeouts on this interval, 30 s by default, which would let a slow body outstay its limit
 const TIMEOUT_CHECKS_PER_LIMIT = 3;
 
-export interface NodeServerOptions extends Pick<KeeperSetup, "worldId" | "worldOrigin" | "games" | "verifySignature"> {
+export interface NodeServerOptions
+  extends Pick<KeeperSetup, "worldId" | "worldOrigin" | "games" | "ledger" | "deals" | "verifySignature" | "randomBelow"> {
   // a folder that outlives a restart; the runs, boards and saves live in one SQLite file there
   dataDir: string;
   port: number;
@@ -83,13 +86,13 @@ async function send(response: Response, outgoing: ServerResponse): Promise<void>
   outgoing.end(Buffer.from(await response.arrayBuffer()));
 }
 
-// Runs, boards, saves and spent nonces go to disk, so a sleeping app wakes with them and takes no token twice.
+// Runs, boards, saves, credits, deals and spent nonces go to disk, so a sleeping app wakes with them and takes no token twice.
 export async function startServer(options: NodeServerOptions): Promise<RunningServer> {
   mkdirSync(options.dataDir, { recursive: true });
   const database = new DatabaseSync(path.join(options.dataDir, "scores.sqlite"));
   const sql = fileSql(database);
   const nonces = nonceBook(options.nonceSecret, sqlSpentNonces(sql));
-  const handle = scoreKeeper({ ...options, store: sqlStore(sql), nonces });
+  const handle = scoreKeeper({ ...options, store: sqlStore(sql), ledgerStore: sqlLedger(sql), dealStore: sqlDeals(sql), nonces });
   const limits = { ...NODE_LIMITS, ...options.limits };
   const allow = addressLimiter(limits);
   const respond = async (incoming: IncomingMessage): Promise<Response> => {

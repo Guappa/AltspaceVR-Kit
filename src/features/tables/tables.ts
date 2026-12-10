@@ -46,6 +46,8 @@ export interface Tables<State, Action> {
   view(table: number): TableView<State>;
   // the tables this page hosts
   hosted(): number[];
+  // on the table's host only: a change that awaits (sealing a deal), kept as a move only if nothing moved meanwhile
+  hostChange(table: number, change: (view: TableView<State>) => Promise<State | null>): Promise<boolean>;
 }
 
 const FEATURE = "Table";
@@ -290,6 +292,23 @@ export async function wireTables<State, Action>(
 
   const send = (table: number, request: TableRequest<Action>): void => requests[table]!.send(request);
 
+  const view = (table: number): TableView<State> => {
+    const record = records[table]!;
+    const seat = mySeat(table);
+    return {
+      table,
+      host: locals[table]!.hosting.room.host,
+      seats: record.seats,
+      actor: record.actor,
+      move: record.move,
+      turn: record.turn,
+      state: record.state,
+      mySeat: seat,
+      myTurn: seat !== null && record.actor === seat,
+      secondsLeft: secondsLeft(table, record, Date.now()),
+    };
+  };
+
   return {
     sit(table, seat) {
       send(table, { want: "sit", seat, move: records[table]!.move });
@@ -305,22 +324,16 @@ export async function wireTables<State, Action>(
       send(table, { want: "act", seat, move: record.move, action });
       return true;
     },
-    view(table) {
-      const record = records[table]!;
-      const seat = mySeat(table);
-      return {
-        table,
-        host: locals[table]!.hosting.room.host,
-        seats: record.seats,
-        actor: record.actor,
-        move: record.move,
-        turn: record.turn,
-        state: record.state,
-        mySeat: seat,
-        myTurn: seat !== null && record.actor === seat,
-        secondsLeft: secondsLeft(table, record, Date.now()),
-      };
-    },
+    view,
     hosted: () => tables.filter((table) => locals[table]!.hosting.room.isHost()),
+    async hostChange(table, change) {
+      const { room } = locals[table]!.hosting;
+      if (!room.isHost()) return false;
+      const before = records[table]!;
+      const state = await change(view(table));
+      if (state === null || records[table] !== before || !room.isHost()) return false;
+      apply(table, { ...before, state, move: before.move + 1 });
+      return true;
+    },
   };
 }

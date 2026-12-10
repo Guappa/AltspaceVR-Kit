@@ -4,25 +4,25 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
-import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
 import { dropAndMergeGame } from "../src/features/dropAndMerge/game.ts";
 import { scoreServer } from "../src/features/scoreServer.ts";
-import { ROLE_TOKEN_ISSUER, ROLE_TOKEN_TYPE } from "../template/score-server/src/core/claims.ts";
 import type { GameDefinition } from "../template/score-server/src/core/runs.ts";
+import { DEALS } from "../template/score-server/src/deals.ts";
 import { DROP_AND_MERGE_RULES, GAMES as TEMPLATE_GAMES } from "../template/score-server/src/games.ts";
+import { LEDGER } from "../template/score-server/src/ledger.ts";
 import { addressLimiter } from "../template/score-server/src/node/addressLimit.ts";
+import { type NodeLimits, type RunningServer, startServer } from "../template/score-server/src/node/server.ts";
 import {
-  type NodeLimits,
-  type NodeServerOptions,
-  type RunningServer,
-  startServer,
-} from "../template/score-server/src/node/server.ts";
-import { signatureVerifier } from "../template/score-server/src/roleKeys.ts";
+  appScene,
+  type Body,
+  localSigner,
+  NONCE_SECRET,
+  ORIGIN,
+  type Posted,
+  postTo,
+  WORLD_ID,
+} from "./support/scoreServerRig.ts";
 
-const WORLD_ID = "4242";
-const ORIGIN = "https://lantern-garden.example";
-const KEY_ID = "test-key";
-const NONCE_SECRET = "a-test-secret-of-at-least-32-characters";
 const BOUNDS = { maxScorePerRun: 50, maxRunsPerMinute: 10, maxGainPerDay: 500 };
 const GAMES: Record<string, GameDefinition> = {
   // scored by the server alone: one point per input that names the run's seed
@@ -30,24 +30,6 @@ const GAMES: Record<string, GameDefinition> = {
   sprint: { bounds: BOUNDS, ranking: "total" },
   "drop-and-merge": TEMPLATE_GAMES["drop-and-merge"]!,
 };
-
-type Body = Record<string, unknown>;
-type Signer = (subject: string, nonce: string, audience?: string) => Promise<string>;
-
-async function localSigner(): Promise<{ sign: Signer; verifySignature: NodeServerOptions["verifySignature"] }> {
-  const { publicKey, privateKey } = await generateKeyPair("ES256");
-  const jwk = { ...(await exportJWK(publicKey)), kid: KEY_ID, alg: "ES256" };
-  const sign: Signer = (subject, nonce, audience = `sq-world:${WORLD_ID}`) =>
-    new SignJWT({ role: "visitor", staff: false, nonce })
-      .setProtectedHeader({ alg: "ES256", typ: ROLE_TOKEN_TYPE, kid: KEY_ID })
-      .setIssuer(ROLE_TOKEN_ISSUER)
-      .setAudience(audience)
-      .setSubject(subject)
-      .setIssuedAt()
-      .setExpirationTime("5m")
-      .sign(privateKey);
-  return { sign, verifySignature: signatureVerifier(createLocalJWKSet({ keys: [jwk] })) };
-}
 
 describe("the Node score server, over real HTTP", () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "score-server-"));
@@ -59,28 +41,15 @@ describe("the Node score server, over real HTTP", () => {
       worldId: WORLD_ID,
       worldOrigin: ORIGIN,
       games: GAMES,
+      ledger: LEDGER,
+      deals: DEALS,
       verifySignature: signer.verifySignature,
       dataDir,
       port: 0,
       nonceSecret: NONCE_SECRET,
       limits,
     });
-  const post = async (
-    route: string,
-    body: Body,
-    at: RunningServer = server,
-  ): Promise<{ status: number; body: Body; origin: string | null }> => {
-    const response = await fetch(`${at.url}${route}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Origin: ORIGIN },
-      body: JSON.stringify(body),
-    });
-    return {
-      status: response.status,
-      body: (await response.json()) as Body,
-      origin: response.headers.get("access-control-allow-origin"),
-    };
-  };
+  const post = (route: string, body: Body, at: RunningServer = server): Promise<Posted> => postTo(at, route, body);
   const nonce = async (): Promise<string> => String((await post("/nonce", {})).body.nonce);
   const tokenFor = async (subject: string): Promise<string> => signer.sign(subject, await nonce());
   const startRun = async (): Promise<{ runId: string; seed: string }> => {
@@ -206,16 +175,7 @@ describe("the Node score server, over real HTTP", () => {
   });
 
   it("serves the kit's page helper end to end, with the app's token made for each nonce", async () => {
-    const scene = {
-      localUser: { uid: "uid-dev", id: "5", name: "Dev", isLocal: true },
-      GetRoleToken: async (forNonce?: string) => ({
-        token: await signer.sign("account-dev", forNonce ?? ""),
-        role: "visitor" as const,
-        staff: false,
-        expiresAt: "",
-      }),
-    };
-    const page = scoreServer(scene, { url: server.url, tell: assert.fail });
+    const page = scoreServer(appScene(signer.sign, "account-dev", "Dev"), { url: server.url, tell: assert.fail });
     const started = await page.startRun();
     assert.ok(started.ok);
     const { runId, seed } = started.value;

@@ -39,7 +39,63 @@ export const REFUSALS = {
   },
   "unknown-game": {
     status: 404,
-    detail: "the server has no game by that name; add its definition to src/games.ts and deploy.",
+    detail:
+      "the server has no game by that name; add its definition to src/games.ts (runs), src/ledger.ts (stakes) or src/deals.ts (deals) and deploy.",
+  },
+  "top-up-limit": {
+    status: 429,
+    detail: "this player has had every top-up the world allows in 24 hours; the next one frees up as the oldest passes a day.",
+  },
+  "top-up-not-needed": {
+    status: 422,
+    detail: "a top-up is only for a balance below the world's floor for one, and this player's is at or above it.",
+  },
+  "stake-out-of-bounds": {
+    status: 422,
+    detail: "the stake isn't a whole number of credits from 1 to the game's mostStake in src/ledger.ts.",
+  },
+  "balance-too-low": {
+    status: 422,
+    detail: "the player hasn't the credits for this stake; stake less, or top up once the balance is below the floor.",
+  },
+  "stake-differs": {
+    status: 409,
+    detail:
+      "this player already staked on this round with another pick or amount, and a round takes one stake a player; resend the first stake, or use a new round id.",
+  },
+  "round-closed": {
+    status: 409,
+    detail: "this round's outcome is already drawn, so it takes no more stakes; stake on the next round with a new round id.",
+  },
+  "no-stake": {
+    status: 404,
+    detail: "this player has no stake on this round to settle; stake first, with the same game and round id.",
+  },
+  "seat-taken": {
+    status: 409,
+    detail:
+      "another player already holds this seat in the deal; ask for the seat this player sits in, and if it is theirs, end the deal and deal again with a new deal id.",
+  },
+  "holds-another-seat": {
+    status: 409,
+    detail: "this player already holds another seat in this deal, and a deal gives one seat a player.",
+  },
+  "too-many-items": {
+    status: 422,
+    detail: "the seat would hold fewer items than it was dealt or more than the deal's mostItems in src/deals.ts.",
+  },
+  "pile-empty": {
+    status: 409,
+    detail: "the deal's pile has too few items left for that draw; end the deal and deal again with a new deal id.",
+  },
+  "not-in-deal": {
+    status: 404,
+    detail: "this player holds no seat in the deal; ask for a seat's items first.",
+  },
+  "rules-invalid": {
+    status: 500,
+    detail:
+      "the server's src/ledger.ts or src/deals.ts breaks a rule the server keeps (its log names which); fix it and deploy again.",
   },
   "replay-needs-inputs": {
     status: 400,

@@ -1,8 +1,16 @@
 import { placeOnBoard, rankOf } from "./board.ts";
-import { identify, type Identity } from "./claims.ts";
+import { identify } from "./claims.ts";
+import { dealRoutes } from "./dealRoutes.ts";
+import { type DealDefinition, dealsProblem } from "./deals.ts";
+import type { DealStore } from "./dealStore.ts";
+import { type LedgerRules, ledgerRulesProblem } from "./ledger.ts";
+import { ledgerRoutes } from "./ledgerRoutes.ts";
+import type { LedgerStore } from "./ledgerStore.ts";
 import { NONCE_LIFE_MS, type NonceBook, RUN_LIFE_MS } from "./nonces.ts";
+import { cryptoRandomBelow, type RandomBelow } from "../kit/math/shuffle.ts";
 import { isRefused, REFUSALS, type Refused, refuse } from "./refusals.ts";
 import { MOST_BODY_BYTES, readBoardRequest, readLoadRequest, readRunRequest, readSaveRequest } from "./requests.ts";
+import { type Answer, definedAs, type Identify, type Route } from "./route.ts";
 import { countedBefore, countRun, emptyRecord, type GameDefinition, rankedScore } from "./runs.ts";
 import type { ScoreStore } from "./store.ts";
 
@@ -12,25 +20,32 @@ export interface KeeperSetup {
   worldOrigin: string;
   games: Readonly<Record<string, GameDefinition>>;
   store: ScoreStore;
+  // the world's play credits (src/ledger.ts) and where balances, stakes and rounds are kept
+  ledger: LedgerRules;
+  ledgerStore: LedgerStore;
+  // the world's piles the server deals a seat at a time (src/deals.ts)
+  deals: Readonly<Record<string, DealDefinition>>;
+  dealStore: DealStore;
   nonces: NonceBook;
   verifySignature(token: string): Promise<unknown>;
   now?(): number;
+  randomBelow?: RandomBelow;
 }
 
-type Answer = Refused | Record<string, unknown>;
-type Route = (body: unknown) => Promise<Answer>;
 type BodyRead = { read: true; body: unknown } | { read: false; refusal: Refused };
 
 // each slot holds up to SAVE_CAP_BYTES, so the slots a player may fill bound what one account can store
 export const MOST_SAVE_SLOTS = 16;
 
-const gameNamed = (games: KeeperSetup["games"], name: string): GameDefinition | undefined =>
-  Object.hasOwn(games, name) ? games[name] : undefined;
+// What's wrong with the world's own ledger or deals, for a host to stop on rather than serve them.
+export const rulesProblem = (setup: Pick<KeeperSetup, "ledger" | "deals">): string | null =>
+  ledgerRulesProblem(setup.ledger) ?? dealsProblem(setup.deals);
 
 function routes(setup: KeeperSetup): Record<string, Route> {
   const { games, store, nonces } = setup;
   const now = setup.now ?? Date.now;
-  const who = (token: string): Promise<Identity | Refused> =>
+  const randomBelow = setup.randomBelow ?? cryptoRandomBelow;
+  const who: Identify = (token) =>
     identify(token, {
       worldId: setup.worldId,
       verifySignature: setup.verifySignature,
@@ -42,7 +57,7 @@ function routes(setup: KeeperSetup): Record<string, Route> {
     "/run": async (body) => {
       const run = readRunRequest(body);
       if (isRefused(run)) return run;
-      const definition = gameNamed(games, run.game);
+      const definition = definedAs(games, run.game);
       if (!definition) return refuse("unknown-game");
       const identity = await who(run.token);
       if (isRefused(identity)) return identity;
@@ -68,7 +83,7 @@ function routes(setup: KeeperSetup): Record<string, Route> {
     "/board": async (body) => {
       const request = readBoardRequest(body);
       if (isRefused(request)) return request;
-      const definition = gameNamed(games, request.game);
+      const definition = definedAs(games, request.game);
       if (!definition) return refuse("unknown-game");
       const identity = await who(request.token);
       if (isRefused(identity)) return identity;
@@ -101,6 +116,8 @@ function routes(setup: KeeperSetup): Record<string, Route> {
       store.keepSave(identity.player, request.slot, request.data, savedAt);
       return { savedAt };
     },
+    ...ledgerRoutes({ rules: setup.ledger, store: setup.ledgerStore, randomBelow, now }, who),
+    ...dealRoutes({ deals: setup.deals, store: setup.dealStore, randomBelow, now }, who),
   };
 }
 
@@ -148,8 +165,11 @@ export function scoreKeeper(setup: KeeperSetup): (request: Request) => Promise<R
   const table = routes(setup);
   const cors = corsHeaders(setup.worldOrigin);
   const reply = (answer: Answer): Response => replyWith(cors, answer);
+  const problem = rulesProblem(setup);
+  if (problem) console.error(`Score server: ${problem}.`);
   return async (request) => {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+    if (problem) return reply(refuse("rules-invalid"));
     const route = table[new URL(request.url).pathname];
     if (request.method !== "POST" || !route) return reply(refuse("no-such-route"));
     try {

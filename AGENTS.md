@@ -98,7 +98,7 @@
 | Skill | Read it when |
 | --- | --- |
 | [add-fire-v-player](skills/add-fire-v-player/SKILL.md) | Use when a world wants a shared YouTube player, a playlist players vote on, or karaoke: getting Fire-V-Player, the community player many worlds use, and setting it up from its own guide. |
-| [build-a-board-game](skills/build-a-board-game/SKILL.md) | Use when adding a table or arcade game: a board game such as chess (pieces, rules, turns, shared state), seated players taking turns with a deadline at several tables, each hosted by its own players, or machines players claim and play while everyone watches (deterministic sessions, 2D circle physics, a drop-and-merge template, runs a score server replays). |
+| [build-a-board-game](skills/build-a-board-game/SKILL.md) | Use when adding a table or arcade game: a board game such as chess (pieces, rules, turns, shared state), seated players taking turns with a deadline at several tables, each hosted by its own players, hidden hands dealt by a server or sealed by the table's host, or machines players claim and play while everyone watches (deterministic sessions, 2D circle physics, a drop-and-merge template, runs a score server replays). |
 | [build-game-props-and-effects](skills/build-game-props-and-effects/SKILL.md) | Use when a game needs aimed props, things players build during play, a transition for every visible change of state (Animator states, particle effects ending, tints), shots and hit effects, or pools of enemies and particles and what they cost. |
 | [capture-photos-and-recordings](skills/capture-photos-and-recordings/SKILL.md) | Use when a world takes photos or recordings of players, or offers a photo spot: the SDK's photo and recording calls. |
 | [make-doors-and-lifts](skills/make-doors-and-lifts/SKILL.md) | Use when adding doors players open or lifts that carry them, including a ride that stays comfortable (constant speed, a cage, a fade for long drops). |
@@ -110,8 +110,8 @@
 
 | Skill | Read it when |
 | --- | --- |
-| [share-state-and-sessions](skills/share-state-and-sessions/SKILL.md) | Use when a world shares more than a simple game: keys only the owner may write, server-run matches, private instances and room info, files a world saves, leaderboards and saves players can't fake (a score server of the world's own), a clock every player agrees on, verifying who hosts, keeping bots out, or limiting how fast each player's requests are served. |
-| [write-the-page-script](skills/write-the-page-script/SKILL.md) | Use when writing a world's page script (index.html / script.js, the BS API): shared state, trigger zones, player controls and what the page can reach. |
+| [share-state-and-sessions](skills/share-state-and-sessions/SKILL.md) | Use when a world shares more than a simple game: keys only the owner may write, server-run matches, private instances and room info, files a world saves, leaderboards and saves players can't fake (a score server of the world's own), play credits with stakes and payouts, secrets the server deals each player, a clock every player agrees on, verifying who hosts, keeping bots out, or limiting how fast each player's requests are served. |
+| [write-the-page-script](skills/write-the-page-script/SKILL.md) | Use when writing a world's page script (index.html / script.js, the BS API): shared state, trigger zones, player controls, words in the player's language and what the page can reach. |
 
 ### Testing and publishing
 

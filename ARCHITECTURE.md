@@ -12,7 +12,8 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
 
 - `src/math/` is plain maths with no SDK and no clock of its own: every call that depends on time takes it as a
   parameter, so every page computes alike. `geometry.ts` is vectors and rotations, `readers.ts` the checks that read
-  untrusted values, `random.ts` the seeded random (`seededRandom`), `fade.ts` eases a value to its target at a capped
+  untrusted values, `random.ts` the seeded random (`seededRandom`), `shuffle.ts` a fair shuffle over any source of whole
+  numbers (`cryptoRandomBelow` where nobody may predict it, a seeded one where every page must agree), `fade.ts` eases a value to its target at a capped
   rate and turns round from where it got to, and `cycle.ts` places every page at the same moment of a wall-clock cycle
   and blends round a loop of stops. `hash.ts` hashes whole numbers and text alike on every engine and keeps a random
   state a game can save. `circles/` is deterministic 2D physics in whole fine units: `body.ts` the bodies, world and
@@ -37,7 +38,10 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
 - `src/ui/` draws every panel and radial button in one theme: one file per primitive (`panel`, `card`, `title`,
   `readout`, `button`, `toggle`, `slider`, `offerCard`, `menu`, `board`, `radial`, `spotMenu`), `theme.ts` for the tokens and
   `DEFAULT_THEME`, `transitions.ts` for the fades every primitive shows and hides by, `elements.ts` for the element
-  helpers under them.
+  helpers under them. `words/` is the world's words in the player's language: `catalog.ts` the rows and the check that
+  every language has every key, placeholder and plural form, `language.ts` the choice of language (the app's by tag or
+  name, the browser's, the fallback), `pageWords.ts` filling rows with `Intl` numbers and plurals and writing them
+  through the board text fit.
 - `src/ui/pageBoards/` builds DOM parts for page textures. `title.ts` owns title signs and purse readouts;
   `offer.ts` offer cards and button labels; `row.ts` fixed-width card rows; `current.ts` the current panel;
   `footer.ts` notes and actions; `frame.ts` the optional header/body/footer slots. `styles.ts` holds neutral solid
@@ -79,8 +83,11 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   `joinNotices.ts` shows the app's native toast and a chime when another player arrives: the world gives the words, a
   scene graph (On JS Return Value into BS Add Toast Message) and a 2D chime source; the arrivals the app reports at page
   load and quick reconnects stay quiet.
-  `scoreServer.ts` is a page's link to its world's own score server (`template/score-server/`): a nonce, a role token
-  made for it and the request on every call, runs with a page-made run id, the board, and saves debounced into one.
+  `serverLink.ts` is a page's link to its world's own server (`template/score-server/`): a nonce, a role token made for
+  it and the request on every call, a fresh token once for a refusal one fixes, each failure warned once.
+  `scoreServer.ts` stands on it: runs with a page-made run id, the board, and saves debounced into one.
+  `creditLedger.ts` is play credits on the same server: balance and odds, capped top-ups, a stake and a settle each
+  taken once per round id, the outcome the server's own draw.
   `stations/` puts sessions on machines: `record.ts` a machine's record and the requests for it, `host.ts` what the host
   serves and when it frees a machine, `stations.ts` the wiring (claim through the host, play, watch, free, submit the
   run to the score server). `dropAndMerge/` is a game template on it: `game.ts` the pure game (sizes and scores from the
@@ -89,7 +96,10 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   pure rules every host applies alike (seats, seat order, the deadline, acting for a player out of time or gone,
   standing up one who keeps missing), `host.ts` the room's own election run per table over its seated and nearby
   players, and `tables.ts` the wiring (requests through the table's host, the record as a key it owns, the beat that
-  carries the turn's clock to every page and to the next host).
+  carries the turn's clock to every page and to the next host, and `hostChange` for an awaited change on the host).
+  `sealed.ts` is hidden hands a dealer may know: device-kept ECDH keys published in user state, boxes sealed to one
+  seat and bound to their context, salted commitments and the showdown check every page runs. `serverDeals.ts` is
+  hands nobody but their holder sees, dealt by the score server.
   `controls/` turns the app's input events into named intents: `schemes.ts` the intents, the creator's schemes by
   the SDK's enum names and `rebindControls`, `mapper.ts` the pure mapping from events to intents (dead zone, steps,
   keys and sticks added), `controls.ts` the wiring to the scene's events. Anything a player steers takes these intents.
@@ -114,8 +124,8 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
 - Nothing in the kit names a world or a world's things, and no game's rules live here: a battle, a shop or a score
   belongs to the world that plays it. Examples are invented. The drop-and-merge template is a genre's mechanics with
   every size and score the world's.
-- The score server's `src/kit/` is a byte-for-byte copy of the pure files its replay needs (`math/circles`, `math/hash`,
-  `net/session/game` and `replay`, `features/dropAndMerge/game`), so a deployed server needs no kit install; a test
+- The score server's `src/kit/` is a byte-for-byte copy of the pure files its replay and deals need (`math/circles`,
+  `math/hash`, `math/shuffle`, `net/session/game` and `replay`, `features/dropAndMerge/game`), so a deployed server needs no kit install; a test
   fails when they differ.
 - The page decides when something changes and Unity carries it in between. Every call crosses the app's bridge
   asynchronously, which is fine for tens of changes a second and wrong for anything per frame, so nothing moves, fades

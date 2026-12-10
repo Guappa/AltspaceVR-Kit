@@ -1,6 +1,6 @@
 ---
 name: write-the-page-script
-description: "Use when writing a world's page script (index.html / script.js, the BS API): shared state, trigger zones, player controls and what the page can reach."
+description: "Use when writing a world's page script (index.html / script.js, the BS API): shared state, trigger zones, player controls, words in the player's language and what the page can reach."
 metadata:
   category: "page"
   sdk-checked: "4.0.44"
@@ -296,6 +296,29 @@ metadata:
   send their value, so set only what changed.
 - Every user-visible warning names the object and the likely cause ("no X object in the scene; check it has a BS Object Id").
 
+## Words in the player's language
+
+- Every word a player reads is a keyed row in the world's language files (one JSON file per language tag, such as
+  `page/src/words/en.json` and `sv.json`), never a sentence in code or English output matched afterwards. A row is
+  text with `{name}` placeholders, or a plural row with a form for each count the language tells apart (`one`, `few`,
+  `many`, `other`), chosen by its `count`.
+- `pageWords({ en, sv }, { fallback: "en", appLanguage })` in `altspacevr-kit/ui` picks the player's language: the
+  app's first, then the browser's, then the fallback, matching a tag, the same language of another region, or a
+  language's name. The app tells a graph the player's language (Get Local User Language in the
+  [visual scripting overview](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md)),
+  which hands it to the page with Inject BullSchript; it can land after the page starts, so pass it to `useLanguage`
+  and redraw when that answers true.
+- `say(key, values)` fills a row and formats each number for the language with `Intl`, and `number(value, options)`
+  formats the rest (a percentage for odds). `fitted(element, style, measure)` writes a row into a page-board element
+  through the kit's text fit, which shrinks it to the readable floor and only then shortens it.
+- Fit boards to the longest language, not the first: German and Finnish run long, and a CJK line measures by its own
+  glyphs. A world test fits each board's rows in every language.
+- The world's test runs `catalogProblems(catalog, "en")` and expects none: every key in every language, the same
+  placeholders in each, and every plural form each language needs. A missing row reads the fallback's in the app and
+  warns once.
+- A world with many languages fetches only the player's file from its WebRoot rather than bundling them all, which
+  keeps the script Quest parses small.
+
 ## Controls on the player, past the radial menu
 
 - The radial menu holds two world buttons (`BS.WorldOption`, slots 1 and 2), and one a page script makes shows the
@@ -408,3 +431,4 @@ The SDK's own pages are the source of truth for component fields, limits and API
 - [javascript-api/user-multiplayer.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/user-multiplayer.md)
 - [browser/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/browser/overview.md)
 - [components/special.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/special.md)
+- [visual-scripting/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md)

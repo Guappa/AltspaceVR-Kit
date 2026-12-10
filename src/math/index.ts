@@ -6,3 +6,4 @@ export * from "./geometry.ts";
 export * from "./hash.ts";
 export * from "./random.ts";
 export * from "./readers.ts";
+export * from "./shuffle.ts";

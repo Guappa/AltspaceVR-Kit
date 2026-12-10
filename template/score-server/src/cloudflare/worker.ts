@@ -1,10 +1,14 @@
 import { DurableObject } from "cloudflare:workers";
+import { sqlDeals } from "../core/dealStore.ts";
 import { declaredLengthRefusal, refusalResponse, scoreKeeper } from "../core/keeper.ts";
+import { sqlLedger } from "../core/ledgerStore.ts";
 import { nonceBook, usableSecret } from "../core/nonces.ts";
 import { exactOrigin } from "../core/origin.ts";
 import { REFUSALS, refuse } from "../core/refusals.ts";
 import { type SqlDatabase, sqlSpentNonces, sqlStore } from "../core/store.ts";
+import { DEALS } from "../deals.ts";
 import { GAMES } from "../games.ts";
+import { LEDGER } from "../ledger.ts";
 import { sideQuestKeys, signatureVerifier } from "../roleKeys.ts";
 
 interface Env {
@@ -40,6 +44,10 @@ export class ScoreKeeper extends DurableObject<Env> {
           worldOrigin: origin,
           games: GAMES,
           store: sqlStore(database),
+          ledger: LEDGER,
+          ledgerStore: sqlLedger(database),
+          deals: DEALS,
+          dealStore: sqlDeals(database),
           nonces: nonceBook(secret, sqlSpentNonces(database)),
           verifySignature: signatureVerifier(sideQuestKeys()),
         })

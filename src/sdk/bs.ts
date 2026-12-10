@@ -151,6 +151,10 @@ declare global {
       FindByPath(path: string): Promise<GameObject | undefined>;
       SpaceStateGet(path: string): Promise<unknown>;
       SpaceStateSet(path: string, value: unknown): Promise<void>;
+      // the local player's own user state, which nobody else can write and everyone can read
+      UserStateSet(key: string, value: unknown): Promise<void>;
+      // the local player's value, or another participant's with their uid
+      UserStateGet(key: string, uid?: string): Promise<unknown>;
       // every public key at once, with the revision a later space-state event is newer than
       SpaceStateGetAll(): Promise<{ revision?: number; public: Record<string, unknown> }>;
       SpaceStateDelete(path: string): Promise<void>;

@@ -13,11 +13,11 @@ Each area imports only the ones below it, and Biome fails the lint on an import 
 
 | Import | Holds | May import |
 | --- | --- | --- |
-| `altspacevr-kit/math` | Plain maths every page computes alike: vector and quaternion maths, readers for numbers off the wire, a seeded random, fades eased at a capped rate, wall-clock cycles that put every page at the same moment, hashes, and deterministic 2D circle physics in whole numbers. No SDK. | nothing |
+| `altspacevr-kit/math` | Plain maths every page computes alike: vector and quaternion maths, readers for numbers off the wire, a seeded random, a fair shuffle over any random source, fades eased at a capped rate, wall-clock cycles that put every page at the same moment, hashes, and deterministic 2D circle physics in whole numbers. No SDK. | nothing |
 | `altspacevr-kit/sdk` | With `ui`, the only code that touches `BS.*`: the app's type declarations, the space-state store, presence in a trigger zone, one-shot parsing, whether the local player owns the world, what the app has of the undocumented component bridge (renderer colours, particle stop and play). | `math` |
-| `altspacevr-kit/ui` | Everything a world draws on a panel or the radial menu, in one theme: panels, cards, titles, read-outs, buttons, toggles, sliders, offer cards, menus of them, boards and radial options. | `math`, `sdk` |
+| `altspacevr-kit/ui` | Everything a world draws on a panel or the radial menu, in one theme: panels, cards, titles, read-outs, buttons, toggles, sliders, offer cards, menus of them, boards and radial options; and the world's words in the player's language. | `math`, `sdk` |
 | `altspacevr-kit/net` | Host election over the newest build in the room, silence takeover, the alive stamp and the empty-room reset, updates while people play, the snapshot link and its phase beat, a schema that packs, reads and checks what a snapshot carries, requests that resend until answered, are capped per sender and say whether the world's owner sent them, the host's guard over the keys it owns, and deterministic sessions: one page plays, the rest replay its inputs. | `math`, `sdk` |
-| `altspacevr-kit/features` | Features many worlds share: version boards, HTML screens on the world's browser texture, the score server link, arcade stations, the drop-and-merge template, tables of seated players taking turns, mounts one player rides at a time, and controller and keyboard input as named intents. | `math`, `sdk`, `ui`, `net` |
+| `altspacevr-kit/features` | Features many worlds share: version boards, HTML screens on the world's browser texture, the score server link, play credits and dealt secrets on it, arcade stations, the drop-and-merge template, tables of seated players taking turns with hands sealed by their host, mounts one player rides at a time, and controller and keyboard input as named intents. | `math`, `sdk`, `ui`, `net` |
 | `altspacevr-kit/checks/*` | The shared Biome config, the style rules, the boot check, the jscpd base and a CI template. | |
 
 Nothing in the kit names a world or a world's things; the world passes in what is its own. A lantern garden, say:
@@ -194,6 +194,31 @@ refresh.force();
 `MenuContent.current` optionally supplies the current panel's image, name, line, tier/tiers and health.
 `pageCurrent` and `pageFooter` can join the assembly; header/body/footer slots can be omitted or supplied by the world.
 Each part retains its nodes and compares fields before writing. `pageChanges` skips repeated per-board keys.
+
+Words a player reads come from the world's language files, a JSON file per language of keyed rows: text with `{name}`
+placeholders, or a plural row with a form per count the language tells apart, picked by `count`.
+
+```ts
+import { catalogProblems, pageWords } from "altspacevr-kit/ui";
+import en from "./words/en.json" with { type: "json" };
+import sv from "./words/sv.json" with { type: "json" };
+
+const words = pageWords({ en, sv }, { fallback: "en" });
+title.set(words.say("lanterns", { count: garden.lit }));
+const odds = words.number(pick.chance, { style: "percent" });
+const writeTitle = words.fitted(titleElement, skin.title, measure);
+writeTitle("welcome", { name: player.name });
+onAppLanguage((language) => words.useLanguage(language) && refresh.force());
+// in the world's test
+assert.deepEqual(catalogProblems({ en, sv }, "en"), []);
+```
+
+`pageWords` picks the app's language, then the browser's, then the fallback, by tag, by the same language of another
+region or by a language's name (the app names it, such as `English`); `useLanguage` takes the app's when it arrives
+later and says whether the words changed. `say` reads the fallback's row for a key the language lacks and warns once,
+and formats every number for the language with `Intl`. `fitted` writes a row through `fittedPageText`.
+`catalogProblems` lists every key a language lacks or adds, every row whose placeholders differ from the fallback's and
+every plural form a language needs and lacks.
 `screenPacer` defaults to a 250 ms beat, a 100 ms change request and three changed faces per animation frame;
 call `request()` after changes and `force()` after a press. `register()` returns an unregister callback; dispose
 the pacer and sheet when removing the UI. Canvas measurements are memoised and invalidated when fonts finish loading.
@@ -215,6 +240,30 @@ when a player changes their mind. The page steps fades a few times a second, nev
 A world whose scores or saves must hold against a modified page sends them to a server of its own with
 `scoreServer(scene, { url, tell })` (`altspacevr-kit/features`), which proves the player with a single-use role token on
 every request; the server to copy is `template/score-server/` (`share-state-and-sessions` says when and how).
+
+Play credits and secrets dealt a seat at a time ride on the same server and the same proof. The server keeps every
+balance and draws every outcome from the world's own tables (`src/ledger.ts`, `src/deals.ts` in the template), and the
+page only names what it wants:
+
+```ts
+import { creditLedger, newRunId, serverDeals } from "altspacevr-kit/features";
+
+const credits = creditLedger(scene, { url: SCORES_URL });
+const shown = await credits.balance();
+if (shown.ok) oddsBoard.set(shown.value.games["colour-wheel"]!);
+const round = newRunId();
+await credits.stake({ game: "colour-wheel", roundId: round, pick: "gold", amount: 10 });
+const settled = await credits.settle("colour-wheel", round);
+const deals = serverDeals(scene, { url: SCORES_URL });
+const mine = await deals.items("number-tiles", table.state.dealId, mySeat);
+```
+
+`stake` and `settle` are each taken once per player and round id, so a page resends either after a fault; a round's
+outcome is drawn on its first settle, the same for every player in it, and it takes no stakes after. `balance()`
+carries every game's odds (each pick's chance, what it pays and its average return) for the page to show beside the
+stake, and the top-ups left in the last 24 hours. `items` deals the asking player's seat on the first ask and answers
+the same after, `show` shows that seat at the end and `shown` reads every shown seat from the server. Each answer is
+`{ ok, value }` or `{ ok: false, reason, message }`, as the score server's are.
 
 ## Arcade machines
 
@@ -320,6 +369,39 @@ silent table host is taken over from by the next player at that table alone, and
 the clock it heard in the old host's last beat (`${tag}:${table}:beat`, once a second), so the old host's silence
 isn't charged to the player. `hosted()` lists the tables this
 page hosts. Each table host also writes the table's alive stamp, so a room arriving empty starts every table fresh.
+`hostChange(table, change)` runs an async change to the game's state on the table's host alone and keeps it as a move
+only if nothing moved while it awaited, for work `act` can't do, such as sealing a deal.
+
+A game whose dealer may know every hand but nobody else may seals them in the table's state. Each page keeps a key
+pair on its device and publishes the public half in its own user state; the host commits to each seat's items and
+seals them to that seat's key, each player opens their own, and every page checks the openings shown at the end:
+
+```ts
+import { checkShowdown, cryptoRandomBelow, dealSealed, openSeat, publishSealKey, sealContext, sealKeyOf, sealKeys,
+  shuffled } from "altspacevr-kit/features";
+import { deviceStorage } from "altspacevr-kit/sdk";
+
+const keys = await sealKeys(deviceStorage(warn));
+await publishSealKey(scene, keys);
+const context = (seat: number): string => sealContext("garden-tables", 0, dealId, seat);
+await tables.hostChange(0, async ({ seats }) => {
+  const pile = shuffled(TILES, cryptoRandomBelow);
+  const hands = new Map<number, { items: string[]; publicKey: string }>();
+  for (const [seat, uid] of seats.entries()) {
+    const publicKey = uid === null ? null : await sealKeyOf(scene, uid);
+    if (publicKey) hands.set(seat, { items: pile.splice(0, 5), publicKey });
+  }
+  const dealt = await dealSealed(hands, context);
+  return { ...tables.view(0).state, dealId, sealed: dealt.seats };
+});
+const mine = await openSeat(keys, view.state.sealed[String(view.mySeat)]!, context(view.mySeat!));
+const { held, broken } = await checkShowdown(view.state.sealed, shownOpenings, TILES);
+```
+
+`readSealedSeats(value, seats)` reads them back in the game's `readState`. An opening the player shows travels any
+way the world likes (an action, a request), since one that doesn't match its seat's commitment, repeats another seat's
+item or names one the pile never held breaks that seat in `checkShowdown`. The dealer still reads every hand; where
+nobody may, the score server deals them (`serverDeals`).
 
 ## Mounts and controls
 

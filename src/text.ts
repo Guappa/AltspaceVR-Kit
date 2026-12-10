@@ -147,6 +147,7 @@ export const TEXT = {
       spaceState: "shared state stays on each player's own screen and nothing is kept for a joiner.",
       spaceStateListing:
         "a page can't read all shared keys at once or clear one, so claims and queues built on them stay off; update the app.",
+      userState: "the page can't publish or read players' own values, so no dealer can seal a hand to anyone.",
       oneShots: "players' presses never reach the host, so only the host's own presses act.",
       roleToken: "nobody is taken as the world's owner, so owner controls stay hidden.",
       teleport: "the page can't move a player, so a player stays where they stand.",
@@ -227,6 +228,30 @@ export const TEXT = {
       `Table ${table + 1}: ${name} let ${turns} turns in a row run out (a stalled page, a headset taken off or a player who walked away), so the host stands them up and the table plays on. They can sit again.`,
     left: (table: number, name: string): string =>
       `Table ${table + 1}: ${name} left the world, so the host frees their seat and the table plays on.`,
+  },
+  sealed: {
+    storedKeysUnreadable: (reason: string): string =>
+      `Sealed seats: this device's saved sealing keys don't load (${reason}), so the page makes new ones; anything sealed to the old ones can't be opened here, and the dealer has to deal this seat again.`,
+    notPublished: (reason: string): string =>
+      `Sealed seats: the app didn't publish this page's sealing key (${reason}; SDK Play mode without local multiplayer has no user state), so no dealer can seal a hand to this player. Rejoin, or test with local multiplayer.`,
+  },
+  words: {
+    missingRow: (key: string, language: string): string =>
+      `Words: no row "${key}" in ${language} or the fallback language, so the key shows as it is. Add the row to every language's file; the world's test runs catalogProblems to catch it.`,
+    missingValue: (key: string, name: string): string =>
+      `Words: the row "${key}" has a {${name}} the page didn't fill, so it shows as it is. Pass ${name} with the row.`,
+    noFallback: (fallback: string): string =>
+      `Words: the catalog has no file for the fallback language "${fallback}", which every other language is checked against. Add it, or name a language the catalog has.`,
+    notALanguage: (language: string): string =>
+      `Words: "${language}" isn't a language tag (such as en, sv or pt-BR), so no player's language can match it. Rename its file to the tag.`,
+    keyMissing: (language: string, key: string): string =>
+      `Words: ${language} has no row "${key}", so its players read the fallback language there. Translate it.`,
+    keyExtra: (language: string, key: string, fallback: string): string =>
+      `Words: ${language} has a row "${key}" that ${fallback} lacks (a renamed or removed key), so nothing says it. Rename or remove it.`,
+    placeholdersDiffer: (language: string, key: string, expected: readonly string[], found: readonly string[]): string =>
+      `Words: ${language}'s "${key}" fills {${found.join("}, {")}} where the fallback fills {${expected.join("}, {")}}, so a value would go missing or show as braces. Use the same names.`,
+    formsMissing: (language: string, key: string, forms: readonly string[]): string =>
+      `Words: ${language}'s "${key}" counts things but lacks the ${forms.join(", ")} form${forms.length === 1 ? "" : "s"} the language needs, so those counts read the other form. Add them.`,
   },
   controls: {
     unknownName: (kind: string, name: string): string =>
