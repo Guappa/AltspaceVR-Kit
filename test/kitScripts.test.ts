@@ -80,8 +80,9 @@ describe("the kit's own scripts", () => {
       .map(({ text }) => checkedOn(text))
       .filter(Boolean)
       .sort()[0];
-    const citing = skills.find(({ text }) => checkedOn(text) === oldest && text.includes(SDK_DOCS_BASE))!;
-    const page = new RegExp(`${SDK_DOCS_BASE.replaceAll(".", "\\.")}([\\w./-]+\\.md)`).exec(citing.text)?.[1] ?? "";
+    const cited = new RegExp(`${SDK_DOCS_BASE.replaceAll(".", "\\.")}([\\w./-]+\\.md)`);
+    const citing = skills.find(({ text }) => checkedOn(text) === oldest && cited.test(text))!;
+    const page = cited.exec(citing.text)?.[1] ?? "";
     const sha = "a".repeat(40);
     const api = "https://api.github.com/repos/SideQuestVR/BanterSDK";
     const root = folder();
