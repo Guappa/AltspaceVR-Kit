@@ -5,6 +5,8 @@ import { watchLocalPresence } from "./presence.ts";
 export interface Surface {
   // null makes it ordinary ground again; a change reaches a player already standing on it
   change(changes: BS.MovementChanges | null): void;
+  // ordinary ground for good: the zone is no longer watched and the page's own holder leaves the scene
+  stop(): void;
 }
 
 // How the local player moves while standing in `zone` (ice, mud), through the SDK's Player Physics; leaving switches it off, which puts the world's own values back.
@@ -24,7 +26,7 @@ export async function surfaceArea(zone: BS.GameObject, changes: BS.MovementChang
     holder.SetActive(inside && current !== null && physics !== null).catch(failed);
   };
   apply();
-  watchLocalPresence(zone, (nowInside) => {
+  const presence = watchLocalPresence(zone, (nowInside) => {
     inside = nowInside;
     apply();
   });
@@ -33,6 +35,14 @@ export async function surfaceArea(zone: BS.GameObject, changes: BS.MovementChang
       current = next;
       if (physics && next) physics.changes = next;
       apply();
+    },
+    stop() {
+      presence.stop();
+      inside = false;
+      holder
+        .SetActive(false)
+        .then(() => holder.Destroy())
+        .catch(failed);
     },
   };
 }

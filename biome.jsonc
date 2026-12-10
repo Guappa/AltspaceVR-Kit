@@ -15,7 +15,7 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["../sdk/**", "../ui/**", "../net/**", "../features/**"],
+                    "group": ["../sdk/**", "../ui/**", "../net/**", "../features/**", "../text.ts", "../../text.ts"],
                     "message": "math imports nothing outside math."
                   }
                 ]

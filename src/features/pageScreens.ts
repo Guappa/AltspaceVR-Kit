@@ -80,16 +80,16 @@ export function wireScreenClicks(
   });
 }
 
-// Where a laser aims on the screen in sheet pixels, smoothed of the hand's shake; null once it leaves or points off the region.
+// Where a laser aims on the screen in sheet pixels, smoothed of the hand's shake; null once it leaves or points off the region. The returned function stops it.
 export function wireScreenAim(
   face: BS.GameObject,
   rect: ScreenRect,
   aim: (point: PagePoint | null) => void,
   smoothing: AimSmoothing = AIM_SMOOTHING,
-  clock: () => number = Date.now,
-): void {
+  clock: () => number = () => performance.now(),
+): () => void {
   const filter = aimFilter(smoothing);
-  quadAim(face, (corners, hit) => {
+  return quadAim(face, (corners, hit) => {
     const point = hit && pagePointOf(corners, rect, hit);
     if (!point) {
       filter.reset();

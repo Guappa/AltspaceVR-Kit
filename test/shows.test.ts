@@ -14,7 +14,10 @@ const LANTERN_SHOW: Timeline<"dim" | "rise" | "burst" | "glow"> = {
 };
 
 beforeEach(() => mock.timers.enable({ apis: ["setTimeout", "Date"], now: 100_000 }));
-afterEach(() => mock.timers.reset());
+afterEach(() => {
+  mock.timers.reset();
+  mock.restoreAll();
+});
 
 it("puts a late joiner in the cue everyone else is in, seconds into it", () => {
   const moment = timelineMoment(LANTERN_SHOW, 100_000, 103_500);
@@ -84,4 +87,39 @@ it("ends at once for a show already over, and plays nothing after a stop", () =>
   show.stop();
   mock.timers.tick(10_000);
   assert.deepEqual(heard, ["dim"]);
+});
+
+it("gives a late joiner every cue that shares the moment it lands in", () => {
+  const heard: string[] = [];
+  const together: Timeline<"lights" | "music" | "fade"> = {
+    cues: [
+      { name: "lights", at: 3 },
+      { name: "music", at: 3 },
+      { name: "fade", at: 6 },
+    ],
+    lastsSeconds: 8,
+  };
+  runShow(together, { startedAt: 96_000, onCue: (cue, secondsInto) => heard.push(`${cue.name}@${secondsInto}`) });
+  assert.deepEqual(heard, ["lights@1", "music@1"]);
+});
+
+it("turns down a start that isn't a time, saying what to pass", () => {
+  for (const startedAt of [Number.NaN, Number.POSITIVE_INFINITY]) {
+    assert.throws(() => runShow(LANTERN_SHOW, { startedAt, onCue: () => {} }), /timelineStartedAt/);
+  }
+});
+
+it("waits out a start further off than one timer can hold in steps a timer keeps", () => {
+  const heard: string[] = [];
+  const waits: number[] = [];
+  const mockedTimeout = globalThis.setTimeout;
+  mock.method(globalThis, "setTimeout", (run: () => void, waitMs: number) => {
+    waits.push(waitMs);
+    return mockedTimeout(run, waitMs);
+  });
+  const fortyDays = 40 * 24 * 3600 * 1000;
+  runShow(LANTERN_SHOW, { startedAt: 100_000 + fortyDays, onCue: (cue) => heard.push(cue.name) });
+  mock.timers.tick(fortyDays);
+  assert.deepEqual(heard, ["dim"]);
+  assert.ok(Math.max(...waits) <= 2 ** 31 - 1, "setTimeout fires at once for a longer wait");
 });

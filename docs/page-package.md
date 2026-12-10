@@ -250,10 +250,9 @@ clock for loops that need no start.
 
 Effects and sounds come from pools the scene holds. `effectPool(effects, lastsMs).burstAt(point)` takes a free member
 (else the one playing longest), moves it, switches it on, which restarts its clips and particles, and off after
-`lastsMs`. `soundPool(scene, sources, { clipMs }).playAt(clip, point)` sends the sounds asked for in one turn of the
-page together: every source's place in one `SetComponents` message, then a `PlayOneShot` each, a clip asked twice
-within `mergeMetres` played once and never more at once than the pool holds. An app without batched writes gets a
-`SetPosition` each.
+`lastsMs`; `dispose()` switches off every effect still on. `soundPool(sources, { clipMs }).playAt(clip, point)`
+gathers the sounds asked for in one turn of the page, a clip asked twice within `mergeMetres` played once and never
+more at once than the pool holds, and moves each source with an awaited `SetPosition` before its `PlayOneShot`.
 
 ```ts
 import { effectPool, soundPool, surfaceArea } from "altspacevr-kit/sdk";
@@ -261,10 +260,10 @@ import { comfortSettings, wireScreenAim } from "altspacevr-kit/features";
 import { dailySeed, seededRandom, shuffled } from "altspacevr-kit/math";
 
 const bursts = effectPool(sparkObjects, 1500);
-const chimes = soundPool(scene, chimeSources, { clipMs: 2000 });
+const chimes = soundPool(chimeSources, { clipMs: 2000 });
 const pond = await surfaceArea(pondZone, null);
 pond.change(frozen ? { physics_move_acceleration: 2.2, physics_move_speed: 3 } : null);
-wireScreenAim(quad, layout.region, (point) => moveCrosshair(point));
+const stopAim = wireScreenAim(quad, layout.region, (point) => moveCrosshair(point));
 const comfort = comfortSettings();
 comfort.watch(({ reducedFlashing }) => lanternFlicker(!reducedFlashing));
 const todays = seededRandom(dailySeed(Date.now(), "route"));
@@ -272,12 +271,15 @@ const todaysRoute = shuffled(STOPS, (bound) => Math.floor(todays() * bound));
 ```
 
 `surfaceArea(zone, changes)` switches the SDK's Player Physics on while the local player stands in the zone and off as
-they leave, which puts the world's own values back; `change` swaps the surface or makes it ordinary ground (null). It
+they leave, which puts the world's own values back; `change` swaps the surface or makes it ordinary ground (null),
+and `stop` ends it for good, removing the holder it made. It
 needs the world's "Scripts may change physics" set to Any script, and a surface that never changes is a Settings Zone
 in the scene instead (`configure-world-settings`). `wireScreenAim(face, rect, aim)` follows the laser on a page screen in
 sheet pixels through `aimFilter`, a 1€ filter that holds a resting aim still and keeps up with a sweep, and hands
-`null` when the laser leaves. `comfortSettings()` keeps a player's turning, reduced flashing and reduced motion on their
-device, reads back only the fields that still check out, and tells each watcher at once and on every change.
+`null` when the laser leaves; the function it returns stops following. `comfortSettings()` keeps a player's turning, reduced flashing and reduced motion on their
+device, reads back only the fields that still check out (a snap turn held between 1 and 180 degrees), hands out
+choices that can't be changed in place, and tells each watcher at once and on every change, one that throws logged
+without keeping the change from the rest.
 `dailySeed(ms, salt)` is the same for everyone on one UTC day. `fairRandomInt(bound)` and `shuffled(items)` draw from
 `crypto.getRandomValues` with rejection sampling, so no number is favoured; `shuffled` takes a seeded `below` where
 every page must shuffle alike.

@@ -44,7 +44,6 @@ export const CAPABILITIES = {
   animatorBools: ["Unity.Animator#SetBool"],
   animatorFades: ["Unity.Animator#CrossFadeInFixedTime"],
   sounds: ["AudioSource#PlayOneShot", "AudioSource#Play"],
-  batchedWrites: ["ComponentQuery#Add", "Scene#SetComponents", "CT.Transform"],
   playerPhysics: ["PlayerPhysics"],
   bodies: ["Rigidbody#MovePosition", "Rigidbody#MoveRotation"],
   headAttachments: ["AttachedObject#Attach", "AvatarBoneName.HEAD"],

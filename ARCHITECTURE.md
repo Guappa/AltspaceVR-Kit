@@ -34,9 +34,9 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   `unityBridge.ts` turns the undocumented component bridge's groups into what the page may call.
   `oneShots.ts` reads tagged one-shots and their sender; `roles.ts` asks the app's role token whether the local player
   owns the world. `quadClicks.ts` supplies world corners and click points for unit quads, reading the corners afresh
-  on each click, and the laser's aim point on one, reading them as the pointer arrives. `scenePools.ts` takes members
+  on each click, and the laser's aim point on one, reading them once per visit of the pointer. `scenePools.ts` takes members
   of a scene-built pool in turn: `effectPool` bursts an effect at a spot and switches it off after its time,
-  `soundPool` places one turn's sounds in a single `SetComponents` message and plays each. `surfaces.ts` switches the
+  `soundPool` gathers one turn's sounds, moves each source with an awaited `SetPosition` and then plays it. `surfaces.ts` switches the
   SDK's Player Physics on while the local player stands in a zone, for ice or mud that comes and goes in play.
   `placement.ts`, `bsValues.ts` (vectors, and `hexColour` for a colour a graph parses), `deviceStorage.ts` and
   `errors.ts` are small helpers.
@@ -110,8 +110,9 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   `travelVeil.ts` pins a world's shell round the page's own player's head and plays one 0-to-1 timeline in `_Tint`'s
   alpha (`_Glow` the swirl's colour): shut at `VEIL_SHUT_AT`, the jump, the rush to `VEIL_OPEN_FROM`, then open; a failed
   jump still opens. The world's shader draws every beat from that value.
-- `src/text.ts` holds every sentence the kit writes, to a player or the console. Words a player reads that belong to a
-  world come in as parameters.
+- `src/text.ts` holds every sentence the kit writes, to a player or the console, but the maths', which
+  `src/math/messages.ts` holds so math imports nothing outside math. Words a player reads that belong to a world come
+  in as parameters.
 - `checks/` is what each world runs: `biome-base.jsonc`, `style-rules.ts` (each rule a function over files),
   `check-boot.mjs`, `jscpd.json`, `world-checks.yml` (a thin caller of the kit's reusable `.github/workflows/world-checks.yml`) and `world-words.json` (the genre words nothing
   that ships may use). `sdk-watch.mjs` and `sdk-watch.yml` (a thin caller of the reusable `.github/workflows/sdk-watch.yml`) compare a world's pinned creator

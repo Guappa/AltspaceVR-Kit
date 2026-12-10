@@ -19,6 +19,9 @@ function useSdk(log: string[], refuse = false): { physics: { changes: unknown }[
         async SetActive(on: boolean): Promise<void> {
           log.push(on ? "moving changed" : "moving as usual");
         }
+        async Destroy(): Promise<void> {
+          log.push(`removed ${this.name}`);
+        }
         async AddComponent(component: { changes: unknown }): Promise<unknown> {
           if (refuse) throw new Error("script_physics");
           log.push("physics added");
@@ -42,10 +45,11 @@ function fakeZone() {
   const zone = {
     name: "Pond",
     On: (event: string, handler: (event: ZoneEvent) => void) => handlers.set(event, handler),
+    Off: (event: string) => handlers.delete(event),
     SetActive: async () => {},
   } as unknown as BS.GameObject;
   const step = (event: string, isLocal = true): void =>
-    handlers.get(event)!({ detail: { user: { isLocal }, tag: "BSLocalCharacterFeet" } } as ZoneEvent);
+    handlers.get(event)?.({ detail: { user: { isLocal }, tag: "BSLocalCharacterFeet" } } as ZoneEvent);
   return { zone, step };
 }
 
@@ -86,4 +90,20 @@ it("says why when the app turns the change down, and leaves the area ordinary gr
   assert.equal(log.includes("moving changed"), false);
   assert.equal(warned.length, 1);
   assert.match(warned[0]!, /Surface Pond: .*script_physics.*Scripts may change physics/);
+});
+
+it("stops for good: ordinary ground, the zone no longer watched and its holder gone", async () => {
+  const log: string[] = [];
+  useSdk(log);
+  const { zone, step } = fakeZone();
+  const surface = await surfaceArea(zone, { physics_move_speed: 1.5 });
+  step("trigger-enter");
+  await settle();
+  log.length = 0;
+  surface.stop();
+  await settle();
+  step("trigger-exit");
+  step("trigger-enter");
+  await settle();
+  assert.deepEqual(log, ["moving as usual", "removed Pond surface"]);
 });

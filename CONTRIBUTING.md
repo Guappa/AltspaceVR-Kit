@@ -56,7 +56,8 @@ A skill is `skills/<name>/SKILL.md` in the [Agent Skills](https://agentskills.io
 
 - Names say what a thing is; no abbreviations beyond well-known ones.
 - Comments are rare and say why, never what.
-- Every message a player or creator reads lives in `src/text.ts` and says what happened, why, and what to try.
+- Every message a player or creator reads lives in `src/text.ts` (the maths' in `src/math/messages.ts`) and says
+  what happened, why, and what to try.
 - The page package's areas import only the ones below them ([ARCHITECTURE.md](ARCHITECTURE.md)); Biome enforces it.
 
 ## Licence

@@ -162,9 +162,9 @@
   {
     "id": "no-batched-sound-play",
     "gap": "No page call plays several sounds at once; each PlayOneShot is its own message.",
-    "workaround": "Sounds asked for in one turn of the page are placed together in one SetComponents message, a clip asked twice side by side plays once, and a turn plays no more than the pool holds.",
+    "workaround": "Sounds asked for in one turn of the page are gathered: a clip asked twice side by side plays once, a turn plays no more than the pool holds, and each source is moved with an awaited SetPosition before its PlayOneShot.",
     "where": "kit src/sdk/scenePools.ts",
-    "recheck": "Search the audio and scene API docs for playing several clips or sources in one call.",
+    "recheck": "Search the audio and scene API docs for playing several clips or sources in one call, or for placing several objects in one message.",
     "reviewBy": "2027-03-08"
   }
 ]

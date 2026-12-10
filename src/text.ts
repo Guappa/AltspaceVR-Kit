@@ -11,6 +11,14 @@ export const TEXT = {
     otherBuild: (stampName: string): string =>
       `Scene: this page was built for the scene that carries "${stampName}", and the loaded one doesn't (the app keeps a built scene cached for a few minutes after an upload, or the scene generator didn't run before the build). Rejoin in a few minutes; if it stays, stamp the scene with the world's generator, rebuild the page and upload both.`,
   },
+  placement: {
+    moveFailed: (name: string, reason: string): string =>
+      `Object ${name}: the app wouldn't move it (${reason}), so it stays where it was until the next move. Check it carries a BS Object Id and isn't removed from the scene, then rejoin.`,
+  },
+  shows: {
+    badStart: (startedAt: number): string =>
+      `Show: its start (${startedAt}) isn't a time in milliseconds, so there is no moment to play from. Pass timelineStartedAt's result, built from a record whose stampedAt is Date.now() and whose leadSeconds is a number.`,
+  },
   store: {
     retrying: (feature: string, path: string): string =>
       `${feature}: the server is limiting writes to "${path}" (rate_limited); the latest value waits and retries while this page may still write it. Give the connection a moment to catch up.`,
@@ -33,15 +41,11 @@ export const TEXT = {
     watchOnly:
       "Requests: this page only watches, as the world was updated to a build it can't play along with; rejoin the world to play.",
   },
-  random: {
-    badBound: (bound: number): string =>
-      `Random: asked for a number below ${bound}, which isn't a whole number from 1 to 2^32, so there is nothing to pick from fairly. Pass the count of choices, such as a list's length.`,
-  },
   pools: {
     effectFailed: (name: string, reason: string): string =>
       `Effect ${name}: the app wouldn't switch it on or off (${reason}), so this burst may not show, or may stay on until the pool comes round to it again. Check it carries a BS Object Id and is switched on in the scene at load.`,
-    soundsFailed: (count: number, reason: string): string =>
-      `Sounds: the app wouldn't place ${count} pooled sounds (${reason}), so they weren't played. Check each source carries a BS Object Id, and the page's capabilities line for missing sound or batch members.`,
+    soundFailed: (name: string, reason: string): string =>
+      `Sound ${name}: the app wouldn't move the pooled source (${reason}), so this sound wasn't played. Check the source carries a BS Object Id, and the page's capabilities line for missing placement or sound members.`,
   },
   surfaces: {
     failed: (name: string, reason: string): string =>
@@ -49,6 +53,8 @@ export const TEXT = {
   },
   comfort: {
     label: "Comfort settings",
+    watcherFailed: (reason: string): string =>
+      `Comfort settings: one part of the world threw while taking a player's new choices (${reason}), so that part may still follow the old ones; the rest were told. Look for the watch callback that throws in the page's own code.`,
   },
   presence: {
     recheckFailed: (name: string, reason: string): string =>
@@ -186,7 +192,6 @@ export const TEXT = {
       animatorFades:
         "animations can't be crossfaded to a shared moment, so page-driven characters stay in their default state; update the app.",
       sounds: "no sound the page plays is heard.",
-      batchedWrites: "pooled sounds are placed one message each, which costs the bridge more in a busy moment.",
       playerPhysics: "areas that change how a player moves (ice, mud) feel like ordinary ground.",
       bodies: "a moving body set going by the page doesn't keep its place.",
       headAttachments: "notices pinned to a player's view don't show.",

@@ -111,10 +111,10 @@ playing at once.
   ([audio](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/audio.md)) before it plays; voice keeps
   its pitch.
 - Sounds placed where things happen (hits across a field) come from a few positioned sources the page moves. The SDK has
-  no call that plays several at once, so the kit's `soundPool` (`altspacevr-kit/sdk`) sends the sounds asked for in one
-  turn of the page together: every source's new place in one `SetComponents` message
-  ([scene API](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-api.md), Batch Operations),
-  then a play each. A clip asked for twice side by side plays once, and a turn never plays more than the pool holds.
+  no call that plays several at once, so the kit's `soundPool` (`altspacevr-kit/sdk`) gathers the sounds asked for in
+  one turn of the page: a clip asked for twice side by side plays once, a turn never plays more than the pool holds,
+  and each source is moved and the move awaited before it plays, so it never sounds from where it last was
+  ([GameObject API](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/gameobject-api.md)).
 - We recommend a custom rolloff curve on positioned sources: inverse-distance near the source (half the level for each
   doubling of distance, as [Meta's sound design](https://developers.meta.com/horizon/design/immersive_sound/) describes)
   with a linear tail to silence at the range, because a linear fade sounds flat close to the source and a logarithmic

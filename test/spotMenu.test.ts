@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { afterEach, describe, it, mock } from "node:test";
 import { spotMenu } from "../src/ui/spotMenu.ts";
 
 interface Call {
@@ -9,7 +9,7 @@ interface Call {
 }
 
 // the part of the app's objects the primitive uses, recording each call by the object's name
-function stubScene(): Call[] {
+function stubScene(refuseMoves = false): Call[] {
   const calls: Call[] = [];
   class Vector3 {
     x: number;
@@ -55,8 +55,9 @@ function stubScene(): Call[] {
       this.record("SetParent", parent.name, stays);
       return Promise.resolve();
     }
-    SetPosition(position: Vector3): void {
+    SetPosition(position: Vector3): Promise<void> {
       this.record("SetPosition", position);
+      return refuseMoves ? Promise.reject(new Error("object_missing")) : Promise.resolve();
     }
     SetRotation(rotation: Quaternion): void {
       this.record("SetRotation", rotation);
@@ -80,6 +81,8 @@ const spot = {
 const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 
 describe("a spot's menu", () => {
+  afterEach(() => mock.restoreAll());
+
   it("orbits by default: a pivot turned about Y alone to each viewer, the panel hanging toward them at the spot's distance", () => {
     const calls = stubScene();
     spotMenu(holderNamed("Menu")).place(spot);
@@ -120,5 +123,15 @@ describe("a spot's menu", () => {
         ["Menu", "SetRotation", [{ x: 0, y: 1, z: 0, w: 0 }]],
       ],
     );
+  });
+
+  it("says why in the log when the app won't move it, rather than leaving the refusal unhandled", async () => {
+    const warned: string[] = [];
+    mock.method(console, "warn", (line: string) => warned.push(line));
+    stubScene(true);
+    spotMenu(holderNamed("Menu"), { orbit: false }).place(spot);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(warned.length, 1);
+    assert.match(warned[0]!, /Object Menu: .*object_missing/);
   });
 });

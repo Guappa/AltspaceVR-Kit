@@ -1,5 +1,6 @@
 import { isNumber } from "../math/readers.ts";
 import { type DeviceStorage, deviceStorage } from "../sdk/deviceStorage.ts";
+import { errorCode } from "../sdk/errors.ts";
 import { TEXT } from "../text.ts";
 
 // A player's own comfort choices, kept on their device: what the world itself turns, flashes or shakes follows them.
@@ -29,15 +30,28 @@ export const COMFORT_DEFAULTS: ComfortChoices = {
 
 export const COMFORT_STORAGE_KEY = "altspacevr-kit.comfort";
 
+// past half a turn a snap turns the other way round, and below a degree it is no turn at all
+const SNAP_DEGREES = { least: 1, most: 180 };
+
 // a value saved by another build, or edited by hand, keeps only the fields that still read right
-function readChoices(saved: unknown, defaults: ComfortChoices): ComfortChoices {
+function readChoices(saved: unknown, defaults: ComfortChoices): Readonly<ComfortChoices> {
   const fields = typeof saved === "object" && saved !== null ? (saved as Record<string, unknown>) : {};
-  return {
+  return Object.freeze({
     turning: fields.turning === "snap" || fields.turning === "smooth" ? fields.turning : defaults.turning,
-    snapDegrees: isNumber(fields.snapDegrees) && fields.snapDegrees > 0 ? fields.snapDegrees : defaults.snapDegrees,
+    snapDegrees: isNumber(fields.snapDegrees)
+      ? Math.min(SNAP_DEGREES.most, Math.max(SNAP_DEGREES.least, fields.snapDegrees))
+      : defaults.snapDegrees,
     reducedFlashing: typeof fields.reducedFlashing === "boolean" ? fields.reducedFlashing : defaults.reducedFlashing,
     reducedMotion: typeof fields.reducedMotion === "boolean" ? fields.reducedMotion : defaults.reducedMotion,
-  };
+  });
+}
+
+function tell(listener: (choices: ComfortChoices) => void, choices: ComfortChoices): void {
+  try {
+    listener(choices);
+  } catch (error) {
+    console.warn(TEXT.comfort.watcherFailed(errorCode(error)));
+  }
 }
 
 export function comfortSettings(
@@ -51,7 +65,7 @@ export function comfortSettings(
     change(changed) {
       choices = readChoices({ ...choices, ...changed }, choices);
       storage.write(COMFORT_STORAGE_KEY, choices);
-      for (const listener of listeners) listener(choices);
+      for (const listener of listeners) tell(listener, choices);
     },
     watch(listener) {
       listeners.add(listener);

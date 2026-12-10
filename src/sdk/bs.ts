@@ -46,7 +46,6 @@ declare global {
       readonly AudioSource: { readonly componentType: "AudioSource" };
       readonly Rigidbody: { readonly componentType: "Rigidbody" };
       readonly Light: { readonly componentType: "Light" };
-      readonly Transform: { readonly componentType: "Transform" };
     }
 
     const CT: ComponentTypes;
@@ -153,8 +152,6 @@ declare global {
       SetBlockLeftTrigger(blocked: boolean): Promise<void>;
       SetBlockRightTrigger(blocked: boolean): Promise<void>;
       OneShot(message: object): Promise<void>;
-      // property writes across any number of components in one message to Unity
-      SetComponents(query: ComponentQuery, readBack?: boolean): Promise<void>;
       Find(name: string): Promise<GameObject | null>;
       // a hierarchy path, each object on it carrying a BS Object Id; a top-level object's path is its plain name
       FindByPath(path: string): Promise<GameObject | undefined>;
@@ -183,7 +180,8 @@ declare global {
       // the parent's unityId as a string, "0" at the top of the scene
       parent?: string;
       SetActive(active: boolean): Promise<void>;
-      SetPosition(position: Vector3): void;
+      Destroy(): Promise<void>;
+      SetPosition(position: Vector3): Promise<void>;
       SetRotation(rotation: Quaternion): void;
       SetLocalPosition(position: Vector3): void;
       SetLocalRotation(rotation: Quaternion): void;
@@ -195,7 +193,6 @@ declare global {
       GetComponent(type: ComponentTypes["AudioSource"]): AudioSource | null;
       GetComponent(type: ComponentTypes["Rigidbody"]): Rigidbody | null;
       GetComponent(type: ComponentTypes["Light"]): Light | null;
-      GetComponent(type: ComponentTypes["Transform"]): Transform | null;
       // only components on objects that carry a BS Object Id come back
       GetComponentAsync<Kind>(type: abstract new () => Kind): Promise<Kind | null>;
       GetComponentsInChildrenAsync<Kind>(type: abstract new () => Kind, includeInactive: boolean): Promise<Kind[]>;
@@ -209,15 +206,6 @@ declare global {
     }
 
     class Component {}
-
-    class ComponentQuery {
-      Add(component: Component, properties: PropertyName[]): ComponentQuery;
-    }
-
-    // its cached position is changed in place and sent with SetComponents, as assigning a new one sends it at once
-    class Transform extends Component {
-      position: VectorValue;
-    }
 
     // changes the local player's movement while enabled, by the settings' keys; disabling it puts the world's own back
     class PlayerPhysics extends Component {

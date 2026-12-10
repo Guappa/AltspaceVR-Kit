@@ -47,3 +47,17 @@ it("gives everyone the same seed through one UTC day and a new one the next", ()
   assert.notEqual(dailySeed(evening), dailySeed(nextDay));
   assert.notEqual(dailySeed(morning, "route"), dailySeed(morning, "puzzle"));
 });
+
+it("gives up with a reason on a given word source that never lands in range, rather than drawing forever", () => {
+  const stuck: RandomWords = (words) => {
+    words[0] = 2 ** 32 - 1;
+    return words;
+  };
+  assert.throws(() => fairRandomInt(6, stuck), /never gives a fair pick/);
+});
+
+it("turns down a day seed for a time that has no day, saying what to pass", () => {
+  for (const milliseconds of [Number.NaN, Number.POSITIVE_INFINITY, 9e15]) {
+    assert.throws(() => dailySeed(milliseconds), /Daily seed: .*Date\.now\(\)/);
+  }
+});

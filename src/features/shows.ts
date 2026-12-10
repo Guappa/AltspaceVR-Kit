@@ -1,4 +1,5 @@
 import { cuesBetween, type Timeline, type TimelineCue, timelineMoment } from "../math/timeline.ts";
+import { TEXT } from "../text.ts";
 
 export interface ShowOptions<Name extends string> {
   startedAt: number;
@@ -12,9 +13,13 @@ export interface Show {
   stop(): void;
 }
 
-// Plays a timeline from its shared start: a page joining mid-show gets the cue it lands in, then every later one on time.
+// setTimeout fires at once for anything past a signed 32-bit count of milliseconds, so a longer wait is taken in steps
+const LONGEST_TIMER_MS = 2 ** 31 - 1;
+
+// Plays a timeline from its shared start: a page joining mid-show gets the cues it lands in, then every later one on time.
 export function runShow<Name extends string>(timeline: Timeline<Name>, options: ShowOptions<Name>): Show {
   const { startedAt, onCue, onEnd, clock = Date.now } = options;
+  if (!Number.isFinite(startedAt)) throw new RangeError(TEXT.shows.badStart(startedAt));
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
   const finish = (): void => {
@@ -34,12 +39,18 @@ export function runShow<Name extends string>(timeline: Timeline<Name>, options: 
       return;
     }
     const nextAt = moment.next?.at ?? timeline.lastsSeconds;
-    timer = setTimeout(() => scheduleFrom(moment.elapsedSeconds), Math.max(0, (nextAt - moment.elapsedSeconds) * 1000));
+    const waitMs = Math.min(LONGEST_TIMER_MS, Math.max(0, (nextAt - moment.elapsedSeconds) * 1000));
+    timer = setTimeout(() => scheduleFrom(moment.elapsedSeconds), waitMs);
   };
   const joined = timelineMoment(timeline, startedAt, clock());
   if (joined.over) finish();
   else {
-    if (joined.current) onCue(joined.current.cue, joined.current.secondsInto);
+    // several cues can share one moment (lights and sound together), and a late joiner needs them all
+    const landedAt = joined.current?.cue.at;
+    for (const cue of timeline.cues.filter((candidate) => candidate.at === landedAt)) {
+      if (stopped) break;
+      onCue(cue, joined.elapsedSeconds - cue.at);
+    }
     if (!stopped) scheduleFrom(joined.elapsedSeconds);
   }
   return {

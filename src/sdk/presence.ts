@@ -4,6 +4,7 @@ import { errorCode } from "./errors.ts";
 export interface LocalPresence {
   // a zone the player has provably left (another zone far off took them in) drops whatever count it still holds
   forget(): void;
+  stop(): void;
 }
 
 // the player's hands fire zones too, but reaching into a zone isn't standing in it
@@ -20,8 +21,10 @@ export function watchLocalPresence(zone: BS.GameObject, onChange: (inside: boole
       contacts = Math.max(0, contacts + step);
       if (contacts > 0 !== wasInside) onChange(contacts > 0);
     };
-  zone.On("trigger-enter", track(1));
-  zone.On("trigger-exit", track(-1));
+  const entered = track(1);
+  const exited = track(-1);
+  zone.On("trigger-enter", entered);
+  zone.On("trigger-exit", exited);
   // a player already standing in the zone entered before anyone listened; switching it back on reports them again
   const recheckFailed = (error: unknown): void => console.warn(TEXT.presence.recheckFailed(zone.name ?? "", errorCode(error)));
   zone.SetActive(false).catch(recheckFailed);
@@ -31,6 +34,10 @@ export function watchLocalPresence(zone: BS.GameObject, onChange: (inside: boole
       if (contacts === 0) return;
       contacts = 0;
       onChange(false);
+    },
+    stop(): void {
+      zone.Off("trigger-enter", entered);
+      zone.Off("trigger-exit", exited);
     },
   };
 }

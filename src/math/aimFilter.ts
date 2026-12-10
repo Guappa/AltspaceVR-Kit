@@ -27,12 +27,13 @@ export function aimFilter(smoothing: AimSmoothing = AIM_SMOOTHING): AimFilter {
   let last: { point: AimPoint; speed: AimPoint; atMs: number } | null = null;
   return {
     next(point, atMs) {
-      if (!last) {
+      // a clock that steps back (a reset or another clock) would hold the aim at its old time, so it starts afresh there
+      if (!last || atMs < last.atMs) {
         last = { point, speed: { x: 0, y: 0 }, atMs };
         return point;
       }
       const seconds = (atMs - last.atMs) / 1000;
-      if (seconds <= 0) return last.point;
+      if (seconds === 0) return last.point;
       const speedBlend = blendFor(smoothing.speedCutoff, seconds);
       const speed = {
         x: last.speed.x + speedBlend * ((point.x - last.point.x) / seconds - last.speed.x),
