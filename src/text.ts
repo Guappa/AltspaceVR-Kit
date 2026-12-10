@@ -49,7 +49,7 @@ export const TEXT = {
     noToken: (reason: string): string =>
       `Scores: the app gave this page no role token (${reason}; a guest or a space still loading gets none), so the world's server can't tell who this player is and keeps nothing for them. Sign in to SideQuest, or try again once the space has loaded.`,
     unreachable: (url: string, reason: string): string =>
-      `Scores: could not reach the world's server at ${url} (${reason}; no connection, the server asleep or down, or its allowed address not this world's). Try again in a moment; if it stays, check the server is running and its WORLD_ADDRESS.`,
+      `Scores: could not reach the world's server at ${url} (${reason}; no connection, the server asleep or down, or its allowed address not this world's). Try again in a moment; if it stays, check the server is running and its WORLD_ORIGIN.`,
     refused: (code: string, detail: string): string => `Scores: the world's server turned the request down (${code}): ${detail}`,
     serverError: (status: number): string =>
       `Scores: the world's server answered HTTP ${status} without saying why (a crash or a proxy in front of it). Try again in a moment; if it stays, read the server's log.`,

@@ -8,8 +8,8 @@ import type { ScoreStore } from "./store.ts";
 
 export interface KeeperSetup {
   worldId: string;
-  // the world's address name, `my-world` in my-world.worldspace.host, the one origin whose pages may call
-  worldAddress: string;
+  // the world's own page origin, as its address shows it (https://<address>.<world host>), the only one whose pages may call
+  worldOrigin: string;
   games: Readonly<Record<string, GameDefinition>>;
   store: ScoreStore;
   nonces: NonceBook;
@@ -24,7 +24,6 @@ type BodyRead = { read: true; body: unknown } | { read: false; refusal: Refused 
 // each slot holds up to SAVE_CAP_BYTES, so the slots a player may fill bound what one account can store
 export const MOST_SAVE_SLOTS = 16;
 
-export const worldOrigin = (worldAddress: string): string => `https://${worldAddress}.worldspace.host`;
 
 const gameNamed = (games: KeeperSetup["games"], name: string): GameDefinition | undefined =>
   Object.hasOwn(games, name) ? games[name] : undefined;
@@ -127,8 +126,8 @@ async function readBody(request: Request): Promise<BodyRead> {
   }
 }
 
-const corsHeaders = (worldAddress: string): Record<string, string> => ({
-  "Access-Control-Allow-Origin": worldOrigin(worldAddress),
+const corsHeaders = (worldOrigin: string): Record<string, string> => ({
+  "Access-Control-Allow-Origin": worldOrigin,
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
   "Access-Control-Max-Age": "86400",
@@ -142,13 +141,13 @@ function replyWith(headers: Record<string, string>, answer: Answer): Response {
 }
 
 // For a host that turns a request away before the keeper sees it, with the same answer shape and CORS rule.
-export const refusalResponse = (worldAddress: string, refusal: Refused): Response =>
-  replyWith(corsHeaders(worldAddress), refusal);
+export const refusalResponse = (worldOrigin: string, refusal: Refused): Response =>
+  replyWith(corsHeaders(worldOrigin), refusal);
 
 // The one HTTP surface both hosts serve: the same endpoints, answers and CORS rule on Workers and on Node.
 export function scoreKeeper(setup: KeeperSetup): (request: Request) => Promise<Response> {
   const table = routes(setup);
-  const cors = corsHeaders(setup.worldAddress);
+  const cors = corsHeaders(setup.worldOrigin);
   const reply = (answer: Answer): Response => replyWith(cors, answer);
   return async (request) => {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });

@@ -15,7 +15,7 @@ function setting(name: string): string {
   const value = process.env[name];
   if (value) return value;
   stop(
-    `${name} is not set. Set WORLD_ID (the world's id), WORLD_ADDRESS (my-world in my-world.worldspace.host) and NONCE_SECRET (${MIN_SECRET_LENGTH} or more random characters) in the app's environment, then start it again.`,
+    `${name} is not set. Set WORLD_ID (the world's id), WORLD_ORIGIN (the world's page origin, https://<address>.<world host>) and NONCE_SECRET (${MIN_SECRET_LENGTH} or more random characters) in the app's environment, then start it again.`,
   );
 }
 
@@ -24,7 +24,7 @@ if (!usableSecret(nonceSecret)) stop(REFUSALS["secret-unset"].detail);
 
 const running = await startServer({
   worldId: setting("WORLD_ID"),
-  worldAddress: setting("WORLD_ADDRESS"),
+  worldOrigin: setting("WORLD_ORIGIN"),
   nonceSecret,
   games: GAMES,
   verifySignature: signatureVerifier(sideQuestKeys()),

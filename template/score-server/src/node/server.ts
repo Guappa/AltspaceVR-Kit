@@ -20,7 +20,7 @@ const MOST_HEADERS_MS = 10_000;
 // Node checks those timeouts on this interval, 30 s by default, which would let a slow body outstay its limit
 const TIMEOUT_CHECKS_PER_LIMIT = 3;
 
-export interface NodeServerOptions extends Pick<KeeperSetup, "worldId" | "worldAddress" | "games" | "verifySignature"> {
+export interface NodeServerOptions extends Pick<KeeperSetup, "worldId" | "worldOrigin" | "games" | "verifySignature"> {
   // a folder that outlives a restart; the runs, boards and saves live in one SQLite file there
   dataDir: string;
   port: number;
@@ -96,7 +96,7 @@ export async function startServer(options: NodeServerOptions): Promise<RunningSe
     if (incoming.method !== "POST" || allow(addressOf(incoming, options.trustProxy ?? false), Date.now()))
       return handle(await toRequest(incoming));
     incoming.resume();
-    return refusalResponse(options.worldAddress, refuse("rate-limited"));
+    return refusalResponse(options.worldOrigin, refuse("rate-limited"));
   };
   const server = createServer(
     {

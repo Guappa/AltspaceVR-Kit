@@ -8,7 +8,7 @@ import { sideQuestKeys, signatureVerifier } from "../roleKeys.ts";
 
 interface Env {
   WORLD_ID: string;
-  WORLD_ADDRESS: string;
+  WORLD_ORIGIN: string;
   // a Worker secret: `npx wrangler secret put NONCE_SECRET`
   NONCE_SECRET?: string;
   SCORE_KEEPER: DurableObjectNamespace<ScoreKeeper>;
@@ -33,13 +33,13 @@ export class ScoreKeeper extends DurableObject<Env> {
     this.handle = usableSecret(secret)
       ? scoreKeeper({
           worldId: env.WORLD_ID,
-          worldAddress: env.WORLD_ADDRESS,
+          worldOrigin: env.WORLD_ORIGIN,
           games: GAMES,
           store: sqlStore(database),
           nonces: nonceBook(secret, sqlSpentNonces(database)),
           verifySignature: signatureVerifier(sideQuestKeys()),
         })
-      : async () => refusalResponse(env.WORLD_ADDRESS, refuse("secret-unset"));
+      : async () => refusalResponse(env.WORLD_ORIGIN, refuse("secret-unset"));
   }
 
   override fetch(request: Request): Promise<Response> {
@@ -51,9 +51,9 @@ export class ScoreKeeper extends DurableObject<Env> {
 async function screen(request: Request, env: Env): Promise<Response | null> {
   if (request.method !== "POST") return null;
   const { success } = await env.ADDRESS_LIMIT.limit({ key: request.headers.get("CF-Connecting-IP") ?? "" });
-  if (!success) return refusalResponse(env.WORLD_ADDRESS, refuse("rate-limited"));
+  if (!success) return refusalResponse(env.WORLD_ORIGIN, refuse("rate-limited"));
   const unread = declaredLengthRefusal(request);
-  return unread ? refusalResponse(env.WORLD_ADDRESS, unread) : null;
+  return unread ? refusalResponse(env.WORLD_ORIGIN, unread) : null;
 }
 
 export default {
