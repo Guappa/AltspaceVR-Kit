@@ -2,6 +2,7 @@
 name: onboard-a-new-creator
 description: "Use first, when someone new to Unity or world building wants to make an Altspace world, or a machine has never built one: what to install and at which versions, starting the first world, connecting the services the creator chooses, and the check that it all works."
 metadata:
+  category: "start"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
@@ -28,7 +29,7 @@ missing, then check again. Install only the per-feature tools for features the c
 | --- | --- | --- | --- |
 | Git | The world's history; installing the kit | a current release | `git --version` |
 | Node.js | The page script's build and checks; `npx altspacevr-kit-skills` | 22.18 or newer (the current LTS is best) | `node --version` |
-| Unity Hub and the Unity editor | The world itself | exactly the version the SDK's [installation](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/installation.md) page names, with Android and Windows build support | the Hub lists that editor with both modules |
+| Unity Hub and the Unity editor | The world itself | as [start-a-world](../start-a-world/SKILL.md) names it | the Hub lists that editor with both build modules |
 | A Unity bridge for the agent | The agent working in the editor | see [set-up-creation-services](../set-up-creation-services/SKILL.md) | the agent lists the open scene |
 
 **Per feature: install only when the world uses it**
@@ -44,7 +45,7 @@ missing, then check again. Install only the per-feature tools for features the c
 An old Git still works; update it when the creator agrees.
 
 The creator signs in to Unity Hub themselves (a free Personal licence works) and opens Unity themselves; an agent never
-launches the editor from a shell.
+launches the interactive editor from a shell.
 
 ## Start the world
 

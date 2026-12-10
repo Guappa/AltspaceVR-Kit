@@ -42,7 +42,7 @@ class Kind:
     ceiling: float | None = None
 
 
-# per-kind levels from the optimize-lights-effects-and-audio skill; a one-shot goes by peak, under a loudness ceiling so a dense sustained one isn't piercing
+# per-kind levels from the make-sounds skill; a one-shot goes by peak, under a loudness ceiling so a dense sustained one isn't piercing
 KINDS = {
     "voice": Kind(-18.0, False),
     "stinger": Kind(-18.0, True),

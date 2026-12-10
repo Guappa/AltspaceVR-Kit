@@ -2,6 +2,7 @@
 name: cull-what-cannot-be-seen
 description: "Use when a world has rooms or areas hidden from each other: occlusion culling and drawing only what can be seen from where the player stands."
 metadata:
+  category: "performance"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
@@ -19,11 +20,19 @@ metadata:
   48 m out). Doors move, so they can't occlude; the page script hides what can't be seen from the player's room instead
   (below).
 - With walls occluding, exterior objects behind walls cull themselves: no need to delete things nobody sees from inside.
+- A LOD Group whose last level is Culled is a per-object distance cull with no script (camera cull distances are set from
+  C# on the player's camera, which we don't own). Use hard switches at distances that hide the pop: cross-fade draws both
+  levels and its dithering is alpha clip.
+- Outdoors, occlusion culling costs CPU and pays only against overdraw: mark only big solid shapes (cliffs, walls,
+  buildings) Occluder Static.
 
 ## Drawing only what can be seen from where you stand
 
 Occlusion culling can't use doors, open archways or long sightlines, so the page also switches off, on the local client,
-whatever can't be seen from where the local player stands. It is measured, never guessed:
+whatever can't be seen from where the local player stands. It is measured, never guessed. A world uses one of two
+systems: merged view groups (this section) for a house of a few rooms whose static props are merged anyway and whose
+doors are solid, so a shut door hides the room behind it; or render-only room views (next section) for a building of
+rooms off corridors, where doors stand open for long stretches and have portholes, so door states never count there.
 
 - **Zones**: box triggers (a user layer from the SDK's [layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md) page, BS Object Id, BS Collider Events) covering everywhere a player can stand, one per room
   and two for a big room (a `ViewZones` group, plus an `UpperFloorZone`). Zone tops sit under the ceiling, a little below the

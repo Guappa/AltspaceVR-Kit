@@ -2,6 +2,7 @@
 name: build-inventory-objects
 description: "Use when making a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation and see-through bodies."
 metadata:
+  category: "models"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
@@ -43,8 +44,8 @@ prefab each, built and uploaded into the user's inventory. They carry no page, s
   that must hang straight down at any angle (a bolt) is a vertical-billboard particle started inside the body.
 - A see-through body draws depth first, then its colour, so its far side never shows through its near side; fading the
   colour toward the silhouette makes soft-edged things (clouds, ghosts) read soft instead of cut out.
-- A mesh used straight from an FBX (as a collider or a MeshFilter) is exported with Blender's `bake_space_transform`, so
-  the mesh itself stands Y-up rather than relying on the file's object rotation. Only for static meshes: Blender marks Apply Transform as unreliable with armatures and animation, so a rigged item keeps its rotation and uses the Unity importer's Bake Axis Conversion instead.
+- A mesh used straight from an FBX (as a collider or a MeshFilter) is exported with the axes
+  [use-the-blender-pipeline](../use-the-blender-pipeline/SKILL.md) sets, static and rigged alike.
 - An upload never changes: rebuilding asks Replace mine (frees the old one's storage) or Keep both. Keep `ProjectSettings/BSInventoryObjects.json` (which prefab is which object) in git.
 
 ## SDK docs

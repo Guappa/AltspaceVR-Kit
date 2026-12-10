@@ -2,6 +2,7 @@
 name: optimize-meshes-and-materials
 description: "Use when a world adds props or materials, or the Builder warns about its budget: merging, colliders, probes for tiny props, decimation, cheap shaders, textures and lightmaps."
 metadata:
+  category: "performance"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
@@ -12,36 +13,32 @@ metadata:
 
 - Merging is the way to cut draws for repeated scenery (trees, posts, rocks): instancing is off the table (see Materials)
   and static batching, on by default, keeps one draw per renderer.
-- Merge at build time, never in the saved scene: an editor `IProcessSceneWithReport` runs on the build copy the Builder
-  makes (the SDK's own `CustomSceneProcessor` strips objects there the same way), so props stay separate for editing and
-  the merge always follows the latest bake. A lightmapped piece keeps its light by carrying its lightmap UVs times its
-  renderer's lightmap scale and offset into one merged mesh per lightmap. A merged mesh takes one light-probe sample at
-  its centre, so probe-lit pieces group only where the baked probe light at each piece matches that centre. Pieces
-  merge only with others under the same nearest page-driven ancestor (the first with a BS component), and the merged
-  mesh sits under it, so the page's toggles and moves of a map or a prop still carry its scenery. The originals' renderers
-  are switched off, never removed: the SDK bakes occlusion on the saved scene before the build, so its data names them.
-- A `Merge Static Props` editor tool (`StaticPropMerger.cs`) merges static renderers that share a
-  material, a zone (hall, loft, wing ground floor, upper floor, outside) and a 1.5 m cell (6 m outside) into one mesh under
-  `MergedProps/Merged<Zone>`. Originals keep colliders and seats but stop rendering; `Unmerge Static Props` restores them.
-  Merge last, after props are final, then bake: merged objects replace the originals in the lightmaps.
+- Merge in the scene with an editor tool that owns only its own root, as the last step before the bake: a `Merge Static
+  Props` tool (`StaticPropMerger.cs`) merges static renderers that share a material, a zone (hall, loft, wing ground
+  floor, upper floor, outside) and a cell into one mesh under `MergedProps/Merged<Zone>`, and `Unmerge Static Props`
+  restores the originals for editing ([place-furniture-and-props](../place-furniture-and-props/SKILL.md) moves props
+  unmerged). Merge after props are final, then bake: merged objects replace the originals in the lightmaps.
+- The originals' renderers are switched off, never removed: they keep their colliders and seats, and occlusion data
+  baked on the saved scene still names them. Pieces merge only with others under the same nearest page-driven ancestor
+  (the first with a BS component), and the merged mesh sits under it, so the page's toggles and moves of a map or a
+  prop still carry its scenery.
 - Left alone: anything under an SDK component (grabbables, seats, doors, anything the page finds by BS Object Id),
   animated objects, LOD groups, transparent materials, non-URP shaders, non-Default layers, non-static objects.
 - A renderer retires only if every submesh found a merge partner, or a multi-material prop loses a part.
 - Lightmapped pieces keep their own lightmap unwraps: each piece's UV bounds move into a rectangle sized by its world area,
   with 3 kept texels of padding, and the merged object's Scale In Lightmap is divided by the packing coverage, since Bakery
   sizes an object's map from world area times scale over its UV bounds.
-- Cells stay small because a merged mesh gets one light-probe sample and one culling box.
+- A cell's size follows what a merged mesh loses: one light-probe sample at its centre and one culling box. Probe-lit
+  pieces merge in 1.5 m cells (6 m outside), and only where the baked probe light at each piece matches the centre;
+  lightmapped outdoor dressing, which takes no probe sample, merges in squares of about 30 m
+  ([build-a-low-poly-landscape](../build-a-low-poly-landscape/SKILL.md)).
 
 ## Colliders: a few primitive shapes per prop
 
 Physics tests primitives far more cheaply than meshes, and a collider only has to stop people walking through something:
 - Props collide as boxes and upright cylinders declared by the generator (`fixtures.solid`, `solid_cylinder`), never as their
-  mesh. A shelf and everything on it is one box; a terminal or console one box.
-- A tall round thing (a specimen tube) is a CapsuleCollider; a wide, low one (a round table) is four crossed boxes making an
-  octagon, since a capsule that wide swells into a ball.
-- A table collides only as a 5 cm slab matching its top (`TABLE_SLAB`): people can stand on it, and nothing under it needs a
-  collider.
-- A curved bench collides as a handful of straight blocks, each no more than about 5 cm off the curve.
+  mesh. Which shape fits which prop (round tables, tables, benches, trunks) is in
+  [place-furniture-and-props](../place-furniture-and-props/SKILL.md), Hand-solid scenery.
 - Every collider is a primitive (box, capsule, sphere): the headset works out collisions constantly (teleport arcs,
   footing, hands, bodies), and a primitive is the cheapest shape to test. Room shells collide as boxes for walls,
   floors and ceilings, never as a mesh. The one exception is an outdoor map's walkable ground (below): no set of
@@ -56,14 +53,14 @@ Physics tests primitives far more cheaply than meshes, and a collider only has t
   every walkable spot loses its collider, and so does a cliff box more than a player's default teleport range (8 m along
   the ground; a world that sets no TeleportMaxRange leaves each player's own) from one. Ground collides as the coarse walkable-only mesh above, never as the
   render terrain: the app raycasts against it constantly for teleport arcs and avatar footing.
-- Moving things (enemies, projectiles, corpses) get no colliders at all; a script works out their hits by distance. A
-  moving collider is the one kind that costs physics every frame.
+- A moving collider is the one kind that costs physics every frame, so simulated crowds (enemies, projectiles, corpses)
+  get none at all: a script works out their hits by distance. The few moving things players touch keep a few
+  primitives: door and gate leaves, a lift's rider trigger, a grabbable's grip.
 
 ## Tiny props take light from probes
 
-A 2 cm bauble gets no useful lightmap texels. Lightmapped props under 0.5 m go to Receive GI = Light Probes (they still
-Contribute GI, so they cast baked shadows). Props with baked emission (candles, tree bulbs) stay lightmapped so their glow
-keeps baking. Outdoor props need outdoor probes to blend from (see [bake-lighting](../bake-lighting/SKILL.md)).
+Which props take light from probes instead of lightmaps, by size, is in [light-a-world](../light-a-world/SKILL.md), Who
+receives what: a probe-lit prop costs no lightmap space.
 
 ## Decimate heavy props
 
@@ -79,8 +76,8 @@ keeps baking. Outdoor props need outdoor probes to blend from (see [bake-lightin
 
 ## Cheaper shaders
 
-- Bakery bakes with directional mode None, and every light is baked, so a normal map only shows through reflection probes,
-  light probes and the few realtime lights. Specular highlights only respond to realtime lights.
+- Specular highlights respond only to realtime lights, and a normal map shows only where
+  [light-a-world](../light-a-world/SKILL.md) says (directional mode).
 - Matte opaque materials (smoothness at most 0.35 and metallic at most 0.15 (measured on SDK 4.0.37)) move from URP Lit to Simple Lit with
   specular off. Measure from the maps, not the sliders: smoothness is the metallic map's alpha times the slider, and an
   average hides metal regions, so a material with over 1 % metal texels or 5 % glossy texels stays Lit (a lamp whose pole
@@ -109,8 +106,7 @@ keeps baking. Outdoor props need outdoor probes to blend from (see [bake-lightin
   heavy, far-off draws; ground that enemy and tower shadows fall on stays Simple Lit.
 - Nothing may depend on the depth or opaque texture (soft particles, Shader Graph Scene Color or Scene Depth, refraction,
   depth-fade water): either it breaks on Quest or it pushes the host off its fast on-tile path.
-- Normal maps read flat in stereo and barely show on baked statics (directional mode None): model a bevel you can see,
-  drop the normal map on baked scenery.
+- Normal maps read flat in stereo: model a bevel you can see, and drop the normal map wherever it wouldn't show anyway.
 - The stock URP shaders ignore vertex colours; baking light or AO into vertex colours needs a custom shader. (The SDK's AOBaking component bakes AO into vertex colours on each player's device at load; a palette shade costs nothing.) In a palette
   world a darker shade on a crevice face does the same for free.
 - Depth inside a thin glowing object (bubbles in a tube) is traced per pixel against a fixed handful of procedural
@@ -171,7 +167,7 @@ keeps baking. Outdoor props need outdoor probes to blend from (see [bake-lightin
 
 ## Lightmaps
 
-See [bake-lighting](../bake-lighting/SKILL.md). Render at twice the kept density and let Bakery scale the colour maps down on import.
+Supersampling and the rest of the bake settings are in [light-a-world](../light-a-world/SKILL.md).
 Lightmap memory is small next to the texture budget (the SDK's [performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page), so sharper lightmaps are cheap at runtime.
 
 ## SDK docs

@@ -2,6 +2,7 @@
 name: keep-players-in-bounds
 description: "Use when players must not leave an area, fall off the map or teleport where they shouldn't."
 metadata:
+  category: "world"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
@@ -19,19 +20,21 @@ that send anyone who lands outside back to the spawn. Cap the arc too with Scene
   SDK's portal mesh and renderer (its `Reset`), which the editor draws even with Show Runtime Visual off: delete both
   right after adding it, or every guard shows as a portal in the Scene view. It moves
   the player's whole rig onto the destination, so the landing is the spawn however big the guard is.
-- An outdoor map keeps players inside the map, never off what stands in it: roofs, fences and walls inside the bounds
-  are fair to stand on. The solid scenery (cliffs, mesas) is what stops a player walking; guards only catch a teleport
-  past it. The walkable area is everywhere a player gets to on foot, found by walking a 0.5 m grid out from the spawn and
-  every open area (ground found from knee height over the last step, so the walk runs on under a leaning cliff; no step
-  up over 0.45 m or across a face), so it runs to the foot of every cliff. A designed rectangle or a top-down ray stops
-  short of it and puts guards on open ground in front of the rock. Guard columns cover every unwalkable cell joined to the
-  grid's edge (from below the ground to over the highest cliff, kept 0.6 m off the nearest walkable spot so a player
-  against a cliff stays put), plus the shell; a walk that gets past the ring means a gap to close. An unwalkable pocket
-  ringed by walkable ground (a building's footprint, a fenced plot) is inside the map and gets no column: the app's
-  fly-to-target teleport carries a player through the air, so a column there catches every flight that passes over it. A column's "nothing walkable near" test samples
-  no coarser than the walk grid, or a one-cell walkway (a stair between rails) falls between samples and gets a column
-  on it; the after-check tests every walked spot for a guard, not a sparse grid. The surface guards below are for a building's
-  outside, where standing on the roof is out of bounds.
+- An outdoor map keeps players inside the map, never off what stands in it: no guard catches a player on a roof, fence
+  or wall inside the bounds; whether they can get up there at all is that surface's layer
+  ([place-furniture-and-props](../place-furniture-and-props/SKILL.md), Hand-solid scenery). The solid scenery (cliffs,
+  mesas) is what stops a player walking; guards only catch a teleport past it. The walkable area is everywhere a player
+  gets to on foot, found by walking a 0.5 m grid out from the spawn and every open area (ground found from knee height
+  over the last step, so the walk runs on under a leaning cliff; no step up over 0.45 m or across a face), so it runs to
+  the foot of every cliff. A designed rectangle or a top-down ray stops short of it and puts guards on open ground in
+  front of the rock. Guard columns cover every unwalkable cell joined to the grid's edge (from below the ground to over
+  the highest cliff, kept 0.6 m off the nearest walkable spot so a player against a cliff stays put), plus the shell; a
+  walk that gets past the ring means a gap to close. An unwalkable pocket ringed by walkable ground (a building's
+  footprint, a fenced plot) is inside the map and gets no column: the app's fly-to-target teleport carries a player
+  through the air, so a column there catches every flight that passes over it. A column's "nothing walkable near" test
+  samples no coarser than the walk grid, or a one-cell walkway (a stair between rails) falls between samples and gets a
+  column on it; the after-check tests every walked spot for a guard, not a sparse grid. The surface guards below are for
+  a building's outside, where standing on the roof is out of bounds.
 - Three kinds, together:
   - **Walkable outside surfaces** (roofs, ledges): a box from 5 cm above the surface to 2.6 m over it. Drop rays on a
     0.25 m grid from above the building; a ray's first walkable hit (normal y at least 0.6) is outside. Skip any cell

@@ -2,6 +2,7 @@
 name: place-furniture-and-props
 description: "Use when furnishing a room or placing props and scenery players can touch: placement, seats, solidity and real-world plausibility."
 metadata:
+  category: "world"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
@@ -20,8 +21,8 @@ metadata:
   straight legs (feet about 0.86 m below the pelvis) and view mode Follow Seat so the player looks up; the app lays the
   avatar flat. The SDK's floor placement and seated headroom don't apply to it; check its exit only.
 - Leave walkways wide enough for a player capsule between furniture; players get stuck between a sofa and a table.
-- A table people put grabbables on gets a collider matching its top (a thin round or box collider at the top surface);
-  model colliders are often a tiny default box at floor level. Pure decoration (presents) gets no collider at all.
+- A table people put grabbables on gets a collider matching its top (Hand-solid scenery, below); model colliders are
+  often a tiny default box at floor level. Pure decoration (presents) gets no collider at all.
 - Things placed on furniture (doilies, books) must sit wholly on or in it: check bounds against the surface, nudge or scale
   until nothing hangs off or clips through. Props side by side (two candles, a row of jars) get checked against each other
   the same way.
@@ -48,25 +49,25 @@ metadata:
   down under each foot (paws at about +-0.1 m across and +-0.18 m along a cat) and keep the spot only where every foot
   lands within 2 cm of the same surface and clear of seats; a single centre ray puts it half over a mattress edge or
   sunk into the gap behind a cushion. A test casts the same feet on the built scene.
-- A resting animal or prop that no shadow-casting light reaches gets a contact shadow: a quad laid on its surface a
-  few millimetres proud, multiplied over it, dark out to the body's outline and fading beyond (a
-  `ContactShadow` shader). Without it the piece looks pasted on; a realtime shadow light for it costs far more on Quest.
-- Join pieces into one surface only when the real object is continuous. Installed furniture keeps its construction:
-  cushions on flat supports, tube collars around acrylic, straight trim against walls, and small radii on hard parts.
-  Check all static mesh pairs with room-space BVHs; allow designed penetrations by part name and physical reason.
-  Shared split vertices are seams, not crossings. Check flat standing bases and mount contact separately from overlap.
+- Contact shadows under resting pieces: [light-a-world](../light-a-world/SKILL.md), Who receives what.
+- Join pieces into one surface only when the real object is continuous: built-in elements weld, installed furniture
+  keeps its construction (both defined in the kit's rules for every world). Check all static mesh pairs with room-space
+  BVHs; allow designed penetrations by part name and physical reason. Shared split vertices are seams, not crossings.
+  Check flat standing bases and mount contact separately from overlap.
 - Pictures need their backing clear of the wall surface, or the logs show through the canvas.
 - Plates on log walls (sockets, switches): measure the wall across the plate's whole footprint against visible geometry
   only (temporary mesh copies on a spare layer; wall colliders are flat boxes that don't follow the logs, and merged copies
   of the plate's own parts get in the way), seat the plate's back box 2 mm proud of the highest point and run it back into
-  the log, and pick a height on a log's crest. Unmerge, or keep unmerged, anything you move after merging.
+  the log, and pick a height on a log's crest. Unmerge, or keep unmerged, anything you move after merging
+  ([optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md)).
 - Floor lamps and pendants seen from below need closed undersides.
 - Curtains: plain panels on rings, folds of uneven width that deepen towards a softly uneven hem, ending a little below
   the window unless asked otherwise; tie-backs and swags read as costume. Cloth that shows the wall's grain through it
-  reads as tinted film, so keep it nearly opaque; a woven tile with a normal map (threads, slubs, a stitched hem) is what
-  makes it read as fabric. Lightmap it with the room: probe-lit cloth by a window takes the window spill lights' glare
-  and floats. Seat each bracket on the visible wall (raycast temporary copies of the log meshes, rod on a log crest) and
-  keep every ring between the brackets.
+  reads as tinted film, so keep it nearly opaque; a woven tile with a normal map (threads, slubs, a stitched hem) is
+  what makes it read as fabric where the window's spill light reaches it (when a normal map shows:
+  [light-a-world](../light-a-world/SKILL.md)). Lightmap it with the room: probe-lit cloth by a window takes the window
+  spill lights' glare and floats. Seat each bracket on the visible wall (raycast temporary copies of the log meshes, rod
+  on a log crest) and keep every ring between the brackets.
 
 ## Hand-solid scenery
 
@@ -76,10 +77,13 @@ metadata:
   copied by hand into a second script: a builder that changes a model would leave a copied size silently wrong.
 - A collider fits its surface: on it or up to about 5 cm inside it, never outside, since being stopped by air beside a
   tree is worse than brushing partly into it. Unity has no cylinder collider, so upright round things (trunks, turrets,
-  posts, pillars) get a capsule of their width and height with the rounded ends buried in the ground and the canopy or
-  roof; a round tabletop gets two or three thin boxes rotated into a hexagon or octagon within a few cm of its edge;
-  rocks get one or a few boxes inside their outline; a fence gets a thin box per straight run at its rails' height and
-  thickness.
+  posts, pillars, a specimen tube) get a capsule of their width and height with the rounded ends buried in the ground
+  and the canopy or roof; rocks get one or a few boxes inside their outline; a fence gets a thin box per straight run at
+  its rails' height and thickness; a curved bench a handful of straight blocks, each no more than about 5 cm off the
+  curve. A shelf and everything on it is one box, a console one box.
+- A table collides only as a slab about 5 cm thick matching its top (the generator's `TABLE_SLAB`), on the blocking
+  layer below, and nothing under it needs a collider. A round top's slab is two thin boxes crossed at 45 degrees, an
+  octagon within a few centimetres of its edge: a capsule that wide swells into a ball.
 - Soft or small things get no collider at all: bushes, flowers, grass, small plants, loose dressing and small props
   (glasses, bottles, books, cups) a hand or body would expect to brush through. A group of small things inside or on
   something larger (a shelf of glasses, a crowded counter) collides as that larger thing alone, with one simple
@@ -92,10 +96,12 @@ metadata:
   teleports into a wall or onto a table). Floors, ground, roads, terraces and stairs stay on a walkable layer so
   teleport lands there; hands pass through those unless they move to UserLayer8, which only after it's shown that the
   hand's grab scan never takes hold of a plain floor on it.
-- A surface nobody should end up on (roofs, palisade and watchtower tops, rock tops, ground beyond the bounds) goes on
-  the same blocking layer ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)): the teleport line stops at it with a red cross before anyone lands, nobody can stand on
-  it, and hands bump into it. The out-of-bounds guards ([keep-players-in-bounds](../keep-players-in-bounds/SKILL.md)) stay as the backstop (flying, odd angles)
-  but rarely fire.
+- A surface nobody should end up on (palisade and watchtower tops, rock tops, ground beyond the bounds, and roofs unless
+  the world lets players onto them) goes on the same blocking layer
+  ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)): the teleport line
+  stops at it with a red cross before anyone lands, nobody can stand on it, and hands bump into it. The out-of-bounds
+  guards ([keep-players-in-bounds](../keep-players-in-bounds/SKILL.md)) stay as the backstop (flying, odd angles) but
+  rarely fire. A roof the world lets players stand on stays on the walkable layer, and the guards leave it alone.
 - Hands pass through wherever they do fine work: a game board, a workbench or any spot where players pick up and place
   small things (chess on a side table is clumsy enough without the hand bumping the board). There the play surface
   stays hand-passable while the rest of the furniture (legs, sides, the table's own edges away from the board) is

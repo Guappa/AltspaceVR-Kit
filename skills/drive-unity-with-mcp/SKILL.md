@@ -2,6 +2,7 @@
 name: drive-unity-with-mcp
 description: "Use when an agent inspects, edits or tests a Unity project through MCP for Unity or Creator Works MCP: check the project, choose supported tools, and recover a pending command without running it twice."
 metadata:
+  category: "start"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
@@ -33,29 +34,38 @@ If the intended project is closed, let the creator open it for live checks, or u
 validator on a disposable copy. Do not send live calls to a different open project. For a batch check, report
 the validator's own output and compilation errors separately from whether the editor exited cleanly.
 
+## Editing with either bridge
+
+- Commit before each batch of edits: git is the safety net, since Undo can merge several operations into one group.
+  Scripted edits still record Undo (`Undo.RecordObject`, `Undo.RegisterCreatedObjectUndo`, and on a prefab instance also
+  `PrefabUtility.RecordPrefabInstancePropertyModifications`), or they can't be undone at all
+  ([Undo](https://docs.unity3d.com/ScriptReference/Undo.html)).
+- Never edit `.unity` or `.prefab` YAML as text: edit scenes and prefabs through the editor's API. Change a prefab in place
+  with `PrefabUtility.LoadPrefabContents` (or `EditPrefabContentsScope`) and save it; unpacking and saving again gives
+  new file IDs and breaks every reference, and saving over a prefab matches children by name, so keep child names unique.
+- Work in small batches and check each one before the next: read the transforms back, read the console, take
+  screenshots from fixed eye-height cameras inside the space, and run the area's checks. Bake once per batch, after the
+  edits settle and once the creator agrees.
+
 ## Unity
 
-- **Headless Unity** needs Unity Hub running and signed in, or it exits with 198 ("No valid Unity Editor license"). The
-  first import of a project takes several minutes; run it in the background.
-- **The interactive editor is started by the user** (Hub or shortcut), never from the agent's shell: an editor launched there
-  inherits the shell's process job, and Bakery then fails to start every one of its programs ("ftraceRTX9 launch
-  failed"), so a bake changes the scene's atlas layout without writing a single lightmap.
-- **Setup checklist**: `BS.SDKEditor.Setup.ProjectSetup.FixAll()` / `.Evaluate(check)` are public, so they run headless from a
-  throwaway editor script via `-executeMethod`.
-- **Build checklist from code**: `BS.SDKEditor.BuildChecks.BuildChecklist.Run(scenePath, null, true, null)` returns a
-  `BuildChecklistResult` (`Issues`, `Blockers`, `Summary`); run it after any scene change instead of waiting for the Builder.
+- **Headless Unity** runs only on a disposable copy of the project, never the one open in the editor. It needs Unity Hub
+  running and signed in, or it exits with 198 ("No valid Unity Editor license"). The first import of a project takes
+  several minutes; run it in the background.
+- **The interactive editor is started by the user** (Hub or shortcut), never from the agent's shell: an editor launched
+  there can't bake ([light-a-world](../light-a-world/SKILL.md), Settings live in code, has the diagnosis).
+- **Setup checklist**: `BS.SDKEditor.Setup.ProjectSetup.FixAll()` / `.Evaluate(check)` are public, so they run from
+  `execute_code` in the open editor, or headless from a throwaway editor script via `-executeMethod` on a disposable copy.
+- **Build checklist from code** ([publish-a-world](../publish-a-world/SKILL.md) has the call): run it after any scene
+  change instead of waiting for the Builder.
 - **Edit the scene only outside Play mode**: changes made while playing are thrown away on stop.
 - **Revert what the open editor has loaded only through the editor, or with it closed**: a `git checkout` of the occlusion
   data, a scene or imported assets makes Unity reload them on its next refresh, mid-frame, and occlusion data swapped
   under a drawing Scene view crashes the editor natively (the crash log's stack: `StackAllocator::TryDeallocate` under
-  `RendererScene::InitializeUmbra`). A Builder build's side effects (`isReadable` flips in model
-  `.meta` files, rebaked occlusion data) wait for the next time the editor is closed, or get reimported from the editor.
-- **A Builder build can leave the editor's quality settings stripped**: only the PC level, no Mobile level for Android and
-  no per-platform defaults. The Setup panel then warns "doesn't render with URP everywhere" (Android: no active quality
-  level), and the next project save writes the stripped copy over `ProjectSettings/QualitySettings.asset`. The file on
-  disk stays right until then: restart Unity to reload it, and never commit a QualitySettings diff that drops the
-  Mobile level. Toggling Run In Background for a Play-mode test and saving assets counts as that save, so after a
-  build do neither until Unity has restarted.
+  `RendererScene::InitializeUmbra`). Of a Builder build's side effects, the `isReadable` flips in model `.meta` files
+  are committed ([optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md), Read/Write); rebaked
+  occlusion data waits for the next time the editor is closed, or gets reimported from the editor.
+- **Restart Unity after every Builder build**, as [publish-a-world](../publish-a-world/SKILL.md) explains.
 - **First build compiles every shader variant** (one compiler per CPU thread, hours if the URP assets enable unused features;
   keep light cookies, light layers and additional-light shadows off). It saturates the CPU: lower `UnityShaderCompiler`
   processes to BelowNormal and keep them off two cores while it runs. Later builds reuse `Library/ShaderCache`. A built
@@ -65,10 +75,7 @@ the validator's own output and compilation errors separately from whether the ed
   brings its own renderer settings, so they never reach the app anyway.
 - **Screenshots** go to `Captures/` (git-ignored) via `output_folder`, never the default `Assets/Screenshots`. Baked lighting
   can be too dark to judge geometry; a temporary realtime point light with `HideFlags.DontSave` helps, removed afterwards.
-- **Let Unity write a new model's `.meta`.** One written by hand (or by an agent without the editor) carries legacy import
-  settings (material location legacy, texture search on) that ignore the Palette remap, so the model imports white with
-  its own material. To mend one, copy a working model's importer onto it with `EditorUtility.CopySerialized` and
-  reimport; that renumbers the meshes inside the file, so rerun every hook-up that references them.
+- **Let Unity write a new model's `.meta`** ([import-assets](../import-assets/SKILL.md)).
 - **Judge a material in the scene, not in `PreviewRenderUtility`**: the preview lights URP Simple Lit flat and shows no
   specular, so gloss on and off look the same. Instantiate the model beside a temporary camera rendering to a
   RenderTexture under the scene's sun, read it back, and destroy both without saving the scene.
@@ -84,31 +91,9 @@ the validator's own output and compilation errors separately from whether the ed
   save keeps them as solid walls that block doorways.
 - `execute_code` falls back to the CodeDom compiler (C# 6) unless Roslyn (Microsoft.CodeAnalysis) is installed, when `compiler: "roslyn"` (or `auto`) gives current C#. Under CodeDom: `Object` is ambiguous (write `UnityEngine.Object`), and the safety check blocks
   `System.IO.File.Delete`. Editor scripts in the project compile with the full C# version.
-- Undo can merge several operations into one group; commit before each batch of edits instead of relying on it.
-  Scripted edits record Undo (`Undo.RecordObject`, `Undo.RegisterCreatedObjectUndo`, and on a prefab instance also
-  `PrefabUtility.RecordPrefabInstancePropertyModifications`), or they can't be undone at all
-  ([Undo](https://docs.unity3d.com/ScriptReference/Undo.html)).
-- Never edit `.unity` or `.prefab` YAML as text: edit scenes and prefabs through the editor's API. Change a prefab in place
-  with `PrefabUtility.LoadPrefabContents` (or `EditPrefabContentsScope`) and save it; unpacking and saving again gives
-  new file IDs and breaks every reference, and saving over a prefab matches children by name, so keep child names unique.
-- Work in small batches and check each one before the next: read the transforms back, read the console, take
-  screenshots from fixed eye-height cameras inside the space, and run the area's checks. Bake once per batch, after the
-  edits settle.
-- `Mathf.SmoothStep(a, b, t)` interpolates from a to b; it is not shader `smoothstep(edge0, edge1, x)`. Procedural masks need
-  their own `t = clamp01((x - e0) / (e1 - e0)); t * t * (3 - 2t)`, or every mask comes out partly on everywhere.
-- Writing new pixels into an existing texture file keeps its importer, including per-platform max-size overrides; clear
-  the overrides or the new detail is thrown away.
-- Writing a Legacy clip from code: `SetCurve` on one component of a vector property (`localPosition.x`) fills the
-  components you don't write with zero, so a bone whose position or rotation changes at all gets every component written,
-  constant ones included.
-- `SampleAnimation` (or `AnimationMode`) moves the bones and sets blend-shape weights, but an off-screen `Camera.Render()`
-  in edit mode doesn't redraw the skinned mesh: preview
-  poses with `SkinnedMeshRenderer.BakeMesh` copies, with the live renderer (and any other copy in the scene) switched off.
-- Emission on a URP material made from code needs `globalIlluminationFlags = BakedEmissive` (what the inspector sets) as
-  well as the `_EMISSION` keyword: with the flags left at None the keyword was dropped from the loaded material while the
-  file still listed it, so the emission silently stopped. Check emission by rendering with two emission strengths.
-- Check a generated texture as Unity sees it (blit the imported asset and read it back), not only the file you wrote:
-  colour space and import size change the numbers.
+- Writing a Legacy clip or posing a rig from code: [build-characters](../build-characters/SKILL.md). Emission on a
+  material made from code: [light-a-world](../light-a-world/SKILL.md). Masks and textures written from code:
+  [generate-geometry](../generate-geometry/SKILL.md).
 - EditMode tests (`run_tests`) start in an unsaved untitled scene the runner swaps in, and it restores the user's scenes
   afterwards: a test opens its own scene with `NewSceneMode.Single`, since an additive `NewScene` beside the untitled one
   throws before any test runs.
@@ -119,6 +104,12 @@ the validator's own output and compilation errors separately from whether the ed
   every line ending, and git hides it (`autocrlf=input` normalises on commit) while formatters and any check that
   compares bytes flag it. Write with `newline="\n"` (or `Path.write_text(..., newline="\n")`), or use the
   Edit tool.
+- Python's `write_text` on a file in a world's folder can fail with "Errno 22: Invalid argument", every time for that
+  file, while other files write fine: something holds it open. Write the result to the scratchpad and `cp` it over, or
+  make the change with the editor tool.
+- Never put a junction or link to `node_modules` (or a kit installed by link) inside a temporary `git worktree`:
+  `git worktree remove --force` and `rm -rf` delete through links, into the linked repo. Check in a separate clean
+  clone with the kit installed as a copy (`npm install --no-save --install-links <kit>`).
 
 ## SDK docs
 

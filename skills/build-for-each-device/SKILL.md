@@ -2,6 +2,7 @@
 name: build-for-each-device
 description: "Use when a world must look right and fit on every device: the SDK's BS and Mobile shaders, mirrors, Gaussian splats, the Quest 2 and Quest 3 platform filter, the Builder's checks (leftover APV data, the Bundle Analyzer) and the bundle size limit."
 metadata:
+  category: "performance"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---

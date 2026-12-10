@@ -1,7 +1,8 @@
 ---
 name: build-a-low-poly-landscape
-description: "Use when making an outdoor low-poly landscape: big simple faces, mesas, paths and props for detail."
+description: "Use when making an outdoor world or landscape: big simple faces, mesas, paths and props for detail, and the sky, fog, far scenery, far clipping plane and shadows outdoors."
 metadata:
+  category: "world"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
@@ -74,9 +75,37 @@ metadata:
   a share stored in the mesh's second UV channel (0 at the roots, 1 at the crown's top), phased by world position so
   neighbours sway out of step. Keep the copy's stereo macros (`UNITY_SETUP_INSTANCE_ID`, `UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO`) in the edited vertex function and check it in a headset: a shader that drops them shows in one eye only, which flat Play mode never shows. It needs no script, keeps static batching and costs no draw call, where a transform clip
   per tree costs a draw each. The channel is free only on probe-lit meshes, so swaying models are never lightmapped.
-- Small static dressing (tufts, flowers, bushes, rocks, logs, fences, lanterns) is merged by the generator into one mesh
-  per square of ground (about 30 m) and lightmapped with the map's own models: placed one by one, every tuft is a draw
-  call and hundreds stand in view. Only what moves, sways or the page and hook-ups look up by name stays a piece.
+- Small static dressing (tufts, flowers, bushes, rocks, logs, fences, lanterns) is merged into one mesh per square of
+  ground ([optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md) has the merge and the square's
+  size) and lightmapped with the map's own models: placed one by one, every tuft is a draw call and hundreds stand in
+  view. Only what moves, sways or the page and hook-ups look up by name stays a piece.
+
+## Sky, distance and shadows
+
+- A world sets its own clipping planes with the SDK's Scene Settings in the scene (`clippingPlane`), the far plane at the
+  farthest anything stands from where a player can be. The SDK's default far plane is 1,500 m; a far plane set too short slices distant scenery flat, and it pops as a player turns their head (a flat cut shows more at the edges of the view than ahead). Clipping popping out of view as the head turns is the far plane, never
+  occlusion, which depends only on where the player stands.
+- Never leave Unity's default procedural skybox in a scene; Meta and Unity both name it expensive on standalone headsets.
+  Use a cubemap skybox or a sky dome of about a hundred vertices with an unlit material drawn after the opaques.
+- URP's built-in fog is worked out inside each shader, with no extra pass, and linear fog is the cheapest mode; Meta's
+  "avoid fog" means the old full-screen effect. Match the fog colour to the sky's horizon so the far ground melts into it,
+  and keep a sky dome on a shader without fog, or it fogs to a flat colour. Scene fog off strips the fog variants.
+- Ground mist is a few thin see-through layers following the ground, ankle to waist, each broken into wisps by one
+  tiling noise texture sampled at two sizes drifting apart. Flat vertex-alpha sheets read as frosted glass or snow, and
+  thick low layers swallow the headstones. Thin the layers round the viewer and let them gather with distance; the
+  depth comes from that and the scene fog. Volumetric fog assets raymarch from a runtime script or renderer feature,
+  which the app never runs.
+- Fog that fills the air (not only the ground) is thick scene fog plus soft cloud cards hanging at every height, the one
+  exception to opaque-only effects: every card in one mesh (one draw), turned to the viewer in the vertex shader (no
+  script, no BS Billboard), and dissolved within a few metres so a player walks into clear air and the cards nearest
+  the eye, the ones that fill the screen, never draw. Measure the frame on a Quest before adding more cards.
+- Far scenery is a few big merged faces (mesas, a ridge strip). Billboards that turn to face the viewer warp with head
+  movement in VR; a fixed card or a merged cluster, kept far, is the cheap stand-in. Avoid long, thin or sparse merged
+  bounds, which never cull.
+- Distance culling with LOD Groups and which outdoor shapes occlude:
+  [cull-what-cannot-be-seen](../cull-what-cannot-be-seen/SKILL.md). Shadows outdoors: only what moves casts realtime
+  shadows, and static scenery's shadows are baked with the hook [light-a-world](../light-a-world/SKILL.md) describes
+  (Who receives what), which also has the blob shadow.
 
 ## SDK docs
 
@@ -84,3 +113,5 @@ The SDK's own pages are the source of truth for component fields, limits and API
 
 - [components/rendering.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md)
 - [building-in-unity/large-worlds.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/large-worlds.md)
+- [components/player-setup.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/player-setup.md)
+- [reference/performance.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)

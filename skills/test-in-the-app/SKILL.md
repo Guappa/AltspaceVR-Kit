@@ -2,6 +2,7 @@
 name: test-in-the-app
 description: "Use when a world must be tested where Play mode can't reach it: in the real Windows or Quest app, driven by an agent through the app's own MCP server (move, look, click, grab, read state and snapshots), with QA hooks in the page and the app's log."
 metadata:
+  category: "testing"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---

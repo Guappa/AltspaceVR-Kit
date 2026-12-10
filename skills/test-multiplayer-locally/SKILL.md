@@ -2,6 +2,7 @@
 name: test-multiplayer-locally
 description: "Use when testing what players share (synced objects and ownership, one-shots, space and user state, seats and attachments, late joiners) with up to four players on one computer in the Unity editor, before publishing."
 metadata:
+  category: "testing"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
@@ -15,8 +16,8 @@ moderators) and how it differs from the live servers are in the SDK's `multiplay
 
 ## Kit notes
 
-- Install Multiplayer Play Mode and turn on Run In Background from the SDK's Setup panel (`Creator SDK > Setup`); leave
-  Run In Background on.
+- Install Multiplayer Play Mode, with Run In Background on as
+  [test-in-play-mode](../test-in-play-mode/SKILL.md) says.
 - The other players load the scene from disk: save before pressing Play, and wait until every player's editor shows the
   scene.
 - An agent drives the main editor through the Unity MCP ([drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md));

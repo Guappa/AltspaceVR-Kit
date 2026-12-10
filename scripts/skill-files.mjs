@@ -6,6 +6,8 @@ import { parse } from "yaml";
 
 export const kitRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SKILLS_DIR = "skills";
+// the headings the skill indexes group by, in reading order; every skill names one in its metadata
+export const CATEGORIES = JSON.parse(readFileSync(path.join(kitRoot, SKILLS_DIR, "categories.json"), "utf8"));
 export const SDK_DOCS_BASE = "https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/";
 // the Agent Skills format's limits on the two fields every agent reads
 const NAME_LIMIT = 64;
@@ -48,14 +50,27 @@ export function readSkills() {
       const fields = frontmatter(relative, text);
       if (fields.name !== entry.name)
         throw new Error(`${relative} is named "${fields.name}"; a skill's name matches its folder.`);
+      const category = fields.metadata?.category;
+      if (!CATEGORIES.some(({ id }) => id === category))
+        throw new Error(
+          `${relative} has category "${category}"; give it one of ${CATEGORIES.map(({ id }) => id).join(", ")} under metadata, as listed in skills/categories.json.`,
+        );
       return {
         name: fields.name,
         description: fields.description,
         relative,
+        category,
         sdkChecked: fields.metadata?.["sdk-checked"],
         sdkCheckedOn: fields.metadata?.["sdk-checked-on"],
         sdkPages: citedSdkPages(text),
       };
     })
     .sort((left, right) => left.name.localeCompare(right.name));
+}
+
+// the skills under each category heading, in the categories' order
+export function skillsByCategory(skills) {
+  return CATEGORIES.map(({ id, title }) => ({ title, skills: skills.filter((skill) => skill.category === id) })).filter(
+    (group) => group.skills.length > 0,
+  );
 }

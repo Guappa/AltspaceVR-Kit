@@ -1,7 +1,8 @@
 ---
 name: build-game-props-and-effects
-description: "Use when a game needs aimed props, things players build during play, or shots and hit effects."
+description: "Use when a game needs aimed props, things players build during play, a transition for every visible change of state (Animator states, particle effects ending, tints), shots and hit effects, or pools of enemies and particles and what they cost."
 metadata:
+  category: "interaction"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
@@ -10,10 +11,11 @@ metadata:
 
 ## Aimed props
 
-- A prop that aims (a turret, a mounted crossbow) is one skinned mesh on a few bones: Yaw turning it on its mount, Pitch tilting
-  it about its axle, each part's vertices on its bone alone. The game sets Yaw and Pitch toward the target; it stays one
-  renderer, one draw call. Write its bone names, aim limits and muzzle (relative to the Pitch pivot) beside it for the
-  game.
+- A prop the page aims at its targets (a turret) is one skinned mesh on a few bones: Yaw turning it on its mount, Pitch
+  tilting it about its axle, each part's vertices on its bone alone. The game sets Yaw and Pitch toward the target; it
+  stays one renderer, one draw call. Write its bone names, aim limits and muzzle (relative to the Pitch pivot) beside it
+  for the game. A mounted weapon a player aims by hand is a grabbed, jointed body instead
+  ([make-grabbables-and-seats](../make-grabbables-and-seats/SKILL.md)).
 - Its clips never key the aim bones: Legacy clips write every bone they key, so a Fire clip keying Pitch snaps the aim
   back to level. Put the shot's motion (a kick, a recoil, a string) on bones under Pitch, and it plays along wherever
   the prop is aimed.
@@ -47,13 +49,31 @@ metadata:
 - Drive a growth effect through an Animator state on a holder (scale from nothing, a little overshoot), keeping the
   finished model underneath. Use Always Animate if the holder must reach full size while its child is hidden. A fixed
   Legacy Grow clip may also restart by toggling its holder; that is optional, not a page API limitation.
-- A sound for a change goes on one silent BS Audio Source per spot holding the clips (play on awake off), played by
-  index with `PlayOneShot`: a source that plays when its object switches on also plays for every object left on at load.
-- Sounds that repeat all game (shots, impacts, a crystal's hum) fade linearly to silence across part of the field, not
-  all of it: about 35 m for a weapon firing, 28 m for impacts and an enemy's dying cry, 8 m for a looping hum.
-  Much shorter and a player hears nothing unless standing at a tower (18 m left the terrace silent); heard across the
-  whole map, every turret at once becomes a din. A looping hum may play on awake: at load it stops when the page hides
-  its object, and from the arrival point it is out of earshot.
+
+## State changes
+
+- Every visible change of state has a transition, like a walk blending into a run: an effect's particles, a tint, a
+  shell, a health bar, a damage stage, a panel, a barricade going up. Nothing switches from one frame to the next; it
+  reads as a bug.
+- Use an Animator controller on the object for transitions (an emission ramp, a colour fade, a scale or alpha in),
+  driven by page parameters ([write-the-page-script](../write-the-page-script/SKILL.md) has the calls). The controller
+  owns durations, exit times and interruptions, with short blends and reversal transitions for a change that comes
+  during an entrance or exit. A fixed Legacy effect can also start by toggling;
+  neither needs a page loop that sets animation values each frame. A particle effect ends by a clip that ramps
+  its emission to zero so the particles already out live out their life; switching the object off kills them at once.
+  Where the app has the SDK's `BS.Unity.ParticleSystem`, the page's `Stop()` does the same with no clip.
+- Give the same object's Animator an exit state and keep it active until that state finishes. An enter/exit parameter
+  with reversal transitions lets a closing object reopen without swapping meshes or snapping poses. A separate closing
+  copy is only needed by an existing Legacy setup that switches objects, not by the page API. Keep any such copy under
+  the same holder as the original so both share its pose.
+- Something that keeps a pose the page set (a weapon's aim, a banner's sway) goes away with the original parts: the
+  page moves them into an empty holder whose clip carries them off (a tower sinking into its pad) with
+  `SetParent(holder, false)`, which keeps their local pose, then hides them and moves them back once the clip is
+  done. The holder rests at the parts' own origin and its clip returns it there after the page has taken them
+  back, so parts moved in later never jump.
+- For independently controlled tints, the page can ease the active skinned renderer's colour without restarting its
+  animation, about ten small steps a second, every character's steps
+  sharing one bridge-call budget a tick (the furthest behind first), and snaps it for a character that arrives tinted.
 
 ## Shots and effects
 
@@ -61,26 +81,66 @@ metadata:
   the target after a chosen flight time; the page plays the impact when that time is up, so nothing has to collide or
   report back. A falling shot gets a steady spin that tips its nose from launch heading to landing heading.
 - Pools hold enough of each shot and effect for every tower to have one in the air, parked under the ground so a burst
-  playing at load is never seen; the page takes them in turn and restarts each by switching it off and on. A pooled
-  body starts hidden (a start-hidden clip, so the SDK still registers it): switched on while parked it falls under gravity
-  all game, a body simulated for nothing, and carries that fall into its first frame when reused, so the shot seems to
-  leave from below its muzzle. One pool can serve falling and straight styles if the page sets the body's gravity on
-  each launch.
+  playing at load is never seen; the page takes them in turn and restarts each by switching it off and on. A pooled body
+  starts hidden (a start-hidden clip, so the SDK still registers it:
+  [write-the-page-script](../write-the-page-script/SKILL.md)): switched on while parked it falls under gravity all game,
+  a body simulated for nothing, and carries that fall into its first frame when reused, so the shot seems to leave from
+  below its muzzle. One pool can serve falling and straight styles if the page sets the body's gravity on each launch.
+- The page knows nothing of the scene's colliders: a shot it flies from a held weapon goes through walls unless the
+  weapon's graph ([make-grabbables-and-seats](../make-grabbables-and-seats/SKILL.md)) casts along it and sends how far
+  it may go. A test shot sent to the page by hand passes that distance too; 0 flies the full reach,
+  through the ground.
+- A loosed projectile is the size of the one the weapon shows loaded, its tip at the shot's start: a longer one reaches
+  back past the grip and seems to leave from beside the hand. Measure both against each other after scaling a weapon.
+- A thrown shot (a bottle from a mounted launcher) arcs, so its weapon carries a launch speed in the world's shared shot
+  data, the page tests hits along the curve and lands it on the ground (the kit's `looseLob`), and the aim line is a
+  dotted curve with no script: each dot's hanger rides the barrel at the distance the throw covers by its moment, a
+  Rotation Constraint to the still mount holds the hanger level, and the dot hangs gravity's drop below it, so the curve
+  stays true at every tilt and turn. The editor evaluates constraints only in Play mode; level the hangers by hand to
+  judge the line in edit-mode renders. A mount that turns all the way round has its joint's turn axis Free.
 - Lightning is a zigzag of unit length along +Z, which the page places at the caster, turns to the target and stretches
   by the distance; the zigzag's sway is in metres across, so it stays jagged at any reach.
 - Particles are small solid palette meshes (a chip, a puff, a splinter), never soft transparent sprites: they match the
   faceted look and cost no overdraw on Quest. Size them in metres from a 1 m mesh, shrink them to nothing over their
   life instead of fading, and aim a burst's cone (it looks along +Z) up from the ground.
-- Something read from every side (a health bar) is flat plates under the SDK's BS Billboard, turning about Y alone
-  with smoothing 0, so the app turns it to each viewer with nothing from the page. It faces the camera with its -Z
-  side (the billboard points +Z away from the viewer), and anything drawn in front of a backing stands a couple of
-  centimetres toward the viewer, past where a headset's depth buffer would let the two fight.
+- Something read from every side (a health bar) is flat plates under the SDK's BS Billboard, turning about Y alone with
+  smoothing 0, so a bar on a walking enemy turns with it and never shows its edge while catching up (a menu read up
+  close takes a little smoothing instead: [write-the-page-script](../write-the-page-script/SKILL.md)); the app turns it
+  to each viewer with nothing from the page. It faces the camera with its -Z side (the billboard points +Z away from the
+  viewer), and anything drawn in front of a backing stands a couple of centimetres toward the viewer, past where a
+  headset's depth buffer would let the two fight.
 - A file of several meshes keeps each mesh's own name only if the export copies take the originals' names; Unity finds
   a particle's mesh by that name.
+
+## Pools, enemies and particles
+
+- Every pre-placed object is paid at load, switched off or not: Meta measured scene activation on Quest 2 growing
+  linearly with the GameObject count, inactive empties costing as much as active objects, particle systems more than
+  mesh renderers, and fewer roots activating faster
+  ([Avoiding hitches when loading scenes](https://developers.meta.com/horizon/blog/avoiding-hitches-when-loading-scenes-in-unity/)).
+  Size pools to the staged worst case, not past it, and keep one copy of a model per pooled body.
+- Pooled enemies, shots and corpses get no colliders
+  ([optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md)).
+- Keyframes: scale curves cost more than position and rotation; a constant curve equal to the scene's value doesn't write.
+- A one-shot Legacy clip (a grow, a pop, a settle, a sink) uses WrapMode.Once, never ClampForever: a ClampForever
+  state never stops, so every object left grown re-writes its last frame each frame for the rest of the session.
+  Once stops on its last key (check that key is the rest pose), and switching the object off and on still
+  restarts it. Measured in the editor with every road piece built: 83 clips sampling, legacy animation 0.16 ms a
+  frame; with Once, 9 and 0.11 ms.
+- A health bar costs a draw per plate (a backing and a fill), so its cull distance is a draw-call budget: in a staged
+  worst case of 40 hurt enemies on one road, bars seen within 8 m added 20 draws to 164 and within 25 m added 80, with
+  no change in set-pass calls (one material).
+- Particles cost overdraw first. Their automatic culling only works in procedural mode, which world-space simulation, rate
+  over distance, gravity curves or script edits break; keep counts and sizes small, and prefer a mesh with a short clip.
+- A particle system serialized in a scene costs about 115 KB of YAML (measured on SDK 4.0.37), so a pool of a few hundred (every pooled shot,
+  impact, trail and coat) makes the scene tens of megabytes and GitHub refuses a file over 100 MB. Build each distinct
+  look once as a prefab and make every pool member an instance of it, renamed; the scene then stores a reference and
+  the few overrides (position, rotation, shape size). Name the prefab by a hash of its settings so a changed look
+  makes a new prefab instead of silently editing the ones other members use.
 
 ## SDK docs
 
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
 
-- [components/audio.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/audio.md)
 - [components/rendering.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md)
+- [reference/performance.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)

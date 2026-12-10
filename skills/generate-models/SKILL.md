@@ -2,6 +2,7 @@
 name: generate-models
 description: "Use when generating 3D models from text or images (Tripo and similar) and preparing them for a world."
 metadata:
+  category: "models"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
@@ -16,7 +17,7 @@ metadata:
   palette: cut it with a collapse decimate, which keeps its UVs, and give it its own material. The palette has no free
   keys, and one flat colour per face loses carved and painted detail at any budget a held prop can afford. A PBR model
   (Tripo's metal, roughness and normal maps) takes URP Lit with its maps as made (Unity's metallic map is R = glTF B,
-  A = 1 - glTF G) and a reflection to show (see [bake-lighting](../bake-lighting/SKILL.md)); scaling metal down or capping gloss to
+  A = 1 - glTF G) and a reflection to show (see [light-a-world](../light-a-world/SKILL.md)); scaling metal down or capping gloss to
   hide a wrong look only hides the bugs below. Tripo does mark wood and leather as polished metal, though: keep its
   metal and gloss only where the paint is brass, grey iron or glass, and leave the rest non-metal and matte.
 - Draw an opaque generated model single-sided. Tripo marks every material double-sided; copy that only to a

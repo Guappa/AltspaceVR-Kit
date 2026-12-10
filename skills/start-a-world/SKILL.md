@@ -2,6 +2,7 @@
 name: start-a-world
 description: "Use when creating a new Altspace world or checking the platform's hard limits: Unity version, SDK registry, URP, layers, upload rules, Quest budgets, object-id limits."
 metadata:
+  category: "start"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
@@ -16,7 +17,8 @@ Worlds for the relaunched Altspace (SideQuest), built in Unity with the **SideQu
 
 Every scene in a Unity project shares the one `Assets/WebRoot/index.html`, so a second scene leaks its scripts into the
 first world. A new world is a new Unity project in its own repo: copy the kit's `template/` into it, then copy an existing world's
-`Packages/manifest.json` and `ProjectSettings/`, or create from the Universal 3D template and add the scoped registry below.
+`Packages/manifest.json` and `ProjectSettings/` only after checking its editor and SDK match the SDK's installation page
+(below), or create from the Universal 3D template and add the scoped registry below.
 
 ## Hard constraints
 
@@ -50,10 +52,8 @@ first world. A new world is a new Unity project in its own repo: copy the kit's 
   page's `scene.Find` silently comes back empty for the rest, by id order: whole families of buildings, enemies and the
   gate vanish with no error (measured on SDK 4.0.37), and the docs don't state it. Keep a scene well under it (4,500 leaves room); give an id only
   to what the page drives, and reach a model's parts through its root rather than an id on each part.
-- The Builder's checklist ([builder](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/builder.md)) is the source of truth before any build; fix what it lists. It runs
-  from code too: `BS.SDKEditor.BuildChecks.BuildChecklist.Run(scenePath, null, false)` returns its issues and a
-  `Summary` ("All checks passed"). Run it on the saved world scene after every Build Scene and before reporting work
-  done or committing it.
+- The Builder's checklist is the source of truth before any build; how and when to run it, from code too, is in
+  [publish-a-world](../publish-a-world/SKILL.md).
 
 ## SDK docs
 

@@ -1,12 +1,13 @@
 ---
-name: bake-lighting
-description: "Use when lighting a world: lights, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution and reflection probes, and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames)."
+name: light-a-world
+description: "Use when lighting a world: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames)."
 metadata:
+  category: "lighting"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
 
-# Bake lighting
+# Light a world
 
 Lighting is baked with **Bakery - GPU Lightmapper** (paid; `Assets/Bakery` and `Assets/Editor/x64/Bakery`, git-ignored
 except `.meta`; restore from `%APPDATA%/Unity/Asset Store-5.x/Mr F/`, leaving out `examples` and `docs`). Manual:
@@ -33,16 +34,25 @@ probes do the same for shine, giving glossy things a reflection without renderin
   there, not in the window.
 - The app has no Bakery scripts or shaders ([Bakery manual](https://geom.io/bakery/wiki/index.php?title=Manual)), so: Project Settings > Bakery > **Use LightingDataAsset map/renderer link** stays
   on (Unity's LightingDataAsset carries the maps); directional mode only None / Baked Normal Maps / Dominant Direction (RNM, SH/MonoSH and Bakery Volumes need Bakery shaders, and the LightingDataAsset link doesn't work with RNM or SH); light probes L2.
+- The kit's worlds bake with directional mode None, the cheapest of those. A normal map on a lightmapped surface then
+  shows only where something other than the lightmap lights it: reflection probes, light probes on a probe-lit object,
+  and realtime lights (a spill light on a curtain). Keep a normal map where those reach the surface and drop it on
+  matte baked scenery, modelling a bevel you can see instead
+  ([optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md)).
 - **Always render reflection probes** stays on: each bake makes a new LightingDataAsset and only Bakery's probe render puts
-  the reflection cubemaps back into it. The sky's default reflection is a custom cubemap from "Update Skybox Probe".
+  the reflection cubemaps back into it. The scene's default reflection is a custom cubemap: the neutral gradient under
+  Reflection probes below, never a capture of the sky.
 - On a new PC ([Bakery manual](https://geom.io/bakery/wiki/index.php?title=Manual)) run Bakery > Utilities > Detect optimal settings once and pick "Set recommended as default": the legacy CUDA
   and OptiX 6 bakers fail on current GPUs. RTX mode is required on RTX 30-series and newer GPUs and is bake-time only; the baked maps work for every player.
 - The detected hardware flags live per project in `Assets/Bakery/ftGlobalStorage.asset`, so a new world starts with
   defaults that claim every baker runs and picks one that crashes ("Failed to load OptiX library"). Run the detection in
   the new project, or copy the `runs*` and `foundCompatibleSetup` values from a world that bakes.
-- Bakery launches its programs with their output going to `.ftracelog.txt` and `.denoiserlog.txt` in
-  `Assets/Editor/x64/Bakery`; an install without them (extracted from the package rather than imported) fails every
-  launch with "<program> launch failed" and bakes nothing. Create the two empty files.
+- "<program> launch failed" (`ftraceRTX9 launch failed`) and nothing baked has two causes. Bakery launches its programs
+  with their output going to `.ftracelog.txt` and `.denoiserlog.txt` in `Assets/Editor/x64/Bakery`, and an install
+  without them (extracted from the package rather than imported) fails every launch: create the two empty files. An
+  editor launched from an agent's shell inherits the shell's process job and fails every launch too: the creator
+  restarts Unity from Hub or a shortcut ([drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md)). Either way the bake
+  still changes the scene's atlas layout without writing a single lightmap (below).
 - **Supersampling**: render at twice the kept density and let Bakery scale the colour maps down on import ("Scale per map
   type"). Bakery's divisor is `2^(int)((1 - value) * 6)`; float rounding can land one power short (2/3 gives a half, not a
   quarter), so the guard adds half a step. The atlas padding counts rendered texels, so it grows with the supersampling.
@@ -54,8 +64,8 @@ shell loop, not on Unity's thread) until `<Scene>_LM0_final.hdr` is newer than a
 is gone and, where the scene has reflection probes, a `ReflectionProbe-*.exr` is newer too (a scene without them never writes
 one, so a loop waiting for it never ends); a bake takes a couple of minutes. Scene objects can't be found while a bake runs, and a
 script recompile mid-bake can kill it: don't refresh Unity until it finishes. The probe pass saves `_tempScene.unity`, which
-the Builder counts as a second scene; the guard deletes it when the bake finishes. Bake once per batch of changes, not per
-request.
+the Builder counts as a second scene; the guard deletes it when the bake finishes. Bake once per batch of changes, once
+the creator agrees, not per request.
 
 A bake whose programs fail still repacks the atlases and links renderers to maps that were never written: the scene then
 renders stale maps on the wrong objects and an unwritten atlas as a null entry, which reads as flat bright colour. A bake
@@ -90,17 +100,25 @@ test reads the committed scene for the same (for example `page/test/sceneBake.te
 - Emissive materials made from code need GI flags `BakedEmissive`; with `None`, URP drops `_EMISSION` on save. Keep a lamp
   shade's emission realtime when its colour would otherwise bake onto nearby wood, and a held or moving prop's
   `RealtimeEmissive`, which bakes nothing and survives URP's check.
-- A light inside a static bulb or shade bakes nothing: take fixture meshes out of Contribute GI. Every light needs a
-  visible fixture.
+- Every light needs a visible fixture, and a light inside a bulb, shade or housing that casts bakes nothing. A fixture
+  is lightmapped with the wall it hangs on (Contribute GI, a raised Scale In Lightmap) with Cast Shadows off, so it bakes
+  lit like its surroundings without blocking its own light; probe-lit, a small fixture takes the dark average of
+  probes metres away and reads as a black lump on a lit wall. The kit's bake hook (Who receives what) turns casting on
+  for every static renderer during a bake, fixtures included, so with the hook check after each bake that every
+  fixture's light still reaches past its housing. A lamp that stands out from a wall or
+  ceiling is a prop carrying its own light: its prefab holds the light beside the housing, so moving or copying the
+  lamp moves its light too (rebake after).
 - The bake sees doors shut; a door can name a realtime spill light the page fades in as it opens.
 - A light that flickers stays out of the bake entirely: a realtime light with no shadows, and its fixture's glowing faces
   exported as their own part with no static flags, so neither the light nor the glow bakes into the walls. One Legacy clip
   drives the light's intensity and the part's `material._EmissionColor`, keyed from the sound's loudness (off in the
   silences, strobing on the crackles), and the sound's loop is cut to exactly the clip's length. The page restarts it on
-  every whole cycle of `Date.now()`, which keeps sound and light locked and every player in step.
-- A sliding door leaf is lightmapped as it stands shut (Contribute GI only, never batching static, so the page can still
-  move it): it spends nearly all its time closed and each face then takes its own side's light. Lit from probes, a leaf's
-  one sample point sits inside the wall between two rooms, and neighbouring doors come out very differently lit.
+  every whole cycle of the shared clock ([write-the-page-script](../write-the-page-script/SKILL.md), Shared time), which
+  keeps sound and light locked and every player in step.
+- A door or gate leaf is lightmapped as it stands shut (Contribute GI only, never batching static, so the page can
+  still move it) and casts no realtime shadow: it spends nearly all its time closed and each face then takes its own
+  side's light. Lit from probes, a leaf's one sample point sits inside the wall between two rooms, and neighbouring
+  doors come out very differently lit. What rides (a lift car) lights from probes, since a lightmap holds one position.
 - Light through a window onto the snow outside is a small cone light inside the room, near the ceiling about a metre back
   from the glass and aimed at it, baking direct light only (light bouncing off the lit snow tints the window frames). Give it
   a Bakery bitmask bit that only the snow carries, through a `BakeryLightmapGroupSelector` pointing at a Pack Atlas lightmap
@@ -127,29 +145,79 @@ test reads the committed scene for the same (for example `page/test/sceneBake.te
 - Something near-black beside a strong realtime light (a fire grate) is a dark metal: Metallic 1 with a dark base colour.
   A non-metal reflects at least 4 % specular however dark its colour, which next to a fire reads as bronze.
 
+## Realtime lights
+
+A realtime light without shadows lights every object whose bounds touch its range, through walls and floors, and each of
+those objects pays for it per pixel. Merging props cuts how many objects a light touches. A ceiling light in a corridor
+(a flickering one) is a spot aimed straight down whose cone meets the floor inside the corridor's walls, so it never
+lights the rooms behind them.
+
+A Baked light only stops drawing once a bake has marked it baked. A rebuild that recreates the lights leaves every one of
+them drawn live, in the editor (a slow, doubly lit Scene view) and in any build made before the next bake, so a rebuild
+that touched lights is baked before it ships.
+
+Only the main directional light casts realtime shadows on Quest, so a light's shadows come from where it sits and what its
+cone covers. A fire in a recessed firebox is three lights under the object the fire switch turns off (`FireOn`):
+- `FireLight`, the room: a spot at flame height deep in the firebox, its cone spanning the opening: the upper edge through
+  the lintel's lower front edge, the lower edge a little past the hearth lip, with a wide falloff (92 degrees outer, 56
+  inner) so the floor at the hearth's foot fades into a soft shadow instead of a hard cut, as under a real fire's tall
+  flames. A cone whose lower edge only grazes the lip leaves the floor in front on its faded rim and the hearth top outside
+  it: both stay dark. The floor and walls beside the fireplace stay dark, the room in front is lit.
+- `HearthLight`: a spot pointing straight down just in front of the opening, 0.75 m range, for the hearth top. The range
+  ends before the floor below the lip. A point light in front of the lintel instead lit the stone above the opening
+  brighter than the fire itself.
+- `FireboxGlow`: a strong point light at flame height among the logs (around 9 on its own flicker clip) for the firebox walls.
+  A near-black soot material (base colour 0.05) barely responds; 0.09 reads as stone. Without shadows it also lights the
+  chimney's outer faces through 0.6 m of stone, so its range (0.85 m) stops short of them, the wall logs and the floor.
+- Quest lights a few additional lights per object (the SDK's [performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page gives the number), and the hall floor is one mesh several candles also touch: give the
+  short fire lights ranges that stop above the floor, so they don't take the floor's slots from `FireLight`.
+
+What doesn't work: one point light at the opening lights the walls behind the fireplace's plane and the floor under the hearth lip;
+a wide spot at the opening darkens the firebox; a shadow decal on the floor has straight edges that read as a painted
+rectangle, since it can't follow the light. Flicker clips override the inspector intensity in the app but not in the
+editor: keep the inspector value at the clip's mean, or every editor render shows a different fire than the app. Find which
+light reaches a spot by switching them off one at a time and measuring the region against a fire-off shot; judge every change
+by region brightness and by looking at the game view, not the Scene view (its 1 m grid sits at floor height). GameObject
+layers can't be used to limit lights (the client owns them for physics); rendering layers work in the app but add shader
+variants.
+
+A room lit mostly by realtime lights in many colours (a lounge of colour-changing lamps) splits its floor, walls and
+ceiling into pieces small enough that no lit piece's bounds is reached by more of them than Quest's per-object limit
+(above), and a scene test counts it per lit renderer (a light reaches a renderer when the distance from its position to
+the bounds is under its range; unlit glow shaders take no light slot and are skipped). Windows draws more lights per
+object than Quest, so test the split on Quest; Forward+ also makes editor camera captures render black with a
+render-graph error.
+
 ## Who receives what
 
 - A Baked light is lightmap-only in a build only while its bake holds: Bakery keeps its baked lights by object reference
   and marks them baked when the scene loads, so a builder that destroys and recreates lights leaves them live, with
-  their shadows, until the next bake. On Quest a live point light casts no shadows but lights every object in range per pixel and takes one of its four extra-light slots; on Windows it also renders shadows, the costliest light the app draws. The
-  kit's `UnbakedLightGuard` (Unity package, `AltspaceVRKit.SceneChecks`) ships such lights switched off and warns; bake
-  after every rebuild that touches lights, before a build.
+  their shadows, until the next bake. On Quest a live point light casts no shadows but lights every object in range per
+  pixel and takes one of its extra-light slots; on Windows it also renders shadows, the costliest light the app draws.
+  The kit's `UnbakedLightGuard` (Unity package, `AltspaceVRKit.SceneChecks`) ships such lights switched off and warns;
+  bake after every rebuild that touches lights, before a build.
 - Static scenery's shadows are baked only, never realtime; the sun stays fixed, so the bake is the whole answer and the
-  shadow map is left to what moves. Bakery bakes a shadow only from a renderer whose Cast Shadows is on
-  (`ftBuildGraphics` checks `shadowCastingMode`), so static renderers sit at Cast Shadows Off and an editor hook on
-  `ftRenderLightmap.OnPreFullRender` / `OnFinishedFullRender` turns them on for the bake and off after it. Unbaked, the
-  editor then shows static scenery with no shadows at all; that is expected until the bake. The after-bake hook can fail
-  to run and leave every static renderer casting, so a build step (`IProcessSceneWithReport`) also forces static casting
-  off in what ships and warns which renderers it caught.
+  shadow map is left to what moves (every caster within the realtime shadow distance draws a second time into it).
+  Bakery bakes a shadow only from a renderer whose Cast Shadows is on (`ftBuildGraphics` checks `shadowCastingMode`), so
+  static renderers sit at Cast Shadows Off and an editor hook on `ftRenderLightmap.OnPreFullRender` /
+  `OnFinishedFullRender` turns them on for the bake and off after it. Unbaked, the editor then shows static scenery with
+  no shadows at all; that is expected until the bake. The after-bake hook can fail to run and leave every static
+  renderer casting, so a build step (`IProcessSceneWithReport`) also forces static casting off in what ships and warns
+  which renderers it caught.
 
-- Every prop that never moves casts baked shadows: Contribute GI with Receive GI = Light Probes (Bakery takes it as an
-  occluder without giving it lightmap space). Only interactables, animated or script-moved objects, light fixtures and glass
-  panes stay out. Small props' shadows show only on surfaces with a raised Scale In Lightmap.
+- Every prop that never moves casts baked shadows (Contribute GI). Architecture, large fixed furniture and props from
+  about 0.5 m across are lightmapped; smaller props take Receive GI = Light Probes (Bakery takes them as occluders
+  without giving them lightmap space, and a 2 cm bauble would get no useful texels). Props with baked emission (candles,
+  tree bulbs) stay lightmapped so their glow keeps baking, and merged outdoor dressing is lightmapped with its ground
+  ([build-a-low-poly-landscape](../build-a-low-poly-landscape/SKILL.md)). Interactables, animated or script-moved
+  objects and glass panes stay out of the bake; light fixtures follow their own setup (Lights, above). Small props'
+  shadows show only on surfaces with a raised Scale In Lightmap. Outdoor props need outdoor probes to blend from
+  (below).
 - What the page moves, scales or swaps (buildings players place, enemies) casts realtime shadows only and is never lightmap-static, so
   nothing it leaves in the bake goes stale when it moves. On Quest the app draws realtime shadows hard (the SDK's [performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page has the
   settings), so one touching a soft baked shadow reads as a different light: a piece that stands in one pose while people
-  watch (a gate leaf shut through every wave) bakes its shadow in that pose, Contribute GI only (still movable, lit by
-  probes), and casts no realtime one. Anything moving that sits high on baked geometry (a health bar on a sign board, a
+  watch (a gate leaf shut through every wave) bakes in that pose, as door leaves do (Lights, above), and casts no
+  realtime one. Anything moving that sits high on baked geometry (a health bar on a sign board, a
   weapon on a watchtower) casts none: its realtime shadow lands far out as a stray hard shape beside the baked ones. Set
   the sun's realtime shadows to Soft: Windows draws them soft, Quest stays hard whatever the light says.
 - A custom lit shader carries ShadowCaster, DepthOnly and DepthNormals passes, each displaced exactly as its forward
@@ -157,6 +225,11 @@ test reads the committed scene for the same (for example `page/test/sceneBake.te
   from the depth texture that screen-space shadows resolve against, so a tower's shadow comes out partial. A vertex
   displacement depends on world position alone, never on a per-face value (normal, palette cell): coincident vertices
   of neighbouring faces then move apart and open slits to the sky.
+- A resting prop or animal that no shadow-casting light reaches gets a contact shadow: a quad laid on its surface a few
+  millimetres proud, multiplied over it, dark out to the body's outline and fading beyond (a `ContactShadow` shader).
+  Without it the piece looks pasted on; a realtime shadow light for it costs far more on Quest. Outdoors the same blob
+  shadow is a mesh quad with a soft dark texture, never a URP decal projector: the app has no decals on Quest, and on
+  Windows they need a renderer feature the host controls.
 - A see-through overlay laid on a surface (rust, blood, signs) is lightmapped like the surface under it and casts no
   shadow. Lit from probes, a room's merged stains take one sample at the middle of their bounds, so a stain in a dark
   corner glows as bright as the room's centre.
@@ -233,3 +306,4 @@ in the live build until a rebuild.
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
 
 - [reference/performance.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)
+- [components/player-setup.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/player-setup.md)

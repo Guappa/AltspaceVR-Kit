@@ -6,7 +6,18 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- `npm run check` fails when one rule is written into two skills (`check:overlap`).
+- Skills carry a category, and the skill index is grouped by it in `AGENTS.md`, `llms.txt` and the rules every world
+  syncs, so the index is in every world's context.
+
 ### Changed
+
+- Each topic has one skill: `bake-lighting` becomes `light-a-world` and owns realtime lights too; `generate-sounds`
+  becomes `make-sounds` and owns importing and placing sound; `optimize-lights-effects-and-audio` is split into the
+  skills that own its parts. A full read of every skill against the others removes advice that conflicted in
+  practice, and repeated rules link their one home.
 
 - A soft glow from a lit or backlit object onto nearby surfaces (a TV ambilight, a sign, an LED cove) is baked from small
   lights along its edge plus an emissive edge, scaled to the object's size.

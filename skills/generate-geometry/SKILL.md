@@ -2,6 +2,7 @@
 name: generate-geometry
 description: "Use when building a world's shell, rooms or terrain from code: generated meshes, welded built-in forms, a generated skeleton with props as assets."
 metadata:
+  category: "world"
   sdk-checked: "4.0.44"
   sdk-checked-on: "2026-12-09"
 ---
@@ -58,16 +59,18 @@ metadata:
   a flush pair a player can see.
 - Glass renders both faces (the material's Render Face set to Both): a canopy, tube or jar is seen from inside and from
   behind, and one-sided glass vanishes there just like an open-based chair back.
-- **Boxes in a generated mesh meet, never overlap**: a jamb running up into a head, or two worktop runs crossing at a corner,
-  put two faces in one plane and they z-fight. Glass extends a centimetre into its frame, and anything laid flat (rugs,
-  thresholds) sits a few millimetres above the floor.
+- **Within one generated mesh, boxes meet, never overlap**: a jamb running up into a head, or two worktop runs crossing
+  at a corner, put two faces in one plane and they z-fight (separate building parts that meet do the opposite, below).
+  Glass extends a centimetre into its frame, and anything laid flat (rugs, thresholds) sits a few millimetres above the
+  floor.
 - Two builders that each place a surface from the same layout value (a recess's back wall from the shell script, a
   backdrop from the scene builder, both from the tank's back plane) land in one plane and fight. The later one measures
   the surface the earlier one built (a ray from inside) and keeps a set clearance from it.
 - Every world runs the kit's flicker scan (`AltspaceVRKit.SceneChecks.FlickerScan` in the Unity package) from a menu and a test, over its
   standing grid, its seats and the spots players lean in to look (a tank's front), with hairline renderers (strands,
   wires) named so their aliasing isn't reported. A scan that exists in one world only catches nothing in the others.
-  It leaves out Baked lights not yet baked, which render live and swap in and out under the per-object light limit (4 on Quest, 8 on Windows Forward, none on Forward+, so check on Quest).
+  It leaves out Baked lights not yet baked, which render live and swap in and out under the per-object light limit
+  ([light-a-world](../light-a-world/SKILL.md)).
 - A slanted part under a flat one (a picnic table's leaning leg, a brace under a shelf) gets its length from the angle so
   its top corner ends under the flat part: a round length pokes a corner through the top, and where planks have gaps it
   shows as a dark slit in the gap. Keep the foot where it stands and solve for the length.
@@ -125,24 +128,18 @@ A generated world splits in two: a skeleton a generator builds, and props that a
   accepts an area, the generator stops owning it (see Who owns an object) and later changes to it are edits in the
   scene; a new area comes from a run that adds only that part.
 - **Everything placed inside is its own asset**: furniture, consoles, terminals, racks, lockers, crates. The generator
-  builds each design once around its own origin and exports a model per design: the visible mesh, a collider-only mesh and
-  any blink groups, plus a layout file with the design's seats in its own space and a suggested starting spot per copy. The
-  rebuild makes a prefab per design and places each suggested spot once, keeping a ledger of what it has placed, so a copy
-  moved, duplicated or deleted by hand stays that way; updating a design updates every copy where it stands, and the
-  skeleton's generator never touches them. To move a copy, move it in the scene: the ledger keeps a placed copy from
-  ever being placed again.
+  builds each design once around its own origin and exports a model per design: the visible mesh, its primitive collider
+  boxes (as Generated geometry writes them) and any blink groups, plus a layout file with the design's seats in its own
+  space and a suggested starting spot per copy. The rebuild makes a prefab per design and places each suggested spot
+  once, keeping a ledger of what it has placed, so a copy moved, duplicated or deleted by hand stays that way; updating
+  a design updates every copy where it stands, and the skeleton's generator never touches them. To move a copy, move it
+  in the scene: the ledger keeps a placed copy from ever being placed again.
 - Checks that span both run on the scene as it stands, props included: seat feet, exits and headroom, light probes and the
   teleport guards. The generator's z-fight scan places each prop at its suggested spot, so a cupboard built flush against a
   wall is still caught.
-- A lamp that stands out from a wall or ceiling (a bulkhead lamp, a desk lamp) is a prop that carries its own light: the
-  design lists the light in its own space, the prefab holds it beside the housing, so moving or copying the lamp moves its
-  light too (rebake after). The fixture is lightmapped at a raised Scale In Lightmap with shadow casting off (Bakery then
-  leaves it out as an occluder), so it bakes lit like the wall behind it without blocking its own light; probe-lit, a
-  small fixture takes the dark average of probes metres away and reads as a black lump on a lit wall.
-- A sound that belongs to a prop (radio chatter at a console) is declared by the design like its light: a looping 3D
-  source on the prefab with a short linear range, so it moves with the prop and is only heard standing at it. Occasional
-  ship sounds (hull creaks, something in the ducts) are silent sources at several spots that the page plays one at a time
-  after a random gap, picked per player; a creak that carries through decks gets a partial spatial blend and a long range.
+- A lamp that stands out from a wall or ceiling (a bulkhead lamp, a desk lamp) lists its light in the design's own space;
+  how the lamp and its fixture are lit is in [light-a-world](../light-a-world/SKILL.md), Lights.
+- A prop's own sounds travel with its design too: [make-sounds](../make-sounds/SKILL.md), Placing sounds.
 - Set dressing that an in-world screen reports on (a containment list, a crew manifest) is laid out from the same table
   the screen is drawn from, so a tube the screen calls breached is the broken one and the two can't drift apart.
 - A builder that runs along a wall (a counter, a locker bank) takes a start, a run direction and the way it faces; a run
@@ -206,6 +203,12 @@ A generated world splits in two: a skeleton a generator builds, and props that a
 - Check a generated shell's facing in Unity, not only in Blender: Blender shades both sides, so a floor exported facing
   down looks right in its renders while Unity culls it from above and a teleport falls through its collider. Sum each
   floor and ceiling piece's triangle normals (`Cross(b - a, c - a)`) in Unity: floors point up, ceilings down.
+- `Mathf.SmoothStep(a, b, t)` interpolates from a to b; it is not shader `smoothstep(edge0, edge1, x)`. Procedural masks
+  need their own `t = clamp01((x - e0) / (e1 - e0)); t * t * (3 - 2t)`, or every mask comes out partly on everywhere.
+- Writing new pixels into an existing texture file keeps its importer, including per-platform max-size overrides; clear
+  the overrides or the new detail is thrown away.
+- Check a generated texture as Unity sees it (blit the imported asset and read it back), not only the file you wrote:
+  colour space and import size change the numbers.
 - Light glowing through a soft material (lights in cotton) is cheaper and surer as per-vertex falloff written by the
   scene builder (one light per vertex colour channel, each normalised to peak at 1 where it nears the surface) than as
   a Cycles bake, which can come out empty with no error.
