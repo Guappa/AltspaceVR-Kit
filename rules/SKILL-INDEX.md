@@ -40,7 +40,7 @@ others where they meet.
 
 ### Performance
 
-- [build-for-each-device](../skills/build-for-each-device/SKILL.md): Use when a world must look right and fit on every device: the SDK's BS and Mobile shaders, mirrors, Gaussian splats, the Quest 2 and Quest 3 platform filter, the Builder's checks (leftover APV data, the Bundle Analyzer) and the bundle size limit.
+- [build-for-each-device](../skills/build-for-each-device/SKILL.md): Use when a world must look right and fit on every device: a Quest version by default with an optional richer PC version from the same scene, the SDK's BS and Mobile shaders, mirrors, Gaussian splats, the Quest 2 and Quest 3 platform filter, the Builder's checks (leftover APV data, the Bundle Analyzer) and the bundle size limit.
 - [cull-what-cannot-be-seen](../skills/cull-what-cannot-be-seen/SKILL.md): Use when a world has rooms or areas hidden from each other: occlusion culling (and Unity deprecating its baked form), occluder settings outdoors, and drawing only what can be seen from where the player stands.
 - [find-visual-glitches](../skills/find-visual-glitches/SKILL.md): Use when checking a scene for z-fighting, flicker or ground the player can see through, or comparing views against stored visual baselines after a change (an optimization, a rebake, a regenerated area).
 - [measure-performance](../skills/measure-performance/SKILL.md): Use before and after adding content, to see what limits a frame and measure its cost in the editor.

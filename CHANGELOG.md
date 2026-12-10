@@ -8,6 +8,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- A Quest-first workflow with an optional richer PC version from the same scene (`build-for-each-device`).
 - `npm run check` fails when one rule is written into two skills (`check:overlap`).
 - Skills carry a category, and the skill index is grouped by it in `AGENTS.md`, `llms.txt` and the rules every world
   syncs, so the index is in every world's context.
