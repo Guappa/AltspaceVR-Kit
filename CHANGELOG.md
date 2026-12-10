@@ -6,7 +6,14 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-12-10
+
 ### Added
+
+- SDK types for things a player wears and for scene settings: `AttachedObject` with `attachmentRotation`, `autoSync`
+  and `Detach`, `ColliderEvents`, the `grab` and `drop` events, a trigger event's `tag` and `name`, `PlayerTag` and
+  `IsPlayerTag`, `SceneSettings` with `VoiceDistanceMultiplier` and `Scene.SetSettings`; capabilities `headWear` and
+  `sceneSettings`.
 
 - `localPlayer(scene)` in `altspacevr-kit/sdk` names this page's player when the app's `localUser` carries only an
   `rsess_` session id or the not-joined placeholder, finding the entry in the room's list by session id, uid or
@@ -31,6 +38,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Fixed
 
+- A page screen press acts at once: `quadClicks` reads a face's corners as the pointer arrives and uses them for every
+  press in that visit, instead of three bridge round trips on each click queued behind the page's other calls.
 - The store refuses a space-state write whose key or object member names break the app's key limits, warning once per
   key with the part at fault, so Play mode catches what the app refuses with `invalid_path`.
 - `write-the-page-script` attaches to the player with `Attach("me")`, as `scene.localUser.uid` can be missing.
