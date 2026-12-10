@@ -322,7 +322,7 @@ metadata:
 - Its pixels show on any material whose texture is `asset_browser_world` (1024x768, resized only from Visual
   Scripting): a canvas map or stat screen drawn from state the page already has costs one texture. `BS.Browser`
   puts any URL on a clickable panel with its sound and messages both ways; each is a whole browser, so a few at most.
-- Every screen of a world can be one HTML page on that texture (the kit's `pageScreens`, following Mochi Match): the page is
+- Every screen of a world can be one HTML page on that texture (the kit's `pageScreens`): the page is
   a fixed-size sheet (2048 x 1536 in that reference, set from Visual Scripting), each screen is a `div` at its own rectangle of the
   sheet, and each screen in the scene is a quad whose UVs show that rectangle, often inset in a modelled frame (sign,
   bulbs, bezel in geometry; only the flat panel is the page). One layout table, read by the scene build and the page,
