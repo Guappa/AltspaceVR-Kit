@@ -40,8 +40,8 @@ probes do the same for shine, giving glossy things a reflection without renderin
   matte baked scenery, modelling a bevel you can see instead
   ([optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md)).
 - **Always render reflection probes** stays on: each bake makes a new LightingDataAsset and only Bakery's probe render puts
-  the reflection cubemaps back into it. The scene's default reflection is a custom cubemap: the neutral gradient under
-  Reflection probes below, never a capture of the sky.
+  the reflection cubemaps back into it. The scene's default reflection is a custom cubemap; we recommend the neutral
+  gradient under Reflection probes below.
 - On a new PC ([Bakery manual](https://geom.io/bakery/wiki/index.php?title=Manual)) run Bakery > Utilities > Detect optimal settings once and pick "Set recommended as default": the legacy CUDA
   and OptiX 6 bakers fail on current GPUs. RTX mode is required on RTX 30-series and newer GPUs and is bake-time only; the baked maps work for every player.
 - The detected hardware flags live per project in `Assets/Bakery/ftGlobalStorage.asset`, so a new world starts with
@@ -100,9 +100,9 @@ test reads the committed scene for the same (for example `page/test/sceneBake.te
 - Emissive materials made from code need GI flags `BakedEmissive`; with `None`, URP drops `_EMISSION` on save. Keep a lamp
   shade's emission realtime when its colour would otherwise bake onto nearby wood, and a held or moving prop's
   `RealtimeEmissive`, which bakes nothing and survives URP's check.
-- Every light needs a visible fixture, and a light inside a bulb, shade or housing that casts bakes nothing. A fixture
-  is lightmapped with the wall it hangs on (Contribute GI, a raised Scale In Lightmap) with Cast Shadows off, so it bakes
-  lit like its surroundings without blocking its own light; probe-lit, a small fixture takes the dark average of
+- Every light needs a visible fixture, and a light inside a bulb, shade or housing that casts bakes nothing. We
+  recommend lightmapping a fixture with the wall it hangs on (Contribute GI, a raised Scale In Lightmap) with Cast
+  Shadows off, so it bakes lit like its surroundings without blocking its own light; probe-lit, a small fixture takes the dark average of
   probes metres away and reads as a black lump on a lit wall. The kit's bake hook (Who receives what) turns casting on
   for every static renderer during a bake, fixtures included, so with the hook check after each bake that every
   fixture's light still reaches past its housing. A lamp that stands out from a wall or
@@ -115,10 +115,10 @@ test reads the committed scene for the same (for example `page/test/sceneBake.te
   silences, strobing on the crackles), and the sound's loop is cut to exactly the clip's length. The page restarts it on
   every whole cycle of the shared clock ([write-the-page-script](../write-the-page-script/SKILL.md), Shared time), which
   keeps sound and light locked and every player in step.
-- A door or gate leaf is lightmapped as it stands shut (Contribute GI only, never batching static, so the page can
-  still move it) and casts no realtime shadow: it spends nearly all its time closed and each face then takes its own
-  side's light. Lit from probes, a leaf's one sample point sits inside the wall between two rooms, and neighbouring
-  doors come out very differently lit. What rides (a lift car) lights from probes, since a lightmap holds one position.
+- We recommend lightmapping a door or gate leaf as it stands shut (Contribute GI only, never batching static, so the
+  page can still move it) with no realtime shadow: it spends nearly all its time closed and each face then takes its
+  own side's light. Lit from probes instead, a leaf's one sample point sits inside the wall between two rooms, and
+  neighbouring doors come out very differently lit; probes suit a leaf that stands open as often as shut. What rides (a lift car) lights from probes, since a lightmap holds one position.
 - Light through a window onto the snow outside is a small cone light inside the room, near the ceiling about a metre back
   from the glass and aimed at it, baking direct light only (light bouncing off the lit snow tints the window frames). Give it
   a Bakery bitmask bit that only the snow carries, through a `BakeryLightmapGroupSelector` pointing at a Pack Atlas lightmap
@@ -205,8 +205,9 @@ render-graph error.
   renderer casting, so a build step (`IProcessSceneWithReport`) also forces static casting off in what ships and warns
   which renderers it caught.
 
-- Every prop that never moves casts baked shadows (Contribute GI). Architecture, large fixed furniture and props from
-  about 0.5 m across are lightmapped; smaller props take Receive GI = Light Probes (Bakery takes them as occluders
+- Every prop that never moves casts baked shadows (Contribute GI). We recommend lightmapping architecture, large fixed
+  furniture and props from about 0.5 m across, and giving smaller props Receive GI = Light Probes; move the threshold
+  to taste, as long as each lightmapped prop gets enough texels to show its shading (Bakery takes them as occluders
   without giving them lightmap space, and a 2 cm bauble would get no useful texels). Props with baked emission (candles,
   tree bulbs) stay lightmapped so their glow keeps baking, and merged outdoor dressing is lightmapped with its ground
   ([build-a-low-poly-landscape](../build-a-low-poly-landscape/SKILL.md)). Interactables, animated or script-moved
@@ -287,7 +288,7 @@ render-graph error.
 
 A Lit metal surface shows only what it reflects. In a world baked with Bakery and drawn with Simple Lit, the default
 reflection stays Unity's black cube until something sets it, so generated PBR props (Tripo's metal maps) render black;
-a capture of the sky or the landscape tints them blue or green instead. Give them the neutral gradient they were judged
+a capture of the sky or the landscape tints them blue or green instead. We recommend the neutral gradient they were judged
 against (dark below, warm white above) as the scene's default reflection, which only Lit materials read, at about
 0.6 of a viewer's strength for props seen in shade. Simple Lit ignores metal and only shines under realtime or mixed
 lights, so metal on it reads flat. A prop that comes out white, washed out or see-through has a geometry or material

@@ -82,8 +82,9 @@ metadata:
   its rails' height and thickness; a curved bench a handful of straight blocks, each no more than about 5 cm off the
   curve. A shelf and everything on it is one box, a console one box.
 - A table collides only as a slab about 5 cm thick matching its top (the generator's `TABLE_SLAB`), on the blocking
-  layer below, and nothing under it needs a collider. A round top's slab is two thin boxes crossed at 45 degrees, an
-  octagon within a few centimetres of its edge: a capsule that wide swells into a ball.
+  layer below, and nothing under it needs a collider. For a round top we recommend two thin boxes crossed at 45
+  degrees, an octagon within a few centimetres of its edge; more boxes fit closer, and a capsule that wide swells into
+  a ball.
 - Soft or small things get no collider at all: bushes, flowers, grass, small plants, loose dressing and small props
   (glasses, bottles, books, cups) a hand or body would expect to brush through. A group of small things inside or on
   something larger (a shelf of glasses, a crowded counter) collides as that larger thing alone, with one simple

@@ -13,7 +13,9 @@ metadata:
 
 - Merging is the way to cut draws for repeated scenery (trees, posts, rocks): instancing is off the table (see Materials)
   and static batching, on by default, keeps one draw per renderer.
-- Merge in the scene with an editor tool that owns only its own root, as the last step before the bake: a `Merge Static
+- We recommend merging in the scene with an editor tool that owns only its own root, as the last step before the bake,
+  so the bake, occlusion and the room views all see the merged meshes; merging at build time instead keeps the scene
+  as authored but needs the merge to carry each piece's lightmap UVs and lightmap index. A `Merge Static
   Props` tool (`StaticPropMerger.cs`) merges static renderers that share a material, a zone (hall, loft, wing ground
   floor, upper floor, outside) and a cell into one mesh under `MergedProps/Merged<Zone>`, and `Unmerge Static Props`
   restores the originals for editing ([place-furniture-and-props](../place-furniture-and-props/SKILL.md) moves props
