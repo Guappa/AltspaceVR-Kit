@@ -28,73 +28,81 @@ export interface SurfaceContact {
   speedInto: number;
 }
 
-interface Normal {
+// one pair's contact normal, reused for every pair a step looks at
+export interface Normal {
   x: number;
   y: number;
   depth: number;
 }
 
-function normalOf(first: Circle, second: Circle): Normal | null {
+// writes the normal from the first body to the second into `normal`, or answers false when they don't overlap
+function normalOf(first: Circle, second: Circle, normal: Normal): boolean {
   const reach = first.radius + second.radius;
   const east = second.x - first.x;
   const north = second.y - first.y;
-  if (east >= reach || -east >= reach || north >= reach || -north >= reach) return null;
+  if (east >= reach || -east >= reach || north >= reach || -north >= reach) return false;
   const squared = east * east + north * north;
-  if (squared >= reach * reach) return null;
+  if (squared >= reach * reach) return false;
   const distance = Math.floor(Math.sqrt(squared));
   // two bodies at the same spot part straight up and down, the same way on every page
-  if (distance === 0) return { x: 0, y: UNIT, depth: reach };
-  return { x: divide(east * UNIT, distance), y: divide(north * UNIT, distance), depth: reach - distance };
+  normal.x = distance === 0 ? 0 : divide(east * UNIT, distance);
+  normal.y = distance === 0 ? UNIT : divide(north * UNIT, distance);
+  normal.depth = reach - distance;
+  return true;
 }
 
 // the share of a change the first body takes: a sleeping body holds still, else by the other's mass, the ratio capped
-function firstShareOf(first: Circle, second: Circle, physics: CirclePhysics): (amount: number) => number {
-  if (isAsleep(first, physics)) return () => 0;
-  if (isAsleep(second, physics)) return (amount) => amount;
+function firstShare(first: Circle, second: Circle, physics: CirclePhysics, amount: number): number {
+  if (isAsleep(first, physics)) return 0;
+  if (isAsleep(second, physics)) return amount;
   const firstMass = Math.min(first.mass, second.mass * physics.mostMassRatio);
   const secondMass = Math.min(second.mass, first.mass * physics.mostMassRatio);
-  return (amount) => divide(amount * secondMass, firstMass + secondMass);
+  return divide(amount * secondMass, firstMass + secondMass);
 }
 
 const along = (first: Circle, second: Circle, directionX: number, directionY: number): number =>
   divide((second.vx - first.vx) * directionX + (second.vy - first.vy) * directionY, UNIT);
 
-// Pushes two overlapping bodies apart; the contact it returns when they touch carries their closing speed.
-export function pushApart(first: Circle, second: Circle, physics: CirclePhysics): PairContact | null {
-  const normal = normalOf(first, second);
-  if (!normal) return null;
+// Pushes two overlapping bodies apart; with `contacts`, the contact of a touching pair, carrying its closing speed, joins it.
+export function pushApart(
+  first: Circle,
+  second: Circle,
+  physics: CirclePhysics,
+  normal: Normal,
+  contacts: PairContact[] | null,
+): void {
+  if (!normalOf(first, second, normal)) return;
   first.touched = true;
   second.touched = true;
   const firstAsleep = isAsleep(first, physics);
   const secondAsleep = isAsleep(second, physics);
-  if (firstAsleep && secondAsleep) return null;
+  if (firstAsleep && secondAsleep) return;
   if (firstAsleep && normal.depth > physics.wakeDepth) first.restTicks = 0;
   if (secondAsleep && normal.depth > physics.wakeDepth) second.restTicks = 0;
   const overlap = normal.depth - physics.slop;
   if (overlap > 0) {
     const push = Math.min(divide(overlap * physics.correction, PER_MILLE), physics.mostCorrection);
-    const firstPush = firstShareOf(first, second, physics)(push);
+    const firstPush = firstShare(first, second, physics, push);
     const secondPush = push - firstPush;
     first.x -= divide(firstPush * normal.x, UNIT);
     first.y -= divide(firstPush * normal.y, UNIT);
     second.x += divide(secondPush * normal.x, UNIT);
     second.y += divide(secondPush * normal.y, UNIT);
   }
-  return { first, second, normalX: normal.x, normalY: normal.y, closing: along(first, second, normal.x, normal.y) };
+  contacts?.push({ first, second, normalX: normal.x, normalY: normal.y, closing: along(first, second, normal.x, normal.y) });
 }
 
 // Gives back a fast collision's restitution and takes friction off the sliding speed, once speeds come from motion.
 export function bounceAndRub(contact: PairContact, physics: CirclePhysics): void {
   const { first, second, normalX, normalY, closing } = contact;
   if (closing >= 0) return;
-  const share = firstShareOf(first, second, physics);
   const target = -closing > physics.bounceSpeed ? divide(-closing * physics.restitution, PER_MILLE) : 0;
   const normalChange = Math.max(0, target - along(first, second, normalX, normalY));
   const tangentX = -normalY;
   const tangentY = normalX;
   const frictionChange = clamp(-along(first, second, tangentX, tangentY), divide(-closing * physics.friction, PER_MILLE));
-  const firstNormal = share(normalChange);
-  const firstFriction = share(frictionChange);
+  const firstNormal = firstShare(first, second, physics, normalChange);
+  const firstFriction = firstShare(first, second, physics, frictionChange);
   const secondNormal = normalChange - firstNormal;
   const secondFriction = frictionChange - firstFriction;
   first.vx -= divide(firstNormal * normalX + firstFriction * tangentX, UNIT);
@@ -103,22 +111,20 @@ export function bounceAndRub(contact: PairContact, physics: CirclePhysics): void
   second.vy += divide(secondNormal * normalY + secondFriction * tangentY, UNIT);
 }
 
-// Puts a body back inside the walls and above the floor; the contacts it returns carry its speed into each surface.
-export function keepInside(body: Circle, world: CircleWorld, physics: CirclePhysics): SurfaceContact[] {
-  if (isAsleep(body, physics)) return [];
-  const contacts: SurfaceContact[] = [];
+// Puts a body back inside the walls and above the floor; with `contacts`, each surface met joins it with the body's speed into it.
+export function keepInside(body: Circle, world: CircleWorld, physics: CirclePhysics, contacts: SurfaceContact[] | null): void {
+  if (isAsleep(body, physics)) return;
   if (body.x - body.radius < 0 || body.x + body.radius > world.width) {
     const fromLeft = body.x - body.radius < 0;
     body.x = fromLeft ? body.radius : world.width - body.radius;
     body.touched = true;
-    contacts.push({ body, axis: "x", outward: fromLeft ? 1 : -1, speedInto: fromLeft ? -body.vx : body.vx });
+    contacts?.push({ body, axis: "x", outward: fromLeft ? 1 : -1, speedInto: fromLeft ? -body.vx : body.vx });
   }
   if (body.y - body.radius < 0) {
     body.y = body.radius;
     body.touched = true;
-    contacts.push({ body, axis: "y", outward: 1, speedInto: -body.vy });
+    contacts?.push({ body, axis: "y", outward: 1, speedInto: -body.vy });
   }
-  return contacts;
 }
 
 export function bounceOffSurface(contact: SurfaceContact, physics: CirclePhysics): void {

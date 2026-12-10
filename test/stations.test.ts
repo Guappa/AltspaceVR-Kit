@@ -6,13 +6,14 @@ import {
   type ServerAnswer,
   type StationOptions,
   type Stations,
+  stationAnswered,
   wireStations,
 } from "../src/features/index.ts";
 import { replayRun } from "../src/net/index.ts";
 import { countRun, emptyRecord, type GameDefinition } from "../template/score-server/src/core/runs.ts";
 import { GAME, stateAt, TICK_MS } from "./support/arcade.ts";
 import { arcadeRoom, playerOf } from "./support/arcadeRoom.ts";
-import { advance, closeRooms, crash, type FakePage, type Network, runAs } from "./support/fakeRoom.ts";
+import { advance, closeRooms, crash, elapsed, type FakePage, linesSince, type Network, runAs } from "./support/fakeRoom.ts";
 
 type Machines = Stations<DropAndMergeState, number>;
 const FREEING = { overFreeAfterSeconds: 5, silentFreeAfterSeconds: 6, awayFreeAfterSeconds: 4, idleFreeAfterSeconds: null };
@@ -95,6 +96,32 @@ describe("an arcade machine", () => {
     assert.equal(machines[0]!.view(0).record.player, pages[1]!.uid);
   });
 
+  it("sends no claim for a second machine, so nothing waits on a refusal", async () => {
+    const { network, pages, machines } = await arcade(3);
+    await act(pages[1]!, () => machines[1]!.claim(0));
+    await advance(2000);
+    const sent = network.oneShots.length;
+    await act(pages[1]!, () => machines[1]!.claim(1));
+    await advance(10_000);
+    const claims = network.oneShots.slice(sent).filter((shot) => shot.from === pages[1]!.uid && shot.tag === "arcade:ask");
+    assert.equal(claims.length, 0);
+    const record = machines[1]!.view(1).record;
+    const claim = { station: 1, want: "claim", run: record.run + 1, seed: "s" } as const;
+    assert.ok(stationAnswered(claim, record, pages[1]!.uid, true), "a claim the host would refuse is settled");
+    assert.ok(!stationAnswered(claim, record, pages[1]!.uid, false));
+  });
+
+  it("stops playing its runs once disposed", async () => {
+    const { pages, machines } = await arcade(2);
+    await act(pages[1]!, () => machines[1]!.claim(0));
+    await advance(2000);
+    await act(pages[0]!, () => machines[0]!.dispose());
+    const tick = machines[0]!.view(0).state!.tick;
+    await advance(2000);
+    assert.equal(machines[0]!.view(0).state!.tick, tick);
+    assert.ok(machines[1]!.view(0).state!.tick > tick + 60);
+  });
+
   it("lets the player leave, and every page drops its copy of the run", async () => {
     const { pages, machines } = await arcade(2);
     await act(pages[1]!, () => machines[1]!.claim(0));
@@ -110,14 +137,43 @@ describe("an arcade machine", () => {
     await playToTheEnd(pages[2]!, machines[2]!, 1);
     const played = machines[2]!.view(1).state!;
     assert.ok(played.over);
-    for (const machine of machines)
-      assert.deepEqual([machine.view(1).record.phase, machine.view(1).record.score], ["over", played.score]);
+    await advance(1000);
+    for (const machine of machines) {
+      const view = machine.view(1);
+      assert.deepEqual([view.record.phase, view.record.score, view.scoreChecked], ["over", played.score, true]);
+    }
     await act(pages[2]!, () => machines[2]!.again(1));
     await advance(1000);
     assert.deepEqual([machines[0]!.view(1).record.phase, machines[0]!.view(1).record.run], ["playing", 2]);
     await playToTheEnd(pages[2]!, machines[2]!, 1);
     await advance((FREEING.overFreeAfterSeconds + 2) * 1000);
     assert.equal(machines[1]!.view(1).record.phase, "idle");
+  });
+
+  it("marks a game-over score the page's own copy of the run didn't reach as unchecked", async () => {
+    const { pages, machines } = await arcade(3);
+    await act(pages[1]!, () => machines[1]!.claim(0));
+    await advance(3000);
+    const run = machines[1]!.view(0).record.run;
+    await act(pages[1]!, () =>
+      pages[1]!.scene.OneShot({ tag: "arcade:ask", station: 0, want: "over", run, score: 99_999, pressId: "forged" }),
+    );
+    await advance(1000);
+    for (const machine of machines) {
+      const view = machine.view(0);
+      assert.deepEqual([view.record.phase, view.record.score, view.scoreChecked], ["over", 99_999, false]);
+    }
+  });
+
+  it("ends a run at the game's tick cap, says so, and reports the score it reached", async () => {
+    const capped = { ...GAME, mostTicks: 600 };
+    const { pages, machines } = await arcade(2, { game: capped });
+    const from = elapsed();
+    await act(pages[1]!, () => machines[1]!.claim(0));
+    await advance(15_000);
+    const view = machines[0]!.view(0);
+    assert.deepEqual([view.record.phase, view.state?.tick, view.scoreChecked], ["over", 600, true]);
+    assert.equal(linesSince(from, "reached the game's cap of 600 ticks").length, 1);
   });
 
   it("frees a machine whose player's page went quiet", async () => {
@@ -184,7 +240,7 @@ describe("an arcade machine", () => {
     const definition: GameDefinition = {
       bounds: { maxScorePerRun: 100_000, maxRunsPerMinute: 5, maxGainPerDay: 1_000_000 },
       ranking: "best",
-      replay: (seed, inputs) => replayRun(GAME, seed, inputs, { settleTicks: 600, mostTicks: 100_000 }),
+      replay: (seed, inputs) => replayRun(GAME, seed, inputs),
     };
     const counted = countRun(
       definition,
@@ -194,6 +250,6 @@ describe("an arcade machine", () => {
     );
     assert.ok(!("refused" in counted));
     assert.equal(counted.score, machines[1]!.view(0).record.score);
-    assert.equal(counted.score, stateAt("seed-from-server", run.inputs as [number, number][], 100_000).score);
+    assert.equal(counted.score, stateAt("seed-from-server", run.inputs as [number, number][], GAME.mostTicks).score);
   });
 });

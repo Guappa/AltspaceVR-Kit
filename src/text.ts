@@ -196,6 +196,8 @@ export const TEXT = {
       `Session ${session}: this page is ${ticks} ticks behind the player (a stalled page or a slow device), so it asks for a snapshot rather than replaying them all.`,
     snapshotUnreadable: (session: string): string =>
       `Session ${session}: the player's snapshot didn't load (a page on another build of the game), so this page keeps its own copy and asks again.`,
+    snapshotTooLarge: (session: string, parts: number, most: number): string =>
+      `Session ${session}: the game's saved state needs ${parts} one-shot parts, over the ${most} a snapshot may take, so pages joining late can't load it. Keep the game's save small (whole numbers in a flat list).`,
   },
   stations: {
     turnedDown: (want: string, station: number, name: string): string =>
@@ -204,6 +206,10 @@ export const TEXT = {
       `Station ${station}: the host frees the machine ${name === "" ? "" : `${name} held `}(game over long enough, the player gone, silent or idle).`,
     submitted: (station: number, run: number): string =>
       `Station ${station}: run ${run} is over and goes to the world's score server, which replays it to count the score.`,
+    capped: (station: number, run: number, ticks: number): string =>
+      `Station ${station}: run ${run} reached the game's cap of ${ticks} ticks, so it ends where it stands and scores what it has, as the score server's replay does.`,
+    holdsAnother: (station: number, held: number): string =>
+      `Station ${station}: this player already holds machine ${held}, and the host serves one machine a player, so the claim wasn't sent. Leave that machine first.`,
     unscored: (reason: string): string =>
       `Station: the world's score server didn't start a run (${reason}), so this one plays from a seed of the page's own and isn't sent for the board.`,
   },

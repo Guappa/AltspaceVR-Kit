@@ -4,7 +4,7 @@ import { TEXT } from "../../text.ts";
 import type { HostedRoom } from "../room.ts";
 import { collectChunks, splitForWire } from "./chunks.ts";
 import type { DeterministicGame, TimedInput } from "./game.ts";
-import { packSessionMessage, readSessionMessage, type SessionMessage } from "./messages.ts";
+import { MOST_SNAPSHOT_PARTS, packSessionMessage, readSessionMessage, type SessionMessage } from "./messages.ts";
 import { type Checkpoint, type Timeline, type TimelinePacing, timeline } from "./timeline.ts";
 
 export interface SessionOptions<State, Input> {
@@ -30,6 +30,8 @@ export const SESSION_DEFAULTS = {
 
 // a watching page asks again no sooner than this, so a missed answer costs one more ask, not a flood
 const NEED_EVERY_MS = 1000;
+// a playing page starts a snapshot no sooner than this after its last, so every page asking for one shares it
+const SNAPSHOT_EVERY_MS = 3000;
 // one snapshot part goes out this often, so a late joiner's snapshot never bursts the room's one-shots
 const SNAPSHOT_PART_MS = 100;
 // room left in a one-shot for the tag, the session id and the numbers around a snapshot part's data
@@ -58,6 +60,8 @@ export interface GameSessions<State, Input> {
   // `fresh` when this page saw the run start, so it plays from the seed; otherwise it asks for a snapshot first
   open(id: string, seed: string, owner: string, fresh: boolean): GameSession<State, Input>;
   close(id: string): void;
+  // stops the snapshot timer and the one-shot listener, and drops every session
+  dispose(): void;
 }
 
 interface Running<State, Input> extends GameSession<State, Input> {
@@ -92,6 +96,10 @@ function inputsThatFit<Input>(session: string, seq: number, list: TimedInput<Inp
 
 function snapshotParts(session: string, id: number, checkpoint: Checkpoint): SessionMessage[] {
   const parts = splitForWire(JSON.stringify(checkpoint.saved), ONE_SHOT_BYTES - SNAPSHOT_ENVELOPE_BYTES);
+  if (parts.length > MOST_SNAPSHOT_PARTS) {
+    console.warn(TEXT.sessions.snapshotTooLarge(session, parts.length, MOST_SNAPSHOT_PARTS));
+    return [];
+  }
   return parts.map((data, part) => ({
     kind: "snapshot",
     session,
@@ -116,6 +124,7 @@ function playing<State, Input>(
   let lastBeatAt = Number.NEGATIVE_INFINITY;
   let lastInputAt = startedAt;
   let snapshotId = 0;
+  let snapshotAt = Number.NEGATIVE_INFINITY;
   let parts: SessionMessage[] = [];
   return {
     id,
@@ -123,10 +132,12 @@ function playing<State, Input>(
     mine: true,
     state: copy.state,
     input(input) {
-      const entry = copy.record(input);
+      // the page's own input goes through the reader every watching page and a score server use, so none refuses it
+      const read = options.game.readInput(input);
+      const entry = read === null ? null : copy.record(read);
       if (!entry) return false;
       lastInputAt = Date.now();
-      send({ kind: "input", session: id, seq: entry.seq, tick: entry.tick, input });
+      send({ kind: "input", session: id, seq: entry.seq, tick: entry.tick, input: read });
       return true;
     },
     advance(now) {
@@ -146,15 +157,17 @@ function playing<State, Input>(
     heardAt: (now) => now,
     lastInputAt: () => lastInputAt,
     counts: () => ({ rollbacks: 0, resyncs: 0 }),
-    hear(message) {
+    hear(message, now) {
       if (message.kind !== "need") return;
       if (!message.full && message.known < copy.known()) {
         send(inputsThatFit(id, message.known, copy.inputsFrom(message.known), options.tag));
         return;
       }
-      if (!message.full || parts.length > 0) return;
+      if (!message.full || parts.length > 0 || now - snapshotAt < SNAPSHOT_EVERY_MS) return;
       const checkpoint = copy.snapshot();
-      if (checkpoint) parts = snapshotParts(id, ++snapshotId, checkpoint);
+      if (!checkpoint) return;
+      snapshotAt = now;
+      parts = snapshotParts(id, ++snapshotId, checkpoint);
     },
     nextPart: () => parts.shift() ?? null,
   };
@@ -164,6 +177,8 @@ interface Reference {
   tick: number;
   at: number;
 }
+
+type WireInputs = readonly (readonly [tick: number, wire: unknown])[];
 
 // A watching page: replays the run a little behind the player, rolls back for a late input and resyncs on a wrong hash.
 function watching<State, Input>(
@@ -178,25 +193,35 @@ function watching<State, Input>(
   let heardAt = openedAt;
   let lastInputAt = openedAt;
   let lastNeedAt = Number.NEGATIVE_INFINITY;
+  // a page in step ignores a snapshot another page asked for, which would only cost it a reload
+  let wantsSnapshot = start === null;
   let beats: { tick: number; applied: number; hash: number }[] = [];
   let rollbacks = 0;
   let resyncs = 0;
   const chunks = collectChunks();
 
   const estimate = (now: number): number => (reference ? reference.tick + (now - reference.at) / options.tickMs : 0);
-  const heardTick = (tick: number, now: number): void => {
-    if (!reference || tick > estimate(now)) reference = { tick, at: now };
+  // a heard tick well under the estimate means the player's page stalled and slowed its game, so the estimate goes back
+  const heardTick = (tick: number, now: number, mayLagTicks: number): void => {
+    const estimated = estimate(now);
+    if (reference && tick <= estimated && tick >= estimated - mayLagTicks - options.delayTicks / 2) return;
+    reference = { tick, at: now };
   };
   const ask = (full: boolean, now: number, reason?: string): void => {
+    if (full) wantsSnapshot = true;
     if (now - lastNeedAt < NEED_EVERY_MS) return;
     lastNeedAt = now;
     if (reason) console.log(reason);
     send({ kind: "need", session: id, known: copy.known(), full });
   };
-  const take = (seq: number, tick: number, wire: unknown, now: number): void => {
-    const input = options.game.readInput(wire);
-    if (input === null) return;
-    const received = copy.receive(seq, tick, input);
+  const take = (seq: number, wires: WireInputs, now: number): void => {
+    const list: TimedInput<Input>[] = [];
+    for (const [tick, wire] of wires) {
+      const input = options.game.readInput(wire);
+      if (input === null) break;
+      list.push([tick, input]);
+    }
+    const received = copy.receive(seq, list);
     if (received === "rolled-back") rollbacks += 1;
     if (received === "too-late") ask(true, now, TEXT.sessions.tooLate(id));
   };
@@ -213,7 +238,8 @@ function watching<State, Input>(
     }
     resyncs += 1;
     beats = [];
-    heardTick(tick, now);
+    wantsSnapshot = false;
+    reference = { tick, at: now };
   };
   // a beat is checked once this page has its own hash for that tick: fewer inputs means some are missing, a different hash a drift
   const checkBeats = (now: number): void => {
@@ -255,16 +281,15 @@ function watching<State, Input>(
       heardAt = now;
       if (message.kind === "input") {
         lastInputAt = now;
-        heardTick(message.tick, now);
-        take(message.seq, message.tick, message.input, now);
+        heardTick(message.tick, now, 0);
+        take(message.seq, [[message.tick, message.input]], now);
       } else if (message.kind === "inputs") {
-        message.list.forEach(([tick, wire], index) => {
-          take(message.seq + index, tick, wire, now);
-        });
+        take(message.seq, message.list, now);
       } else if (message.kind === "beat") {
-        heardTick(message.tick, now);
+        // a beat carries the newest hash, up to a beat's ticks behind the player's own
+        heardTick(message.tick, now, options.beatEvery);
         beats = [...beats, { tick: message.tick, applied: message.applied, hash: message.hash }];
-      } else {
+      } else if (wantsSnapshot) {
         const whole = chunks.add(message.id, message.part, message.parts, message.data);
         if (whole !== null) restore(whole, message.tick, message.applied, now);
       }
@@ -291,7 +316,7 @@ export function wireSessions<State, Input>(
     scene.OneShot(packed).catch((error: unknown) => console.warn(TEXT.sessions.sendMissed(errorCode(error))));
   };
   const wiring: Wiring<State, Input> = { send, options };
-  scene.On("one-shot", (event) => {
+  const hear = (event: CustomEvent<BS.OneShotDetail>): void => {
     const fields = readTagged(event.detail.data, options.tag);
     const message = fields ? readSessionMessage(fields) : null;
     const session = message ? running.get(message.session) : undefined;
@@ -300,8 +325,9 @@ export function wireSessions<State, Input>(
     // only the player's own page speaks for the run; anyone in the room may ask it for what they missed
     if (message.kind !== "need" && sender.uid !== session.owner) return;
     session.hear(message, Date.now());
-  });
-  setInterval(() => {
+  };
+  scene.On("one-shot", hear);
+  const partTimer = setInterval(() => {
     for (const session of running.values()) {
       const part = session.nextPart();
       if (part) send(part);
@@ -320,6 +346,11 @@ export function wireSessions<State, Input>(
     },
     close(id) {
       running.delete(id);
+    },
+    dispose() {
+      clearInterval(partTimer);
+      scene.Off("one-shot", hear);
+      running.clear();
     },
   };
 }

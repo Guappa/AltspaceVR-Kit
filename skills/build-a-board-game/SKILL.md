@@ -27,7 +27,8 @@ A machine one player plays and the room watches (a drop-and-merge game, a fallin
 built from the kit's page package; the kit's `docs/page-package.md`, Arcade machines, has the code:
 
 - **The game is pure and deterministic**, the world's `DeterministicGame`: `newGame(seed)`, a fixed-tick `step`,
-  `applyInput`, `save`/`load` as plain JSON, `hash`, `tick`, `readInput`, `over` and `score`. The same seed and inputs
+  `accepts`, `applyInput`, `save`/`load` as plain JSON, `hash`, `tick`, `readInput`, `over`, `score` and a `mostTicks`
+  cap where the page ends a run and the score server's replay stops. The same seed and inputs
   must give the same state on every engine, so the step uses integer or fixed-point maths (or float operations in one
   fixed order), no clock, no `Math.random` (a seeded random kept in the state), no trigonometry, `pow` or `exp`, and
   walks its pieces in a fixed order (by id, never by arrival). Drawing may use anything. A world's test plays one seed

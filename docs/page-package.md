@@ -221,8 +221,9 @@ every request; the server to copy is `template/score-server/` (`share-state-and-
 A machine one player plays while the room watches runs a pure, deterministic game on every page: the player's page
 plays it live, every other page replays its inputs a little behind, and the score server can replay a finished run.
 The world gives the game as a `DeterministicGame<State, Input>` (`altspacevr-kit/net`): `newGame(seed)`, a fixed-tick
-`step`, `applyInput`, `save` and `load` as plain JSON, `hash`, `tick`, `readInput` for an input off the wire, `over` and
-`score`. The kit's drop-and-merge template is one, built on the circle physics in `altspacevr-kit/math`:
+`step`, `accepts` (whether an input would change anything now, so the page never sends one the rules refuse),
+`applyInput`, `save` and `load` as plain JSON, `hash`, `tick`, `readInput` for an input off the wire, `over`, `score`
+and `mostTicks`, the tick cap where every page ends a run and the score server's replay stops. The kit's drop-and-merge template is one, built on the circle physics in `altspacevr-kit/math`:
 
 ```ts
 import { dropAndMergeGame, dropAndMergeScreen, dropAt, scoreServer, wireScreenClicks, wireStations } from "altspacevr-kit/features";
@@ -230,6 +231,7 @@ import { watchLocalPresence } from "altspacevr-kit/sdk";
 
 const rules = {
   width: 600, height: 800, lineHeight: 680, overAfterTicks: 150, dropEveryTicks: 24, ticksPerSecond: 60, gravity: 1500,
+  mostTicks: 20 * 60 * 60,
   sizes: [14, 19, 25, 31, 38, 46, 55, 64, 75, 88, 102].map((radius, index) => ({ radius, score: 2 + index * (index + 3) })),
   dropSizes: 5,
 };
@@ -253,8 +255,10 @@ requestAnimationFrame(function draw() {
 under `path` as keys it owns, serves one machine a player, and frees a machine after a game over
 (`overFreeAfterSeconds`), when its player leaves the world, sends nothing (`silentFreeAfterSeconds`) or, with
 `idleFreeAfterSeconds`, drops nothing; a player whose `near` stays false for `awayFreeAfterSeconds` leaves by their own
-page. `view(machine)` gives the record (`idle`, `playing` or `over`, the player, the run, the seed, the score) and the
-state this page plays or watches.
+page. `view(machine)` gives the record (`idle`, `playing` or `over`, the player, the run, the seed, the score), the
+state this page plays or watches, and `scoreChecked`: whether this page's own copy of the run ended on that score, since
+the score in the record is the one the player's page reported. A run that reaches the game's `mostTicks` ends where it
+stands and scores what it has. `dispose()` stops the stations' timers and sessions.
 
 Under the stations, `wireSessions(scene, room, { tag, game, tickMs })` runs any number of sessions on one one-shot
 tag. Inputs go out numbered with their tick (applied before that tick's step on every page); the player's page sends a
@@ -262,7 +266,8 @@ beat with its hash at every `beatEvery` ticks (30, so twice a second at 60 ticks
 0.3 s) behind, keep a checkpoint every `checkpointEvery` ticks (10, the last 30 kept, five seconds), roll back to one
 for an input that arrives after its tick, ask the player's page for inputs they lost, and load a snapshot when they
 join mid-run, fall twenty beats behind or find a hash that differs. A snapshot travels in parts under the one-shot
-limit, one part every 100 ms. A page too slow to keep up slows its game rather than jumping it (`mostStepsPerAdvance`).
+limit, one part every 100 ms, at most 64 parts and one snapshot every three seconds; a page in step ignores a snapshot
+another page asked for. A page too slow to keep up slows its game rather than jumping it (`mostStepsPerAdvance`).
 
 With `scores`, a claim starts the run on the world's score server and plays the seed it issues, and the game over
 submits the run's inputs; `template/score-server/` lists the drop-and-merge game as an example in `src/games.ts`, and

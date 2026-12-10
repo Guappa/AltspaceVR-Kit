@@ -13,6 +13,7 @@ export const RULES: DropAndMergeRules = {
   dropEveryTicks: 20,
   ticksPerSecond: 60,
   gravity: 1500,
+  mostTicks: 12_000,
 };
 
 export const GAME = dropAndMergeGame(RULES);

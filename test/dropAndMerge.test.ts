@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { type DropAndMergeState, drawContainer, dropAndMergeGame, dropAt, FINE_UNITS } from "../src/features/index.ts";
-import { replayRun } from "../src/net/index.ts";
+import {
+  type DropAndMergeState,
+  drawContainer,
+  dropAndMergeGame,
+  dropAt,
+  FINE_UNITS,
+  physicsFor,
+} from "../src/features/index.ts";
+import type { Circle } from "../src/math/index.ts";
+import { type DeterministicGame, replayRun } from "../src/net/index.ts";
 import { GAME, playLive, RULES, scriptedDrops, stateAt } from "./support/arcade.ts";
 
 const LONG_RUN = 6000;
@@ -63,8 +71,26 @@ describe("a drop-and-merge run, played twice", () => {
     assert.equal(GAME.load({ tick: 3 }), null);
   });
 
+  it("holds a loaded body inside the container and under the physics' speeds, and turns down two bodies with one id", () => {
+    const saved = GAME.save(
+      stateWith([
+        { kind: 1, x: 60, y: 14 },
+        { kind: 2, x: 120, y: 19 },
+      ]),
+    ) as number[];
+    const head = 12;
+    // the first body's x, y and speeds, flung far past anything the physics makes
+    const flung = saved.map((value, index) => ({ 1: -5e12, 2: 5e12, 3: 5e12, 4: -5e12 })[index - head] ?? value);
+    const [body] = GAME.load(flung)!.world.bodies as [Circle];
+    const speedBound = physicsFor(RULES).mostSpeed * 16;
+    assert.ok(body.x >= 0 && body.x <= RULES.width * FINE_UNITS, `x ${body.x}`);
+    assert.ok(body.y >= 0 && body.y <= RULES.height * FINE_UNITS * 4, `y ${body.y}`);
+    assert.deepEqual([body.vx, body.vy], [speedBound, -speedBound]);
+    const twins = saved.map((value, index) => (index === head + 9 ? saved[head]! : value));
+    assert.equal(GAME.load(twins), null);
+  });
+
   it("scores what a replay of its seed and drops scores, as the score server reads it", () => {
-    const limits = { settleTicks: 600, mostTicks: 100_000 };
     // drops at the two sides fill the container to its line; drops spread at random keep merging it clear
     const sides = [...Array(600).keys()].map((index) => [5 + index * 20, index % 2 ? 40 : 200] as const);
     const spread = scriptedDrops(17, 400, 21);
@@ -72,31 +98,47 @@ describe("a drop-and-merge run, played twice", () => {
       [sides, true],
       [spread, false],
     ] as const) {
-      const live = playLive("replayed", drops, drops.at(-1)![0] + limits.settleTicks);
+      const live = playLive("replayed", drops, RULES.mostTicks);
       assert.equal(live.state.over, ends);
       const played = drops.filter(([tick]) => tick < live.state.tick);
-      assert.equal(replayRun(GAME, "replayed", played, limits), live.state.score);
+      assert.equal(replayRun(GAME, "replayed", played), live.state.score);
       assert.ok(live.state.score > 0);
     }
   });
 
+  it("replays a run to the game's own end or its tick cap, however long after the last input that comes", () => {
+    // a game that scores every tick it plays and ends by itself at tick 5000
+    const ticking: DeterministicGame<{ tick: number }, number> = {
+      newGame: () => ({ tick: 0 }),
+      step: (state) => {
+        state.tick += 1;
+      },
+      accepts: () => true,
+      applyInput: () => {},
+      save: (state) => [state.tick],
+      load: () => null,
+      hash: (state) => state.tick,
+      tick: (state) => state.tick,
+      readInput: (wire) => (wire === 1 ? 1 : null),
+      over: (state) => state.tick >= 5000,
+      score: (state) => state.tick,
+      mostTicks: 100_000,
+    };
+    assert.equal(replayRun(ticking, "seed", [[10, 1]]), 5000);
+    assert.equal(replayRun({ ...ticking, mostTicks: 3000 }, "seed", [[10, 1]]), 3000);
+  });
+
   it("scores nothing for a run whose inputs no page could send", () => {
-    const limits = { settleTicks: 600, mostTicks: 100_000 };
     assert.equal(
-      replayRun(
-        GAME,
-        "seed",
-        [
-          [40, 10],
-          [20, 10],
-        ],
-        limits,
-      ),
+      replayRun(GAME, "seed", [
+        [40, 10],
+        [20, 10],
+      ]),
       0,
       "ticks running backward",
     );
-    assert.equal(replayRun(GAME, "seed", [[40, 10.5]], limits), 0, "a drop between whole units");
-    assert.equal(replayRun(GAME, "seed", [[200_000, 10]], limits), 0, "a tick past the most a replay runs");
+    assert.equal(replayRun(GAME, "seed", [[40, 10.5]]), 0, "a drop between whole units");
+    assert.equal(replayRun(GAME, "seed", [[RULES.mostTicks + 1, 10]]), 0, "a tick past the most a run plays");
   });
 });
 
@@ -163,7 +205,9 @@ describe("the drop-and-merge rules", () => {
 
   it("takes no second drop before the rules' wait has passed", () => {
     const state = GAME.newGame("waits");
+    assert.ok(GAME.accepts(state, 60));
     GAME.applyInput(state, 60);
+    assert.ok(!GAME.accepts(state, 180), "it tells the page the drop would be refused");
     GAME.applyInput(state, 180);
     assert.equal(state.drops, 1);
     for (let tick = 0; tick < RULES.dropEveryTicks; tick++) GAME.step(state);

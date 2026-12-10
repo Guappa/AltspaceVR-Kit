@@ -25,6 +25,7 @@ const PHYSICS: CirclePhysics = physicsFor({
   dropEveryTicks: 10,
   ticksPerSecond: 60,
   gravity: 1500,
+  mostTicks: 10_000,
 });
 
 const shape = (radius: number, kind = 0) => ({ radius: radius * FINE, mass: radius * radius, kind });

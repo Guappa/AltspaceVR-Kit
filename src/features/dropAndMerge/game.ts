@@ -1,4 +1,11 @@
-import { addCircle, type CirclePhysics, type CircleShape, type CircleWorld, emptyWorld } from "../../math/circles/body.ts";
+import {
+  addCircle,
+  type Circle,
+  type CirclePhysics,
+  type CircleShape,
+  type CircleWorld,
+  emptyWorld,
+} from "../../math/circles/body.ts";
 import { type MergeOutcome, stepWorld } from "../../math/circles/step.ts";
 import { hashInts, hashText, nextRandomState } from "../../math/hash.ts";
 import type { DeterministicGame } from "../../net/session/game.ts";
@@ -32,6 +39,8 @@ export interface DropAndMergeRules {
   ticksPerSecond: number;
   // layout units per second per second
   gravity: number;
+  // the most ticks a run plays before it ends where it stands, which bounds a score server's replay
+  mostTicks: number;
 }
 
 export interface DropAndMergeState {
@@ -108,8 +117,10 @@ function newGame(rules: DropAndMergeRules, seed: string): DropAndMergeState {
   return state;
 }
 
+const takesDrop = (state: DropAndMergeState): boolean => !state.over && state.tick >= state.readyAt;
+
 function drop(rules: DropAndMergeRules, state: DropAndMergeState, across: DropInput): void {
-  if (state.over || state.tick < state.readyAt) return;
+  if (!takesDrop(state)) return;
   const radius = rules.sizes[state.next]!.radius;
   const dropX = Math.max(radius, Math.min(rules.width - radius, across));
   addCircle(state.world, shapeOf(rules, state.next), dropX * FINE_UNITS, (rules.height - radius) * FINE_UNITS);
@@ -169,8 +180,33 @@ function save(state: DropAndMergeState): number[] {
 }
 
 const isWhole = (value: unknown): value is number => Number.isSafeInteger(value);
+const within = (value: number, least: number, most: number): number => Math.max(least, Math.min(most, value));
+// past what any page's physics leaves a body with, so a loaded state plays on exactly as the saved one would have
+const SPEED_BOUND_TIMES = 16;
+const HEIGHT_BOUND_TIMES = 4;
 
-function load(rules: DropAndMergeRules, saved: unknown): DropAndMergeState | null {
+// A saved body, held inside the container and under any speed the physics makes, so a page's snapshot can't blow it up.
+function bodyWithin(rules: DropAndMergeRules, physics: CirclePhysics, fields: number[], nextId: number): Circle | null {
+  const [id, bodyX, bodyY, vx, vy, kind, radius, restTicks, touched] = fields;
+  if (kind! < 0 || kind! >= rules.sizes.length || id! < 1 || id! >= nextId || (touched !== 0 && touched !== 1)) return null;
+  const shape = shapeOf(rules, kind!);
+  if (radius! <= 0 || radius! > shape.radius) return null;
+  const speedBound = physics.mostSpeed * SPEED_BOUND_TIMES;
+  return {
+    ...shape,
+    radius: radius!,
+    growTo: shape.radius,
+    id: id!,
+    x: within(bodyX!, 0, rules.width * FINE_UNITS),
+    y: within(bodyY!, 0, rules.height * FINE_UNITS * HEIGHT_BOUND_TIMES),
+    vx: within(vx!, -speedBound, speedBound),
+    vy: within(vy!, -speedBound, speedBound),
+    restTicks: within(restTicks!, 0, physics.sleepAfterTicks),
+    touched: touched === 1,
+  };
+}
+
+function load(rules: DropAndMergeRules, physics: CirclePhysics, saved: unknown): DropAndMergeState | null {
   if (!Array.isArray(saved) || !saved.every(isWhole)) return null;
   const numbers = saved as number[];
   if (numbers.length < HEAD_FIELDS || (numbers.length - HEAD_FIELDS) % BODY_FIELDS !== 0) return null;
@@ -179,23 +215,12 @@ function load(rules: DropAndMergeRules, saved: unknown): DropAndMergeState | nul
   if (version !== SAVE_VERSION || !dropKind(next!) || !dropKind(following!) || (over !== 0 && over !== 1)) return null;
   const world = emptyWorld(rules.width * FINE_UNITS);
   world.nextId = nextId!;
+  const ids = new Set<number>();
   for (let start = HEAD_FIELDS; start < numbers.length; start += BODY_FIELDS) {
-    const [id, bodyX, bodyY, vx, vy, kind, radius, restTicks, touched] = numbers.slice(start, start + BODY_FIELDS) as number[];
-    if (kind! < 0 || kind! >= rules.sizes.length || id! >= nextId! || (touched !== 0 && touched !== 1)) return null;
-    const shape = shapeOf(rules, kind!);
-    if (radius! <= 0 || radius! > shape.radius) return null;
-    world.bodies.push({
-      ...shape,
-      radius: radius!,
-      growTo: shape.radius,
-      id: id!,
-      x: bodyX!,
-      y: bodyY!,
-      vx: vx!,
-      vy: vy!,
-      restTicks: restTicks!,
-      touched: touched === 1,
-    });
+    const body = bodyWithin(rules, physics, numbers.slice(start, start + BODY_FIELDS), nextId!);
+    if (!body || ids.has(body.id)) return null;
+    ids.add(body.id);
+    world.bodies.push(body);
   }
   return {
     tick: tick!,
@@ -218,14 +243,16 @@ export function dropAndMergeGame(rules: DropAndMergeRules): DeterministicGame<Dr
   return {
     newGame: (seed) => newGame(rules, seed),
     step: (state) => step(rules, physics, state),
+    accepts: takesDrop,
     applyInput: (state, input) => drop(rules, state, input),
     save,
-    load: (saved) => load(rules, saved),
+    load: (saved) => load(rules, physics, saved),
     hash: (state) => hashInts(save(state)),
     tick: (state) => state.tick,
     readInput: (wire) =>
       Number.isInteger(wire) && (wire as number) >= 0 && (wire as number) <= rules.width ? (wire as number) : null,
     over: (state) => state.over,
     score: (state) => state.score,
+    mostTicks: rules.mostTicks,
   };
 }

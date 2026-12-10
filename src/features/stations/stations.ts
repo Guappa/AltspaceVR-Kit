@@ -1,7 +1,7 @@
 import { guardOwned, type OwnedKey } from "../../net/owned.ts";
 import { wireRequests } from "../../net/requests.ts";
 import type { HostedRoom } from "../../net/room.ts";
-import type { DeterministicGame } from "../../net/session/game.ts";
+import { type DeterministicGame, runEnded } from "../../net/session/game.ts";
 import { type GameSession, type SessionOptions, wireSessions } from "../../net/session/sessions.ts";
 import type { Store } from "../../sdk/store.ts";
 import { TEXT } from "../../text.ts";
@@ -45,6 +45,8 @@ export interface StationView<State> {
   // the run as this page plays or watches it; null while idle or while waiting for a snapshot
   state: State | null;
   mine: boolean;
+  // whether this page's own copy of the run ended on the record's score; a score only the player's page reported is not
+  scoreChecked: boolean;
 }
 
 export interface Stations<State, Input> {
@@ -55,6 +57,8 @@ export interface Stations<State, Input> {
   view(station: number): StationView<State>;
   // the machine this page's player holds, if any
   held(): number | null;
+  // stops the stations' timers and their sessions
+  dispose(): void;
 }
 
 const FEATURE = "Station";
@@ -63,6 +67,8 @@ const sessionIdOf = (station: number, run: number): string => `${station}:${run}
 
 interface Local<State, Input> {
   session: GameSession<State, Input> | null;
+  // the run this page last started here and its score server id; one from an earlier visit is let go
+  started: { run: number; runId: string | null } | null;
   phaseKey: string;
   phaseSeenAt: number;
   awaySince: number | null;
@@ -81,14 +87,12 @@ export async function wireStations<State, Input>(
   const records: StationRecord[] = stations.map(() => idleStation());
   const locals: Local<State, Input>[] = stations.map(() => ({
     session: null,
+    started: null,
     phaseKey: "",
     phaseSeenAt: Date.now(),
     awaySince: null,
     reportedOver: false,
   }));
-  // runs this page started, so a record left naming this player from an earlier visit is let go rather than replayed
-  const startedHere = new Set<string>();
-  const runIds = new Map<string, string>();
   const sessions = wireSessions(scene, room, {
     ...options.session,
     tag: `${options.tag}:play`,
@@ -101,11 +105,26 @@ export async function wireStations<State, Input>(
     current: () => records[station],
   }));
   const owned = guardOwned(store, room, keys);
+  const held = (): number | null => {
+    const me = room.me();
+    const station = records.findIndex((record) => record.phase !== "idle" && record.player === me);
+    return station < 0 ? null : station;
+  };
+  const holdsAnother = (uid: string | undefined, station: number): boolean =>
+    records.some((record, index) => index !== station && record.phase !== "idle" && record.player === uid);
   const requests = wireRequests(scene, room, {
     tag: `${options.tag}:ask`,
     read: (message) => readStationRequest(message, options.count),
-    answered: (request) => stationAnswered(request, records[request.station]!, room.me()),
+    answered: (request) =>
+      stationAnswered(request, records[request.station]!, room.me(), holdsAnother(room.me(), request.station)),
   });
+
+  // a run the record has moved past, or that went to someone else, is no longer this page's to submit
+  const forgetPassedRun = (local: Local<State, Input>, record: StationRecord): void => {
+    const { started } = local;
+    if (!started || record.run < started.run) return;
+    if (record.run !== started.run || record.player !== room.me()) local.started = null;
+  };
 
   const sync = (station: number, fresh: boolean): void => {
     const record = records[station]!;
@@ -117,13 +136,14 @@ export async function wireStations<State, Input>(
       local.reportedOver = false;
       local.awaySince = null;
     }
+    forgetPassedRun(local, record);
     const id = sessionIdOf(station, record.run);
     if (record.phase === "idle" || (local.session && local.session.id !== id)) {
       if (local.session) sessions.close(local.session.id);
       local.session = null;
     }
     if (record.phase === "idle" || local.session || !record.player) return;
-    if (record.player === room.me() && !startedHere.has(id)) {
+    if (record.player === room.me() && local.started?.run !== record.run) {
       requests.send({ station, want: "leave", run: record.run });
       return;
     }
@@ -148,8 +168,6 @@ export async function wireStations<State, Input>(
     });
   }
 
-  const holdsAnother = (uid: string, station: number): boolean =>
-    records.some((record, index) => index !== station && record.phase !== "idle" && record.player === uid);
   requests.serve((request, by) => {
     const next = servedRecord(records[request.station]!, request, by, holdsAnother(by, request.station));
     if (next === null) {
@@ -160,13 +178,14 @@ export async function wireStations<State, Input>(
   });
 
   const submit = (station: number, record: StationRecord, session: GameSession<State, Input>, score: number): void => {
-    const runId = runIds.get(session.id);
-    if (!options.scores || runId === undefined) return;
+    const { started } = locals[station]!;
+    const runId = started?.run === record.run ? started.runId : null;
+    if (!options.scores || !started || runId === null) return;
     const { server, game, counted } = options.scores;
     void server.submitRun({ game, runId, score, inputs: session.inputs() }).then((answer) => {
       if (answer.ok) counted?.(station, answer.value);
     });
-    runIds.delete(session.id);
+    started.runId = null;
     console.log(TEXT.stations.submitted(station, record.run));
   };
 
@@ -179,8 +198,9 @@ export async function wireStations<State, Input>(
       session.advance(now);
       const state = session.state();
       const local = locals[station]!;
-      if (!session.mine || !state || !options.game.over(state) || local.reportedOver || record.phase !== "playing") return;
+      if (!session.mine || !state || !runEnded(options.game, state) || local.reportedOver || record.phase !== "playing") return;
       local.reportedOver = true;
+      if (!options.game.over(state)) console.log(TEXT.stations.capped(station, record.run, options.game.mostTicks));
       const score = options.game.score(state);
       requests.send({ station, want: "over", run: record.run, score });
       submit(station, record, session, score);
@@ -203,12 +223,6 @@ export async function wireStations<State, Input>(
     });
   };
 
-  const held = (): number | null => {
-    const me = room.me();
-    const station = records.findIndex((record) => record.phase !== "idle" && record.player === me);
-    return station < 0 ? null : station;
-  };
-
   const walkAway = (now: number): void => {
     const station = held();
     if (station === null || !options.near) return;
@@ -223,24 +237,30 @@ export async function wireStations<State, Input>(
     requests.send({ station, want: "leave", run: records[station]!.run });
   };
 
-  setInterval(playOn, options.tickMs);
-  setInterval(() => {
+  const playTimer = setInterval(playOn, options.tickMs);
+  const checkTimer = setInterval(() => {
     const now = Date.now();
     if (room.isHost()) freeIdleMachines(now);
     walkAway(now);
   }, CHECK_MS);
 
   const startRun = async (station: number, want: "claim" | "again"): Promise<void> => {
+    const holding = held();
+    if (want === "claim" && holding !== null && holding !== station) {
+      console.log(TEXT.stations.holdsAnother(station, holding));
+      return;
+    }
     const run = records[station]!.run + 1;
     let seed: string = crypto.randomUUID();
+    let runId: string | null = null;
     if (options.scores) {
       const started = await options.scores.server.startRun();
       if (started.ok) {
         seed = started.value.seed;
-        runIds.set(sessionIdOf(station, run), started.value.runId);
+        runId = started.value.runId;
       } else console.warn(TEXT.stations.unscored(started.message));
     }
-    startedHere.add(sessionIdOf(station, run));
+    locals[station]!.started = { run, runId };
     requests.send({ station, want, run, seed } satisfies StationRequest);
   };
 
@@ -257,8 +277,16 @@ export async function wireStations<State, Input>(
     view(station) {
       const record = records[station]!;
       const session = locals[station]!.session;
-      return { station, record, state: session?.state() ?? null, mine: session?.mine === true };
+      const state = session?.state() ?? null;
+      const scoreChecked =
+        record.phase === "over" && state !== null && runEnded(options.game, state) && options.game.score(state) === record.score;
+      return { station, record, state, mine: session?.mine === true, scoreChecked };
     },
     held,
+    dispose() {
+      clearInterval(playTimer);
+      clearInterval(checkTimer);
+      sessions.dispose();
+    },
   };
 }

@@ -196,6 +196,9 @@ export class FakeScene {
   On(event: string, handler: Handler): void {
     this.handlers[event] = [...(this.handlers[event] ?? []), handler];
   }
+  Off(event: string, handler: Handler): void {
+    this.handlers[event] = (this.handlers[event] ?? []).filter((kept) => kept !== handler);
+  }
   emit(event: string, detail: unknown): void {
     if (this.page.dead) return;
     for (const handler of this.handlers[event] ?? []) handler({ detail });

@@ -1,6 +1,9 @@
 import { isCount } from "../../math/readers.ts";
+import { ONE_SHOT_BYTES } from "../../sdk/oneShots.ts";
 
 const SESSION_ID_LENGTH_LIMIT = 64;
+// a snapshot of more parts than this takes over six seconds to send, longer than a game state for a one-shot needs
+export const MOST_SNAPSHOT_PARTS = 64;
 
 // the playing page's input, numbered so a page tells a lost or reordered one from the rest
 interface InputMessage {
@@ -88,7 +91,7 @@ function readInputList(wire: unknown): [number, unknown][] | null {
 function readSnapshotPart(fields: Record<string, unknown>, session: string): SnapshotPartMessage | null {
   const { id, p: part, of: parts, t: tick, n: applied, d: data } = fields;
   if (!isCount(id) || !isCount(part) || !isCount(parts) || !isCount(tick) || !isCount(applied)) return null;
-  if (typeof data !== "string" || part >= parts) return null;
+  if (typeof data !== "string" || data.length > ONE_SHOT_BYTES || part >= parts || parts > MOST_SNAPSHOT_PARTS) return null;
   return { kind: "snapshot", session, id, part, parts, tick, applied, data };
 }
 

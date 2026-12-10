@@ -1,4 +1,4 @@
-import type { DeterministicGame, TimedInput } from "./game.ts";
+import { type DeterministicGame, runEnded, type TimedInput } from "./game.ts";
 
 export interface TimelinePacing {
   checkpointEvery: number;
@@ -29,9 +29,10 @@ export interface Timeline<State, Input> {
   applied(): number;
   // the first input number this page doesn't have, counting on from what it has without a gap
   known(): number;
-  // the playing page's own input, folded in at the state's tick before it steps on
+  // the playing page's own input, folded in at once at the state's tick; null for one the rules or the run's end refuse
   record(input: Input): { seq: number; tick: number } | null;
-  receive(seq: number, tick: number, input: Input): Received;
+  // inputs numbered on from `seq`, stored together, then gone back for once to the earliest tick one of them missed
+  receive(seq: number, list: readonly TimedInput<Input>[]): Received;
   advanceTo(tick: number, mostSteps: number): number;
   hashAt(tick: number): HashRecord | undefined;
   latestHash(): HashRecord | undefined;
@@ -53,10 +54,12 @@ export function timeline<State, Input>(
   const inputs = new Map<number, { tick: number; input: Input }>();
   let checkpoints: Checkpoint[] = [];
   const hashes = new Map<number, HashRecord>();
+  // the tick whose checkpoint and hash are taken, so the playing page can fold an input in before the tick steps
+  let markedTick = -1;
 
   // a state at a tick is taken before that tick's inputs, on every page alike, so checkpoints and hashes compare
-  const prepare = (current: State): void => {
-    const tick = game.tick(current);
+  const mark = (current: State, tick: number): void => {
+    markedTick = tick;
     if (tick % pacing.checkpointEvery === 0) {
       checkpoints = [...checkpoints.filter((kept) => kept.tick !== tick), { tick, applied, saved: game.save(current) }];
       checkpoints = checkpoints.slice(-pacing.checkpointsKept);
@@ -69,6 +72,11 @@ export function timeline<State, Input>(
         hashes.delete(old);
       }
     }
+  };
+
+  const prepare = (current: State): void => {
+    const tick = game.tick(current);
+    if (tick !== markedTick) mark(current, tick);
     for (let next = inputs.get(applied); next && next.tick === tick; next = inputs.get(applied)) {
       game.applyInput(current, next.input);
       applied += 1;
@@ -78,7 +86,7 @@ export function timeline<State, Input>(
   const advanceTo = (target: number, mostSteps: number): number => {
     if (!state) return 0;
     let steps = 0;
-    while (game.tick(state) < target && steps < mostSteps && !game.over(state)) {
+    while (game.tick(state) < target && steps < mostSteps && !runEnded(game, state)) {
       prepare(state);
       game.step(state);
       steps += 1;
@@ -94,6 +102,7 @@ export function timeline<State, Input>(
     if (!checkpoint || !loaded) return false;
     state = loaded;
     applied = checkpoint.applied;
+    markedTick = -1;
     checkpoints = checkpoints.filter((kept) => kept.tick <= checkpoint.tick);
     for (const tick of [...hashes.keys()]) if (tick > checkpoint.tick) hashes.delete(tick);
     advanceTo(resumeAt, Number.POSITIVE_INFINITY);
@@ -103,6 +112,13 @@ export function timeline<State, Input>(
   // inputs are numbered in the order they were played, so their ticks never run backward
   const fitsBetweenNeighbours = (seq: number, tick: number): boolean =>
     (inputs.get(seq - 1)?.tick ?? 0) <= tick && tick <= (inputs.get(seq + 1)?.tick ?? Number.POSITIVE_INFINITY);
+
+  const store = (seq: number, tick: number, input: Input): Received => {
+    if (seq < applied || seq < base || inputs.has(seq)) return "duplicate";
+    if (!fitsBetweenNeighbours(seq, tick)) return "refused";
+    inputs.set(seq, { tick, input });
+    return "stored";
+  };
 
   const known = (): number => {
     let seq = applied;
@@ -121,15 +137,17 @@ export function timeline<State, Input>(
     applied: () => applied,
     known,
     record(input) {
-      if (!state || game.over(state)) return null;
+      if (!state || runEnded(game, state)) return null;
+      prepare(state);
+      if (!game.accepts(state, input)) return null;
       const entry = { seq: known(), tick: game.tick(state) };
       inputs.set(entry.seq, { tick: entry.tick, input });
+      prepare(state);
       return entry;
     },
-    receive(seq, tick, input) {
-      if (seq < applied || seq < base || inputs.has(seq)) return "duplicate";
-      if (!fitsBetweenNeighbours(seq, tick)) return "refused";
-      inputs.set(seq, { tick, input });
+    receive(seq, list) {
+      const outcomes = list.map(([tick, input], index) => store(seq + index, tick, input));
+      if (!outcomes.includes("stored")) return outcomes.includes("refused") ? "refused" : "duplicate";
       const next = inputs.get(applied);
       if (!state || !next || next.tick >= game.tick(state)) return "stored";
       return rollBack(next.tick) ? "rolled-back" : "too-late";
@@ -137,13 +155,15 @@ export function timeline<State, Input>(
     advanceTo,
     hashAt: (tick) => hashes.get(tick),
     latestHash: () => [...hashes.values()].at(-1),
-    snapshot: () => (state ? { tick: game.tick(state), applied, saved: game.save(state) } : null),
+    // the newest checkpoint, taken before its tick's inputs, where the playing page may already have folded one in
+    snapshot: () => checkpoints.at(-1) ?? null,
     restore(checkpoint) {
       const loaded = game.load(checkpoint.saved);
       if (!loaded || game.tick(loaded) !== checkpoint.tick) return false;
       state = loaded;
       applied = checkpoint.applied;
       base = applied;
+      markedTick = -1;
       for (const seq of [...inputs.keys()]) if (seq < base) inputs.delete(seq);
       checkpoints = [checkpoint];
       hashes.clear();

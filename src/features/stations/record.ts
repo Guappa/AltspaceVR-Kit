@@ -53,8 +53,14 @@ export function readStationRequest(message: Record<string, unknown>, stations: n
   return request;
 }
 
-// whether the record already shows what the request asked for, so the page stops sending it
-export function stationAnswered(request: StationRequest, record: StationRecord, me: string | undefined): boolean {
+// whether the record already shows what the request asked for, or the host's refusal, so the page stops sending it
+export function stationAnswered(
+  request: StationRequest,
+  record: StationRecord,
+  me: string | undefined,
+  holdsAnother: boolean,
+): boolean {
+  if (request.want === "claim" && holdsAnother) return true;
   if (request.want === "claim" || request.want === "again") return record.run >= request.run;
   if (request.want === "leave") return record.run !== request.run || record.phase === "idle" || record.player !== me;
   return record.run !== request.run || record.phase !== "playing";
