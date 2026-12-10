@@ -1,8 +1,9 @@
 import type { PagePoint, PageSheet, SheetSize } from "./pageScreens/sheet.ts";
 export * from "./pageScreens/sheet.ts";
 export * from "./pageScreens/pacer.ts";
+import { AIM_SMOOTHING, type AimSmoothing, aimFilter } from "../math/aimFilter.ts";
 import { dot, subtract, type Vec3 } from "../math/geometry.ts";
-import { quadClicks, type FaceCorners } from "../sdk/quadClicks.ts";
+import { quadAim, quadClicks, type FaceCorners } from "../sdk/quadClicks.ts";
 
 export type { FaceCorners } from "../sdk/quadClicks.ts";
 
@@ -76,6 +77,26 @@ export function wireScreenClicks(
     const bounds = target.getBoundingClientRect();
     const across = bounds.width > 0 ? (client.x - bounds.left) / bounds.width : 0;
     press({ action: target.dataset.act!, across: Math.max(0, Math.min(1, across)) });
+  });
+}
+
+// Where a laser aims on the screen in sheet pixels, smoothed of the hand's shake; null once it leaves or points off the region.
+export function wireScreenAim(
+  face: BS.GameObject,
+  rect: ScreenRect,
+  aim: (point: PagePoint | null) => void,
+  smoothing: AimSmoothing = AIM_SMOOTHING,
+  clock: () => number = Date.now,
+): void {
+  const filter = aimFilter(smoothing);
+  quadAim(face, (corners, hit) => {
+    const point = hit && pagePointOf(corners, rect, hit);
+    if (!point) {
+      filter.reset();
+      aim(null);
+      return;
+    }
+    aim(filter.next(point, clock()));
   });
 }
 

@@ -8,9 +8,9 @@ export interface FaceCorners {
   topLeft: Vec3;
 }
 
-export function quadClicks(face: BS.GameObject, press: (corners: FaceCorners, point: Vec3) => void): void {
+function cornerReader(face: BS.GameObject): () => Promise<FaceCorners | null> {
   const transform = face.GetComponentAsync(BS.Unity.Transform);
-  const read = async (): Promise<FaceCorners | null> => {
+  return async () => {
     try {
       const handle = await transform;
       if (!handle) throw new Error(TEXT.pageScreens.noTransform);
@@ -27,9 +27,33 @@ export function quadClicks(face: BS.GameObject, press: (corners: FaceCorners, po
       return null;
     }
   };
+}
+
+export function quadClicks(face: BS.GameObject, press: (corners: FaceCorners, point: Vec3) => void): void {
+  const read = cornerReader(face);
   // a parent's move or scale can change the corners at any time, so each press reads them afresh
   face.On("click", async (event) => {
     const current = await read();
     if (current) press(current, event.detail.point);
+  });
+}
+
+// Where the laser or mouse points on the face, null once it leaves; the corners are read as it arrives, as a move comes every frame.
+export function quadAim(face: BS.GameObject, aim: (corners: FaceCorners, point: Vec3 | null) => void): void {
+  const read = cornerReader(face);
+  let corners: Promise<FaceCorners | null> | null = null;
+  const follow = (point: Vec3 | null): void => {
+    void corners?.then((current) => {
+      if (current) aim(current, point);
+    });
+  };
+  face.On("pointer-enter", (event) => {
+    corners = read();
+    follow(event.detail.point);
+  });
+  face.On("pointer-move", (event) => follow(event.detail.point));
+  face.On("pointer-exit", () => {
+    follow(null);
+    corners = null;
   });
 }

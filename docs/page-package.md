@@ -13,11 +13,11 @@ Each area imports only the ones below it, and Biome fails the lint on an import 
 
 | Import | Holds | May import |
 | --- | --- | --- |
-| `altspacevr-kit/math` | Plain maths every page computes alike: vector and quaternion maths, readers for numbers off the wire, a seeded random, fades eased at a capped rate, wall-clock cycles that put every page at the same moment, hashes, and deterministic 2D circle physics in whole numbers. No SDK. | nothing |
-| `altspacevr-kit/sdk` | With `ui`, the only code that touches `BS.*`: the app's type declarations, the space-state store, presence in a trigger zone, one-shot parsing, whether the local player owns the world, what the app has of the undocumented component bridge (renderer colours, particle stop and play). | `math` |
+| `altspacevr-kit/math` | Plain maths every page computes alike: vector and quaternion maths, readers for numbers off the wire, a seeded random, fades eased at a capped rate, wall-clock cycles that put every page at the same moment, a day's shared seed, timelines of cues from one start, an aim filter for a shaking laser, unbiased crypto picks and shuffles, hashes, and deterministic 2D circle physics in whole numbers. No SDK. | nothing |
+| `altspacevr-kit/sdk` | With `ui`, the only code that touches `BS.*`: the app's type declarations, the space-state store, presence in a trigger zone, one-shot parsing, whether the local player owns the world, what the app has of the undocumented component bridge (renderer colours, particle stop and play), pools of scene-built effects and sounds, and areas that change how the player moves. | `math` |
 | `altspacevr-kit/ui` | Everything a world draws on a panel or the radial menu, in one theme: panels, cards, titles, read-outs, buttons, toggles, sliders, offer cards, menus of them, boards and radial options. | `math`, `sdk` |
 | `altspacevr-kit/net` | Host election over the newest build in the room, silence takeover, the alive stamp and the empty-room reset, updates while people play, the snapshot link and its phase beat, a schema that packs, reads and checks what a snapshot carries, requests that resend until answered, are capped per sender and say whether the world's owner sent them, the host's guard over the keys it owns, and deterministic sessions: one page plays, the rest replay its inputs. | `math`, `sdk` |
-| `altspacevr-kit/features` | Features many worlds share: version boards, HTML screens on the world's browser texture, the score server link, arcade stations, the drop-and-merge template, tables of seated players taking turns, mounts one player rides at a time, and controller and keyboard input as named intents. | `math`, `sdk`, `ui`, `net` |
+| `altspacevr-kit/features` | Features many worlds share: version boards, HTML screens on the world's browser texture, the score server link, arcade stations, the drop-and-merge template, tables of seated players taking turns, mounts one player rides at a time, controller and keyboard input as named intents, shows and rides played from one shared start, and each player's own comfort choices. | `math`, `sdk`, `ui`, `net` |
 | `altspacevr-kit/checks/*` | The shared Biome config, the style rules, the boot check, the jscpd base and a CI template. | |
 
 Nothing in the kit names a world or a world's things; the world passes in what is its own. A lantern garden, say:
@@ -215,6 +215,72 @@ when a player changes their mind. The page steps fades a few times a second, nev
 A world whose scores or saves must hold against a modified page sends them to a server of its own with
 `scoreServer(scene, { url, tell })` (`altspacevr-kit/features`), which proves the player with a single-use role token on
 every request; the server to copy is `template/score-server/` (`share-state-and-sessions` says when and how).
+
+## Shows, effects and small helpers
+
+A show or a ride every player sees at the same moment is a `Timeline` of cues at seconds after one shared start. The
+page that starts it writes `{ stampedAt, leadSeconds }` through the host; every page, a late joiner included, turns the
+record into a start and plays it:
+
+```ts
+import { runShow } from "altspacevr-kit/features";
+import { timelineStartedAt, type Timeline } from "altspacevr-kit/math";
+
+const LANTERN_SHOW: Timeline<"rise" | "burst" | "glow"> = {
+  cues: [{ name: "rise", at: 0 }, { name: "burst", at: 12 }, { name: "glow", at: 14.5 }],
+  lastsSeconds: 40,
+};
+const startedAt = timelineStartedAt(record, heardLive, Date.now());
+const show = runShow(LANTERN_SHOW, {
+  startedAt,
+  onCue: (cue, secondsInto) => {
+    if (cue.name === "burst") bursts.burstAt(lanternTop);
+    else void lanterns.CrossFadeInFixedTime(cue.name, 0.2, 0, secondsInto);
+  },
+  onEnd: () => bringRiderHome(),
+});
+```
+
+A page joining mid-show gets the cue under way with the seconds into it, which an Animator takes as its offset; each
+later cue fires on time, and a page whose timer ran late gets every cue it slept through, each with how late it is.
+`show.stop()` ends it. A start heard live counts from this page's clock and one read on joining from its stamp, since a
+sender's clock may be off this one's; `Date.now()` is the UTC base the SDK's shared clock corrects in Unity, and the
+page has no documented way to read that correction. The SDK's Sync Loop and Spline Clock Rider run on the corrected
+clock for loops that need no start.
+
+Effects and sounds come from pools the scene holds. `effectPool(effects, lastsMs).burstAt(point)` takes a free member
+(else the one playing longest), moves it, switches it on, which restarts its clips and particles, and off after
+`lastsMs`. `soundPool(scene, sources, { clipMs }).playAt(clip, point)` sends the sounds asked for in one turn of the
+page together: every source's place in one `SetComponents` message, then a `PlayOneShot` each, a clip asked twice
+within `mergeMetres` played once and never more at once than the pool holds. An app without batched writes gets a
+`SetPosition` each.
+
+```ts
+import { effectPool, soundPool, surfaceArea } from "altspacevr-kit/sdk";
+import { comfortSettings, wireScreenAim } from "altspacevr-kit/features";
+import { dailySeed, seededRandom, shuffled } from "altspacevr-kit/math";
+
+const bursts = effectPool(sparkObjects, 1500);
+const chimes = soundPool(scene, chimeSources, { clipMs: 2000 });
+const pond = await surfaceArea(pondZone, null);
+pond.change(frozen ? { physics_move_acceleration: 2.2, physics_move_speed: 3 } : null);
+wireScreenAim(quad, layout.region, (point) => moveCrosshair(point));
+const comfort = comfortSettings();
+comfort.watch(({ reducedFlashing }) => lanternFlicker(!reducedFlashing));
+const todays = seededRandom(dailySeed(Date.now(), "route"));
+const todaysRoute = shuffled(STOPS, (bound) => Math.floor(todays() * bound));
+```
+
+`surfaceArea(zone, changes)` switches the SDK's Player Physics on while the local player stands in the zone and off as
+they leave, which puts the world's own values back; `change` swaps the surface or makes it ordinary ground (null). It
+needs the world's "Scripts may change physics" set to Any script, and a surface that never changes is a Settings Zone
+in the scene instead (`configure-world-settings`). `wireScreenAim(face, rect, aim)` follows the laser on a page screen in
+sheet pixels through `aimFilter`, a 1€ filter that holds a resting aim still and keeps up with a sweep, and hands
+`null` when the laser leaves. `comfortSettings()` keeps a player's turning, reduced flashing and reduced motion on their
+device, reads back only the fields that still check out, and tells each watcher at once and on every change.
+`dailySeed(ms, salt)` is the same for everyone on one UTC day. `fairRandomInt(bound)` and `shuffled(items)` draw from
+`crypto.getRandomValues` with rejection sampling, so no number is favoured; `shuffled` takes a seeded `below` where
+every page must shuffle alike.
 
 ## Arcade machines
 

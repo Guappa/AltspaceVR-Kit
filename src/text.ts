@@ -33,6 +33,23 @@ export const TEXT = {
     watchOnly:
       "Requests: this page only watches, as the world was updated to a build it can't play along with; rejoin the world to play.",
   },
+  random: {
+    badBound: (bound: number): string =>
+      `Random: asked for a number below ${bound}, which isn't a whole number from 1 to 2^32, so there is nothing to pick from fairly. Pass the count of choices, such as a list's length.`,
+  },
+  pools: {
+    effectFailed: (name: string, reason: string): string =>
+      `Effect ${name}: the app wouldn't switch it on or off (${reason}), so this burst may not show, or may stay on until the pool comes round to it again. Check it carries a BS Object Id and is switched on in the scene at load.`,
+    soundsFailed: (count: number, reason: string): string =>
+      `Sounds: the app wouldn't place ${count} pooled sounds (${reason}), so they weren't played. Check each source carries a BS Object Id, and the page's capabilities line for missing sound or batch members.`,
+  },
+  surfaces: {
+    failed: (name: string, reason: string): string =>
+      `Surface ${name}: the app turned down its movement change (${reason}), so players move there as on ordinary ground. Set "Scripts may change physics" to Any script on the world's altvr.app page, or use a BS Settings Zone in the scene, then rejoin.`,
+  },
+  comfort: {
+    label: "Comfort settings",
+  },
   presence: {
     recheckFailed: (name: string, reason: string): string =>
       `Zone ${name}: the app wouldn't switch it off and on to find a player already standing in it (${reason}), so one standing there counts only once they step out and back in. Check the zone's BS Object Id, then rejoin.`,
@@ -169,6 +186,8 @@ export const TEXT = {
       animatorFades:
         "animations can't be crossfaded to a shared moment, so page-driven characters stay in their default state; update the app.",
       sounds: "no sound the page plays is heard.",
+      batchedWrites: "pooled sounds are placed one message each, which costs the bridge more in a busy moment.",
+      playerPhysics: "areas that change how a player moves (ice, mud) feel like ordinary ground.",
       bodies: "a moving body set going by the page doesn't keep its place.",
       headAttachments: "notices pinned to a player's view don't show.",
       billboards: "a menu that orbits its spot doesn't turn to face a viewer.",

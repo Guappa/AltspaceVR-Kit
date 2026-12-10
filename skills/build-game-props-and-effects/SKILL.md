@@ -4,7 +4,7 @@ description: "Use when a game needs aimed props, things players build during pla
 metadata:
   category: "interaction"
   sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  sdk-checked-on: "2026-12-10"
 ---
 
 # Build game props and effects
@@ -81,7 +81,9 @@ metadata:
   the target after a chosen flight time; the page plays the impact when that time is up, so nothing has to collide or
   report back. A falling shot gets a steady spin that tips its nose from launch heading to landing heading.
 - Pools hold enough of each shot and effect for every tower to have one in the air, parked under the ground so a burst
-  playing at load is never seen; the page takes them in turn and restarts each by switching it off and on. A pooled body
+  playing at load is never seen; the page takes them in turn and restarts each by switching it off and on (the kit's
+  `effectPool(effects, lastsMs).burstAt(point)` in `altspacevr-kit/sdk`: a free one first, else the one playing
+  longest, switched off again after its time). A pooled body
   starts hidden (a start-hidden clip, so the SDK still registers it:
   [write-the-page-script](../write-the-page-script/SKILL.md)): switched on while parked it falls under gravity all game,
   a body simulated for nothing, and carries that fall into its first frame when reused, so the shot seems to leave from

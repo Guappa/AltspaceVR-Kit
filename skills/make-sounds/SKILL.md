@@ -4,7 +4,7 @@ description: "Use when a world needs sound effects, music, voices or ambience: g
 metadata:
   category: "sound"
   sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  sdk-checked-on: "2026-12-10"
 ---
 
 # Make sounds
@@ -110,6 +110,11 @@ playing at once.
   percent) set from the page on the BS Audio Source
   ([audio](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/audio.md)) before it plays; voice keeps
   its pitch.
+- Sounds placed where things happen (hits across a field) come from a few positioned sources the page moves. The SDK has
+  no call that plays several at once, so the kit's `soundPool` (`altspacevr-kit/sdk`) sends the sounds asked for in one
+  turn of the page together: every source's new place in one `SetComponents` message
+  ([scene API](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-api.md), Batch Operations),
+  then a play each. A clip asked for twice side by side plays once, and a turn never plays more than the pool holds.
 - We recommend a custom rolloff curve on positioned sources: inverse-distance near the source (half the level for each
   doubling of distance, as [Meta's sound design](https://developers.meta.com/horizon/design/immersive_sound/) describes)
   with a linear tail to silence at the range, because a linear fade sounds flat close to the source and a logarithmic
@@ -139,3 +144,4 @@ The SDK's own pages are the source of truth for component fields, limits and API
 - [components/audio.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/audio.md)
 - [reference/performance.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)
 - [building-in-unity/builder.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/builder.md)
+- [javascript-api/scene-api.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-api.md)

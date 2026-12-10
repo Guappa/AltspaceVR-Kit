@@ -1,3 +1,5 @@
+import { TEXT } from "../text.ts";
+
 // the same numbers on every copy of the game from the same seed, so each unit wanders alike for everyone
 export function seededRandom(seed: number): () => number {
   let state = seed >>> 0;
@@ -7,4 +9,32 @@ export function seededRandom(seed: number): () => number {
     mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
     return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+// fills the words it is given with random bits; the default is the platform's cryptographic source
+export type RandomWords = (words: Uint32Array<ArrayBuffer>) => Uint32Array<ArrayBuffer>;
+
+const cryptoWords: RandomWords = (words) => crypto.getRandomValues(words);
+
+const WORD_RANGE = 2 ** 32;
+
+// A whole number from 0 below `bound`, each equally likely: a word past the last full multiple of `bound` is drawn again, as `%` alone would favour the low numbers.
+export function fairRandomInt(bound: number, randomWords: RandomWords = cryptoWords): number {
+  if (!Number.isInteger(bound) || bound < 1 || bound > WORD_RANGE) throw new RangeError(TEXT.random.badBound(bound));
+  const usable = WORD_RANGE - (WORD_RANGE % bound);
+  const word = new Uint32Array(1);
+  for (;;) {
+    const drawn = randomWords(word)[0]!;
+    if (drawn < usable) return drawn % bound;
+  }
+}
+
+// Fisher-Yates over a copy; `below` picks fairly by default, or from a seeded generator where every page must shuffle alike.
+export function shuffled<Item>(items: readonly Item[], below: (bound: number) => number = fairRandomInt): Item[] {
+  const order = [...items];
+  for (let last = order.length - 1; last > 0; last--) {
+    const swap = below(last + 1);
+    [order[last], order[swap]] = [order[swap]!, order[last]!];
+  }
+  return order;
 }

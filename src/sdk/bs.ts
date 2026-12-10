@@ -46,6 +46,7 @@ declare global {
       readonly AudioSource: { readonly componentType: "AudioSource" };
       readonly Rigidbody: { readonly componentType: "Rigidbody" };
       readonly Light: { readonly componentType: "Light" };
+      readonly Transform: { readonly componentType: "Transform" };
     }
 
     const CT: ComponentTypes;
@@ -103,6 +104,12 @@ declare global {
       value: number;
     }
 
+    interface PointerDetail {
+      point: VectorValue;
+      normal: VectorValue;
+      side: number;
+    }
+
     interface TeleportDetail {
       position: VectorValue;
       rotation: VectorValue;
@@ -146,6 +153,8 @@ declare global {
       SetBlockLeftTrigger(blocked: boolean): Promise<void>;
       SetBlockRightTrigger(blocked: boolean): Promise<void>;
       OneShot(message: object): Promise<void>;
+      // property writes across any number of components in one message to Unity
+      SetComponents(query: ComponentQuery, readBack?: boolean): Promise<void>;
       Find(name: string): Promise<GameObject | null>;
       // a hierarchy path, each object on it carrying a BS Object Id; a top-level object's path is its plain name
       FindByPath(path: string): Promise<GameObject | undefined>;
@@ -186,16 +195,38 @@ declare global {
       GetComponent(type: ComponentTypes["AudioSource"]): AudioSource | null;
       GetComponent(type: ComponentTypes["Rigidbody"]): Rigidbody | null;
       GetComponent(type: ComponentTypes["Light"]): Light | null;
+      GetComponent(type: ComponentTypes["Transform"]): Transform | null;
       // only components on objects that carry a BS Object Id come back
       GetComponentAsync<Kind>(type: abstract new () => Kind): Promise<Kind | null>;
       GetComponentsInChildrenAsync<Kind>(type: abstract new () => Kind, includeInactive: boolean): Promise<Kind[]>;
       On(event: "trigger-enter" | "trigger-exit", handler: (event: CustomEvent<{ user?: UserData }>) => void): void;
       On(event: "world-option", handler: (event: CustomEvent<{ isOn: boolean }>) => void): void;
       On(event: "click", handler: (event: CustomEvent<{ point: VectorValue }>) => void): void;
+      // the laser or mouse on a UI-layer collider of this object, at most once a frame and only once it has moved
+      On(event: "pointer-enter" | "pointer-move", handler: (event: CustomEvent<PointerDetail>) => void): void;
+      On(event: "pointer-exit", handler: (event: CustomEvent<{ side: number }>) => void): void;
       Off(event: string, handler: (event: never) => void): void;
     }
 
     class Component {}
+
+    class ComponentQuery {
+      Add(component: Component, properties: PropertyName[]): ComponentQuery;
+    }
+
+    // its cached position is changed in place and sent with SetComponents, as assigning a new one sends it at once
+    class Transform extends Component {
+      position: VectorValue;
+    }
+
+    // changes the local player's movement while enabled, by the settings' keys; disabling it puts the world's own back
+    class PlayerPhysics extends Component {
+      constructor(options: { changes: MovementChanges });
+      changes: MovementChanges;
+    }
+
+    // settings by the keys the SDK's Every Setting page lists, such as `physics_move_speed`
+    type MovementChanges = Readonly<Record<string, number | boolean>>;
 
     // The SDK's component bridge ships undocumented: a page reads what the app has of it with `readCapabilities` first.
     namespace Unity {
