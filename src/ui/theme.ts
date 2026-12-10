@@ -1,3 +1,5 @@
+import { TEXT } from "../text.ts";
+
 export type TextVariant =
   | "caption"
   | "eyebrow"
@@ -124,8 +126,13 @@ export type ThemeOverrides = {
   [Group in keyof Theme]?: Theme[Group] extends readonly unknown[] ? Theme[Group] : Partial<Theme[Group]>;
 };
 
+// a board's text steps down from full size in hundredths, so a smaller step never moves it
+const LEAST_FIT_STEP = 0.01;
+
 // A world that asks for its own look changes only the tokens it names; everything else stays the shared look.
 export function themeWith(overrides: ThemeOverrides, base: Theme = DEFAULT_THEME): Theme {
+  const fit = { ...base.fit, ...overrides.fit };
+  if (!(fit.step >= LEAST_FIT_STEP)) throw new Error(TEXT.ui.fitStepTooSmall(fit.step));
   return {
     surface: overrides.surface ?? base.surface,
     colours: { ...base.colours, ...overrides.colours },
@@ -134,7 +141,7 @@ export function themeWith(overrides: ThemeOverrides, base: Theme = DEFAULT_THEME
     spacing: { ...base.spacing, ...overrides.spacing },
     sizes: { ...base.sizes, ...overrides.sizes },
     faceInset: { ...base.faceInset, ...overrides.faceInset },
-    fit: { ...base.fit, ...overrides.fit },
+    fit,
     fades: { ...base.fades, ...overrides.fades },
   };
 }

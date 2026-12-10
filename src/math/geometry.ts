@@ -23,7 +23,11 @@ export const cross = (left: Vec3, right: Vec3): Vec3 => ({
   z: left.x * right.y - left.y * right.x,
 });
 export const length = (vector: Vec3): number => Math.sqrt(dot(vector, vector));
-export const normalise = (vector: Vec3): Vec3 => scale(vector, 1 / length(vector));
+// a zero vector has no direction, so it stays zero as Unity's normalized does
+export const normalise = (vector: Vec3): Vec3 => {
+  const size = length(vector);
+  return size > 0 ? scale(vector, 1 / size) : vec(0, 0, 0);
+};
 export const flatDistance = (left: Vec3, right: Vec3): number => Math.hypot(left.x - right.x, left.z - right.z);
 // a flat distance is never under the gap along either axis, so a gap past reach settles it without the root
 export function withinFlat(left: Vec3, right: Vec3, reach: number): boolean {

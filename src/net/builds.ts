@@ -148,7 +148,8 @@ export async function wireBuilds(
   const announceAs = async (entry: AnnouncedBuild): Promise<void> => {
     mine = entry;
     const me = game.me();
-    if (!me || (await store.share(`${buildsPath}.${me}`, entry, FEATURE)) || retrying || !store.shared) return;
+    // a page that doesn't know its player yet announces once it does
+    if ((me && (await store.share(`${buildsPath}.${me}`, entry, FEATURE))) || retrying || !store.shared) return;
     retrying = true;
     setTimeout(() => {
       retrying = false;
@@ -166,7 +167,12 @@ export async function wireBuilds(
   return {
     mine: build,
     announce: () => announceAs({ ...build, watchOnly: mine?.watchOnly ?? false }),
-    announceWatchOnly: () => announceAs({ ...build, watchOnly: true }),
+    announceWatchOnly() {
+      const announced = announceAs({ ...build, watchOnly: true });
+      // this page leaves the line of hosts at once, not when its announcement comes back
+      for (const listener of listeners) listener();
+      return announced;
+    },
     hostLine: () => hostLine(builds, game.room(), storedCompatibility(), Math.max(build.compatibility, liveCompatibility)),
     confirmLive(stamp) {
       liveCompatibility = Math.max(liveCompatibility, stamp.compatibility);

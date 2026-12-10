@@ -49,6 +49,7 @@ it("finds the nearest action ancestor and measures across its own bounds after a
   let click: (event: CustomEvent<{ point: Vec3 }>) => Promise<void> = async () => {};
   let shifted = vec(0, 0, 0);
   let action: string | null = "volume";
+  let width = 400;
   const region = scaledScreen(rectangle, 0.75);
   const size = { width: 2880, height: 1440 };
   let visible = { width: size.width, height: size.height, pageLeft: 0, pageTop: 0 };
@@ -61,7 +62,7 @@ it("finds the nearest action ancestor and measures across its own bounds after a
       assert.equal(selector, "[data-act]");
       return action === null
         ? null
-        : { dataset: { act: action }, getBoundingClientRect: () => ({ left: expected().x - 200, width: 400 }) };
+        : { dataset: { act: action }, getBoundingClientRect: () => ({ left: expected().x - width / 2, width }) };
     },
   };
   const oldDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
@@ -124,6 +125,9 @@ it("finds the nearest action ancestor and measures across its own bounds after a
       action = "volume";
     }
   }
+  width = 0;
+  await press();
+  assert.equal(presses.pop()!.across, 0);
   action = null;
   await press();
   assert.equal(presses.length, 8);
@@ -134,12 +138,25 @@ it("finds the nearest action ancestor and measures across its own bounds after a
   for (const press of presses) assert.ok(Math.abs(press.across - 0.5) < 0.00001);
 });
 
-it("pins viewport density again on resize and places screen rectangles", (context) => {
+it("pins viewport density again on resize, places screen rectangles and gives the page back on dispose", (context) => {
   context.mock.timers.enable({ apis: ["setInterval"] });
-  const node = () => ({ style: {}, append: () => {}, name: "", content: "" });
+  const removed: unknown[] = [];
+  const node = (): { style: Record<string, string>; append(): void; remove(): void; name: string; content: string } => {
+    const made = {
+      style: {},
+      append: () => {},
+      remove: () => {
+        removed.push(made);
+      },
+      name: "",
+      content: "",
+    };
+    return made;
+  };
   const viewport = node();
   const body = node();
-  const page: { style: Record<string, string> } = node();
+  body.style.margin = "8px";
+  const page = node();
   let resize = (): void => {};
   const scrolls: number[][] = [];
   const fakeWindow = {
@@ -152,6 +169,7 @@ it("pins viewport density again on resize and places screen rectangles", (contex
     addEventListener: (_name: string, handler: () => void) => {
       resize = handler;
     },
+    removeEventListener: () => {},
   };
   const descriptors = ["document", "window"].map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const);
   context.after(() => {
@@ -193,4 +211,10 @@ it("pins viewport density again on resize and places screen rectangles", (contex
   assert.equal(area.style.top, "120px");
   assert.equal(area.style.width, "640px");
   assert.equal(area.style.height, "400px");
+  sheet.dispose();
+  assert.deepEqual(removed, [sheet.root]);
+  assert.equal(body.style.margin, "8px");
+  assert.equal(body.style.transform, "");
+  assert.equal(page.style.textSizeAdjust, "");
+  assert.equal(viewport.content, "");
 });

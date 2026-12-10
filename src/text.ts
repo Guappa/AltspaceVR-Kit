@@ -29,9 +29,13 @@ export const TEXT = {
     resent: (seconds: number): string =>
       `Requests: what a press asked for hasn't appeared within ${seconds} s (a lost message or a slow host), so it goes to the host again.`,
     tooMany: (name: string, uid: string, perSecond: number): string =>
-      `Requests: ${name} (${uid}) is sending more than ${perSecond} presses a second, faster than the world's own pages pace them; the host drops the extra ones and logs this once.`,
+      `Requests: ${name} (${uid}) is sending more than ${perSecond} presses a second, faster than the world's own pages pace them; the host drops the extra ones and logs this once until they go quiet.`,
     watchOnly:
       "Requests: this page only watches, as the world was updated to a build it can't play along with; rejoin the world to play.",
+  },
+  presence: {
+    recheckFailed: (name: string, reason: string): string =>
+      `Zone ${name}: the app wouldn't switch it off and on to find a player already standing in it (${reason}), so one standing there counts only once they step out and back in. Check the zone's BS Object Id, then rejoin.`,
   },
   roles: {
     noToken: (reason: string): string =>
@@ -110,6 +114,12 @@ export const TEXT = {
     radialFull: (label: string, taken: readonly string[], slots: number): string =>
       `Radial menu: no slot left for "${label}"; the app gives a world ${slots} and ${taken.map((name) => `"${name}"`).join(" and ")} hold them. ` +
       "Move one of these jobs onto a panel's button, as players can hide radial buttons anyway.",
+    radialFailed: (label: string, reason: string): string =>
+      `Radial menu: the app turned down the "${label}" button (${reason}), so the radial menu may not show it as the page asks. ` +
+      "Check the page's capabilities line for a missing world-option or object API, and Player.log for the app's own error.",
+    fitStepTooSmall: (step: number): string =>
+      `Theme: fit.step is ${step}, so a board that doesn't fit would never shrink its text to the readable size. ` +
+      "Set fit.step to a share of full size of at least 0.01, such as the default 0.1.",
     notRemembered: (label: string, reason: string): string =>
       `${label}: this device won't keep the setting (${reason}), so it starts from its default on each visit.`,
     titleTooWide: (title: string, width: number): string =>

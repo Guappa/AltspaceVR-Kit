@@ -58,3 +58,15 @@ it("fits a paper board without clipping its text or stretching its canvas", (con
   assert.equal(canvas.styles.overflow, undefined);
   assert.equal(elements.find((element) => element.text === "A short message")!.styles.flexShrink, 0);
 });
+
+it("refits a line whose composed words change while its names stay the same", (context) => {
+  const { panel, elements } = stubUi(context);
+  const shown = board({ panel, pixels: [380, 475] }, themeWith({}), {
+    face: "paper",
+    layout: [{ kind: "line", key: "turn", variant: "body" }],
+  });
+  const names = ["Ada"];
+  shown.set({ lines: { turn: { names, compose: ([name]) => `${name} draws` } } });
+  shown.set({ lines: { turn: { names, compose: ([name]) => `${name} passes` } } });
+  assert.ok(elements.some((element) => element.text === "Ada passes"));
+});

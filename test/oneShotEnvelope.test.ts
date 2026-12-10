@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import { it } from "node:test";
+import type { HostedRoom } from "../src/net/index.ts";
+import { wireRequests } from "../src/net/requests.ts";
+import { wireSnapshots } from "../src/net/snapshotLink.ts";
+
+const TAG = "garden";
+
+function sceneRecording(): {
+  scene: BS.Scene;
+  sent: Record<string, unknown>[];
+  hear(fromId: string, message: object): void;
+} {
+  const sent: Record<string, unknown>[] = [];
+  const handlers: ((event: { detail: unknown }) => void)[] = [];
+  const scene = {
+    users: { "session-troll": { uid: "uid-troll", id: "session-troll", name: "Troll" } },
+    On: (_event: string, handler: (event: { detail: unknown }) => void) => handlers.push(handler),
+    OneShot: async (message: Record<string, unknown>) => void sent.push(message),
+  } as unknown as BS.Scene;
+  const hear = (fromId: string, message: object): void => {
+    for (const handler of handlers) handler({ detail: { data: JSON.stringify(message), fromId, fromAdmin: false } });
+  };
+  return { scene, sent, hear };
+}
+
+function roomHostedBy(host: string, me: string): HostedRoom {
+  return {
+    host,
+    watchOnly: false,
+    me: () => me,
+    isHost: () => host === me,
+    room: () => new Set([host, me]),
+    nameOf: (uid) => uid,
+  };
+}
+
+it("keeps a request's own tag and press id over fields of the same name in the request", (context) => {
+  context.mock.timers.enable({ apis: ["setInterval"] });
+  const { scene, sent } = sceneRecording();
+  const requests = wireRequests(scene, roomHostedBy("uid-host", "uid-asker"), {
+    tag: TAG,
+    read: () => null,
+    answered: () => false,
+  });
+  requests.send({ tag: "elsewhere", pressId: "forged", plot: "rose" });
+  assert.equal(sent[0]?.tag, TAG);
+  assert.notEqual(sent[0]?.pressId, "forged");
+  assert.equal(sent[0]?.plot, "rose");
+});
+
+it("keeps a snapshot's own tag over a field of the same name in what it packs", () => {
+  const { scene, sent } = sceneRecording();
+  wireSnapshots(scene, roomHostedBy("uid-host", "uid-host"), { tag: TAG, read: () => null }).send({ tag: "elsewhere", t: 1 });
+  assert.equal(sent[0]?.tag, TAG);
+});
+
+it("forgets a sender gone quiet, so a flood after a long silence is named again", (context) => {
+  context.mock.timers.enable({ apis: ["setInterval", "Date"] });
+  const warnings = context.mock.method(console, "warn", () => {});
+  const { scene, hear } = sceneRecording();
+  const requests = wireRequests(scene, roomHostedBy("uid-host", "uid-host"), {
+    tag: TAG,
+    read: (message) => (typeof message.plot === "string" ? { plot: message.plot } : null),
+    answered: () => false,
+  });
+  requests.serve(() => {});
+  const flood = (): void => {
+    for (let press = 0; press < 12; press++) hear("session-troll", { tag: TAG, plot: `plot-${press}` });
+  };
+  flood();
+  assert.equal(warnings.mock.callCount(), 1);
+  context.mock.timers.tick(60_000);
+  flood();
+  assert.equal(warnings.mock.callCount(), 2);
+});

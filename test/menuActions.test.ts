@@ -175,3 +175,12 @@ it("keeps a menu at its panel size when its caller owns a fixed frame", (context
   assert.equal(root.styles.height, "100%");
   assert.equal(elements[1]!.styles.flexGrow, 1);
 });
+
+it("rebuilds when the offers or actions change in number under the same layout", (context) => {
+  const { buttons, panel } = stubUi(context);
+  const shown = menu(panel, themeWith({}));
+  shown.render(content([action("primary", "Respawn")]));
+  shown.render(content([action("secondary", "Back"), action("primary", "Respawn")]));
+  assert.equal(buttons.length, 3);
+  assert.doesNotThrow(() => shown.render(withOffers()));
+});

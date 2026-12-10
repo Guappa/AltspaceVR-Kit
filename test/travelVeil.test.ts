@@ -92,3 +92,24 @@ it("moves a player carried again mid-veil without stacking a second veil", async
   }
   await first;
 });
+
+it("hides the veil and takes the next carry even when painting it open fails", async () => {
+  const { shell, events } = fakeShell();
+  let failing = false;
+  const renderer = {
+    SetMaterialColor: async () => {
+      if (failing) throw new Error("renderer gone");
+    },
+  };
+  Object.assign(shell, { GetComponentsInChildrenAsync: async () => [renderer] });
+  const veil = await travelVeil(shell, { wait: instant });
+  await assert.rejects(
+    veil.carry(LOOK, async () => {
+      failing = true;
+    }),
+  );
+  assert.equal(events.at(-1), "hide");
+  failing = false;
+  await veil.carry(LOOK, async () => {});
+  assert.equal(events.filter((event) => event === "show").length, 2);
+});

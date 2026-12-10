@@ -13,7 +13,6 @@ export interface DocsDiff {
   added: string[];
   removed: string[];
   changed: string[];
-  newLines: { page: string; line: string }[];
 }
 
 export type PackageFiles = Map<string, string>;
@@ -22,6 +21,7 @@ export type Usage = Map<string, string[]>;
 export function pinnedVersion(manifest: unknown): string;
 export function registryOf(manifest: unknown): string;
 export function isNewer(candidate: string, pinned: string): boolean;
+export function latestOf(packument: unknown): string;
 export function readPackage(stream: Readable): Promise<PackageFiles>;
 export function usageOf(kitRoot: string, scanDirs: readonly string[]): Usage;
 export function contract(

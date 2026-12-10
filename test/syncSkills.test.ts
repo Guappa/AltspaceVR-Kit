@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, it } from "node:test";
+import { pathToFileURL } from "node:url";
 
 const kitRoot = path.join(import.meta.dirname, "..");
 const script = path.join(kitRoot, "scripts", "sync-skills.mjs");
@@ -35,8 +36,8 @@ function snapshot(root: string): Map<string, string | null> {
   return found;
 }
 
-function sync(root: string): { status: number | null; stderr: string } {
-  const run = spawnSync(process.execPath, [script, "--to", root], { encoding: "utf8" });
+function sync(root: string, preload: string[] = []): { status: number | null; stderr: string } {
+  const run = spawnSync(process.execPath, [...preload, script, "--to", root], { encoding: "utf8" });
   return { status: run.status, stderr: run.stderr };
 }
 
@@ -108,5 +109,63 @@ describe("syncing the kit's skills into a world", () => {
       assert.equal(status, 0);
       assert.equal(fs.readFileSync(path.join(root, ".claude/skills", shouted, "SKILL.md"), "utf8"), "the world's own skill\n");
     }
+  });
+
+  it("refuses a manifest naming anything but a plain skill folder, and deletes nothing", () => {
+    const root = world({
+      ".claude/skills/.altspacevr-kit-skills.json": JSON.stringify({ kit: "0.1.0", skills: ["../keep"] }),
+      ".claude/keep/notes.md": "the world's own notes\n",
+    });
+
+    const { status, stderr } = sync(root);
+
+    assert.equal(status, 1);
+    assert.match(stderr, /\.\.\/keep/);
+    assert.ok(fs.existsSync(path.join(root, ".claude/keep/notes.md")));
+  });
+
+  it("syncs again after a sync stopped partway through copying", () => {
+    const root = world();
+    const stopper = path.join(root, "stop-copying.mjs");
+    fs.writeFileSync(
+      stopper,
+      [
+        'import fs from "node:fs";',
+        'import { syncBuiltinESMExports } from "node:module";',
+        "const copy = fs.cpSync;",
+        "let copies = 0;",
+        'fs.cpSync = (...args) => { if (++copies === 3) throw new Error("stopped"); return copy(...args); };',
+        "syncBuiltinESMExports();",
+      ].join("\n"),
+    );
+    assert.notEqual(sync(root, [`--import=${pathToFileURL(stopper).href}`]).status, 0);
+
+    assert.equal(sync(root).status, 0);
+  });
+
+  it("keeps the world's own lines in a skill home's .gitignore", () => {
+    const root = world({ ".claude/skills/.gitignore": "drafts/\n" });
+    assert.equal(sync(root).status, 0);
+    assert.equal(sync(root).status, 0);
+
+    const lines = fs.readFileSync(path.join(root, ".claude/skills/.gitignore"), "utf8").split("\n");
+    assert.ok(lines.includes("drafts/"));
+    assert.equal(lines.filter((line) => line === `${kitSkills[0]}/`).length, 1);
+  });
+
+  it("links the skills to the docs of the SDK version the world pins", () => {
+    const sdk = "com.sidequest.creator-sdk";
+    const root = world({
+      "Packages/manifest.json": JSON.stringify({ dependencies: { [sdk]: "4.0.44" } }),
+      [`Library/PackageCache/${sdk}@bbbb/package.json`]: JSON.stringify({ version: "4.0.1" }),
+      [`Library/PackageCache/${sdk}@bbbb/Docs/index.md`]: "old\n",
+      [`Library/PackageCache/${sdk}@aaaa/package.json`]: JSON.stringify({ version: "4.0.44" }),
+      [`Library/PackageCache/${sdk}@aaaa/Docs/index.md`]: "pinned\n",
+    });
+    assert.equal(sync(root).status, 0);
+
+    const skills = kitSkills.map((name) => fs.readFileSync(path.join(root, ".claude/skills", name, "SKILL.md"), "utf8"));
+    assert.ok(skills.some((text) => text.includes(`${sdk}@aaaa/Docs/`)));
+    assert.ok(skills.every((text) => !text.includes(`${sdk}@bbbb`)));
   });
 });

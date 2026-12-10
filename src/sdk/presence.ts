@@ -1,3 +1,6 @@
+import { TEXT } from "../text.ts";
+import { errorCode } from "./errors.ts";
+
 export interface LocalPresence {
   // a zone the player has provably left (another zone far off took them in) drops whatever count it still holds
   forget(): void;
@@ -20,8 +23,9 @@ export function watchLocalPresence(zone: BS.GameObject, onChange: (inside: boole
   zone.On("trigger-enter", track(1));
   zone.On("trigger-exit", track(-1));
   // a player already standing in the zone entered before anyone listened; switching it back on reports them again
-  zone.SetActive(false);
-  zone.SetActive(true);
+  const recheckFailed = (error: unknown): void => console.warn(TEXT.presence.recheckFailed(zone.name ?? "", errorCode(error)));
+  zone.SetActive(false).catch(recheckFailed);
+  zone.SetActive(true).catch(recheckFailed);
   return {
     forget(): void {
       if (contacts === 0) return;

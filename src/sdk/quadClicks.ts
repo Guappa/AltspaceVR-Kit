@@ -1,6 +1,5 @@
 import type { Vec3 } from "../math/geometry.ts";
 import { toVector3 } from "./bsValues.ts";
-import { watchTransform } from "./transformWatch.ts";
 import { TEXT } from "../text.ts";
 
 export interface FaceCorners {
@@ -10,7 +9,6 @@ export interface FaceCorners {
 }
 
 export function quadClicks(face: BS.GameObject, press: (corners: FaceCorners, point: Vec3) => void): void {
-  let corners: Promise<FaceCorners | null>;
   const transform = face.GetComponentAsync(BS.Unity.Transform);
   const read = async (): Promise<FaceCorners | null> => {
     try {
@@ -29,15 +27,9 @@ export function quadClicks(face: BS.GameObject, press: (corners: FaceCorners, po
       return null;
     }
   };
-  const refresh = (): void => {
-    corners = read();
-  };
-  watchTransform(face, [BS.PN.position, BS.PN.rotation, BS.PN.localScale], refresh);
-  refresh();
+  // a parent's move or scale can change the corners at any time, so each press reads them afresh
   face.On("click", async (event) => {
-    // Sample on press too, so a parent's move or scale cannot leave stale corners.
-    refresh();
-    const current = await corners;
+    const current = await read();
     if (current) press(current, event.detail.point);
   });
 }

@@ -13,7 +13,12 @@ const MANIFEST = ".altspacevr-kit-skills.json";
 const RULES_HOME = ".agents/altspacevr-kit";
 const SDK_DOCS_BASE = "https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/";
 const SDK_DOCS_LOCAL = "Library/PackageCache/com.sidequest.creator-sdk@*/Docs";
+const SDK_PACKAGE = JSON.parse(readFileSync(path.join(kitRoot, "checks", "sdk-source.json"), "utf8")).package;
 const UNITY_PIN = /AltspaceVR-Kit\.git\?path=\/unity#v(\d+\.\d+\.\d+)/i;
+// a manifest entry is deleted from its skill home, so it may only name a folder directly inside it
+const SKILL_FOLDER = /^[\w-]+$/;
+const IGNORE_START = "# altspacevr-kit-skills: the kit's copies, rewritten on every sync";
+const IGNORE_END = "# end of altspacevr-kit-skills";
 
 function worldRoot() {
   const flag = process.argv.indexOf("--to");
@@ -26,9 +31,19 @@ function worldRoot() {
   }
 }
 
-function previouslySynced(home) {
+function syncedManifest(home) {
   const file = path.join(home, MANIFEST);
-  return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")).skills : [];
+  if (!existsSync(file)) return { kit: null, skills: [] };
+  const manifest = JSON.parse(readFileSync(file, "utf8"));
+  const odd = manifest.skills.filter((name) => !SKILL_FOLDER.test(name));
+  if (odd.length > 0) {
+    console.error(
+      `${file} lists ${odd.join(", ")}, which is not a skill folder in ${home}, so the sync deleted nothing. ` +
+        "Delete that manifest and the kit's skill folders beside it, then sync again.",
+    );
+    process.exit(1);
+  }
+  return manifest;
 }
 
 // the world's installed SDK has its docs on disk; a skill pointing there reads the SDK the world runs, not the newest
@@ -38,23 +53,63 @@ function pointAtInstalledDocs(skillFile, docsRoot) {
   writeFileSync(skillFile, text.split(SDK_DOCS_BASE).join(`${local}/`));
 }
 
+// Unity's cache can hold several SDK versions; only the pinned one's docs describe the SDK the world runs.
+function installedDocs(root) {
+  const manifest = path.join(root, "Packages", "manifest.json");
+  if (!existsSync(manifest)) return null;
+  const pinned = JSON.parse(readFileSync(manifest, "utf8")).dependencies?.[SDK_PACKAGE];
+  const versionOf = (docs) => {
+    const packageFile = path.join(docs, "..", "package.json");
+    return existsSync(packageFile) ? JSON.parse(readFileSync(packageFile, "utf8")).version : null;
+  };
+  return (
+    globSync(SDK_DOCS_LOCAL, { cwd: root })
+      .map((found) => path.join(root, found))
+      .find((docs) => versionOf(docs) === pinned) ?? null
+  );
+}
+
 // the world's own skills at a kit skill's path, read before any write; asking the disk also catches a case-only clash
 function clashesIn(home, names) {
   if (!existsSync(home)) return [];
-  const synced = previouslySynced(home);
+  const synced = syncedManifest(home).skills;
   return names.filter((name) => !synced.includes(name) && existsSync(path.join(home, name)));
+}
+
+// The copies come from the pinned kit, so git ignores them and every checkout syncs its own; the world's own lines stay.
+function ignoreCopies(home, names, previous) {
+  const file = path.join(home, ".gitignore");
+  const text = existsSync(file) ? readFileSync(file, "utf8").replace(/\r\n/g, "\n") : "";
+  const start = text.indexOf(IGNORE_START);
+  const end = text.indexOf(IGNORE_END);
+  const outside = start !== -1 && end > start ? text.slice(0, start) + text.slice(end + IGNORE_END.length) : text;
+  const kitLines = new Set([".gitignore", MANIFEST, ...previous.map((name) => `${name}/`)]);
+  const own = outside
+    .split("\n")
+    .filter((line) => !kitLines.has(line))
+    .join("\n")
+    .trim();
+  const block = [IGNORE_START, ...(own ? [] : [".gitignore"]), MANIFEST, ...names.map((name) => `${name}/`), IGNORE_END];
+  writeFileSync(file, `${own ? `${own}\n\n` : ""}${block.join("\n")}\n`);
+}
+
+function record(home, kit, names, previous) {
+  writeFileSync(path.join(home, MANIFEST), `${JSON.stringify({ kit, skills: names }, null, 2)}\n`);
+  ignoreCopies(home, names, previous);
 }
 
 function syncInto(home, names, version, docsRoot) {
   mkdirSync(home, { recursive: true });
-  for (const name of previouslySynced(home)) rmSync(path.join(home, name), { recursive: true, force: true });
+  const previous = syncedManifest(home);
+  // listing the old and new copies before touching them lets a sync that stops partway run again over its own copies
+  const either = [...new Set([...previous.skills, ...names])];
+  record(home, previous.kit, either, previous.skills);
+  for (const name of previous.skills) rmSync(path.join(home, name), { recursive: true, force: true });
   for (const name of names) {
     cpSync(path.join(kitSkills, name), path.join(home, name), { recursive: true });
     if (docsRoot) pointAtInstalledDocs(path.join(home, name, "SKILL.md"), docsRoot);
   }
-  writeFileSync(path.join(home, MANIFEST), `${JSON.stringify({ kit: version, skills: names }, null, 2)}\n`);
-  // The copies come from the pinned kit, so git ignores them and every checkout syncs its own.
-  writeFileSync(path.join(home, ".gitignore"), [".gitignore", MANIFEST, ...names.map((name) => `${name}/`)].join("\n") + "\n");
+  record(home, version, names, either);
 }
 
 function syncRules(root) {
@@ -90,7 +145,7 @@ const { version } = JSON.parse(readFileSync(path.join(kitRoot, "package.json"), 
 const root = worldRoot();
 if (process.argv.includes("--check")) checkInstall(root, version);
 else {
-  const docsRoot = globSync(SDK_DOCS_LOCAL, { cwd: root }).map((found) => path.join(root, found))[0] ?? null;
+  const docsRoot = installedDocs(root);
   const homes = SKILL_HOMES.map((home) => path.join(root, home));
   const clashes = homes.map((home) => [home, clashesIn(home, names)]).filter(([, clash]) => clash.length > 0);
   for (const [home, clash] of clashes) {

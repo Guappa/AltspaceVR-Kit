@@ -64,3 +64,12 @@ it("keeps a notice short whatever name a player chose", () => {
   join("x".repeat(200), "long");
   assert.ok(String(sent[0]![1]).length <= 48);
 });
+
+it("shortens a notice between whole characters, never through an emoji", () => {
+  const { scene, sent, join } = fakeScene();
+  let now = 0;
+  watchJoins({ scene, message: "join-toast", words: (name) => name, clock: () => now });
+  now = 20_000;
+  join(`${"x".repeat(46)}🙂🙂🙂`, "emoji");
+  assert.equal(sent[0]![1], `${"x".repeat(46)}🙂…`);
+});

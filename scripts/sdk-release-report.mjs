@@ -1,7 +1,7 @@
 // Reports a newer creator SDK for the kit itself: the docs pages it changed, the skills citing them, and the re-tests.
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { docsDiff, downloadPackage, isNewer, workaroundsDue } from "../checks/sdk-watch.mjs";
+import { distOf, docsDiff, downloadPackage, isNewer, latestOf, workaroundsDue } from "../checks/sdk-watch.mjs";
 import { kitRoot, readSkills } from "./skill-files.mjs";
 
 // the one place the SDK's registry and package are named; a move of either is a change here alone
@@ -18,19 +18,20 @@ async function fetchJson(url) {
 }
 
 function packageAt(packument, version) {
-  return downloadPackage(packument.versions[version].dist.tarball);
+  const fix = "set every skill's `sdk-checked` to a version the registry lists, then run again.";
+  return downloadPackage(distOf(packument, version, fix));
 }
 
-// the newest SDK the kit's skills were checked against, by their own metadata
+// YAML reads an unquoted 4.1 as a number, so each skill's checked version is taken as text
 function checkedVersion(skills) {
   return skills
-    .map((skill) => skill.sdkChecked)
+    .map((skill) => skill.sdkChecked && String(skill.sdkChecked))
     .reduce((newest, version) => (version && isNewer(version, newest) ? version : newest), "0.0.0");
 }
 
 const skills = readSkills();
 const packument = await fetchJson(`${SOURCE.registry.replace(/\/$/, "")}/${SOURCE.package}`);
-const latest = packument["dist-tags"].latest;
+const latest = latestOf(packument);
 const checked = checkedVersion(skills);
 const outFlag = process.argv.indexOf("--out");
 const out = outFlag === -1 ? null : process.argv[outFlag + 1];

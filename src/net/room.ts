@@ -103,6 +103,7 @@ function claimsOn(
   let lostClaims = 0;
   let backOffUntil = 0;
   let challenged: string | null = null;
+  let wonAt = Number.NEGATIVE_INFINITY;
   let revision = 0;
   return {
     claim() {
@@ -123,8 +124,10 @@ function claimsOn(
       claimedAt = Date.now();
     },
     pending: () => pending,
-    challenged: () => challenged,
+    // a challenged host that answers no sooner than a silence after the claim landed was silent indeed
+    challenged: () => (pending || Date.now() - wonAt < HOST_SILENT_MS ? challenged : null),
     follow(host) {
+      if (pending && host === game.me()) wonAt = Date.now();
       pending = false;
       if (host !== game.me()) {
         challenged = null;
@@ -226,6 +229,11 @@ export async function wireRoom(
           elect();
         }, settling);
       }
+      return;
+    }
+    // a host left only watching must not write what newer code reads, so it passes the game on at once
+    if (game.isHost() && game.watchOnly) {
+      void handOver();
       return;
     }
     const chosen = chooseHost(game.host, game.room(), builds.hostLine());
@@ -342,7 +350,7 @@ export async function wireRoom(
   scene.On("user-joined", elect);
   const afterLeaving = (): void => {
     if (challenged() !== null && !game.room().has(challenged()!)) abandon();
-    for (const host of refused) if (host !== null && !game.room().has(host)) refused.delete(host);
+    for (const host of refused) if (host === null || !game.room().has(host)) refused.delete(host);
     if (refused.size === 0) delete game.claimEpisode;
     elect();
   };
@@ -393,7 +401,7 @@ export async function wireRoom(
       claim();
     });
   }, SILENCE_CHECK_MS);
-  await builds.announce();
+  void builds.announce();
   elect();
   setTimeout(() => {
     const me = game.me();

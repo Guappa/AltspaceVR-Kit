@@ -74,7 +74,8 @@ export function wireScreenClicks(
     const target = actionAt(client);
     if (!target) return;
     const bounds = target.getBoundingClientRect();
-    press({ action: target.dataset.act!, across: Math.max(0, Math.min(1, (client.x - bounds.left) / bounds.width)) });
+    const across = bounds.width > 0 ? (client.x - bounds.left) / bounds.width : 0;
+    press({ action: target.dataset.act!, across: Math.max(0, Math.min(1, across)) });
   });
 }
 

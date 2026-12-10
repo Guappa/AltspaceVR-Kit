@@ -67,10 +67,17 @@ function capPerSender(
   rememberMs: number,
   freeRepeats: number,
 ): (uid: string, pressId: unknown, request: object, now: number) => boolean {
-  const senders = new Map<string, { seen: Map<string, SeenPress>; counted: number[] }>();
+  const senders = new Map<string, { seen: Map<string, SeenPress>; counted: number[]; lastAt: number }>();
   const warned = new Set<string>();
   return (uid, pressId, request, now) => {
-    const sender = senders.get(uid) ?? { seen: new Map<string, SeenPress>(), counted: [] };
+    // a sender quiet this long holds nothing still counted, which is all a player who left leaves behind
+    for (const [known, kept] of senders) {
+      if (now - kept.lastAt < rememberMs) continue;
+      senders.delete(known);
+      warned.delete(known);
+    }
+    const sender = senders.get(uid) ?? { seen: new Map<string, SeenPress>(), counted: [], lastAt: now };
+    sender.lastAt = now;
     senders.set(uid, sender);
     for (const [press, first] of sender.seen) if (now - first.at >= rememberMs) sender.seen.delete(press);
     // a message that names no press of the queue's own counts as a new one every time
@@ -132,7 +139,7 @@ export function wireRequests<Request extends object>(
     entry.sentTo = host;
     entry.sentAt = Date.now();
     scene
-      .OneShot({ tag: channel.tag, pressId: entry.pressId, ...entry.request })
+      .OneShot({ ...entry.request, tag: channel.tag, pressId: entry.pressId })
       .catch((error: unknown) => console.warn(TEXT.requests.hostUnreachable(errorCode(error))));
   };
   // the queue paces its own first sends to the host's cap, so presses held through a silence never trip it at once

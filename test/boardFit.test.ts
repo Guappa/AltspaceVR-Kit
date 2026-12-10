@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { fitBoard, scaledLook } from "../src/ui/boardFit.ts";
 import { type BoardPart, boardCanvas, type NamedWords } from "../src/ui/boardLayout.ts";
-import { DEFAULT_THEME } from "../src/ui/theme.ts";
+import { DEFAULT_THEME, themeWith } from "../src/ui/theme.ts";
 
 const theme = DEFAULT_THEME;
 const canvas = boardCanvas([400, 475], "painted", theme);
@@ -63,4 +63,9 @@ describe("fitting a board", () => {
     const fit = fitBoard(layout, { lines: { head: "Lanterns", body: null } }, canvas, theme);
     assert.deepEqual(Object.keys(fit.lines), ["head"]);
   });
+});
+
+it("turns down a fit step too small to ever shrink a board's text", () => {
+  for (const step of [0, -0.1, 0.001, Number.NaN]) assert.throws(() => themeWith({ fit: { step } }), /fit\.step/);
+  assert.equal(themeWith({ fit: { step: 0.05 } }).fit.step, 0.05);
 });

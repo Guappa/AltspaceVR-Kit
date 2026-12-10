@@ -66,9 +66,11 @@ export async function travelVeil(shell: BS.GameObject, options: VeilOptions = {}
         reached = VEIL_OPEN_FROM;
       } finally {
         options.sounds?.PlayOneShot(1);
-        await run(look, reached, 1, timing.openMs);
-        await shell.SetActive(false);
-        busy = false;
+        await run(look, reached, 1, timing.openMs)
+          .finally(() => shell.SetActive(false))
+          .finally(() => {
+            busy = false;
+          });
       }
     },
   };

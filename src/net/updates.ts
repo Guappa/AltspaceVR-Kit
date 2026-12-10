@@ -41,7 +41,8 @@ async function readLiveBuild(scriptUrl: string): Promise<LiveBuild> {
   const reader = response.body.getReader();
   // the banner is the script's first line, so the first chunk holds it and the rest is never downloaded
   const { value } = await reader.read();
-  void reader.cancel();
+  // the banner is in hand, so a stream that fails to cancel costs nothing
+  reader.cancel().catch(() => {});
   return { stamp: value ? readBuildBanner(new TextDecoder().decode(value)) : null };
 }
 

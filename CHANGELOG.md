@@ -24,6 +24,18 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   request rate limits and held objects that stay held; a multiplayer test matrix, testing under lag, visual baselines,
   scene checks in batch mode and a pre-release gate.
 
+### Fixed
+
+- Hosting: a page that takes over from a silent host settles its claim, so a late beat from the old host can't take
+  the role back; a host that turns watch-only hands over at once.
+- The owner check asks for the role token when the room info times out, instead of treating the owner as a visitor.
+- Boards redraw when composed text changes with the same names; menus rebuild when their item count changes; offer
+  cards follow face changes and show tone-less badges; the travel fade can't stay stuck after a failed reopen.
+- Skill sync accepts only plain skill names from its manifest, survives an interrupted run, keeps a world's own
+  ignore lines and links the SDK docs that match the pinned version.
+- The SDK watch checks the download against its published hash, rejects a truncated package and reports a failed
+  download as such; the weekly skill review installs its dependencies.
+
 ### Changed
 
 - Each topic has one skill: `bake-lighting` becomes `light-a-world` and owns realtime lights too; `generate-sounds`

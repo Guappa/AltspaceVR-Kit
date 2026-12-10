@@ -1,3 +1,4 @@
+import { errorCode } from "../sdk/errors.ts";
 import { TEXT } from "../text.ts";
 
 // the app offers a world this many buttons on each player's radial menu
@@ -31,6 +32,10 @@ export function radialMenu(owner: Promise<boolean>): RadialMenu {
       if (slot === undefined) throw new Error(TEXT.ui.radialFull(spec.label, taken, SLOTS.length));
       taken.push(spec.label);
       let wanted = true;
+      const failed = (error: unknown): null => {
+        console.warn(TEXT.ui.radialFailed(spec.label, errorCode(error)));
+        return null;
+      };
       const holder = (async (): Promise<BS.GameObject | null> => {
         if (spec.ownerOnly && !(await owner)) return null;
         const made = new BS.GameObject(`Radial option ${slot}`);
@@ -39,13 +44,13 @@ export function radialMenu(owner: Promise<boolean>): RadialMenu {
         made.On("world-option", (event) => spec.press(event.detail.isOn));
         if (!wanted) await made.SetActive(false);
         return made;
-      })();
+      })().catch(failed);
       return {
         show(shown) {
           if (shown === wanted) return;
           wanted = shown;
           // the button is on the radial menu exactly while its object is active
-          void holder.then((made) => made?.SetActive(shown));
+          void holder.then((made) => made?.SetActive(shown)).catch(failed);
         },
       };
     },
