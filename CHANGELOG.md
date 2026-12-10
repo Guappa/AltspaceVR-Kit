@@ -6,6 +6,14 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Changed
+
+- Simple Lit materials made from code turn specular fully off (`_SpecColor` black, `_Smoothness` 0), so sunlit faces
+  keep their colour.
+- Spiral stairs are checked by walking their colliders at mid radius for step rise and headroom.
+- A generator that rebuilds a mesh drops its old UV channels and unwraps lightmap UVs every time, failing on any UV2
+  outside 0 to 1.
+
 ## [0.52.4] - 2026-12-09
 
 ### Changed
