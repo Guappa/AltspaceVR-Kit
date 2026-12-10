@@ -5,7 +5,7 @@ for a nonce this server issued; the server checks the token, works out each run'
 everything by the token's subject. The kit's page helper (`scoreServer` in `altspacevr-kit/features`) talks to it.
 
 Copy this folder into the world's repo (beside `page/`), list the world's games in `src/games.ts`, and run it on one
-of the hosts below. Both serve the same endpoints and allow calls only from `https://<WORLD_ADDRESS>.worldspace.host`.
+of the hosts below. Both serve the same endpoints and allow calls only from the world's own page origin (`WORLD_ORIGIN`).
 
 | Path | What |
 | --- | --- |
@@ -47,7 +47,7 @@ check it before listing a long replayed game there.
 | Setting | What |
 | --- | --- |
 | `WORLD_ID` | The world's id, from `GetRoleToken`'s `worldId` or `BS.PersistFileBridge.info(scene)`. |
-| `WORLD_ADDRESS` | The world's address name: `my-world` in `my-world.worldspace.host`. |
+| `WORLD_ORIGIN` | The world's page origin as its address shows it, `https://<address>.<world host>` with no trailing slash or path (the Builder shows the address). |
 | `NONCE_SECRET` | A secret of 32 or more random characters that signs the nonces, such as the output of `openssl rand -hex 32`. Keep it out of the repo; changing it voids the nonces and run ids already issued. |
 | `DATA_DIR` | Node only: a folder that survives restarts. Defaults to `data`. |
 | `PORT` | Node only. Defaults to 3000. |
@@ -61,7 +61,7 @@ whole within 15 seconds.
 ## Deploy on Cloudflare
 
 1. `npm install`
-2. Set `WORLD_ID` and `WORLD_ADDRESS` under `vars` in `wrangler.jsonc`.
+2. Set `WORLD_ID` and `WORLD_ORIGIN` under `vars` in `wrangler.jsonc`.
 3. `npx wrangler login`, then `npx wrangler secret put NONCE_SECRET` and paste the secret. For `npm run dev`, put
    `NONCE_SECRET=<the secret>` in `.dev.vars` (git ignores it).
 4. `npm run deploy`.
@@ -75,7 +75,7 @@ whole within 15 seconds.
    `bonto git pull <subdomain>` (or write the files with `bonto files write` / `bonto files upload`).
 4. `bonto packages set-node-version <subdomain> 22` (or newer), and `bonto packages install <subdomain> jose` if
    `bonto packages list <subdomain>` doesn't show it installed from `package.json`.
-5. `bonto apps update <subdomain> --start-script start --env WORLD_ID=<id> --env WORLD_ADDRESS=<address> --env NONCE_SECRET=<the secret> --env DATA_DIR=<a folder that persists> --env TRUST_PROXY=1`.
+5. `bonto apps update <subdomain> --start-script start --env WORLD_ID=<id> --env WORLD_ORIGIN=<origin> --env NONCE_SECRET=<the secret> --env DATA_DIR=<a folder that persists> --env TRUST_PROXY=1`.
 6. Put `https://<subdomain>.bonto.run` in the page. A sleeping app wakes on the first request, so that request is slow.
 
 ## Run it on any host
@@ -83,7 +83,7 @@ whole within 15 seconds.
 A VPS or a machine of your own runs the Node host as it is, no container needed:
 
 1. Install Node 22.18 or newer, copy this folder there and run `npm install --omit=dev`.
-2. Set `WORLD_ID`, `WORLD_ADDRESS`, `NONCE_SECRET` and `DATA_DIR` (a folder on a disk that survives restarts) in the
+2. Set `WORLD_ID`, `WORLD_ORIGIN`, `NONCE_SECRET` and `DATA_DIR` (a folder on a disk that survives restarts) in the
    environment, and `PORT` if 3000 is taken.
 3. `npm start`, under whatever keeps it running (a systemd unit, pm2).
 4. Put it behind HTTPS with a reverse proxy (Caddy, nginx) and set `TRUST_PROXY=1`; the page only calls `https://`.

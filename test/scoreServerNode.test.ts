@@ -20,8 +20,7 @@ import {
 import { signatureVerifier } from "../template/score-server/src/roleKeys.ts";
 
 const WORLD_ID = "4242";
-const WORLD_ADDRESS = "lantern-garden";
-const ORIGIN = `https://${WORLD_ADDRESS}.worldspace.host`;
+const ORIGIN = "https://lantern-garden.example";
 const KEY_ID = "test-key";
 const NONCE_SECRET = "a-test-secret-of-at-least-32-characters";
 const BOUNDS = { maxScorePerRun: 50, maxRunsPerMinute: 10, maxGainPerDay: 500 };
@@ -58,7 +57,7 @@ describe("the Node score server, over real HTTP", () => {
   const start = async (limits: Partial<NodeLimits> = { burst: 10_000 }): Promise<RunningServer> =>
     startServer({
       worldId: WORLD_ID,
-      worldAddress: WORLD_ADDRESS,
+      worldOrigin: ORIGIN,
       games: GAMES,
       verifySignature: signer.verifySignature,
       dataDir,

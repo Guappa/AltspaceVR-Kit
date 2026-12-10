@@ -78,6 +78,11 @@ export const REFUSALS = {
     status: 429,
     detail: "this address sent more requests than the server serves in a short while; wait a few seconds and try again.",
   },
+  "origin-unset": {
+    status: 500,
+    detail:
+      "the server's WORLD_ORIGIN is missing or not an exact origin; set it to the world's page origin, https://<address>.<world host>, with no trailing slash or path, and deploy again.",
+  },
   "secret-unset": {
     status: 500,
     detail:

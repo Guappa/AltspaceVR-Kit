@@ -4,6 +4,7 @@ import { type BoardEntry, placeOnBoard, rankOf } from "../template/score-server/
 import { identify, ROLE_TOKEN_ISSUER, type TokenChecks } from "../template/score-server/src/core/claims.ts";
 import { declaredLengthRefusal } from "../template/score-server/src/core/keeper.ts";
 import { NONCE_LIFE_MS, nonceBook, RUN_LIFE_MS, type SpentNonces } from "../template/score-server/src/core/nonces.ts";
+import { exactOrigin } from "../template/score-server/src/core/origin.ts";
 import { boardName, readRunRequest, readSaveRequest, SAVE_CAP_BYTES } from "../template/score-server/src/core/requests.ts";
 import { countRun, emptyRecord, type GameDefinition, type PlayerRecord } from "../template/score-server/src/core/runs.ts";
 
@@ -207,5 +208,23 @@ describe("the role token", () => {
     for (let asked = 0; asked < 25_000; asked++) await book.issue(NOW);
     const { nonce, seed } = await book.issue(NOW);
     assert.equal((await book.spend(nonce, NOW + 1_000, NONCE_LIFE_MS))?.seed, seed);
+  });
+});
+
+describe("the score server's world origin", () => {
+  it("takes only an exact https origin, or localhost for development", () => {
+    assert.equal(exactOrigin("https://my-world.example"), "https://my-world.example");
+    assert.equal(exactOrigin("http://localhost:5173"), "http://localhost:5173");
+    for (const value of [
+      undefined,
+      "",
+      "my-world.example",
+      "https://my-world.example/",
+      "https://my-world.example/page",
+      "http://my-world.example",
+      "HTTPS://My-World.example",
+    ]) {
+      assert.equal(exactOrigin(value), null, String(value));
+    }
   });
 });

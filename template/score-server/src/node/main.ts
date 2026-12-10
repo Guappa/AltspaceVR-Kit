@@ -1,4 +1,5 @@
 import { MIN_SECRET_LENGTH, usableSecret } from "../core/nonces.ts";
+import { exactOrigin } from "../core/origin.ts";
 import { REFUSALS } from "../core/refusals.ts";
 import { GAMES } from "../games.ts";
 import { sideQuestKeys, signatureVerifier } from "../roleKeys.ts";
@@ -15,7 +16,7 @@ function setting(name: string): string {
   const value = process.env[name];
   if (value) return value;
   stop(
-    `${name} is not set. Set WORLD_ID (the world's id), WORLD_ADDRESS (my-world in my-world.worldspace.host) and NONCE_SECRET (${MIN_SECRET_LENGTH} or more random characters) in the app's environment, then start it again.`,
+    `${name} is not set. Set WORLD_ID (the world's id), WORLD_ORIGIN (the world's page origin, https://<address>.<world host>) and NONCE_SECRET (${MIN_SECRET_LENGTH} or more random characters) in the app's environment, then start it again.`,
   );
 }
 
@@ -24,7 +25,7 @@ if (!usableSecret(nonceSecret)) stop(REFUSALS["secret-unset"].detail);
 
 const running = await startServer({
   worldId: setting("WORLD_ID"),
-  worldAddress: setting("WORLD_ADDRESS"),
+  worldOrigin: exactOrigin(setting("WORLD_ORIGIN")) ?? stop(REFUSALS["origin-unset"].detail),
   nonceSecret,
   games: GAMES,
   verifySignature: signatureVerifier(sideQuestKeys()),
