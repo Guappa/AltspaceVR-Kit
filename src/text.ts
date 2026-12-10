@@ -152,9 +152,10 @@ export const TEXT = {
       teleport: "the page can't move a player, so a player stays where they stand.",
       spawnPoint: "the page can't move the spawn point, so arrivals land where the world's altvr.app settings put them.",
       graphMessages: "the page can't hand work to the scene's graphs, so it does that work itself, call by call.",
-      inputNames: "the page can't tell keys and controller buttons apart by name, so mounts and other controls get no input.",
+      inputNames:
+        "the page can't read the app's numbers for those keys, buttons or hands, so control bindings that name them do nothing and a rider steers with the rest.",
       inputBlocking:
-        "a rider's stick and buttons also do the app's own moving, jumping and teleporting; pass blockWhileRiding: false to wireMounts.",
+        "the page blocks only the controls it can, so a rider's stick, buttons or trigger may also do the app's own moving, turning, jumping, teleporting or grappling.",
       objectPlacement: "the page can't move, turn, show or hide anything in the scene.",
       objectComponents: "the page can't reach sounds and bodies or add its own parts, so they stay silent or missing.",
       lights: "scene lights keep their built colour and brightness, so a player's light settings don't change them.",
@@ -241,9 +242,11 @@ export const TEXT = {
     released: (mount: number, name: string): string =>
       `Mount ${mount}: the host frees it from ${name} (they left the world, or their page sent nothing for a while), so anyone can ride it.`,
     notAsked: (mount: number): string =>
-      `Mount ${mount}: the room shows this player riding it from before this page loaded, so the page lets it go; ride it again to get back on.`,
+      `Mount ${mount}: the room shows this player riding it from before this page loaded (a reload mid-ride), so the page stands them up and lets it go; ride it again to get back on.`,
     movedOff: (mount: number): string =>
       `Mount ${mount}: the player was teleported (a portal, a respawn or the seat's own exit), so they are off it and it is free again.`,
+    badSendsPerSecond: (value: number): string =>
+      `Mounts: sendsPerSecond is ${value}, and it must be a positive finite number of intent sends a second. Leave it out for the default of 10, or pass something like 10.`,
     sentHome: (mount: number, seconds: number): string =>
       `Mount ${mount}: nobody has ridden it for ${seconds} s, so its graph takes it back to its home marker.`,
   },

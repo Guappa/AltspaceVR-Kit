@@ -343,25 +343,30 @@ const { rider, riderName, mine, asking } = mounts.view(pony);
 `ride` and `leave` go to the host as requests naming the ride they mean; the host keeps one record per mount under
 `${path}.${mount}` (`ride`, a count, and `rider`) as keys it owns, and serves a mount to one rider, one mount a rider.
 The granted page sends the mount's graph `${graph}:ride` 1 (the graph takes ownership and sits the player) and blocks
-the app's own use of the move stick, jump and teleport (`blockWhileRiding`, on by default); getting off sends `ride` 0
-and lifts the blocks. The lock is released when the rider gets off (`dismount()` or the `exit` intent), leaves the
-world, sends no beat (`${tag}:beat`, every `beatSeconds`, 5) for `silentReleaseAfterSeconds` (20), or is teleported
-off the seat more than two seconds after getting on; a page that finds its player riding from before it loaded lets
-go. A mount ridden and then left free for `homeAfterSeconds` (90) is sent `${graph}:home` once, from the host's page.
-`steer(intents)` passes `moveX`, `moveY`, `turn`, `jump` and `action` to the ridden mount's graph as
-`${graph}:<intent>`, each only when it changes and at most `sendsPerSecond` (10) times a second, the latest value
-landing last; a page that rides nothing sends nothing. `view(mount)` gives the ride count, the rider and their name,
-whether this page's player rides it and whether it is still asking; `riding()` names the mount this player rides.
+the app's own use of the controls its `scheme` (the default `steer`) takes over, each the app has (`blockWhileRiding`,
+on by default); getting off sends `ride` 0 and lifts the blocks, as every load does first. The lock is released when the
+rider gets off (`dismount()` or the `exit` intent), leaves the world, sends no beat (`${tag}:beat`, every `beatSeconds`,
+5) for `silentReleaseAfterSeconds` (20), or is teleported off the seat more than two seconds after getting on; a page
+that finds its player riding from before it loaded sends `ride` 0 and every intent at 0, then lets go. A rider's page
+acts on a record that drops them only once it has stayed two seconds, as any player can write it and the host puts its
+own back, and gets back on if the host's record returns. A new host takes on a record with a higher ride written in its
+first three seconds, as its predecessor's last grant. `sendsPerSecond` must be a positive finite number. A mount ridden
+and then left free for `homeAfterSeconds` (90) is sent `${graph}:home` once, from the host's page. `steer(intents)`
+passes `moveX`, `moveY`, `turn`, `jump` and `action` to the ridden mount's graph as `${graph}:<intent>`, each only when
+it changes and at most `sendsPerSecond` (10) times a second, the latest value landing last; a page that rides nothing
+sends nothing. `view(mount)` gives the ride count, the rider and their name, whether this page's player rides it and
+whether it is still asking; `riding()` names the mount this player rides.
 
 `watchControls(scene, { scheme, onChange })` turns the app's `key-press`, `key-release`, `button-pressed`,
-`button-released`, `controller-axis-update` and `trigger-axis-update` events into `ControlIntents`: `moveX`, `moveY`
-and `turn` from -1 to 1 in tenths, and `jump`, `action` and `exit` held or not, told to `onChange` only on a change.
-A scheme names its bindings as the SDK's enums do (`BS.KeyCode`, `BS.ButtonType`, `BS.HandSide`), read once the app
-has loaded, and a name the app lacks is warned about once. `steer` is the default (left stick and W/S drive, its
-sideways and A/D turn), `twin-stick` moves on the left stick and turns on the right, and `throttle` drives with the
-left trigger; all three jump on the right A or Space, act on either hand's `TRIGGER_ACTION` or F, and get off on B, Y
-or X. `rebindControls(scheme, changes)` replaces only the entries named. The mapper underneath
-(`createIntentMapper`) is pure, so anything else a player steers can take the same intents.
+`button-released`, `controller-axis-update` and `trigger-axis-update` events into `ControlIntents`: `moveX`, `moveY` and
+`turn` from -1 to 1 in tenths, and `jump`, `action` and `exit` held or not, told to `onChange` only on a change. A
+scheme names its bindings as the SDK's enums do (`BS.KeyCode`, `BS.ButtonType`, `BS.HandSide`), read once the app has
+loaded, and a name the app lacks is warned about once. `steer` is the default (left stick and W/S drive, its sideways
+and A/D turn), `twin-stick` moves on the left stick and turns on the right, and `throttle` drives with the left trigger;
+all three jump on the right A or Space, act on `TRIGGER_ACTION` (the right hand's only in `throttle`) or F, and get off
+on B, Y or X. `takenControls(scheme)` names the app's controls a scheme takes over. `rebindControls(scheme, changes)`
+replaces only the entries named. The mapper underneath (`createIntentMapper`) is pure, so anything else a player steers
+can take the same intents.
 
 The kit ships as built JavaScript with type declarations (`prepare` runs `tsc` on install, since Node won't strip types
 inside `node_modules`). A world pins a tag, so a kit change reaches it only when the world moves its pin. Use the newest tag

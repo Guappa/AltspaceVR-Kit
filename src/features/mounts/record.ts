@@ -34,13 +34,19 @@ export function readMountRequest(message: Record<string, unknown>, mounts: numbe
   return { mount, want: want as MountWant, ride };
 }
 
-// whether the record shows what the request asked for, or the host's refusal, so the page stops sending it
+export interface AskerFacts {
+  me: string | undefined;
+  ridesAnother: boolean;
+  // the record's rider is still in the room; one who left is about to be freed, so the host's refusal is no answer yet
+  riderPresent: boolean;
+}
+
+// whether the record shows what the request asked for, or the host's lasting refusal, so the page stops sending it
 export function mountAnswered(
   request: MountRequest,
   record: MountRecord,
-  me: string | undefined,
-  ridesAnother: boolean,
+  { me, ridesAnother, riderPresent }: AskerFacts,
 ): boolean {
   if (request.want === "leave") return record.ride !== request.ride || record.rider !== me;
-  return ridesAnother || record.ride >= request.ride || (record.rider !== null && record.rider !== me);
+  return ridesAnother || record.ride >= request.ride || (record.rider !== null && record.rider !== me && riderPresent);
 }

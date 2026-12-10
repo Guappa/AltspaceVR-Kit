@@ -11,9 +11,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - Mounts and controls: `wireMounts` in `altspacevr-kit/features` keeps one rider per mount through the host, gets the
   rider on and off through the mount's own drive graph, frees the mount when its rider gets off, leaves, goes quiet or
   is teleported off, sends a mount left idle back home, and passes the rider's intents to the graph only on change at a
-  capped rate. `watchControls` turns the app's controller and keyboard events into named intents (move, turn, jump,
-  action, exit) under a scheme the creator picks (`steer`, `twin-stick`, `throttle`) and rebinds by the SDK's enum names.
-  `make-grabbables-and-seats` holds the Unity recipe: the synced body, its seat and its drive graph.
+  capped rate, blocking the app's own use of the controls the rider's scheme takes over. `watchControls` turns the app's
+  controller and keyboard events into named intents (move, turn, jump, action, exit) under a scheme the creator picks
+  (`steer`, `twin-stick`, `throttle`) and rebinds by the SDK's enum names. `make-grabbables-and-seats` holds the Unity
+  recipe: the synced body, its seat and its drive graph.
 - Seats, turns and tables: `wireTables` in `altspacevr-kit/features` keeps who sits where at each table, runs turns in
   seat order through the table's host with a deadline, acts for a player out of time or gone and stands up one who
   keeps missing, and gives every page, a late joiner included, the same seats, turn and time left. Each table elects

@@ -134,8 +134,8 @@ with the Builder's checklist on
   being the mount's entry in `wireMounts`' `graphs`: `ride`, `home`, `moveX`, `moveY`, `turn`, `jump` and `action`.
   `scene.SendToVisualScripting` reaches only the graph on the sender's own machine, so only the rider's graph hears
   intents ([space browser](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/browser/space-browser.md)). The
-  value comes as JSON text: read it with Parse String Invariant into an object variable, never a parse that follows
-  the player's locale and reads a decimal comma.
+  value comes as JSON text: read it with String To Float Invariant Culture (`ParseStringInvariant` on the allow list)
+  into a float variable, never a parse that follows the player's locale and reads a decimal comma.
 - `ride` 1: Take Ownership on the Synced Object, then the seat's Sit member; `ride` 0: its Stand member, and every input
   variable back to zero
   ([player setup](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/player-setup.md)). Keep a
@@ -149,8 +149,10 @@ with the Builder's checklist on
   body had ([physics](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/physics.md)).
 - Riderless and owned: brake the horizontal velocity to nothing, so a mount whose rider's app closed doesn't coast on
   across the world for whoever inherits it.
-- `home`: Take Ownership, zero both velocities, MovePosition and MoveRotation to the home marker; do nothing when
-  already there. The page sends it only with nobody aboard, since a vehicle jumped in one step throws its riders
+- `home`: first check the seat is empty (a trigger volume around it counting players in with On Trigger Enter and out
+  with On Trigger Exit) and do nothing while anyone sits or when already there; then Take Ownership, zero both
+  velocities, MovePosition and MoveRotation to the home marker. The page sends it only with nobody aboard, since a
+  vehicle jumped in one step throws its riders
   ([seats](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/seats.md)).
 - Animation, on every copy: On Update, the distance the body moved since the last frame over the frame's time, eased a
   little, sets the Animator's `Speed`. Copies a player doesn't own are kinematic and follow the owner, so their
@@ -172,16 +174,23 @@ const { rider, riderName, mine, asking } = mounts.view(ponyShown);
 
 - The rider lock is a key the host owns, one per mount. A ride goes to the first who asks and to nobody else until it
   is free again: when the rider gets off (`dismount()` or the exit intent), leaves the world, goes quiet (their page
-  beats while riding), or is teleported off. A page that finds its player riding from before it loaded lets go.
+  beats while riding), or is teleported off. A page that finds its player riding from before it loaded (a reload
+  mid-ride) stands them up, zeroes the graph's intents and lets go. A rider's page waits a moment before acting on a
+  record that drops them, since any player can write space state and the host puts its own back.
+- The lock is enforced by honest pages and the host, not by Unity: the seat would sit anyone the graph is told to, so
+  only the rider's own page ever sends `ride` 1.
 - Intents go to the rider's graph only when they change, each at a capped rate with the latest value landing last.
-- While riding, the page blocks the app's own use of the move stick, the right A (jump) and B (teleport), and lifts
-  the blocks on getting off; pass `blockWhileRiding: false` where the boot report lacks `inputBlocking`
+- While riding, the page blocks the app's own use of the controls the rider's scheme takes over (pass the same
+  `scheme` to `wireMounts` as to `watchControls`): the move stick, the right A (jump) and B (teleport), the right stick
+  for `twin-stick` and the left trigger (held objects, grapple) for `throttle`. Getting off lifts them, and so does the
+  page's next load. An app lacking a block gets the rest and one warning; `blockWhileRiding: false` turns them off
   ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md)).
 - `watchControls` turns the app's controller and keyboard events into the same intents. Schemes: `steer` (the
   default: one stick drives and turns, W/S and A/D on desktop), `twin-stick` (one stick moves, the other turns) and
-  `throttle` (a trigger drives). Change a binding with `rebindControls`, by the names on the SDK's enums page
-  ([enums](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/enums.md)). Bindings never take the
-  keys the app keeps for grabbing, triggers and grappling.
+  `throttle` (the left trigger drives, the right one acts). Change a binding with `rebindControls`, by the names on
+  the SDK's enums page ([enums](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/enums.md)). The
+  default keys stay off the ones the app keeps (G and H grab, 1 and 3 trigger), but `action` also comes from
+  `TRIGGER_ACTION`, which 1 and 3 send on desktop, so those keys act as well as doing the app's trigger.
 
 ### Comfort and access
 

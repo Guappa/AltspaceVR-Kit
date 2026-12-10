@@ -1,11 +1,12 @@
+import { CAPABILITIES } from "../../sdk/capabilities.ts";
 import { TEXT } from "../../text.ts";
 import { type ControlEvent, createIntentMapper, type InputNames } from "./mapper.ts";
 import {
-  CONTROL_SCHEMES,
   type ControlIntents,
   type ControlScheme,
   type ControlSchemeName,
   DEFAULT_CONTROL_SCHEME,
+  resolveScheme,
 } from "./schemes.ts";
 
 export interface ControlOptions {
@@ -23,12 +24,26 @@ export interface Controls {
 
 export type ControlScene = Pick<BS.Scene, "On" | "Off">;
 
-export function inputNamesOf(sdk: typeof BS): InputNames {
+// an older app may lack any of the three, and then every name of that kind is simply unknown
+export function inputNamesOf(sdk: Partial<Pick<typeof BS, "KeyCode" | "ButtonType" | "HandSide">>): InputNames {
   return {
-    key: (name) => sdk.KeyCode[name],
-    button: (name) => sdk.ButtonType[name],
-    hand: (name) => sdk.HandSide[name],
+    key: (name) => sdk.KeyCode?.[name],
+    button: (name) => sdk.ButtonType?.[name],
+    hand: (name) => sdk.HandSide?.[name],
   };
+}
+
+const missingInputNames = (sdk: Partial<typeof BS>): string[] =>
+  CAPABILITIES.inputNames.filter((path) => {
+    const [owner = "", member = ""] = path.split(".");
+    return Reflect.get(Reflect.get(sdk, owner) ?? {}, member) === undefined;
+  });
+
+// the app's names, or with them missing one warning for the capability rather than one for every binding of that kind
+function appInputNames(): { names: InputNames; warned: boolean } {
+  const missing = missingInputNames(BS);
+  if (missing.length > 0) console.warn(TEXT.capabilities.missing("inputNames", missing, TEXT.capabilities.without.inputNames));
+  return { names: inputNamesOf(BS), warned: missing.length > 0 };
 }
 
 // The local player's controller and keyboard input as named intents, told to `onChange` only when one changes.
@@ -36,9 +51,9 @@ export function watchControls(
   scene: ControlScene,
   { scheme = DEFAULT_CONTROL_SCHEME, onChange, names }: ControlOptions,
 ): Controls {
-  const chosen = typeof scheme === "string" ? CONTROL_SCHEMES[scheme] : scheme;
-  const mapper = createIntentMapper(chosen, names ?? inputNamesOf(BS));
-  for (const { kind, name } of mapper.unknown) console.warn(TEXT.controls.unknownName(kind, name));
+  const app = names ? { names, warned: false } : appInputNames();
+  const mapper = createIntentMapper(resolveScheme(scheme), app.names);
+  if (!app.warned) for (const { kind, name } of mapper.unknown) console.warn(TEXT.controls.unknownName(kind, name));
   const feed = (event: ControlEvent): void => {
     const changed = mapper.input(event);
     if (changed) onChange(changed);

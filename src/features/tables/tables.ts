@@ -1,5 +1,5 @@
 import type { RoomBuilds } from "../../net/builds.ts";
-import { guardOwned, type OwnedKey } from "../../net/owned.ts";
+import { guardOwned, type OwnedKey, PREDECESSOR_WRITE_MS } from "../../net/owned.ts";
 import { wireRequests } from "../../net/requests.ts";
 import { CLAIM_MS, type HostedRoom, LEAVE_SETTLE_MS, ROOM_SETTLE_MS } from "../../net/room.ts";
 import { phaseElapsed } from "../../net/snapshotLink.ts";
@@ -53,8 +53,6 @@ const TICK_MS = 500;
 const BEAT_MS = 1000;
 // ticks this far apart mean this page was stalled, so it waits for the election before acting on a deadline it slept through
 const STALLED_MS = 3000;
-// the outgoing host's last write can land just after the handover, so its successor takes it on for this long
-const PREDECESSOR_WRITE_MS = 3000;
 // a turn taken over keeps at least this, so its player's press sent to the silent host can still arrive by resend
 const TAKEOVER_SECONDS_LEFT = 2;
 const IDLE_PHASE = "idle";

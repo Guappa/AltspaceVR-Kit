@@ -10,6 +10,7 @@ import {
   type InputNames,
   NEUTRAL_INTENTS,
   rebindControls,
+  takenControls,
   watchControls,
 } from "../src/features/index.ts";
 
@@ -125,6 +126,19 @@ describe("the other schemes", () => {
       turn: 0.3,
     });
   });
+
+  it("throttle acts on the right trigger only, so the left one drives and nothing else", () => {
+    const throttle = CONTROL_SCHEMES.throttle;
+    assert.equal(intentsAfter(throttle, [press("TRIGGER_ACTION", LEFT)]).action, false);
+    assert.equal(intentsAfter(throttle, [press("TRIGGER_ACTION", RIGHT)]).action, true);
+  });
+
+  it("names the app's own controls each scheme takes over, so a rider's app stops using them", () => {
+    const steer = ["LeftThumbstick", "RightPrimary", "RightSecondary"];
+    assert.deepEqual(takenControls(CONTROL_SCHEMES.steer).sort(), steer);
+    assert.deepEqual(takenControls(CONTROL_SCHEMES["twin-stick"]).sort(), [...steer, "RightThumbstick"].sort());
+    assert.deepEqual(takenControls(CONTROL_SCHEMES.throttle).sort(), ["LeftTrigger", ...steer].sort());
+  });
 });
 
 describe("rebinding", () => {
@@ -217,5 +231,22 @@ describe("watching the player's controls", () => {
     assert.match(warned[0]!, /no key named "Spacebar"/);
     emit("key-press", { key: KEYS.W });
     assert.equal(seen.at(-1)?.moveY, 1);
+  });
+
+  it("works without key names on an app that lacks BS.KeyCode, warning once, and buttons still steer", () => {
+    const previous = Reflect.get(globalThis, "BS");
+    Reflect.set(globalThis, "BS", { ButtonType: BUTTONS, HandSide: { LEFT, RIGHT } });
+    try {
+      const { scene, emit } = inputScene();
+      const seen: ControlIntents[] = [];
+      watchControls(scene as unknown as Pick<BS.Scene, "On" | "Off">, { onChange: (intents) => seen.push(intents) });
+      assert.equal(warned.length, 1);
+      assert.match(warned[0]!, /inputNames.*KeyCode/);
+      emit("key-press", { key: KEYS.Space });
+      emit("button-pressed", { button: BUTTONS.PRIMARY, side: RIGHT });
+      assert.deepEqual(seen, [{ ...NEUTRAL_INTENTS, jump: true }]);
+    } finally {
+      Reflect.set(globalThis, "BS", previous);
+    }
   });
 });

@@ -140,8 +140,11 @@ declare global {
       On(event: "player-teleported", handler: (event: CustomEvent<TeleportDetail>) => void): void;
       // each stops the app using that control, while the page still hears it; a block stays until lifted
       SetBlockLeftThumbstick(blocked: boolean): Promise<void>;
+      SetBlockRightThumbstick(blocked: boolean): Promise<void>;
       SetBlockRightPrimary(blocked: boolean): Promise<void>;
       SetBlockRightSecondary(blocked: boolean): Promise<void>;
+      SetBlockLeftTrigger(blocked: boolean): Promise<void>;
+      SetBlockRightTrigger(blocked: boolean): Promise<void>;
       OneShot(message: object): Promise<void>;
       Find(name: string): Promise<GameObject | null>;
       // a hierarchy path, each object on it carrying a BS Object Id; a top-level object's path is its plain name

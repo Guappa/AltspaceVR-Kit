@@ -18,6 +18,9 @@ export interface OwnedWrites {
 // the host's own writes come back within this, any of them possibly behind a newer one it has made since
 const ECHO_MS = 3000;
 
+// the outgoing host's last write can land just after the handover, so its successor takes it on for this long
+export const PREDECESSOR_WRITE_MS = 3000;
+
 // Space state lets anyone write any key, so the host puts back what it owns; its own writes go through here to be told apart.
 export function guardOwned(store: Store, game: HostedRoom, owned: readonly OwnedKey[]): OwnedWrites {
   const written = new Map<string, { value: unknown; at: number }[]>();

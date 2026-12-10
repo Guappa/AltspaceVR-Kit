@@ -57,7 +57,7 @@ const SHARED_BUTTONS: ControlScheme["buttons"] = {
   exit: [{ button: "SECONDARY" }],
 };
 
-// keys the app keeps for itself (G and H grab, 1 and 3 trigger, Q and E grapple) stay out of every default
+// keys the app keeps for itself (G and H grab, 1 and 3 trigger, Q and E grapple) stay out of every default's keys
 const SHARED_KEY_BUTTONS: ControlScheme["keyButtons"] = { jump: ["Space"], action: ["F"], exit: ["X"] };
 
 const NO_TRIGGERS: ControlScheme["triggers"] = { moveX: null, moveY: null, turn: null };
@@ -90,12 +90,49 @@ export const CONTROL_SCHEMES = {
       turn: { less: ["LeftArrow"], more: ["RightArrow"] },
     },
   },
-  throttle: { ...STEER, triggers: { ...NO_TRIGGERS, moveY: "LEFT" } },
+  throttle: {
+    ...STEER,
+    triggers: { ...NO_TRIGGERS, moveY: "LEFT" },
+    buttons: { ...SHARED_BUTTONS, action: [{ button: "TRIGGER_ACTION", hand: "RIGHT" }] },
+  },
 } as const satisfies Record<string, ControlScheme>;
 
 export type ControlSchemeName = keyof typeof CONTROL_SCHEMES;
 
 export const DEFAULT_CONTROL_SCHEME: ControlSchemeName = "steer";
+
+export const resolveScheme = (scheme: ControlSchemeName | ControlScheme): ControlScheme =>
+  typeof scheme === "string" ? CONTROL_SCHEMES[scheme] : scheme;
+
+// the app's own uses of a control the page can block, each by the name after `SetBlock` on the SDK's scene settings page
+export type AppControl =
+  | "LeftThumbstick"
+  | "RightThumbstick"
+  | "RightPrimary"
+  | "RightSecondary"
+  | "LeftTrigger"
+  | "RightTrigger";
+
+const SIDES = { LEFT: "Left", RIGHT: "Right" } as const;
+
+// The app's controls a scheme's sticks, triggers and A or B buttons also drive; the left A and B do nothing in the app on a VR controller.
+export function takenControls(scheme: ControlScheme): AppControl[] {
+  const taken = new Set<AppControl>();
+  for (const axis of CONTROL_AXES) {
+    const stick = scheme.sticks[axis];
+    const trigger = scheme.triggers[axis];
+    if (stick !== null) taken.add(`${SIDES[stick.hand]}Thumbstick`);
+    if (trigger !== null) taken.add(`${SIDES[trigger]}Trigger`);
+  }
+  for (const intent of CONTROL_BUTTONS) {
+    for (const { button, hand } of scheme.buttons[intent]) {
+      if (hand === "LEFT") continue;
+      if (button === "PRIMARY") taken.add("RightPrimary");
+      if (button === "SECONDARY") taken.add("RightSecondary");
+    }
+  }
+  return [...taken];
+}
 
 // A scheme with some bindings changed; each part named replaces only the entries it names.
 export function rebindControls(scheme: ControlScheme, changes: ControlRebinding): ControlScheme {
