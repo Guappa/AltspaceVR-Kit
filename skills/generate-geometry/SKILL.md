@@ -202,6 +202,10 @@ A generated world splits in two: a skeleton a generator builds, and props that a
   Hang it on a long wall only, above the hand-height trim, with a small lamp of its own over it. Choose each spot by
   casting rays over the plaque's footprint from where its reader stands: every ray must reach the wall at one depth, so no
   rib, plate, sign or prop sits in front.
+- A generator that rebuilds an existing Mesh asset with `Clear()` can keep a stale UV2 channel of the right length, so
+  a "has lightmap UVs" check passes and the unwrap is skipped; the bake then samples random lightmap texels and the
+  mesh shows blade-shaped dark scratches. Drop the old UV channels on every rebuild, generate the lightmap UVs every
+  time, and fail the build if any UV2 falls outside 0 to 1.
 - A mesh made in code gets tangents (`RecalculateTangents`) whenever its material is normal-mapped: without them the
   lighting barely follows the surface, and a dent or bevel reads flat.
 - A printed face (a screen, a plan) is wound with its right as `(-toward_reader) × up`; the other way round it faces the
