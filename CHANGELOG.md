@@ -24,8 +24,26 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   with placeholders, plural forms and numbers by `Intl`, in the app's language, the browser's or the fallback, and
   writes them through the board text fit; `catalogProblems` is the test that every language has every key,
   placeholder and plural form (`write-the-page-script`).
-- `shuffled` and `cryptoRandomBelow` in `altspacevr-kit/math`: a fair shuffle over the platform's random source or a
-  seeded one.
+- Shows and rides on one shared start: `runShow` in `altspacevr-kit/features` plays a `Timeline` of cues so every page
+  and a late joiner see the same moment (the cue under way and the seconds into it, every cue a late timer missed),
+  with `timelineMoment`, `cuesBetween` and `timelineStartedAt` in `altspacevr-kit/math`. `make-doors-and-lifts` adds
+  rides that move the world past a rider who stands still.
+- Pools of scene-built effects and sounds in `altspacevr-kit/sdk`: `effectPool(...).burstAt(point)` restarts a free or
+  the longest-playing effect at a spot and switches it off after its time; `soundPool(...).playAt(clip, point)` moves
+  a source to each of a turn's sounds and plays it there, merging a clip asked for twice side by side.
+- `surfaceArea` in `altspacevr-kit/sdk` changes how the local player moves while they stand in a zone (ice, mud) through
+  the SDK's Player Physics, putting the world's own values back as they leave.
+- `wireScreenAim` in `altspacevr-kit/features` follows the laser on a page screen in sheet pixels, smoothed of the hand's
+  shake by `aimFilter` (a 1€ filter in `altspacevr-kit/math`).
+- `comfortSettings` in `altspacevr-kit/features` keeps each player's turning, reduced flashing and reduced motion on
+  their device.
+- `fairRandomInt` and `shuffled` (unbiased picks from the crypto source, or a seeded shuffle) and `dailySeed` (one seed
+  for everyone on a UTC day) in `altspacevr-kit/math`.
+- The boot capability report covers Player Physics.
+- Skills: scene gravity is space-wide and reset when the player leaves, and surfaces players cross
+  (`configure-world-settings`); what world files hold and can't (`share-state-and-sessions`); keeping YouTube playing
+  on Quest and what an always-on browser costs (`add-fire-v-player`); page costs worlds paid on Quest, each with its fix
+  (`measure-performance`).
 - Mounts and controls: `wireMounts` in `altspacevr-kit/features` keeps one rider per mount through the host, gets the
   rider on and off through the mount's own drive graph, frees the mount when its rider gets off, leaves, goes quiet or
   is teleported off, sends a mount left idle back home, and passes the rider's intents to the graph only on change at a

@@ -10,7 +10,7 @@ import {
   topUpState,
 } from "./ledger.ts";
 import { type LedgerStore, MOST_OPEN_ROUNDS } from "./ledgerStore.ts";
-import type { RandomBelow } from "../kit/math/shuffle.ts";
+import type { RandomBelow } from "../kit/math/random.ts";
 import { isRefused, refuse } from "./refusals.ts";
 import { readGameRequest, readRoundRequest, readSigned, readStakeRequest } from "./requests.ts";
 import { definedAs, type Identify, type Route } from "./route.ts";

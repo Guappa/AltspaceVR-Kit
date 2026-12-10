@@ -150,5 +150,21 @@
     "where": "a world's sound tables",
     "recheck": "Search the audio docs for playing a scene-built clip by name rather than by index.",
     "reviewBy": "2027-03-08"
+  },
+  {
+    "id": "page-shared-clock",
+    "gap": "The page has no documented read of the SDK's corrected shared clock (SyncedClock's server offset); Date.now() is its uncorrected UTC base.",
+    "workaround": "A show's start travels as a stamp and a lead: a start heard live counts from this page's own clock, one read on joining from its stamp, and loops with no start run on Sync Loop or Spline Clock Rider in the scene.",
+    "where": "kit src/math/timeline.ts, src/features/shows.ts",
+    "recheck": "Search the JavaScript API docs for SyncedClock, NowSeconds or a shared or server time a page can read.",
+    "reviewBy": "2027-03-08"
+  },
+  {
+    "id": "no-batched-sound-play",
+    "gap": "No page call plays several sounds at once; each PlayOneShot is its own message.",
+    "workaround": "Sounds asked for in one turn of the page are gathered: a clip asked twice side by side plays once, a turn plays no more than the pool holds, and each source is moved with an awaited SetPosition before its PlayOneShot.",
+    "where": "kit src/sdk/scenePools.ts",
+    "recheck": "Search the audio and scene API docs for playing several clips or sources in one call, or for placing several objects in one message.",
+    "reviewBy": "2027-03-08"
   }
 ]

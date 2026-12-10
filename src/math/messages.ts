@@ -1,0 +1,9 @@
+// The maths' own sentences, kept apart from src/text.ts so `altspacevr-kit/math` imports nothing outside math.
+export const MATH_TEXT = {
+  badBound: (bound: number): string =>
+    `Random: asked for a number below ${bound}, which isn't a whole number from 1 to 2^32, so there is nothing to pick from fairly. Pass the count of choices, such as a list's length.`,
+  wordsNeverFair: (draws: number, unfair: number, bound: number): string =>
+    `Random: the word source given drew ${draws} words in a row from the top ${unfair} that can't be shared fairly among ${bound} choices, so it never gives a fair pick. Give a source that fills its words with random bits, or leave it out for the platform's own.`,
+  noDay: (milliseconds: number): string =>
+    `Daily seed: ${milliseconds} isn't a time in milliseconds, so it has no UTC day. Pass Date.now(), or a time read from a shared record that holds a number.`,
+};

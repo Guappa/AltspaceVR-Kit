@@ -70,8 +70,9 @@ describe("sdk rules", () => {
 });
 
 describe("text rules", () => {
-  it("keeps every sentence in src/text.ts", () => {
-    const outsideCatalog = under("src", [".ts"]).filter((file) => path.relative(kitRoot, file) !== path.join("src", "text.ts"));
+  it("keeps every sentence in src/text.ts, or the maths' own src/math/messages.ts", () => {
+    const catalogs = [path.join("src", "text.ts"), path.join("src", "math", "messages.ts")];
+    const outsideCatalog = under("src", [".ts"]).filter((file) => !catalogs.includes(path.relative(kitRoot, file)));
     assert.deepEqual(sentences(kitRoot, outsideCatalog), []);
   });
 });

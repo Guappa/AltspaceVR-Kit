@@ -103,6 +103,12 @@ declare global {
       value: number;
     }
 
+    interface PointerDetail {
+      point: VectorValue;
+      normal: VectorValue;
+      side: number;
+    }
+
     interface TeleportDetail {
       position: VectorValue;
       rotation: VectorValue;
@@ -178,7 +184,8 @@ declare global {
       // the parent's unityId as a string, "0" at the top of the scene
       parent?: string;
       SetActive(active: boolean): Promise<void>;
-      SetPosition(position: Vector3): void;
+      Destroy(): Promise<void>;
+      SetPosition(position: Vector3): Promise<void>;
       SetRotation(rotation: Quaternion): void;
       SetLocalPosition(position: Vector3): void;
       SetLocalRotation(rotation: Quaternion): void;
@@ -196,10 +203,22 @@ declare global {
       On(event: "trigger-enter" | "trigger-exit", handler: (event: CustomEvent<{ user?: UserData }>) => void): void;
       On(event: "world-option", handler: (event: CustomEvent<{ isOn: boolean }>) => void): void;
       On(event: "click", handler: (event: CustomEvent<{ point: VectorValue }>) => void): void;
+      // the laser or mouse on a UI-layer collider of this object, at most once a frame and only once it has moved
+      On(event: "pointer-enter" | "pointer-move", handler: (event: CustomEvent<PointerDetail>) => void): void;
+      On(event: "pointer-exit", handler: (event: CustomEvent<{ side: number }>) => void): void;
       Off(event: string, handler: (event: never) => void): void;
     }
 
     class Component {}
+
+    // changes the local player's movement while enabled, by the settings' keys; disabling it puts the world's own back
+    class PlayerPhysics extends Component {
+      constructor(options: { changes: MovementChanges });
+      changes: MovementChanges;
+    }
+
+    // settings by the keys the SDK's Every Setting page lists, such as `physics_move_speed`
+    type MovementChanges = Readonly<Record<string, number | boolean>>;
 
     // The SDK's component bridge ships undocumented: a page reads what the app has of it with `readCapabilities` first.
     namespace Unity {

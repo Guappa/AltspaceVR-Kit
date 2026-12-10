@@ -1,4 +1,5 @@
-import { toQuaternion, toVector3 } from "../sdk/bsValues.ts";
+import { toQuaternion } from "../sdk/bsValues.ts";
+import { moveTo } from "../sdk/placement.ts";
 
 // a fifth of a second to come round, so walking past turns the menu smoothly rather than whipping it after the camera
 const ORBIT_SMOOTHING = 0.2;
@@ -25,7 +26,7 @@ export function spotMenu(holder: BS.GameObject, placement: SpotMenuPlacement = {
   if (placement.orbit === false) {
     return {
       place({ home }) {
-        holder.SetPosition(toVector3(home.position));
+        moveTo(holder, home.position);
         holder.SetRotation(toQuaternion(home.rotation));
       },
     };
@@ -40,7 +41,7 @@ export function spotMenu(holder: BS.GameObject, placement: SpotMenuPlacement = {
   return {
     place({ centre, home, beyond }) {
       const reach = Math.hypot(home.position.x - centre.x, home.position.z - centre.z);
-      pivot.SetPosition(new BS.Vector3(centre.x, home.position.y, centre.z));
+      moveTo(pivot, { x: centre.x, y: home.position.y, z: centre.z });
       holder.SetLocalPosition(new BS.Vector3(0, 0, beyond ? reach : -reach));
     },
   };

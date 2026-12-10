@@ -34,6 +34,10 @@ before any script. Where a mechanism lives in another skill, this one links it.
 - Light that flashes: [light-a-world](../light-a-world/SKILL.md), Lights. Rides:
   [make-doors-and-lifts](../make-doors-and-lifts/SKILL.md). Jumps and loading:
   [make-scene-transitions](../make-scene-transitions/SKILL.md).
+- Each player's own comfort choices (snap or smooth turning where the world turns them, flashing held steady, camera
+  shake and sway left out) are kept on their device with the kit's `comfortSettings` and offered on a panel near the
+  spawn; everything the world itself turns, flashes or shakes reads them. They change only what the world does, never
+  the app's own turning.
 - Keep a comfort test scene beside the world: one of each way of moving it uses (a slope, a stair, a ramp, a doorway, a
   tunnel, a low ceiling, a ledge, a ride), as Meta suggests for testing locomotion
   ([virtual environments](https://developers.meta.com/horizon/design/locomotion-virtual-environments/)). Walk it in a

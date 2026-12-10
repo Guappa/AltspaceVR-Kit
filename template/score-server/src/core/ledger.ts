@@ -1,4 +1,4 @@
-import { MOST_RANDOM_LIMIT, type RandomBelow } from "../kit/math/shuffle.ts";
+import { type RandomBelow, WORD_RANGE } from "../kit/math/random.ts";
 import { type Refused, refuse } from "./refusals.ts";
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -100,7 +100,7 @@ function gameProblem(name: string, game: LedgerGame): string | null {
     if (!isWhole(weight, 1)) return `${name}.${pick}: weight must be a whole number of at least 1`;
     if (!Number.isFinite(pays) || pays < 0) return `${name}.${pick}: pays must be a number of 0 or more`;
   }
-  if (totalWeight(game) > MOST_RANDOM_LIMIT)
+  if (totalWeight(game) > WORD_RANGE)
     return `${name}: the outcomes' weights add up past 2^32, more than the server's draw reaches; scale them down`;
   return null;
 }

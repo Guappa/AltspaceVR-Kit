@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { describe, it } from "node:test";
-import { cryptoRandomBelow, shuffled } from "../src/math/shuffle.ts";
+import { fairRandomInt, shuffled } from "../src/math/random.ts";
 import { type DealDefinition, dealsProblem, newDeal, isRoster, seatDealt } from "../template/score-server/src/core/deals.ts";
 import { rulesProblem, scoreKeeper } from "../template/score-server/src/core/keeper.ts";
 import {
@@ -129,16 +129,16 @@ describe("the server's draws", () => {
   });
 
   it("refuses a limit one 32-bit word can't draw fairly, rather than drawing forever", () => {
-    assert.throws(() => cryptoRandomBelow(2 ** 32 + 1), RangeError);
-    assert.throws(() => cryptoRandomBelow(0), RangeError);
-    assert.ok(cryptoRandomBelow(2 ** 32) < 2 ** 32);
+    assert.throws(() => fairRandomInt(2 ** 32 + 1), RangeError);
+    assert.throws(() => fairRandomInt(0), RangeError);
+    assert.ok(fairRandomInt(2 ** 32) < 2 ** 32);
   });
 
   it("draws every whole number below the limit and nothing else, and shuffles every item in once", () => {
-    const seen = new Set(Array.from({ length: 600 }, () => cryptoRandomBelow(6)));
+    const seen = new Set(Array.from({ length: 600 }, () => fairRandomInt(6)));
     assert.deepEqual([...seen].sort(), [0, 1, 2, 3, 4, 5]);
     const items = ["a", "b", "c", "d", "e"];
-    assert.deepEqual(shuffled(items, cryptoRandomBelow).sort(), items);
+    assert.deepEqual(shuffled(items).sort(), items);
     assert.deepEqual(
       shuffled(items, () => 0),
       ["b", "c", "d", "e", "a"],

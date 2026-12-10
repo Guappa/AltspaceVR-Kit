@@ -93,7 +93,7 @@ the game as a `TableGame`: `fresh`, `readState`, `readAction`, a pure `act` that
     matter), the host seals them. Each page keeps a key pair on its device (`sealKeys`) and publishes the public half
     in its own user state (`publishSealKey`), which only its player can write
     ([multiplayer overview](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md)). The host
-    shuffles with `shuffled(pile, cryptoRandomBelow)`, commits to each seat's items and seals them to that seat's key
+    shuffles with `shuffled(pile)` (`fairRandomInt` by default), commits to each seat's items and seals them to that seat's key
     (`dealSealed`), and puts the sealed seats in the table's state with `hostChange`, since sealing awaits and `act`
     can't. Each player opens their own (`openSeat`, checked against the seat's commitment, so a dealer can't seal one
     hand and commit another). At the end each player shows their opening by any route (an action, a request), and every

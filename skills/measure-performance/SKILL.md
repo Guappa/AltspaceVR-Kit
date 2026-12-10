@@ -4,7 +4,7 @@ description: "Use before and after adding content, to see what limits a frame an
 metadata:
   category: "performance"
   sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  sdk-checked-on: "2026-12-10"
 ---
 
 # Measure performance
@@ -44,6 +44,27 @@ after screenshots from the same viewpoints for every change, up close for anythi
   ([OVR Metrics Tool](https://developers.meta.com/horizon/documentation/unity/ts-ovrmetricstool/)). A pass fails on
   stale frames in the busy moments, not on an average frame rate.
 - The host controls MSAA, foveation, render scale, multiview, SRP Batcher and quality settings; content controls the rest, and the project's URP assets still decide which shader variants ship (a feature stripped there is gone in the app).
+
+## Page costs seen in worlds
+
+The page's share of a Quest frame is its messages to Unity
+([performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md), Scripts). Worlds that
+missed frames or loaded slowly did one of these; each has a fix that costs nothing on screen:
+
+- **Don't drive motion from the page on a timer** (a ride stepped by `MovePosition` every few milliseconds, lanterns
+  bobbed, a label turned to face each player). Unity carries it: a velocity per straight leg, an Animator or Timeline
+  started at the shared moment, a Spline Clock Rider, the SDK's Billboard. The rule and its one exception:
+  [write-the-page-script](../write-the-page-script/SKILL.md); rides: [make-doors-and-lifts](../make-doors-and-lifts/SKILL.md).
+- **Don't look objects up one `Find` at a time at boot.** Each is a round trip that waits on Unity's frames, so a boot
+  that finds over a thousand pooled variants keeps boards and music waiting. Read the object table the SDK hands the
+  page at load (the kit's `findObjects`, and `objectsUnder` for a holder's family) and ask Unity only for a name missing
+  there.
+- **Don't build geometry from the page** (beams, boards and labels made of page-made primitives). A page-made renderer
+  misses static batching, lightmaps, culling and texture compression; build it into the scene and let the page show,
+  place and recolour it from a pool.
+- **Don't poll keys on intervals** (a timer per key reading space state, a hundred keys watched that way). One
+  `space-state` handler hears every change once as it happens; the kit's store is that handler.
+- **Don't leave a browser running where nobody watches it:** [add-fire-v-player](../add-fire-v-player/SKILL.md).
 
 ## Measuring in the editor
 

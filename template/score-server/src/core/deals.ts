@@ -1,4 +1,4 @@
-import { type RandomBelow, shuffled } from "../kit/math/shuffle.ts";
+import { type RandomBelow, shuffled } from "../kit/math/random.ts";
 import { type Refused, refuse } from "./refusals.ts";
 
 const NAME = /^[A-Za-z0-9_-]{1,40}$/;

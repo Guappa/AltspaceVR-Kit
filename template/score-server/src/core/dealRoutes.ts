@@ -1,6 +1,6 @@
 import { type DealStore, MOST_OPEN_DEALS } from "./dealStore.ts";
 import { type DealDefinition, isRoster, newDeal, seatDealt, seatShown, shownSeats } from "./deals.ts";
-import type { RandomBelow } from "../kit/math/shuffle.ts";
+import type { RandomBelow } from "../kit/math/random.ts";
 import { isRefused, refuse } from "./refusals.ts";
 import { readDealRequest, readDealStartRequest, readSeatRequest } from "./requests.ts";
 import { definedAs, type Identify, type Route } from "./route.ts";

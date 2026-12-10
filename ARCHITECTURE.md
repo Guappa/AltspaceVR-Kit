@@ -12,10 +12,12 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
 
 - `src/math/` is plain maths with no SDK and no clock of its own: every call that depends on time takes it as a
   parameter, so every page computes alike. `geometry.ts` is vectors and rotations, `readers.ts` the checks that read
-  untrusted values, `random.ts` the seeded random (`seededRandom`), `shuffle.ts` a fair shuffle over any source of whole
-  numbers (`cryptoRandomBelow` where nobody may predict it, a seeded one where every page must agree), `fade.ts` eases a value to its target at a capped
-  rate and turns round from where it got to, and `cycle.ts` places every page at the same moment of a wall-clock cycle
-  and blends round a loop of stops. `hash.ts` hashes whole numbers and text alike on every engine and keeps a random
+  untrusted values, `random.ts` the seeded random (`seededRandom`) and unbiased crypto picks and shuffles for draws no
+  page must repeat (`fairRandomInt`, `shuffled`), `fade.ts` eases a value to its target at a capped rate and turns
+  round from where it got to, and `cycle.ts` places every page at the same moment of a wall-clock cycle, blends round a
+  loop of stops and gives one seed for a UTC day (`dailySeed`). `timeline.ts` is a show's cues at seconds after one
+  shared start, the moment a page or a late joiner stands at and the start a record yields; `aimFilter.ts` smooths a
+  shaking laser's aim point, hard while it creeps and lightly while it sweeps. `hash.ts` hashes whole numbers and text alike on every engine and keeps a random
   state a game can save. `circles/` is deterministic 2D physics in whole fine units: `body.ts` the bodies, world and
   settings, `contacts.ts` pushing pairs apart and off the walls and the bounce and friction after, `step.ts` one fixed
   tick (growth, substeps, sleep, the merge hook over touching pairs in sweep order). A world's game rules (a battle, a
@@ -32,7 +34,10 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   `unityBridge.ts` turns the undocumented component bridge's groups into what the page may call.
   `oneShots.ts` reads tagged one-shots and their sender; `roles.ts` asks the app's role token whether the local player
   owns the world. `quadClicks.ts` supplies world corners and click points for unit quads, reading the corners afresh
-  on each click.
+  on each click, and the laser's aim point on one, reading them once per visit of the pointer. `scenePools.ts` takes members
+  of a scene-built pool in turn: `effectPool` bursts an effect at a spot and switches it off after its time,
+  `soundPool` gathers one turn's sounds, moves each source with an awaited `SetPosition` and then plays it. `surfaces.ts` switches the
+  SDK's Player Physics on while the local player stands in a zone, for ice or mud that comes and goes in play.
   `placement.ts`, `bsValues.ts` (vectors, and `hexColour` for a colour a graph parses), `deviceStorage.ts` and
   `errors.ts` are small helpers.
 - `src/ui/` draws every panel and radial button in one theme: one file per primitive (`panel`, `card`, `title`,
@@ -107,11 +112,16 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   host serves and when it frees a mount or sends it home, `intentLink.ts` the intents to the mount's graph on change at
   a capped rate, `mounts.ts` the wiring (claim through the host, the rider's beat, getting on and off through the
   graph, blocking the app's own use of the controls while riding). The mount moves in its own graph, never the page.
+  `shows.ts` plays a timeline from its shared start: the cue a late joiner lands in with the seconds into it, every
+  later cue on time, every cue a late timer slept through. `comfortSettings.ts` keeps each player's own comfort
+  choices (turning, reduced flashing, reduced motion) in device storage for whatever the world turns, flashes or
+  shakes. `pageScreens.ts`'s `wireScreenAim` follows the laser on a screen in sheet pixels through the aim filter.
   `travelVeil.ts` pins a world's shell round the page's own player's head and plays one 0-to-1 timeline in `_Tint`'s
   alpha (`_Glow` the swirl's colour): shut at `VEIL_SHUT_AT`, the jump, the rush to `VEIL_OPEN_FROM`, then open; a failed
   jump still opens. The world's shader draws every beat from that value.
-- `src/text.ts` holds every sentence the kit writes, to a player or the console. Words a player reads that belong to a
-  world come in as parameters.
+- `src/text.ts` holds every sentence the kit writes, to a player or the console, but the maths', which
+  `src/math/messages.ts` holds so math imports nothing outside math. Words a player reads that belong to a world come
+  in as parameters.
 - `checks/` is what each world runs: `biome-base.jsonc`, `style-rules.ts` (each rule a function over files),
   `check-boot.mjs`, `jscpd.json`, `world-checks.yml` (a thin caller of the kit's reusable `.github/workflows/world-checks.yml`) and `world-words.json` (the genre words nothing
   that ships may use). `sdk-watch.mjs` and `sdk-watch.yml` (a thin caller of the reusable `.github/workflows/sdk-watch.yml`) compare a world's pinned creator
@@ -125,7 +135,7 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   belongs to the world that plays it. Examples are invented. The drop-and-merge template is a genre's mechanics with
   every size and score the world's.
 - The score server's `src/kit/` is a byte-for-byte copy of the pure files its replay and deals need (`math/circles`,
-  `math/hash`, `math/shuffle`, `net/session/game` and `replay`, `features/dropAndMerge/game`), so a deployed server needs no kit install; a test
+  `math/hash`, `math/random` and its `messages`, `net/session/game` and `replay`, `features/dropAndMerge/game`), so a deployed server needs no kit install; a test
   fails when they differ.
 - The page decides when something changes and Unity carries it in between. Every call crosses the app's bridge
   asynchronously, which is fine for tens of changes a second and wrong for anything per frame, so nothing moves, fades

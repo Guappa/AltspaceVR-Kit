@@ -4,7 +4,7 @@ description: "Use when writing a world's page script (index.html / script.js, th
 metadata:
   category: "page"
   sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  sdk-checked-on: "2026-12-10"
 ---
 
 # Write the page script
@@ -33,7 +33,8 @@ metadata:
   particle systems, clips, sounds) is built into the scene, where it gets batching, lightmaps, culling and Quest
   compression, and the page shows, hides, places and recolours it from pools the scene sizes. The one per-frame call is
   carrying a lift's rider with `TeleportTo`, which has no native way yet
-  ([make-doors-and-lifts](../make-doors-and-lifts/SKILL.md)).
+  ([make-doors-and-lifts](../make-doors-and-lifts/SKILL.md)). The page costs worlds paid on Quest, each with its fix:
+  [measure-performance](../measure-performance/SKILL.md), Page costs seen in worlds.
 - A body carried by velocity walks on until the page's next step brings its stop, and the simulation may hold it short
   of where it reached (behind a queue, at a blocker's face). On a stop, slide it from where its last leg has carried it
   onto the simulation's spot over a fraction of a second; halted where it stands it sits inside the blocker, then jumps
@@ -43,6 +44,10 @@ metadata:
 - Keep a simulation every page runs free of the SDK and the clock: pass the time into every call and draw randomness
   from a generator seeded alike on every page, so every copy steps alike and the Node tests and a balance sim run the
   same code the world plays.
+- A draw every player shares for a day (a daily puzzle, the day's route) seeds from the shared clock's date (the kit's
+  `dailySeed`). A draw only the host makes and then shares (a raffle, dealing a deck) comes from the platform's crypto
+  source without bias (`fairRandomInt`, `shuffled`): `Math.random()` is no crypto source, and a crypto word taken
+  `% n` favours the low numbers.
 - The app defines `BS` only after the page's modules have run, so a module that touches `BS` as it loads throws and
   stops the whole bundle. Reach `BS` inside functions, and check it by loading every module with no `BS` defined.
 - Every object name the page looks up comes from one registry in the page, and a test reads the scene file and fails on
@@ -362,6 +367,11 @@ metadata:
     sheet pixels through the current body transform to client coordinates before `elementFromPoint`.
   - Draw each screen at its design dimensions and scale it with CSS into its sheet region. One layout scale adjusts
     texture allocation; the scene uses those same effective dimensions and UV regions. Keep bounds/overlap tests.
+  - Aiming at a screen (a crosshair, a drawing cursor) follows the laser's `pointer-move` on the quad, which shakes with
+    the hand; the kit's `wireScreenAim` maps it to sheet pixels and smooths it, hard while it creeps and lightly while it
+    sweeps, so a resting aim holds still without lagging a fast one. A press still comes from `click`, as players on
+    older apps get no pointer events
+    ([GameObject API](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/gameobject-api.md), Events).
   - Share a refresh pacer: a 250 ms beat, a refresh requested after 100 ms, at most three changed screens per frame,
     all changed screens immediately on a press. State keys skip unchanged screens; changed fields update in place.
     Canvas `measureText` widths in the actual font are cached; shrink to the minimum then ellipsise, without layout

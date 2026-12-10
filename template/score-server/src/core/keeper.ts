@@ -7,7 +7,7 @@ import { type LedgerRules, ledgerRulesProblem } from "./ledger.ts";
 import { ledgerRoutes } from "./ledgerRoutes.ts";
 import type { LedgerStore } from "./ledgerStore.ts";
 import { NONCE_LIFE_MS, type NonceBook, RUN_LIFE_MS, randomHex } from "./nonces.ts";
-import { cryptoRandomBelow, type RandomBelow } from "../kit/math/shuffle.ts";
+import { fairRandomInt, type RandomBelow } from "../kit/math/random.ts";
 import { isRefused, REFUSALS, type Refused, refuse } from "./refusals.ts";
 import {
   MOST_BODY_BYTES,
@@ -55,7 +55,7 @@ export const rulesProblem = (setup: Pick<KeeperSetup, "ledger" | "deals">): stri
 function routes(setup: KeeperSetup): Record<string, Route> {
   const { games, store, nonces } = setup;
   const now = setup.now ?? Date.now;
-  const randomBelow = setup.randomBelow ?? cryptoRandomBelow;
+  const randomBelow = setup.randomBelow ?? fairRandomInt;
   const newId = setup.newId ?? ((): string => randomHex(ISSUED_ID_BYTES));
   const who: Identify = (token) =>
     identify(token, {

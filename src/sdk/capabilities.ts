@@ -45,6 +45,7 @@ export const CAPABILITIES = {
   animatorBools: ["Unity.Animator#SetBool"],
   animatorFades: ["Unity.Animator#CrossFadeInFixedTime"],
   sounds: ["AudioSource#PlayOneShot", "AudioSource#Play"],
+  playerPhysics: ["PlayerPhysics"],
   bodies: ["Rigidbody#MovePosition", "Rigidbody#MoveRotation"],
   headAttachments: ["AttachedObject#Attach", "AvatarBoneName.HEAD"],
   billboards: ["Billboard"],

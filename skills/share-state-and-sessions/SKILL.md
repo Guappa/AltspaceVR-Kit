@@ -4,7 +4,7 @@ description: "Use when a world shares more than a simple game: keys only the own
 metadata:
   category: "page"
   sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  sdk-checked-on: "2026-12-10"
 ---
 
 # Share state and sessions
@@ -17,7 +17,8 @@ The SDK covers much of what a shared game needs; reach for these before building
   its own host from space state.
 - **Private instances and `GetRoomInfo`:** a separate room for a party, and which room this is, whether this player
   owns the world (`world.isOwner`) and how many it holds. The kit's `ownsWorld` reads `GetRoomInfo` first.
-- **World files:** data a world saves beyond space state's lifetime (see Saving Data).
+- **World files:** data a world saves beyond space state's lifetime; what they hold and what they can't is under World
+  files, below.
 - **A shared clock:** the Sync Loop and the multiplayer overview's shared clock give every player the same time; what
   runs on it is in [write-the-page-script](../write-the-page-script/SKILL.md), Shared time.
 - **Verifying a host or a role:** World Roles' signed tokens are the proof; `isOwner`, `isAdmin` and `isSpaceAdmin` come
@@ -29,6 +30,27 @@ The SDK covers much of what a shared game needs; reach for these before building
   nothing; the host's limit is what holds.
 - **Agents in the app:** an app started with `-mcp` plays as an agent; check the AI Agents page for how worlds and
   spaces treat one before testing with it.
+
+## World files
+
+`BS.PersistFileBridge` keeps named text files with the published world, through uploads, until the owner replaces or
+removes them ([Saving Data](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/saving-data.md),
+World files). They suit what the owner sets up and everyone then sees: a furniture layout, the world's settings, a
+board the owner curates. They don't hold players' own progress:
+
+- Only the owner and SideQuest staff can write one, signed in; every other player's save is refused whatever the page
+  does. Ask `info(scene)` before offering a save button, and say `reason` when it is false.
+- Everyone can read every file at the world's address, so nothing secret goes in one.
+- A page that writes a file for the room (a board merged from what players' pages report) writes what any modified page
+  told it; a score that matters goes through the world's own server (below).
+- Files exist only in the published world: SDK Play mode refuses every call, so a page falls back to its defaults there.
+- Each save is an upload that replaces the whole file, so save on a change, debounced, never per frame; a failed save
+  leaves the last one in place. A large file loads faster fetched from its address than through `get`.
+- Names are short words of letters, digits, `_` and `-`; the SDK's page lists the names its own tools keep, which a world
+  never uses.
+
+A player's progress between visits is the world's own server (Scores and saves, below) or, for a convenience that may
+be lost, device storage.
 
 ## A host on a server
 
