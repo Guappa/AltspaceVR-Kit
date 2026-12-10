@@ -90,6 +90,9 @@ keeps baking. Outdoor props need outdoor probes to blend from (see [bake-lightin
 - In Simple Lit `_SpecularHighlights` 1 means no specular (the enum is SpecularTextureAndColor = 0, NoSpecular = 1).
   Its keywords follow its properties: URP derives them again on import, so set the properties and call the editor's
   `SimpleLitShader.ValidateMaterial` (by reflection from `execute_code`) rather than enabling keywords by hand.
+- A Simple Lit material made from code keeps `_SPECULAR_COLOR` on with a mid-grey `_SpecColor` even after specular is
+  switched off, so sunlit faces wash out pale. Turning specular off also sets `_SpecColor` to black and `_Smoothness`
+  to 0; check a sunlit face against its palette colour after the change.
 - A see-through copy of the palette material (a glow, a halo) inherits the palette's emission map, and URP switches
   `_EMISSION` back on from it, which adds the full colour whatever the alpha: the halo reads as a solid ball. Clear
   `_EmissionMap` and `_EmissionColor` along with the keyword.
