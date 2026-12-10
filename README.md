@@ -4,6 +4,9 @@ Build worlds for the relaunched Altspace (SideQuest's Creator SDK) by talking to
 agent what it needs to do the work well: how-to skills for Unity, Blender and the SDK, a tested foundation for the
 world's page script, editor tools, and the checks every world runs.
 
+**Status:** AltspaceVR-Kit is in active development before 1.0, with frequent updates. Pin a release tag, move to the
+latest one often, and read the [changelog](CHANGELOG.md) when you do.
+
 **Agent-first:** an agent does the building, and the kit is written for it to read. Running one usually means a
 subscription with its AI provider; a local model you run yourself works too, if it can follow long instructions and
 use tools.

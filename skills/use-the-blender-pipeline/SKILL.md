@@ -1,6 +1,6 @@
 ---
 name: use-the-blender-pipeline
-description: "Use when modelling in Blender for a world: running Blender from scripts, modelling to the kit's rules (real-world forms, welded built-ins, triangle budgets), checking a model and exporting FBX to Unity."
+description: "Use when modelling in Blender for a world: running Blender from scripts, modelling to the kit's rules (real-world forms, welded built-ins, triangle budgets), checking a model, weighted normals on hard surfaces, and exporting FBX to Unity at the right scale."
 metadata:
   category: "models"
   sdk-checked: "4.0.44"
@@ -32,9 +32,19 @@ model counts as built. Also used for decimation (see
   each prop gets a share by how close and how often players see it, and its script reports the count.
 - Check before calling a model done: render it beside a 1.8 m figure from the angles players see it, compare it with its
   reference side by side (concept, front, back), and list every mismatch.
+- A low-poly hard surface (a crate, a console, a stone block) gets a narrow chamfer on each hard edge and Blender's
+  Weighted Normal modifier set to Face Area, so the big faces shade flat and the chamfer takes the turn
+  ([Weighted Normal](https://docs.blender.org/manual/en/latest/modeling/modifiers/normals/weighted_normal.html)); export
+  the custom normals with the FBX and have Unity import them rather than calculate its own. It costs a few triangles per
+  edge and no normal map.
 
 ## Exporting to Unity
 
+- Scale: the scene in metric units at Unit Scale 1, the FBX export's Apply Scalings set to FBX Units Scale
+  ([FBX export](https://docs.blender.org/manual/en/latest/addons/import_export/scene_fbx.html)), and the Unity model
+  importer's Scale Factor at 1 with Convert Units on
+  ([model import settings](https://docs.unity3d.com/Manual/FBXImporter-Model.html)). A model then lands at its real size
+  with a scale of one on its root, which collider sizes and placement checks read.
 - A model re-exported from Blender keeps what Unity adds only on a Prefab Variant of the imported model: add components
   there, keep Blender object names and hierarchy stable (a rename or a new parent deletes and re-adds the object, dropping
   what Unity added), and map materials by name rather than by slot

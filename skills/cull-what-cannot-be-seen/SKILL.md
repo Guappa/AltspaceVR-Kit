@@ -1,6 +1,6 @@
 ---
 name: cull-what-cannot-be-seen
-description: "Use when a world has rooms or areas hidden from each other: occlusion culling and drawing only what can be seen from where the player stands."
+description: "Use when a world has rooms or areas hidden from each other: occlusion culling (and Unity deprecating its baked form), occluder settings outdoors, and drawing only what can be seen from where the player stands."
 metadata:
   category: "performance"
   sdk-checked: "4.0.44"
@@ -11,6 +11,11 @@ metadata:
 
 ## Occlusion culling
 
+- Unity marks baked occlusion culling deprecated, to be removed in a future release, and hides its window in new
+  projects
+  ([occlusion culling troubleshooting](https://docs.unity.com/en-us/engine/6000.7/manual/cameras/occlusion-culling/troubleshooting)).
+  Use it while the SDK still rebakes it, but treat the page's own view switching (below) as the half that lasts: a world
+  whose zones and views already keep its frame on Quest loses little when the baked data goes.
 - Occluder Static goes on closed solid shell: floors, ceilings, roofs, foundations, the chimney stone **and the walls**.
   Never on railings, glass, stairs, trusses or props: the SDK rebakes occlusion on every build, with the scene's own
   Occlusion Culling bake settings (smallest hole included), so anything porous can hide what stands behind it and make
@@ -24,7 +29,11 @@ metadata:
   C# on the player's camera, which we don't own). Use hard switches at distances that hide the pop: cross-fade draws both
   levels and its dithering is alpha clip.
 - Outdoors, occlusion culling costs CPU and pays only against overdraw: mark only big solid shapes (cliffs, walls,
-  buildings) Occluder Static.
+  buildings) Occluder Static, and raise Smallest Occluder toward the size of those shapes, and Smallest Hole with it,
+  which also shrinks the data and the bake
+  ([Occlusion Culling window](https://docs.unity.com/en-us/engine/current/manual/cameras/occlusion-culling/window)).
+  Keep each occluder watertight (a closed mesh, no gaps between the pieces of a cliff ring): the bake sees through a gap
+  and culls nothing behind it.
 
 ## Drawing only what can be seen from where you stand
 

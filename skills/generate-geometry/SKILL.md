@@ -1,6 +1,6 @@
 ---
 name: generate-geometry
-description: "Use when building a world's shell, rooms or terrain from code: generated meshes, welded built-in forms, a generated skeleton with props as assets."
+description: "Use when building a world's shell, rooms, stairs or terrain from code, or setting up stair and step colliders players walk: generated meshes, welded built-in forms, a generated skeleton with props as assets, texture families and trim sheets, and depth offset for printed marks."
 metadata:
   category: "world"
   sdk-checked: "4.0.44"
@@ -63,6 +63,12 @@ metadata:
   at a corner, put two faces in one plane and they z-fight (separate building parts that meet do the opposite, below).
   Glass extends a centimetre into its frame, and anything laid flat (rugs, thresholds) sits a few millimetres above the
   floor.
+- A mark that only lies on a surface (a printed legend, a stain, a painted line) can instead lie flush and draw on a
+  shader with `Offset -1, -1`, which pulls it toward the camera in depth
+  ([Offset](https://docs.unity.com/en-us/engine/current/manual/materials-and-shaders/shaders/reference/sl-reference/sl-commands/sl-offset)).
+  The bias differs by device, so check it on a Quest from the flicker scan's spots, and name such parts so the scans
+  skip them, as hairline renderers are. Structural parts keep their geometric clearance: an offset changes only drawing,
+  and the bake and the colliders still see two faces in one plane.
 - Two builders that each place a surface from the same layout value (a recess's back wall from the shell script, a
   backdrop from the scene builder, both from the tank's back plane) land in one plane and fight. The later one measures
   the surface the earlier one built (a ray from inside) and keeps a set clearance from it.
@@ -151,6 +157,8 @@ A generated world splits in two: a skeleton a generator builds, and props that a
 - Foliage is leaf cards cut out of a leaf sheet (alpha clip, both sides drawn). Dense random cards always end up with two
   lying nearly flat against each other somewhere, so a card that would is re-angled before it is placed, and repeated
   growth (vines up a trellis) climbs in steps of its own per vine, never in step with its neighbours.
+  Whether a world's foliage is cards or opaque shapes is measured first
+  ([optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md), Cheaper shaders).
 - A run that stands against a wall (counters, shelves) is declared on its room as a wall feature, from the same table the
   layout places it with, so the wall behind it gets no ribs, trim or kick plate for it to cut through. A hanging fixture
   over a table sits between the ceiling's light panels and hangs on rods that clear them. Anything spanning a ceiling
@@ -176,6 +184,11 @@ A generated world splits in two: a skeleton a generator builds, and props that a
   A family's material `<prefix>_<family>` with no remap on its model (deck or prop) maps
   to the world material named `<family>.mat`, so a new finish needs only its texture pair and that material. Measure which
   flat keys cover the most prop area (sum face areas per key from the generated designs) before choosing what to texture.
+- Architectural detail (skirtings, cornices, door casings, panel edges, pipe runs) we recommend drawing from a trim
+  sheet: one texture of horizontal strips, each a profile, that long thin faces map onto by their UVs
+  ([trim texturing](https://gdcvault.com/play/1022323/The-Ultimate-Trim-Texturing-Techniques)), because one sheet and
+  one material then dress every run in the world at any length; alternative: a texture per part, simpler for a world
+  with only a few kinds of trim.
 - Blinking lamps: the lamps that blink go into a few blink-group meshes per design, each with a Legacy `Animation` looping a
   clip that switches its `MeshRenderer` (`m_Enabled`, constant keys). Each group gets its own rhythm and loop length (a
   status lamp that drops out now and then, a slow pulse, bursts of chatter), seeded per design, so boards never fall into

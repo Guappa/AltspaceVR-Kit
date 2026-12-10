@@ -1,6 +1,6 @@
 ---
 name: light-a-world
-description: "Use when lighting a world: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames)."
+description: "Use when lighting a world: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also probe layout, light leaks, checking a bake, albedo ranges, and flicker or strobe limits for comfort."
 metadata:
   category: "lighting"
   sdk-checked: "4.0.44"
@@ -23,6 +23,12 @@ probes do the same for shine, giving glossy things a reflection without renderin
 
 - Place probes where such objects go and where the light changes (doorways, under roofs, the edge of a shadow), not on
   an even grid through walls.
+- Lay every group out in at least two layers (near the floor and above head height), so the probes form tetrahedra: a
+  single flat layer gives Unity no volume to blend in
+  ([Light Probe Group](https://docs.unity.com/en-us/engine/current/manual/lighting-overview/direct-and-indirect-lighting/light-probes/class-light-probe-group)).
+  Place them densely where the light changes and sparsely where it doesn't, and put probes in the dark gaps between
+  lamps as well as at the lamps: probes only in the pools blend their light straight across the dark stretch between
+  them.
 - Use them before reaching for a realtime light to make something moving look lit.
 - The details (which objects take probes, probes baked black inside walls, outdoor groups, keeping probe colour
   neutral) are under Who receives what and Reflection probes below.
@@ -80,12 +86,32 @@ bright and shadowless, while every map file still looks right. Comparing map fil
 empty slots. The stamp step refuses a scene with any (an editor check such as `BakeIntegrity.CheckIntact` in the stamp step), and a CI
 test reads the committed scene for the same (for example `page/test/sceneBake.test.ts`).
 
+## Checking a bake
+
+Look at the result before judging it, in this order:
+
+- The Scene view's Baked Lightmap draw mode shows each surface's texels: a surface with far bigger or smaller texels
+  than its neighbours has the wrong Scale In Lightmap. The UV Overlap draw mode marks charts that share texels, which
+  bake as blotches (Who receives what, below, has the fix).
+- Light probe gizmos show the probes as baked: a black one sits inside geometry, and a group with one layer shows as a
+  flat sheet.
+- The Lighting window's baked lightmaps list says how many maps the bake wrote and how big; a count that changed with no
+  change of content is a repack worth explaining.
+- Charts that bleed at their edges get Bakery's Adjust UV padding, which re-pads auto-generated lightmap UVs per mesh
+  from its area and the lightmap resolution ([Bakery manual](https://geom.io/bakery/wiki/index.php?title=Manual)).
+
 ## Lights
 
 - Judge baked brightness on a Quest as well as a PC: the same lightmaps measured darker on a Quest in one
   world, and the platform disputes how much, so check your own world on both. If a world brightens
   its bake for Quest, keep that as one shared factor on every baked light and the skylight, set where the lights are
   created, never per light.
+- Before reaching for a brightness factor, check the Android Lightmap Encoding in the Player settings: Low Quality
+  stores lightmaps as dLDR and clamps anything brighter than 2
+  ([lightmap encoding](https://docs.unity.com/en-us/engine/current/manual/lighting-overview/direct-and-indirect-lighting/lightmap-data/lightmaps-technical-information)),
+  which dims every bright pool on Quest alone. The kit keeps it Normal
+  ([optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md), Textures and memory); we recommend
+  confirming that before any factor, because a factor on top of a clamp brightens the shade and leaves the pools flat.
 - Every baked Unity light has a Bakery light on the same object, matched as the inspector's "Match lightmapped to real-time"
   does; the trilight ambient is a `BakerySkylight`; emissive materials bake on their own.
 - A Bakery sun with its shadowmask off bakes as Unity's Subtractive mode: static things cast no live shadows, so a
@@ -112,9 +138,17 @@ test reads the committed scene for the same (for example `page/test/sceneBake.te
 - A light that flickers stays out of the bake entirely: a realtime light with no shadows, and its fixture's glowing faces
   exported as their own part with no static flags, so neither the light nor the glow bakes into the walls. One Legacy clip
   drives the light's intensity and the part's `material._EmissionColor`, keyed from the sound's loudness (off in the
-  silences, strobing on the crackles), and the sound's loop is cut to exactly the clip's length. The page restarts it on
+  silences, flashing on the crackles within the flash limit below), and the sound's loop is cut to exactly the clip's length. The page restarts it on
   every whole cycle of the shared clock ([write-the-page-script](../write-the-page-script/SKILL.md), Shared time), which
   keeps sound and light locked and every player in step.
+- A flicker or strobe flashes no more than three times a second, counting each bright and dark pair as one flash, above
+  all where it lights a large part of the view (a corridor, a whole room): WCAG sets that threshold for photosensitive
+  viewers ([three flashes](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html)), and Meta
+  warns that sudden changes in brightness cause discomfort
+  ([lighting and effects](https://developers.meta.com/horizon/design/lighting-and-effects/)). When keying a flicker clip
+  from a sound, merge crackles closer than a third of a second into one flash and ease the rest, so the light follows
+  the sound's rhythm without strobing; a small lamp seen from afar may flicker faster, since it fills little of the
+  view. The comfort pass in [design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md) checks it.
 - We recommend lightmapping a door or gate leaf as it stands shut (Contribute GI only, never batching static, so the
   page can still move it) with no realtime shadow: it spends nearly all its time closed and each face then takes its
   own side's light. Lit from probes instead, a leaf's one sample point sits inside the wall between two rooms, and
@@ -141,9 +175,22 @@ test reads the committed scene for the same (for example `page/test/sceneBake.te
   surface along the object's edge, give the object an emissive edge, and scale the lights' offset and spacing to the
   object's size so the falloff stays even. Behind a TV-sized panel, lights about 15 to 20 cm in from its edge fall off
   evenly over about 30 to 50 cm from the frame, at no runtime cost.
+  Alternative: a Bakery Light Mesh on the emissive edge, which bakes the edge's own shape as the light source
+  ([Bakery manual](https://geom.io/bakery/wiki/index.php?title=Manual)); we recommend trying it on one object beside the
+  hand-spaced lights, because it removes the spacing work but its falloff close to the surface differs, and keeping
+  whichever reads evener.
 - Bakery converts light colours to linear before baking, so a colour picked in sRGB bakes more saturated than it looks.
 - Something near-black beside a strong realtime light (a fire grate) is a dark metal: Metallic 1 with a dark base colour.
   A non-metal reflects at least 4 % specular however dark its colour, which next to a fire reads as bronze.
+- Keep a non-metal's base colour inside the albedo range Unity validates, which its Material Validator page gives in
+  sRGB
+  ([Material Validator](https://docs.unity.com/en-us/engine/current/manual/materials-and-shaders/materials/troubleshooting/material-validator-validate)):
+  darker than that bakes as a hole that returns no bounce, brighter glows under a strong light. The validator is a
+  Built-in pipeline view; in URP check the same with the Rendering Debugger's material validation
+  ([Rendering Debugger](https://docs.unity.com/en-us/engine/6000.0/manual/analysis/graphics-performance-profiling/in-urp/understand-performance/rendering-debugger)).
+  A colour set from code on a material is an sRGB value, as Unity treats colour properties, so the kit's soot (0.05) and
+  dark stone (0.09) above sit under that range on purpose, judged beside a fire; check any other dark material against
+  the range before keeping it.
 
 ## Realtime lights
 
@@ -270,6 +317,12 @@ render-graph error.
   lightmapped rocks that stay grey. After each bake, shrink each probe coefficient's colour toward its own grey to a few
   percent of the probe's brightness (an editor menu item that a second run leaves as it is), and judge it by
   the rendered pixel of the shaded stone, probes on and off.
+  Before that script, try the bake's own fixes: Bakery's L1 probe mode, which Bakery bakes to match its lightmaps, or L2
+  with its ringing removal raised ([Bakery manual](https://geom.io/bakery/wiki/index.php?title=Manual)), and Unity's
+  Remove Ringing on the Light Probe Group
+  ([Light Probe Group](https://docs.unity.com/en-us/engine/current/manual/lighting-overview/direct-and-indirect-lighting/light-probes/class-light-probe-group)).
+  Changing the probe mode changes the guard's setting (Settings live in code), so judge every probe-lit prop after it,
+  not only the stone.
 
 ## Lightmap resolution rules
 
@@ -278,6 +331,11 @@ render-graph error.
   resolution) and never a size of its own: a whole map packed into one smaller atlas gives each texel tens of centimetres,
   and a grave's or a post's shadow vanishes.
 
+- A light leak (light under a wall, a lit strip along a floor's edge) is fixed in the geometry before the resolution:
+  walls with real thickness rather than single faces, no mesh poking through another, and the lightmap chart split along
+  the seam between the lit and the dark side
+  ([light leaks](https://docs.unity3d.com/6000.2/Documentation/Manual/troubleshooting-lightmapping-leaking.html)). Raise
+  Scale In Lightmap only for what those leave.
 - At 8 texels per metre a texel is wider than a scribed log's overlap, so lamp light on one side of a log wall bleeds onto the
   room behind it: logs between two lit rooms get Scale In Lightmap 3, and 8 beside a lamp.
 - Small trim (window frames, door casings) bakes at Scale In Lightmap 5: at 1 a whole frame gets a handful of texels, and the
@@ -293,6 +351,16 @@ against (dark below, warm white above) as the scene's default reflection, which 
 0.6 of a viewer's strength for props seen in shade. Simple Lit ignores metal and only shines under realtime or mixed
 lights, so metal on it reads flat. A prop that comes out white, washed out or see-through has a geometry or material
 fault, not a lighting one (see Generated models in [generate-models](../generate-models/SKILL.md)).
+
+Lay out reflection probes by room. We recommend one baked box probe per room, its box fitted to the room's walls, with
+its Importance raised above any larger outer probe it sits inside, because where boxes overlap Unity takes the
+higher-Importance probe alone instead of a blend of the two; keep the Blend Distance short (well under half the box), or
+no surface gets the room's full reflection
+([reflection probes](https://docs.unity.com/en-us/engine/6000.0/manual/lighting-overview/lighting/reflection-probes/introduction)).
+Lower a probe's resolution where its reflections show only small or rough, and keep boxes from overlapping beyond a
+doorway: Meta finds probe blending too costly for Quest's frame budget
+([Forward+ on Quest](https://developers.meta.com/horizon/documentation/unity/unity-forward-plus-rendering/)), and the
+app keeps blending on, so each overlap costs every pixel inside it.
 
 Every window pane shares one glass material: a light tint at low alpha with plain alpha blending. Preserve Specular
 Lighting (premultiplied alpha) adds reflections at full strength, and a pane outside every probe box takes whichever

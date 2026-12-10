@@ -12,9 +12,13 @@ metadata:
 - **Shaders:** pick a world's shaders by cost on Quest; the SDK's own mobile set ([Mobile Shaders](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md))
   is built for it. Inventory objects and avatars other players see follow their safety level
   ([build-inventory-objects](../build-inventory-objects/SKILL.md)).
-- **Mirrors** draw the scene again for each eye; start from the SDK's ready-made mirror with its view and quality
-  choices ([rendering](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md)), so each player can pick the cheap view, keep it small and out of
-  the way, and give a big one a way to switch off.
+- **Mirrors** draw the scene again for each eye
+  ([performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)). We recommend faking
+  a mirror that only needs to show the room (a mirrored copy of the static room behind glass), because it costs its own
+  draws and no camera; use the SDK's mirror only where players must see themselves and each other live, starting from
+  its ready-made one with its view and quality choices
+  ([rendering](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md)), so each player can
+  pick the cheap view. Keep a live one small and out of the way, and give a big one a way to switch off.
 - **Gaussian splats** are a rendering component of their own; read their limits on Quest before using one.
 - **Platform filter:** objects can be kept to Quest 2, Quest 3 or Windows, so one scene carries a lighter version for a
   weaker device.

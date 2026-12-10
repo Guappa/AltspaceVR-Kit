@@ -21,6 +21,14 @@ metadata:
 - A synced object at rest until someone claims it (a crate on the floor, a prop on a shelf) sets `kinematicIfNotOwned`,
   so nobody's physics moves it before it has an owner.
 - Only the right player may move a piece: release the grab at once (`ReleaseGrab`) when it isn't theirs.
+- Nobody takes an object out of another player's hand: while one player holds it, release a second grab at once
+  (`ReleaseGrab`), and let ownership pass only when the holder lets go
+  ([networked physics in VR](https://gafferongames.com/post/networked_physics_in_virtual_reality/)). A tug of war over
+  ownership sends the object back and forth between two copies.
+- The SDK already shows what a grab will do: a hand hologram of the next grab's pose (Show Runtime Visual, on by
+  default, [easy prefabs](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/easy-prefabs.md)).
+  Leave it on rather than adding a highlight of your own, and add a short sound on grab or press where the action needs
+  confirming.
 - Keep scene-placed synced objects few: the first player in the room owns them all and sends every one's pose, and with
   50 or more that player turned invisible to everyone else. Things everyone takes their own of come from a Spawner Object:
   each copy belongs to the player who grabbed it, so the load spreads, and `maxSpawned` caps the copies.

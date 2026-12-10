@@ -104,6 +104,12 @@ metadata:
 - A panel reads from behind its forward axis: turn its object to look away from the reader.
 - A panel's words are sized in its own pixels: for bigger words on the same face (a billboard read from across a field),
   give the panel fewer pixels and scale its object up by the same factor so it still covers the face.
+- Size text and buttons by the angle they fill where they are read, not by their size on the face: take the farthest a
+  reader stands and still uses the panel (for a menu, the edge of its zone) and scale from the legibility floor at arm's
+  length by the ratio of the distances, so the far reader sees what the near one does
+  ([Meta's typography](https://developers.meta.com/horizon/design/styles_typography/) gives that floor in its own
+  pixels). Hit targets follow the same rule
+  ([design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md)).
 - A press goes to the nearest UI or Menu collider under the pointer (no other layer takes clicks), so a panel laid over a clickable prop must sit in front of the prop's own clickable collider: a box collider round a notice board reaches past its face and takes every press.
   Stop such a collider at the face, behind the panel, and check with a ray from where a player stands.
 - Page panels appear only once the page has loaded, well after the scene (about 20 s in Play mode). Anything that doesn't
@@ -143,6 +149,12 @@ metadata:
   case it's stalled too. A page counts that silence only while it was running itself (checks far apart mean it was the
   one stalled), or a player waking from a stall takes the game from a host who was fine; a host waking from a long stall
   reads the host key before acting again. A returning host finds the role taken and follows.
+- Fence every host with a number. Each claim writes the host key as the claimer's uid and an epoch one higher than the
+  highest it has seen, the host stamps its epoch on every snapshot and reply, and every page ignores anything stamped
+  with an older epoch, or with the current epoch from another uid than the key names
+  ([fencing tokens](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html)). Two claims at once
+  still settle by the last write, as above; the epoch is what makes a stalled former host's late snapshot harmless
+  instead of a jump back in time.
 - Players' actions reach the host as one-shots carrying a tag of the page's own (one-shots reach every page in the room,
   never come back to their sender, and name the sender by session id: its uid is the user whose `id` matches `fromId`).
   The host applies its own actions directly, checks each request against what it serves now (a purchase must match an
@@ -164,6 +176,10 @@ metadata:
   copy's own rules while it's still short of where the host has it, or it jumps. Keep the ids of what died, so a joiner
   never spawns them, and give a page that takes over hosting nothing to rebuild: its copy already holds the state. Test
   it in Node by running two copies side by side, one with its clock seconds off, and asserting nothing jumps.
+  Correcting rather than interpolating between snapshots is what a low send rate needs: interpolation holds each copy
+  several snapshot intervals behind the host
+  ([snapshot interpolation](https://gafferongames.com/post/snapshot_interpolation)), well over a second at two a second,
+  where a copy running the same simulation is only as far off as its last correction.
 - The app drops any one-shot over its size limit ([scene events](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-events.md)) without an error, so an oversized snapshot just leaves every other copy
   unfollowed. Send only what another copy can't work out itself (entries for what's still standing, not every one made
   this round; ids from a counter that travels with it), split a snapshot still too big into parts that each carry some

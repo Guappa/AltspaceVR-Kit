@@ -1,6 +1,6 @@
 ---
 name: optimize-meshes-and-materials
-description: "Use when a world adds props or materials, or the Builder warns about its budget: merging, colliders, probes for tiny props, decimation, cheap shaders, textures and lightmaps."
+description: "Use when a world adds props or materials, or the Builder warns about its budget: merging, colliders, probes for tiny props, decimation, cheap shaders, vertex channels, texture compression, texel density and Read/Write, and lightmaps."
 metadata:
   category: "performance"
   sdk-checked: "4.0.44"
@@ -34,6 +34,12 @@ metadata:
   pieces merge in 1.5 m cells (6 m outside), and only where the baked probe light at each piece matches the centre;
   lightmapped outdoor dressing, which takes no probe sample, merges in squares of about 30 m
   ([build-a-low-poly-landscape](../build-a-low-poly-landscape/SKILL.md)).
+- Merging costs memory: a merged mesh stores every copy's vertices again, where one mesh drawn many times stores them
+  once, and the SRP Batcher already keeps each separate draw cheap on the CPU
+  ([SRP Batcher](https://docs.unity.com/en-us/engine/current/manual/analysis/graphics-performance-profiling/in-urp/reduce-draw-calls-urp/srpbatcher/srpbatcher)).
+  We recommend merging small repeated dressing (few vertices, many copies, many draws saved) and leaving a detailed mesh
+  placed a handful of times (a statue, a carved door) unmerged, because merging it multiplies its memory for few draws
+  saved; alternative: merge it too where the draw count, not memory, is what the headset shows to be short.
 
 ## Colliders: a few primitive shapes per prop
 
@@ -100,6 +106,12 @@ receives what: a probe-lit prop costs no lightmap space.
   shows a faint sky sheen.
 - Alpha clip only where the texture has holes: count texels under the cutoff. A clip at cutoff 0 cuts nothing and still
   costs. Blended glass and frost need blending; a rug lying on the floor gains little from clip and loses its soft edge.
+- Foliage: we recommend opaque modelled silhouettes (a faceted canopy, a few triangles per tuft) as the default, because
+  alpha clip turns off optimisations the GPU makes for opaque surfaces
+  ([transparencies](https://learn.unity.com/tutorial/transparencies-3263)) and dense cards stack it many layers deep;
+  alternative: leaf cards with clip where a silhouette needs holes (a fern, a hedge seen up close). Measure the two on a
+  Quest from the same viewpoint ([measure-performance](../measure-performance/SKILL.md)) before making cards a world's
+  default.
 - Leave reflection-probe blending and box projection on (the app has them on).
 - Leave each material's GPU Instancing box off: URP batches through the SRP Batcher, and instancing only adds variants
   (VRChat's advice to tick it is for the Built-in pipeline). Skinned meshes can't be instanced at all.
@@ -109,6 +121,17 @@ receives what: a probe-lit prop costs no lightmap space.
 - Nothing may depend on the depth or opaque texture (soft particles, Shader Graph Scene Color or Scene Depth, refraction,
   depth-fade water): either it breaks on Quest or it pushes the host off its fast on-tile path.
 - Normal maps read flat in stereo: model a bevel you can see, and drop the normal map wherever it wouldn't show anyway.
+- A mesh carries only the vertex channels its shader reads
+  ([Meta's guidance](https://developers.meta.com/horizon/documentation/unity/unity-perf/)): tangents off (the model
+  importer's Tangents set to None) where its material has no normal map, and no stray extra UV sets or vertex colours a
+  pack or an exporter left in. A lightmapped mesh keeps its second UV set, a swaying mesh the channel its sway reads
+  ([build-a-low-poly-landscape](../build-a-low-poly-landscape/SKILL.md)), and a shader that animates through a channel
+  keeps that one ([import-assets](../import-assets/SKILL.md)).
+- No geometry or tessellation shaders: on Quest's tiled GPU a geometry shader stops the binning step and forces a slower
+  mode
+  ([PC rendering techniques to avoid](https://developers.meta.com/horizon/blog/pc-rendering-techniques-to-avoid-when-developing-for-mobile-vr/));
+  build the vertices at edit time instead. No full-screen effects either (bloom, a grading pass): a glow is an additive
+  sprite or card with a soft blob texture, as Meta suggests, and a grade goes into the material colours.
 - The stock URP shaders ignore vertex colours; baking light or AO into vertex colours needs a custom shader. (The SDK's AOBaking component bakes AO into vertex colours on each player's device at load; a palette shade costs nothing.) In a palette
   world a darker shade on a crevice face does the same for free.
 - Depth inside a thin glowing object (bubbles in a tube) is traced per pixel against a fixed handful of procedural
@@ -123,7 +146,7 @@ receives what: a probe-lit prop costs no lightmap space.
   floats (a float hash blows those bits up into a different answer per pixel), and never mark an empty slot with a zero
   size, because rounding lets near misses through as hits. Take `fwidth` and other derivatives before any branch or
   early return: a 2x2 pixel block that splits on the branch reads them as garbage, which shows as speckle.
-- No mirror cameras (a camera mirror triples draws); fake a mirror with a mirrored copy of the static room behind glass.
+- When to fake a mirror and when to use the SDK's: [build-for-each-device](../build-for-each-device/SKILL.md).
 - **No loops over scene data in a shader.** Anything that depends only on where a point sits (distance to a road, a path,
   a shore) is baked once into a world-space map and read with one sample. Measured (measured on SDK 4.0.37): a snow shader walking 50 road
   segments per vertex and 12 footway segments per ground pixel took a Quest 2 standing idle from about 56 to 23 FPS while
@@ -140,6 +163,18 @@ receives what: a probe-lit prop costs no lightmap space.
 ## Textures and memory
 
 - ASTC, starting at 6x6 (3.56 bits a pixel; 4x4 is 8, 8x8 is 2) and bigger blocks for small or far textures; 1024 px is plenty for most world textures (measured on SDK 4.0.37); the SDK's [performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page gives the texture limits the Builder warns about. Crunch only shrinks the download, not memory.
+- We recommend 4x4 or 5x5 blocks for normal maps and textures that carry text, because block artefacts show most in fine
+  detail and surface direction, and 6x6 for the rest (Unity calls 5x5 or 6x6 a good starting point,
+  [texture compression](https://learn.unity.com/tutorial/texture-size-color-space-and-compression-6266)). Set it in an
+  Android override beside the PC settings, so Windows keeps its own format; alternative: one block size everywhere,
+  checked up close on a Quest.
+- Read/Write stays off on textures: Unity then keeps a second copy of the texture's data for scripts
+  ([texture import settings](https://docs.unity3d.com/2022.3/Documentation/Manual/texture-type-default.html)), and
+  nothing in a world reads a texture's pixels at runtime. Model files are the exception (below).
+- One texel density for the whole project (texels per metre, picked once from how close players stand to the busiest
+  surfaces) keeps neighbouring surfaces equally sharp. Check it with a checker texture swapped onto every material for
+  one pass: a surface whose squares read bigger or smaller than its neighbours' gets its UV scale or its texture size
+  changed. Generated meshes carry metre-based UVs for this ([generate-geometry](../generate-geometry/SKILL.md)).
 - Mipmaps on (a third more memory, much less bandwidth) except for textures always seen at one fixed distance; filtering
   trilinear, or bilinear with low anisotropy only on large ground surfaces.
 - A point-filtered palette texture (one cell per colour) can't carry gradients: smooth ramps need bilinear filtering and
@@ -163,9 +198,8 @@ receives what: a probe-lit prop costs no lightmap space.
   commit model metas with it on; turning it off only gets undone at the next build. Mesh assets (merged, extracted,
   Lite) aren't model files, so they keep the setting they're saved with: the merge tool marks merged meshes non-readable,
   and they ship without a CPU copy.
-- Prove an optimization changed nothing: render fixed viewpoints before and after with the real lighting and diff the images;
-  views with flames or snow move by themselves, so measure that noise with two renders first. Place both cameras by the
-  same code (a height measured from the ground, not a rounded copy of it): a few centimetres off reads as a change everywhere.
+- Prove an optimization changed nothing with a visual baseline
+  ([find-visual-glitches](../find-visual-glitches/SKILL.md), Visual baselines).
 
 ## Lightmaps
 

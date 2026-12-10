@@ -1,6 +1,6 @@
 ---
 name: place-furniture-and-props
-description: "Use when furnishing a room or placing props and scenery players can touch: placement, seats, solidity and real-world plausibility."
+description: "Use when furnishing a room or placing props and scenery players can touch: placement, seats, solidity, real-world plausibility and standard dimensions, and a modular grid with pivot conventions."
 metadata:
   category: "world"
   sdk-checked: "4.0.44"
@@ -21,6 +21,19 @@ metadata:
   straight legs (feet about 0.86 m below the pelvis) and view mode Follow Seat so the player looks up; the app lays the
   avatar flat. The SDK's floor placement and seated headroom don't apply to it; check its exit only.
 - Leave walkways wide enough for a player capsule between furniture; players get stuck between a sofa and a table.
+- Generators assert real-world sizes rather than eyeballing them. We recommend these, from the US accessibility standard
+  ([ADA standards](https://www.access-board.gov/ada/)), because a room built to them reads right at a player's real
+  height: headroom and doorway height at least 2.03 m, a doorway's clear width at least 0.82 m, step risers 0.10 to 0.18
+  m with treads at least 0.28 m, handrails 0.87 to 0.97 m, tables and work surfaces 0.71 to 0.87 m, bench seats 0.43 to
+  0.49 m, and a service counter no higher than 0.92 m. Ceilings are a choice above that: rooms read domestic at about
+  2.4 to 2.7 m, and tall players feel a low ceiling first
+  ([design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md)). A stylised world scales them all
+  together, never one at a time.
+- Modular pieces share one grid: we recommend 1 m (0.5 m for fine interiors) for walls, openings and repeated props'
+  footprints, with floor props pivoting at their bottom centre and wall props at their back centre, because a placement
+  is then a spot on the floor or the wall and Unity's grid snapping keeps hand edits in line with generated ones
+  ([grid snapping](https://docs.unity.com/en-us/engine/current/manual/working-with-scenes/scenes-manage-gameobjects/grid-snapping));
+  alternative: free placement, for natural scenery that has no grid.
 - A table people put grabbables on gets a collider matching its top (Hand-solid scenery, below); model colliders are
   often a tiny default box at floor level. Pure decoration (presents) gets no collider at all.
 - Things placed on furniture (doilies, books) must sit wholly on or in it: check bounds against the surface, nudge or scale

@@ -1,6 +1,6 @@
 ---
 name: publish-a-world
-description: "Use before building or uploading a world: Builder checklist, baked-light checks, asset uploads on altvr.app, caching and choosing the right target world."
+description: "Use before building or uploading a world: Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the right target world, and the pre-release gate a release passes first."
 metadata:
   category: "testing"
   sdk-checked: "4.0.44"
@@ -51,6 +51,23 @@ worlds start Private; changing who can join is done on altvr.app and is the user
   bundle alone, or a scene rebuild from a page-only upload. For stale page assets, check the exact URLs the page
   requests (including query strings) and compare their contents with the intended files. Report cache headers when
   they help explain a mismatch, rather than assuming a fresh page means every asset is fresh.
+
+## The pre-release gate
+
+A release that players will see passes these in order, each pass or fail, and stops at the first fail; store platforms
+fail apps most on frame rate and comfort
+([common review failures](https://developers.meta.com/horizon/resources/publish-common-vrc-failures/)), and a world is
+no different:
+
+1. The build checklist is clean on the saved world scene (Publishing, above).
+2. Every error and warning in the console is accounted for ([test-in-play-mode](../test-in-play-mode/SKILL.md)).
+3. The page's QA hooks print `[QA] DONE` with no `[QA] FAIL` in the uploaded test world
+   ([test-in-the-app](../test-in-the-app/SKILL.md)).
+4. The multiplayer test matrix passes ([test-multiplayer-locally](../test-multiplayer-locally/SKILL.md)).
+5. A Quest 2 holds its frame rate with no stale frames in the busiest moments
+   ([measure-performance](../measure-performance/SKILL.md)).
+6. The comfort pass holds ([design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md)).
+7. The destination world and its visibility are confirmed with the creator, with the patch notes.
 
 ## SDK docs
 

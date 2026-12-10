@@ -11,6 +11,14 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - `npm run check` fails when one rule is written into two skills (`check:overlap`).
 - Skills carry a category, and the skill index is grouped by it in `AGENTS.md`, `llms.txt` and the rules every world
   syncs, so the index is in every world's context.
+- A `design-for-comfort-and-access` skill: comfort while moving, access for seated, one-handed and colour-blind players,
+  captions, arrival at the spawn, safety by design, and the comfort pass a test run checks.
+- Skills gain sourced practice: light probe and reflection probe layout, light leaks, checking a bake and albedo ranges;
+  texel density, vertex channels, texture block sizes, export scale, weighted normals, trim sheets, depth offset,
+  standard dimensions and a modular grid; terrain choice, scatter budgets, impostors and wayfinding outdoors; rolloff
+  curves, a world's own mixer, variation pools, priority and ambience beds; comfortable lifts and fades, host fencing,
+  request rate limits and held objects that stay held; a multiplayer test matrix, testing under lag, visual baselines,
+  scene checks in batch mode and a pre-release gate.
 
 ### Changed
 
@@ -21,6 +29,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 - A soft glow from a lit or backlit object onto nearby surfaces (a TV ambilight, a sign, an LED cove) is baked from small
   lights along its edge plus an emissive edge, scaled to the object's size.
+- Flicker and strobe keep to three flashes a second; on-device performance is judged by App GPU time and stale frames
+  rather than FPS; a mirror that shows only the room is faked and the SDK mirror kept for live avatars; one-shots
+  preload only where timing matters; the sky dome is the default sky; and baked occlusion culling is noted as deprecated
+  by Unity, with the page's room views as the lasting half.
 
 ## [0.53.0] - 2026-12-10
 

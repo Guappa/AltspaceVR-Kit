@@ -1,6 +1,6 @@
 ---
 name: test-multiplayer-locally
-description: "Use when testing what players share (synced objects and ownership, one-shots, space and user state, seats and attachments, late joiners) with up to four players on one computer in the Unity editor, before publishing."
+description: "Use when testing what players share (synced objects and ownership, one-shots, space and user state, seats and attachments, late joiners) with up to four players on one computer in the Unity editor, before publishing: a test matrix of who acts when, and testing under lag and packet loss."
 metadata:
   category: "testing"
   sdk-checked: "4.0.44"
@@ -23,10 +23,34 @@ moderators) and how it differs from the live servers are in the SDK's `multiplay
 - An agent drives the main editor through the Unity MCP ([drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md));
   the extra players are driven by clicking into their Game views, so a multiplayer test needs either the creator at the
   keyboard or checks the page logs on its own (each player's console).
-- Test from both sides: one player acts, every player checks the result, and one leaves and rejoins to see what a
-  newcomer gets.
 - Local testing covers what players share; the real rig, the app's caching and the uploaded world still need
   [test-in-the-app](../test-in-the-app/SKILL.md).
+
+## The test matrix
+
+Every shared feature (a door, a game, a synced prop) runs through the same cases, and every player checks the result
+each time:
+
+1. The owner (or host) acts.
+2. A player who isn't the owner acts.
+3. Two players act at the same moment.
+4. A player joins while the action is under way (the overlay's Rejoin).
+5. The host or owner leaves while the action is under way.
+6. A player disconnects and reconnects (Leave, then Join).
+
+Leaving here never fires `user-leaving` (the SDK's page lists what differs from the app), so case 5 is tested again in
+the app ([test-in-the-app](../test-in-the-app/SKILL.md)).
+
+## Lag and packet loss
+
+The local relay runs on the same computer with no network delay
+([local testing](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/local-testing.md)), so it shows
+none of the races lag causes. A tool that delays and drops packets system-wide, such as clumsy on Windows, adds them:
+test at about 100, 200 and 500 ms of lag with a few percent of loss, as Unity's netcode guide suggests
+([artificial conditions](https://mp-docs.dl.it.unity3d.com/netcode/2.3.2/tutorials/testing/testing_with_artificial_conditions/)).
+Before trusting a run, check the delay reaches the relay (the overlay's round-trip time rises with the setting), since
+the relay talks over the loopback address and not every such tool shapes loopback traffic. If it doesn't rise, test lag
+in the app with two clients on separate machines or a phone hotspot instead.
 
 ## To explore
 

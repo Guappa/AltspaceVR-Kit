@@ -1,6 +1,6 @@
 ---
 name: make-doors-and-lifts
-description: "Use when adding doors players open or lifts that carry them."
+description: "Use when adding doors players open or lifts that carry them, including a ride that stays comfortable (constant speed, a cage, a fade for long drops)."
 metadata:
   category: "interaction"
   sdk-checked: "4.0.44"
@@ -33,6 +33,12 @@ what draws (see [cull-what-cannot-be-seen](../cull-what-cannot-be-seen/SKILL.md)
   is running is ignored, and a deck that isn't built yet has its button dark and refuses.
 - The phases run gates closing, car moving, gates opening, each with its own sound (a clank as they shut, the motor loop
   switched on only while moving, a chime where it arrives).
+- A ride stays comfortable when it moves at one constant speed with short, rare changes of speed (the inner ear feels
+  acceleration, not speed), and when the car has walls, a cage or a frame round the rider, so most of the view moves
+  with them ([locomotion comfort](https://developers.meta.com/horizon/design/locomotion-comfort-usability/)). A long
+  drop (several decks, a mine shaft) fades to black, carries the rider in one teleport and fades back
+  ([make-scene-transitions](../make-scene-transitions/SKILL.md)) rather than riding the whole way. The comfort pass:
+  [design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md).
 - A rider is whoever stands in a trigger that is a child of the car, so it moves with it. While the car moves, the rider is carried with `TeleportTo` to the car's floor every frame (it needs the world's
   "Scripts may move players" setting on altvr.app, and it is the one per-frame call the kit accepts, for lack of a
   native way): a
