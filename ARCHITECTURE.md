@@ -14,7 +14,11 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   parameter, so every page computes alike. `geometry.ts` is vectors and rotations, `readers.ts` the checks that read
   untrusted values, `random.ts` the seeded random (`seededRandom`), `fade.ts` eases a value to its target at a capped
   rate and turns round from where it got to, and `cycle.ts` places every page at the same moment of a wall-clock cycle
-  and blends round a loop of stops. A world's game rules (a battle, a shop) are the world's own code, built on these.
+  and blends round a loop of stops. `hash.ts` hashes whole numbers and text alike on every engine and keeps a random
+  state a game can save. `circles/` is deterministic 2D physics in whole fine units: `body.ts` the bodies, world and
+  settings, `contacts.ts` pushing pairs apart and off the walls and the bounce and friction after, `step.ts` one fixed
+  tick (growth, substeps, sleep, the merge hook over touching pairs in sweep order). A world's game rules (a battle, a
+  shop) are the world's own code, built on these.
 - `src/sdk/` is the only kit code besides `src/ui/` that touches `BS.*`. `bs.ts` declares the part of the app's API the
   kit and its worlds use, as the SDK ships no typings. `store.ts` is the space-state store; `stateWrites.ts` serializes
   writes per key and retries rate limits with the latest queued value while its ownership predicate holds. `objects.ts` finds scene
@@ -51,6 +55,10 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   owns; an echo counts once and consumes every older write still in flight on that path. `snapshotLink.ts`: the
   snapshot one-shot and the host's phase beat. `schema.ts`: the snapshot schema that packs,
   reads and checks a record.
+  `session/` is deterministic sessions: `game.ts` the contract a world's pure game meets, `replay.ts` a run replayed
+  from its seed and inputs (as a score server does), `timeline.ts` one copy of a run with its checkpoints, hashes and
+  rollback, `messages.ts` and `chunks.ts` what travels and a snapshot in parts, `sessions.ts` the playing page and the
+  watching pages on one one-shot tag.
   `RoomWiring.handoverTag` is optional and defaults to `${hostPath}:handover`.
   A silence claim remembers the host it challenged: that host's refusal or authenticated beat withdraws the claim
   while the host remains present, up to a silence window after the claim lands. Pending store writes and long local
@@ -73,6 +81,10 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   load and quick reconnects stay quiet.
   `scoreServer.ts` is a page's link to its world's own score server (`template/score-server/`): a nonce, a role token
   made for it and the request on every call, runs with a page-made run id, the board, and saves debounced into one.
+  `stations/` puts sessions on machines: `record.ts` a machine's record and the requests for it, `host.ts` what the host
+  serves and when it frees a machine, `stations.ts` the wiring (claim through the host, play, watch, free, submit the
+  run to the score server). `dropAndMerge/` is a game template on it: `game.ts` the pure game (sizes and scores from the
+  world) that pages and the score server's replay share, `screen.ts` its canvas on a page screen.
   `travelVeil.ts` pins a world's shell round the page's own player's head and plays one 0-to-1 timeline in `_Tint`'s
   alpha (`_Glow` the swirl's colour): shut at `VEIL_SHUT_AT`, the jump, the rush to `VEIL_OPEN_FROM`, then open; a failed
   jump still opens. The world's shader draws every beat from that value.
@@ -88,7 +100,11 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
 ## Rules every area keeps
 
 - Nothing in the kit names a world or a world's things, and no game's rules live here: a battle, a shop or a score
-  belongs to the world that plays it. Examples are invented.
+  belongs to the world that plays it. Examples are invented. The drop-and-merge template is a genre's mechanics with
+  every size and score the world's.
+- The score server's `src/kit/` is a byte-for-byte copy of the pure files its replay needs (`math/circles`, `math/hash`,
+  `net/session/game` and `replay`, `features/dropAndMerge/game`), so a deployed server needs no kit install; a test
+  fails when they differ.
 - The page decides when something changes and Unity carries it in between. Every call crosses the app's bridge
   asynchronously, which is fine for tens of changes a second and wrong for anything per frame, so nothing moves, fades
   or animates from the page per frame: a route unit gets one pace per straight stretch, and a panel fades in a handful

@@ -13,11 +13,11 @@ Each area imports only the ones below it, and Biome fails the lint on an import 
 
 | Import | Holds | May import |
 | --- | --- | --- |
-| `altspacevr-kit/math` | Plain maths every page computes alike: vector and quaternion maths, readers for numbers off the wire, a seeded random, fades eased at a capped rate, and wall-clock cycles that put every page at the same moment. No SDK. | nothing |
+| `altspacevr-kit/math` | Plain maths every page computes alike: vector and quaternion maths, readers for numbers off the wire, a seeded random, fades eased at a capped rate, wall-clock cycles that put every page at the same moment, hashes, and deterministic 2D circle physics in whole numbers. No SDK. | nothing |
 | `altspacevr-kit/sdk` | With `ui`, the only code that touches `BS.*`: the app's type declarations, the space-state store, presence in a trigger zone, one-shot parsing, whether the local player owns the world, what the app has of the undocumented component bridge (renderer colours, particle stop and play). | `math` |
 | `altspacevr-kit/ui` | Everything a world draws on a panel or the radial menu, in one theme: panels, cards, titles, read-outs, buttons, toggles, sliders, offer cards, menus of them, boards and radial options. | `math`, `sdk` |
-| `altspacevr-kit/net` | Host election over the newest build in the room, silence takeover, the alive stamp and the empty-room reset, updates while people play, the snapshot link and its phase beat, a schema that packs, reads and checks what a snapshot carries, requests that resend until answered, are capped per sender and say whether the world's owner sent them, the host's guard over the keys it owns. | `math`, `sdk` |
-| `altspacevr-kit/features` | Features many worlds share: version boards and HTML screens on the world's browser texture. | `math`, `sdk`, `ui`, `net` |
+| `altspacevr-kit/net` | Host election over the newest build in the room, silence takeover, the alive stamp and the empty-room reset, updates while people play, the snapshot link and its phase beat, a schema that packs, reads and checks what a snapshot carries, requests that resend until answered, are capped per sender and say whether the world's owner sent them, the host's guard over the keys it owns, and deterministic sessions: one page plays, the rest replay its inputs. | `math`, `sdk` |
+| `altspacevr-kit/features` | Features many worlds share: version boards, HTML screens on the world's browser texture, the score server link, arcade stations and the drop-and-merge template. | `math`, `sdk`, `ui`, `net` |
 | `altspacevr-kit/checks/*` | The shared Biome config, the style rules, the boot check, the jscpd base and a CI template. | |
 
 Nothing in the kit names a world or a world's things; the world passes in what is its own. A lantern garden, say:
@@ -215,6 +215,66 @@ when a player changes their mind. The page steps fades a few times a second, nev
 A world whose scores or saves must hold against a modified page sends them to a server of its own with
 `scoreServer(scene, { url, tell })` (`altspacevr-kit/features`), which proves the player with a single-use role token on
 every request; the server to copy is `template/score-server/` (`share-state-and-sessions` says when and how).
+
+## Arcade machines
+
+A machine one player plays while the room watches runs a pure, deterministic game on every page: the player's page
+plays it live, every other page replays its inputs a little behind, and the score server can replay a finished run.
+The world gives the game as a `DeterministicGame<State, Input>` (`altspacevr-kit/net`): `newGame(seed)`, a fixed-tick
+`step`, `applyInput`, `save` and `load` as plain JSON, `hash`, `tick`, `readInput` for an input off the wire, `over` and
+`score`. The kit's drop-and-merge template is one, built on the circle physics in `altspacevr-kit/math`:
+
+```ts
+import { dropAndMergeGame, dropAndMergeScreen, dropAt, scoreServer, wireScreenClicks, wireStations } from "altspacevr-kit/features";
+import { watchLocalPresence } from "altspacevr-kit/sdk";
+
+const rules = {
+  width: 600, height: 800, lineHeight: 680, overAfterTicks: 150, dropEveryTicks: 24, ticksPerSecond: 60, gravity: 1500,
+  sizes: [14, 19, 25, 31, 38, 46, 55, 64, 75, 88, 102].map((radius, index) => ({ radius, score: 2 + index * (index + 3) })),
+  dropSizes: 5,
+};
+const game = dropAndMergeGame(rules);
+const near = [false, false];
+zones.forEach((zone, machine) => watchLocalPresence(zone, (inside) => (near[machine] = inside)));
+const machines = await wireStations(scene, store, garden, {
+  path: "garden.machines", tag: "garden-machines", count: 2, game, tickMs: 1000 / rules.ticksPerSecond,
+  near: (machine) => near[machine]!,
+  scores: { server: scoreServer(scene, { url: SCORES_URL, tell }), game: "drop-and-merge" },
+});
+const screen = dropAndMergeScreen(screenArea(sheet.root, layout.machine, layout.design), layout.design, rules, look, "drop");
+wireScreenClicks(quad, layout.machine, ({ across }) => machines.input(0, dropAt(rules, across)), sheet);
+requestAnimationFrame(function draw() {
+  screen.draw(machines.view(0).state, aim);
+  requestAnimationFrame(draw);
+});
+```
+
+`claim`, `again` and `leave` go to the host as requests naming the run they mean; the host keeps one record per machine
+under `path` as keys it owns, serves one machine a player, and frees a machine after a game over
+(`overFreeAfterSeconds`), when its player leaves the world, sends nothing (`silentFreeAfterSeconds`) or, with
+`idleFreeAfterSeconds`, drops nothing; a player whose `near` stays false for `awayFreeAfterSeconds` leaves by their own
+page. `view(machine)` gives the record (`idle`, `playing` or `over`, the player, the run, the seed, the score) and the
+state this page plays or watches.
+
+Under the stations, `wireSessions(scene, room, { tag, game, tickMs })` runs any number of sessions on one one-shot
+tag. Inputs go out numbered with their tick (applied before that tick's step on every page); the player's page sends a
+beat with its hash at every `beatEvery` ticks (30, so twice a second at 60 ticks); watching pages run `delayTicks` (18,
+0.3 s) behind, keep a checkpoint every `checkpointEvery` ticks (10, the last 30 kept, five seconds), roll back to one
+for an input that arrives after its tick, ask the player's page for inputs they lost, and load a snapshot when they
+join mid-run, fall twenty beats behind or find a hash that differs. A snapshot travels in parts under the one-shot
+limit, one part every 100 ms. A page too slow to keep up slows its game rather than jumping it (`mostStepsPerAdvance`).
+
+With `scores`, a claim starts the run on the world's score server and plays the seed it issues, and the game over
+submits the run's inputs; `template/score-server/` lists the drop-and-merge game as an example in `src/games.ts`, and
+replays it with the kit's own files copied into `src/kit/`. Copy them from the tag the page pins: the kit's test fails
+when the template's copy differs from `src/`, and a world's copy that differs from its page's kit scores runs wrong.
+
+The circle physics (`stepWorld(world, physics, merge)`) works in whole fine units: the template uses 1024 to a layout
+unit, four substeps a tick, and a position-based solver (move, push apart, take each speed from how far the body
+moved) with sleep, a mass ratio cap so a small body isn't crushed, merged bodies that grow into their gap, and a merge
+hook over touching pairs in a fixed order. Every busy machine costs every page: a full container of the example's sizes
+(about 80 pieces) measured about 0.1 ms a tick in Node on a desktop, unmeasured on Quest; measure a room of busy
+machines there before adding machines.
 
 The kit ships as built JavaScript with type declarations (`prepare` runs `tsc` on install, since Node won't strip types
 inside `node_modules`). A world pins a tag, so a kit change reaches it only when the world moves its pin. Use the newest tag

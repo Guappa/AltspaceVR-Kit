@@ -373,11 +373,9 @@ metadata:
     fetches the board about once a minute and adds the room's unconfirmed games itself, so scores outlast the room and
     rank everyone who ever played. The board's name follows the address the page loaded from, so the test world never
     writes to the live one's board. Per-viewer extras (achievements, a chosen skin) stay in local storage.
-  - Live scores there need no server and almost no room state: the player's page sends each input as a one-shot, every
-    other page replays that game from the same seed and inputs a little behind (0.3 s), so a drop's message is usually
-    in before its tick, and computes the score itself. The owner sends a heartbeat (state hash, inputs so far, score)
-    twice a second; a replay that drifts or gets a late input goes back to a state it saved a few seconds earlier and
-    runs forward again. Room state holds only who plays where, with the game's id and seed.
+  - Live scores there need no server and almost no room state: the player's page sends its inputs and every other page
+    replays the same game from the same seed, with room state holding only who plays where. The kit's deterministic
+    sessions and stations do this ([build-a-board-game](../build-a-board-game/SKILL.md), Arcade machines).
 - A link to a web page outside the world (a support page, the world's own altvr.app page) is a scene object, not a
   page panel, so it shows as the world loads: a picture on an unlit cut-out quad over a collider on the UI layer,
   with a graph of On Click into Menu Browser Open URL (`BSScene.OpenPage`). The app shows the player a dialog first

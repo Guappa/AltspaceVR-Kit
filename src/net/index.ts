@@ -7,3 +7,6 @@ export * from "./room.ts";
 export * from "./schema.ts";
 export * from "./snapshotLink.ts";
 export * from "./updates.ts";
+export type * from "./session/game.ts";
+export * from "./session/replay.ts";
+export * from "./session/sessions.ts";

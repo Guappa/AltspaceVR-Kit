@@ -10,6 +10,7 @@ of the hosts below. Both serve the same endpoints and allow calls only from `htt
 | Path | What |
 | --- | --- |
 | `src/games.ts` | The world's games: each one's bounds, ranking and optional `replay(seed, inputs)`. |
+| `src/kit/` | The kit's pure game code a replay runs (the drop-and-merge example, its circle physics and `replayRun`), copied byte for byte from the kit's `src/` at the tag the page pins. Copy it again with every pin move, or the server scores runs the page played differently. |
 | `src/core/` | Everything both hosts share: token checks, nonces, bounds, replay, run ids, the board, saves, the endpoints. |
 | `src/cloudflare/worker.ts` | The Cloudflare host: a Worker and one Durable Object per world. |
 | `src/node/` | The Node host: `node:http`, a per-address limit, runs, boards and saves in a SQLite file under `DATA_DIR`. |
@@ -35,6 +36,11 @@ run's `runId` and plays its `seed`, and the server replays the run's inputs agai
 good for 30 minutes and counts for one player only. A player keeps up to 16 save slots (`MOST_SAVE_SLOTS` in
 `src/core/keeper.ts`), and a day's gain is counted over the last 24 hours, hour by hour. Board names arrive stripped of
 control and bidi characters; show them as plain text, never as HTML or rich text.
+
+A replay runs on the server's CPU, so a replayed game caps its ticks (`mostTicks` in `src/games.ts`): the example's
+full container measured about 0.1 ms a tick in Node on a desktop, so a twenty-minute run replays in about seven seconds. Cloudflare's
+CPU limit per request depends on the plan ([Workers limits](https://developers.cloudflare.com/workers/platform/limits/));
+check it before listing a long replayed game there.
 
 ## Settings
 

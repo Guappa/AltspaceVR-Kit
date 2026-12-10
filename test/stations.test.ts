@@ -1,0 +1,199 @@
+import assert from "node:assert/strict";
+import { afterEach, describe, it } from "node:test";
+import {
+  type DropAndMergeState,
+  type RunSubmission,
+  type ServerAnswer,
+  type StationOptions,
+  type Stations,
+  wireStations,
+} from "../src/features/index.ts";
+import { replayRun } from "../src/net/index.ts";
+import { countRun, emptyRecord, type GameDefinition } from "../template/score-server/src/core/runs.ts";
+import { GAME, stateAt, TICK_MS } from "./support/arcade.ts";
+import { arcadeRoom, playerOf } from "./support/arcadeRoom.ts";
+import { advance, closeRooms, crash, type FakePage, type Network, runAs } from "./support/fakeRoom.ts";
+
+type Machines = Stations<DropAndMergeState, number>;
+const FREEING = { overFreeAfterSeconds: 5, silentFreeAfterSeconds: 6, awayFreeAfterSeconds: 4, idleFreeAfterSeconds: null };
+// drops at the two sides fill the test container to its line within a few hundred ticks
+const SIDES = [40, 200];
+
+afterEach(closeRooms);
+
+interface Arcade {
+  network: Network;
+  pages: FakePage[];
+  machines: Machines[];
+  near: Map<string, boolean>;
+}
+
+async function arcade(count: number, extra: Partial<StationOptions<DropAndMergeState, number>> = {}): Promise<Arcade> {
+  const network = await arcadeRoom(count);
+  const pages = [...Array(count).keys()].map((index) => network.page(playerOf(index).uid));
+  const near = new Map<string, boolean>();
+  const machines: Machines[] = [];
+  for (const page of pages) {
+    const options: StationOptions<DropAndMergeState, number> = {
+      path: "arcade.machines",
+      tag: "arcade",
+      count: 2,
+      game: GAME,
+      tickMs: TICK_MS,
+      freeing: FREEING,
+      near: () => near.get(page.uid) ?? true,
+      ...extra,
+    };
+    machines.push(await runAs(page, () => wireStations(page.scene as unknown as BS.Scene, page.store, page.game, options)));
+  }
+  await advance(1000);
+  return { network, pages, machines, near };
+}
+
+const act = (page: FakePage, work: () => unknown): Promise<unknown> => runAs(page, work);
+
+// the player keeps dropping at the sides until the machine shows the game over
+async function playToTheEnd(page: FakePage, machines: Machines, station: number): Promise<void> {
+  await advance(2000);
+  assert.equal(machines.view(station).record.phase, "playing");
+  let drops = 0;
+  const run = machines.view(station).record.run;
+  const dropping = await act(page, () =>
+    setInterval(() => {
+      if (machines.view(station).record.phase === "playing") machines.input(station, SIDES[drops++ % 2]!);
+    }, 350),
+  );
+  for (let waited = 0; waited < 60 && machines.view(station).record.phase === "playing"; waited++) await advance(500);
+  clearInterval(dropping as ReturnType<typeof setInterval>);
+  assert.deepEqual([machines.view(station).record.phase, machines.view(station).record.run], ["over", run]);
+}
+
+describe("an arcade machine", () => {
+  it("is claimed through the host, played on the claimer's page and watched on every other", async () => {
+    const { pages, machines } = await arcade(3);
+    await act(pages[1]!, () => machines[1]!.claim(0));
+    await advance(3000);
+    for (const [index, page] of pages.entries()) {
+      const view = machines[index]!.view(0);
+      assert.equal(view.record.phase, "playing", `${page.label} sees the machine busy`);
+      assert.equal(view.record.player, pages[1]!.uid);
+      assert.equal(view.mine, index === 1);
+      assert.ok(view.state && view.state.tick > 100, `${page.label} plays or watches the run`);
+    }
+    assert.equal(machines[1]!.held(), 0);
+    assert.equal(machines[0]!.held(), null);
+  });
+
+  it("serves one machine a player, and a busy machine to nobody else", async () => {
+    const { pages, machines } = await arcade(3);
+    await act(pages[1]!, () => machines[1]!.claim(0));
+    await advance(2000);
+    await act(pages[1]!, () => machines[1]!.claim(1));
+    await act(pages[2]!, () => machines[2]!.claim(0));
+    await advance(8000);
+    assert.equal(machines[0]!.view(1).record.phase, "idle");
+    assert.equal(machines[0]!.view(0).record.player, pages[1]!.uid);
+  });
+
+  it("lets the player leave, and every page drops its copy of the run", async () => {
+    const { pages, machines } = await arcade(2);
+    await act(pages[1]!, () => machines[1]!.claim(0));
+    await advance(2000);
+    await act(pages[1]!, () => machines[1]!.leave(0));
+    await advance(2000);
+    for (const machine of machines) assert.deepEqual([machine.view(0).record.phase, machine.view(0).state], ["idle", null]);
+  });
+
+  it("shows the game over with the run's score on every page, plays again, then frees after the over time", async () => {
+    const { pages, machines } = await arcade(3);
+    await act(pages[2]!, () => machines[2]!.claim(1));
+    await playToTheEnd(pages[2]!, machines[2]!, 1);
+    const played = machines[2]!.view(1).state!;
+    assert.ok(played.over);
+    for (const machine of machines)
+      assert.deepEqual([machine.view(1).record.phase, machine.view(1).record.score], ["over", played.score]);
+    await act(pages[2]!, () => machines[2]!.again(1));
+    await advance(1000);
+    assert.deepEqual([machines[0]!.view(1).record.phase, machines[0]!.view(1).record.run], ["playing", 2]);
+    await playToTheEnd(pages[2]!, machines[2]!, 1);
+    await advance((FREEING.overFreeAfterSeconds + 2) * 1000);
+    assert.equal(machines[1]!.view(1).record.phase, "idle");
+  });
+
+  it("frees a machine whose player's page went quiet", async () => {
+    const { pages, machines } = await arcade(2);
+    await act(pages[1]!, () => machines[1]!.claim(0));
+    await advance(3000);
+    pages[1]!.stalled = true;
+    await advance((FREEING.silentFreeAfterSeconds + 2) * 1000);
+    assert.equal(machines[0]!.view(0).record.phase, "idle");
+  });
+
+  it("frees a machine whose player left the world", async () => {
+    const { network, pages, machines } = await arcade(3);
+    await act(pages[2]!, () => machines[2]!.claim(0));
+    await advance(3000);
+    crash(network, pages[2]!.uid);
+    await advance(5000);
+    assert.equal(machines[0]!.view(0).record.phase, "idle");
+  });
+
+  it("keeps a machine playing when the host leaves, and the next host frees it later", async () => {
+    const { network, pages, machines } = await arcade(3);
+    await act(pages[2]!, () => machines[2]!.claim(0));
+    await advance(3000);
+    crash(network, pages[0]!.uid);
+    await advance(12_000);
+    assert.equal(pages[1]!.game.host, pages[1]!.uid, "the next in line hosts");
+    const view = machines[1]!.view(0);
+    assert.deepEqual([view.record.phase, view.record.player], ["playing", pages[2]!.uid]);
+    assert.ok(view.state && view.state.tick > 600, "the watching page plays on through the handover");
+    pages[2]!.stalled = true;
+    await advance((FREEING.silentFreeAfterSeconds + 2) * 1000);
+    assert.equal(machines[1]!.view(0).record.phase, "idle");
+  });
+
+  it("lets go for a player who walked away from the machine", async () => {
+    const { pages, machines, near } = await arcade(2);
+    await act(pages[1]!, () => machines[1]!.claim(0));
+    await advance(3000);
+    near.set(pages[1]!.uid, false);
+    await advance((FREEING.awayFreeAfterSeconds - 1) * 1000);
+    assert.equal(machines[0]!.view(0).record.phase, "playing", "a step away is not leaving");
+    await advance(4000);
+    assert.equal(machines[0]!.view(0).record.phase, "idle");
+  });
+
+  it("plays the score server's seed and submits the run, which the server's replay scores the same", async () => {
+    const submitted: RunSubmission[] = [];
+    const server = {
+      startRun: (): Promise<ServerAnswer<{ runId: string; seed: string }>> =>
+        Promise.resolve({ ok: true, value: { runId: "run-from-server", seed: "seed-from-server" } }),
+      submitRun(run: RunSubmission) {
+        submitted.push(run);
+        return Promise.resolve({ ok: false, reason: "test", message: "kept by the test" } as const);
+      },
+    };
+    const { pages, machines } = await arcade(2, { scores: { server, game: "jar" } });
+    await act(pages[1]!, () => machines[1]!.claim(0));
+    await playToTheEnd(pages[1]!, machines[1]!, 0);
+    assert.equal(machines[0]!.view(0).record.seed, "seed-from-server");
+    assert.equal(submitted.length, 1);
+    const [run] = submitted as [RunSubmission];
+    assert.deepEqual([run.game, run.runId], ["jar", "run-from-server"]);
+    const definition: GameDefinition = {
+      bounds: { maxScorePerRun: 100_000, maxRunsPerMinute: 5, maxGainPerDay: 1_000_000 },
+      ranking: "best",
+      replay: (seed, inputs) => replayRun(GAME, seed, inputs, { settleTicks: 600, mostTicks: 100_000 }),
+    };
+    const counted = countRun(
+      definition,
+      emptyRecord("Player 1"),
+      { runId: run.runId, seed: "seed-from-server", inputs: run.inputs },
+      0,
+    );
+    assert.ok(!("refused" in counted));
+    assert.equal(counted.score, machines[1]!.view(0).record.score);
+    assert.equal(counted.score, stateAt("seed-from-server", run.inputs as [number, number][], 100_000).score);
+  });
+});

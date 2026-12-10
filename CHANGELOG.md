@@ -8,6 +8,12 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- Arcade machines: deterministic sessions in `altspacevr-kit/net` (`wireSessions`: the player's page plays live, every
+  other page replays its numbered inputs a little behind, rolls back for a late one, asks for lost ones, loads a
+  snapshot in parts on joining late or on a differing hash), stations in `altspacevr-kit/features` (`wireStations`:
+  claim through the host, play, leave, play again, freed on game over, silence, leaving or walking away, runs submitted
+  to the score server), deterministic 2D circle physics in `altspacevr-kit/math` (`stepWorld`), and a drop-and-merge
+  template (`dropAndMergeGame`, `dropAndMergeScreen`) that `template/score-server/` lists as an example replayed game.
 - Leaderboards and saves players can't fake: `scoreServer` in `altspacevr-kit/features` proves the player with a
   single-use role token on every request, and `template/score-server/` is the server a world copies, for Cloudflare
   or any Node host (Bonto included), which works out every score and total itself.

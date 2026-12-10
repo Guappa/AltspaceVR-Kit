@@ -5,9 +5,11 @@ import os from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
+import { dropAndMergeGame } from "../src/features/dropAndMerge/game.ts";
 import { scoreServer } from "../src/features/scoreServer.ts";
 import { ROLE_TOKEN_ISSUER, ROLE_TOKEN_TYPE } from "../template/score-server/src/core/claims.ts";
 import type { GameDefinition } from "../template/score-server/src/core/runs.ts";
+import { DROP_AND_MERGE_RULES, GAMES as TEMPLATE_GAMES } from "../template/score-server/src/games.ts";
 import { addressLimiter } from "../template/score-server/src/node/addressLimit.ts";
 import {
   type NodeLimits,
@@ -27,6 +29,7 @@ const GAMES: Record<string, GameDefinition> = {
   // scored by the server alone: one point per input that names the run's seed
   stack: { bounds: BOUNDS, ranking: "best", replay: (seed, inputs) => inputs.filter((input) => input === seed).length },
   sprint: { bounds: BOUNDS, ranking: "total" },
+  "drop-and-merge": TEMPLATE_GAMES["drop-and-merge"]!,
 };
 
 type Body = Record<string, unknown>;
@@ -111,6 +114,26 @@ describe("the Node score server, over real HTTP", () => {
     assert.equal(answer.origin, ORIGIN);
     const board = await post("/board", { token: await tokenFor("account-ben"), game: "stack" });
     assert.deepEqual(board.body, { rows: [{ rank: 1, name: "Anna", score: 4, mine: false }], mine: { rank: null, score: null } });
+  });
+
+  it("replays a drop-and-merge run with its own copy of the kit's code to the score the page's game made", async () => {
+    const { runId, seed } = await startRun();
+    const page = dropAndMergeGame(DROP_AND_MERGE_RULES);
+    const state = page.newGame(seed);
+    const inputs: [number, number][] = [];
+    // drops at alternate sides every half second fill the container until a piece stays above the line
+    while (!state.over && state.tick < 60_000) {
+      if (state.tick % 30 === 0) {
+        const drop = (inputs.length % 2) * DROP_AND_MERGE_RULES.width;
+        inputs.push([state.tick, drop]);
+        page.applyInput(state, drop);
+      }
+      page.step(state);
+    }
+    assert.ok(state.over && state.score > 0, `the run ended at tick ${state.tick} with ${state.score}`);
+    const run = { token: await tokenFor("account-dora"), game: "drop-and-merge", runId, score: 1, inputs };
+    const answer = await post("/run", run);
+    assert.deepEqual([answer.status, answer.body.score], [200, state.score]);
   });
 
   it("replays only a run the server started, once across every player", async () => {
