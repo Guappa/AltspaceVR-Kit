@@ -391,8 +391,10 @@ saved, each with the world's default it was chosen against and the settings vers
 only while that default is unchanged, so a default the world changes reaches everyone who left the field alone and
 replaces a choice made against the old one. A field whose meaning changes while its default stays is listed in
 `resetAt` with the next version (`{ glow: 2 }`), which drops older saves of it and keeps every other choice; the
-highest version there is the one new saves carry. A save without a version keeps nothing. `chosen()` returns what the
-device kept, unchecked, for the caller to read as it reads anything untrusted.
+highest version there is the one new saves carry. A save from before versions is read by the `unversioned` option
+into the fields that still read right, and each one away from today's default is kept as a choice made against it;
+without that option such a save keeps nothing. `resetAt` takes whole counts and throws on anything else. `chosen()`
+returns what the device kept, unchecked, for the caller to read as it reads anything untrusted.
 `dailySeed(ms, salt)` is the same for everyone on one UTC day. `fairRandomInt(bound)` and `shuffled(items)` draw from
 `crypto.getRandomValues` with rejection sampling, so no number is favoured; `shuffled` takes a seeded `below` where
 every page must shuffle alike.

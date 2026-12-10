@@ -5,6 +5,8 @@ import { TEXT } from "../text.ts";
 export const STATE_KEY_LIMITS = { partCharacters: 64, encodedPartBytes: 47, keyCharacters: 256, parts: 64 } as const;
 
 const PLAIN_PART = /^[A-Za-z0-9_\-@]*$/;
+const UNPAIRED_SURROGATE = /\p{Surrogate}/u;
+const HASHED_PART = /^h[0-9a-f]{16}$/;
 
 export type Branch = { [key: string]: unknown };
 
@@ -14,6 +16,10 @@ export function isPlainObject(value: unknown): value is Branch {
 
 const utf8Bytes = (text: string): number => new TextEncoder().encode(text).length;
 
+// the app sends a part that isn't plain as ':' and the unpadded base64url of its UTF-8
+const encodedPartLength = (part: string): number =>
+  PLAIN_PART.test(part) ? part.length : 1 + Math.ceil((utf8Bytes(part) * 4) / 3);
+
 function partProblem(part: string): string | null {
   if (part === "") return TEXT.stateKeys.emptyPart;
   if (PLAIN_PART.test(part)) {
@@ -21,42 +27,52 @@ function partProblem(part: string): string | null {
       ? TEXT.stateKeys.partTooLong(part, STATE_KEY_LIMITS.partCharacters)
       : null;
   }
+  // UTF-8 turns every lone surrogate into the same replacement character, so the app refuses them
+  if (UNPAIRED_SURROGATE.test(part)) return TEXT.stateKeys.unpairedSurrogate(part);
   const bytes = utf8Bytes(part);
   return bytes > STATE_KEY_LIMITS.encodedPartBytes
     ? TEXT.stateKeys.encodedPartTooLong(part, bytes, STATE_KEY_LIMITS.encodedPartBytes)
     : null;
 }
 
-// why the app would refuse this key, or null when it fits
-export function stateKeyProblem(path: string): string | null {
-  const parts = path.split(".");
+function partsProblem(parts: readonly string[]): string | null {
   if (parts.length > STATE_KEY_LIMITS.parts) return TEXT.stateKeys.tooManyParts(parts.length, STATE_KEY_LIMITS.parts);
-  if (path.length > STATE_KEY_LIMITS.keyCharacters) {
-    return TEXT.stateKeys.keyTooLong(path.length, STATE_KEY_LIMITS.keyCharacters);
-  }
   for (const part of parts) {
     const problem = partProblem(part);
     if (problem) return problem;
   }
-  return null;
+  const encodedLength = parts.reduce((length, part) => length + encodedPartLength(part), parts.length - 1);
+  return encodedLength > STATE_KEY_LIMITS.keyCharacters
+    ? TEXT.stateKeys.keyTooLong(encodedLength, STATE_KEY_LIMITS.keyCharacters)
+    : null;
 }
 
-// space state keeps an object as its leaves, so each member's name is a part of the key it lands under
-export function stateWriteProblem(path: string, value: unknown): string | null {
-  const problem = stateKeyProblem(path);
+// why the app would refuse this key, or null when it fits
+export function stateKeyProblem(path: string): string | null {
+  return partsProblem(path.split("."));
+}
+
+// space state keeps an object as its leaves, so each member's name is one part of the key it lands under
+function writeProblem(parts: readonly string[], value: unknown): string | null {
+  const problem = partsProblem(parts);
   if (problem || !isPlainObject(value)) return problem;
   for (const [member, memberValue] of Object.entries(value)) {
-    const memberProblem = stateWriteProblem(`${path}.${member}`, memberValue);
+    if (memberValue === undefined) continue;
+    const memberProblem = writeProblem([...parts, member], memberValue);
     if (memberProblem) return memberProblem;
   }
   return null;
 }
 
+export function stateWriteProblem(path: string, value: unknown): string | null {
+  return writeProblem(path.split("."), value);
+}
+
 const TWO_TO_32 = 4_294_967_296;
 const hex = (hash: number): string => (TWO_TO_32 + hash).toString(16).slice(1);
 
-// Text that fits a key part stays as it is; longer text, or text with a dot, becomes the same short hash on every page, so the value names the original.
+// Text that fits a key part stays as it is; longer text, text with a dot, or text shaped like a hash becomes the same short hash on every page, so the value names the original.
 export function keyPart(text: string): string {
-  if (!text.includes(".") && partProblem(text) === null) return text;
+  if (!text.includes(".") && !HASHED_PART.test(text) && partProblem(text) === null) return text;
   return `h${hex(hashText(text))}${hex(hashInts(Array.from(text, (character) => character.codePointAt(0) ?? 0)))}`;
 }

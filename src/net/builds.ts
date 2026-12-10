@@ -1,3 +1,4 @@
+import { stateWriteProblem } from "../sdk/stateKeys.ts";
 import { type Store, sameStoredValue } from "../sdk/store.ts";
 import type { HostedRoom } from "./room.ts";
 
@@ -148,8 +149,11 @@ export async function wireBuilds(
   const announceAs = async (entry: AnnouncedBuild): Promise<void> => {
     mine = entry;
     const me = game.me();
+    const path = me ? `${buildsPath}.${me}` : null;
     // a page that doesn't know its player yet announces once it does
-    if ((me && (await store.share(`${buildsPath}.${me}`, entry, FEATURE))) || retrying || !store.shared) return;
+    if ((path && (await store.share(path, entry, FEATURE))) || retrying || !store.shared) return;
+    // the store refuses a key past the app's limits on every try, so only a write that could still land goes again
+    if (path && stateWriteProblem(path, entry)) return;
     retrying = true;
     setTimeout(() => {
       retrying = false;

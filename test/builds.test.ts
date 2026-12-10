@@ -129,25 +129,45 @@ describe("an empty room", () => {
   });
 });
 
+// a store that writes down every path it is handed and says whether the write landed
+function recordingStore(writes: string[], lands: boolean): Store {
+  return {
+    shared: true,
+    watch() {},
+    read: async () => undefined,
+    share: async (path: string) => {
+      writes.push(path);
+      return lands;
+    },
+  } as unknown as Store;
+}
+
 describe("a build announcement", () => {
   it("goes out once the page knows its player, when it didn't yet at first", async (context) => {
     context.mock.timers.enable({ apis: ["setTimeout"] });
     const writes: string[] = [];
-    const store = {
-      shared: true,
-      watch() {},
-      read: async () => undefined,
-      share: async (path: string) => {
-        writes.push(path);
-        return true;
-      },
-    } as unknown as Store;
     let me: string | undefined;
     const game = { me: () => me, room: () => new Set<string>() } as unknown as HostedRoom;
-    const builds = await wireBuilds(store, game, { buildsPath: "builds", build: OLD });
+    const builds = await wireBuilds(recordingStore(writes, true), game, { buildsPath: "builds", build: OLD });
     await builds.announce();
     me = "uid-anna";
     context.mock.timers.tick(5000);
     assert.deepEqual(writes, ["builds.uid-anna"]);
+  });
+
+  it("goes again after a write that failed, but not after one the store refuses for its key", async (context) => {
+    context.mock.timers.enable({ apis: ["setTimeout"] });
+    const announced = async (me: string): Promise<number> => {
+      const writes: string[] = [];
+      const game = { me: () => me, room: () => new Set<string>() } as unknown as HostedRoom;
+      await (await wireBuilds(recordingStore(writes, false), game, { buildsPath: "builds", build: OLD })).announce();
+      for (let tick = 0; tick < 3; tick++) {
+        context.mock.timers.tick(5000);
+        await Promise.resolve();
+      }
+      return writes.length;
+    };
+    assert.equal(await announced("uid-anna"), 4);
+    assert.equal(await announced("a".repeat(65)), 1);
   });
 });

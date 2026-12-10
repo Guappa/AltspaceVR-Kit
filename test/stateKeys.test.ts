@@ -34,6 +34,34 @@ it("checks every member name of an object, as each becomes a part of the key it 
   assert.equal(stateWriteProblem("garden.plots", { rose: { tier: 2 } }), null);
   assert.match(stateWriteProblem("garden.plots", { rose: { [SPELLED_OUT]: 2 } })!, /over the 64/);
   assert.equal(stateWriteProblem("garden.plots", [SPELLED_OUT]), null);
+  assert.equal(stateWriteProblem("garden.plots", { rose: 1, [SPELLED_OUT]: undefined }), null);
+});
+
+it("measures the whole key as the app sends it, each encoded part as ':' and the base64url of its UTF-8", () => {
+  const part = "a".repeat(STATE_KEY_LIMITS.partCharacters);
+  assert.equal(stateKeyProblem(`${part}.${part}.${part}.${"a".repeat(61)}`), null);
+  assert.match(stateKeyProblem(`${part}.${part}.${part}.${"a".repeat(62)}`)!, /257 characters/);
+  const encoded = "ö".repeat(10);
+  const eightParts = Array(8).fill(encoded).join(".");
+  assert.equal(stateKeyProblem(eightParts), null);
+  assert.match(stateKeyProblem(`${eightParts}.${encoded}`)!, /260 characters as the app sends it/);
+  assert.match(stateWriteProblem(eightParts, { [encoded]: 1 })!, /260 characters/);
+});
+
+it("refuses half of a surrogate pair, which the app cannot encode apart from another half", () => {
+  assert.match(stateKeyProblem("garden.\uD800")!, /surrogate/);
+  assert.match(stateKeyProblem("garden.b\uDC00")!, /surrogate/);
+  assert.equal(stateKeyProblem("garden.\u{1F339}"), null);
+  assert.notEqual(keyPart("\uD800"), keyPart("\uDC00"));
+  assert.equal(stateKeyProblem(`garden.${keyPart("\uD800")}`), null);
+});
+
+it("never hands out text it kept as it is that a hash could also be", () => {
+  const hashed = keyPart(SPELLED_OUT);
+  assert.match(hashed, /^h[0-9a-f]{16}$/);
+  assert.notEqual(keyPart(hashed), hashed);
+  assert.notEqual(keyPart("h0123456789abcdef"), "h0123456789abcdef");
+  assert.equal(keyPart("h0123456789abcde"), "h0123456789abcde");
 });
 
 it("keeps text that fits a part and makes longer text the same short part on every page", () => {

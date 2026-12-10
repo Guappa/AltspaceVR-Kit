@@ -107,7 +107,8 @@ it("drops a choice of a field the world reset at a newer version, and saves the 
   );
 });
 
-it("keeps nothing from a save made before saves carried a settings version", () => {
-  const storage = memoryStorage({ turning: "snap", reducedFlashing: true });
-  assert.deepEqual(comfortSettings({ storage }).current(), COMFORT_DEFAULTS);
+it("keeps what a save from before settings versions chose away from today's defaults, against them", () => {
+  const storage = memoryStorage({ ...COMFORT_DEFAULTS, turning: "snap", reducedFlashing: "yes" });
+  assert.deepEqual(comfortSettings({ storage }).current(), { ...COMFORT_DEFAULTS, turning: "snap" });
+  assert.deepEqual(storage.kept.get(COMFORT_STORAGE_KEY), savedAgainst({ turning: "snap" }));
 });

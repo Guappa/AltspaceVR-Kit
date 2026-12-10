@@ -25,7 +25,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - `comfortSettings` takes one options object, `{ defaults, resetAt, storage }`, and saves through `savedChoices`: a
   default the world changes reaches players who never chose that field and replaces a choice made against the old
   one, and `resetAt` resets a field whose meaning changed. Comfort choices and remembered slider values saved before
-  this release carry no settings version and are dropped once.
+  this release carry no settings version: each valid field away from the current default is kept as the player's
+  choice, made against that default.
 - A slider's `rememberAs` value is kept only while the slider's `start` is the one it was chosen against.
 
 ### Fixed

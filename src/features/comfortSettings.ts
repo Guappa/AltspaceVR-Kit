@@ -68,6 +68,7 @@ export function comfortSettings(options: ComfortOptions = {}): ComfortSettings {
     key: COMFORT_STORAGE_KEY,
     defaults,
     resetAt: options.resetAt,
+    unversioned: (saved) => readChoices(saved, defaults),
     storage: options.storage ?? deviceStorage((reason) => console.warn(TEXT.ui.notRemembered(TEXT.comfort.label, reason))),
   });
   let choices = readChoices(saved.chosen(), defaults);

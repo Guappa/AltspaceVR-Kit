@@ -24,16 +24,17 @@ export interface Slider {
 
 // The UI Kit's slider keeps a drag that strays off the rail and draws its read-out; `change` hears the starting value too.
 export function slider(panel: BS.UIPanel, parent: BS.UIElement, spec: SliderSpec): Slider {
+  const inRange = (value: unknown): value is number =>
+    typeof value === "number" && Number.isFinite(value) && value >= spec.min && value <= spec.max;
   const saved = spec.rememberAs
     ? savedChoices({
         key: `world-kit slider ${spec.rememberAs}`,
         defaults: { value: spec.start },
         storage: deviceStorage((reason) => console.warn(TEXT.ui.notRemembered(spec.label, reason))),
+        unversioned: (value) => (inRange(value) ? { value } : {}),
       })
     : null;
   const remembered = saved?.chosen().value;
-  const inRange = (value: unknown): value is number =>
-    typeof value === "number" && Number.isFinite(value) && value >= spec.min && value <= spec.max;
   let current = inRange(remembered) ? remembered : spec.start;
   const made = new BS.UIKitSlider(panel, parent);
   made.SetStyles({ width: "100%" });

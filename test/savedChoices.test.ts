@@ -45,7 +45,32 @@ it("drops a field the world reset at a newer settings version and keeps the play
   });
 });
 
-it("keeps nothing from a save without a settings version, another world's fields or a broken entry", () => {
+it("reads a save from before settings versions as the choices away from today's defaults, made against them", () => {
+  const storage = memoryStorage();
+  const unversioned = (saved: unknown): Record<string, unknown> => saved as Record<string, unknown>;
+  storage.kept.set(KEY, { volume: 0.2, glow: "amber", music: true, fog: 3 });
+  assert.deepEqual(savedChoices({ storage, key: KEY, defaults: DEFAULTS, unversioned }).chosen(), { volume: 0.2 });
+  assert.deepEqual(savedChoices({ storage, key: KEY, defaults: { ...DEFAULTS, glow: "teal" } }).chosen(), { volume: 0.2 });
+  storage.kept.set(KEY, { volume: 0.2, glow: "rose" });
+  assert.deepEqual(savedChoices({ storage, key: KEY, defaults: DEFAULTS, unversioned, resetAt: { glow: 2 } }).chosen(), {
+    volume: 0.2,
+  });
+  storage.kept.set(KEY, 0.3);
+  const bareValue = (saved: unknown): Record<string, unknown> => (typeof saved === "number" ? { volume: saved } : {});
+  assert.deepEqual(savedChoices({ storage, key: KEY, defaults: DEFAULTS, unversioned: bareValue }).chosen(), { volume: 0.3 });
+});
+
+it("refuses a reset version that is not a whole count, saying what resetAt takes", () => {
+  const storage = memoryStorage();
+  for (const version of [1.5, -1, Number.NaN]) {
+    assert.throws(
+      () => savedChoices({ storage, key: KEY, defaults: DEFAULTS, resetAt: { glow: version } }),
+      /resetAt\.glow is .*, not a whole count\. .*one above the highest version/,
+    );
+  }
+});
+
+it("keeps nothing from an unversioned save it has no reader for, another world's fields or a broken entry", () => {
   const storage = memoryStorage();
   storage.kept.set(KEY, { volume: 0.2, glow: "rose" });
   assert.deepEqual(savedChoices({ storage, key: KEY, defaults: DEFAULTS }).chosen(), {});
