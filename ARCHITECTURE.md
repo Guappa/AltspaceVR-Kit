@@ -69,6 +69,8 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   `joinNotices.ts` shows the app's native toast and a chime when another player arrives: the world gives the words, a
   scene graph (On JS Return Value into BS Add Toast Message) and a 2D chime source; the arrivals the app reports at page
   load and quick reconnects stay quiet.
+  `scoreServer.ts` is a page's link to its world's own score server (`template/score-server/`): a nonce, a role token
+  made for it and the request on every call, runs with a page-made run id, the board, and saves debounced into one.
   `travelVeil.ts` pins a world's shell round the page's own player's head and plays one 0-to-1 timeline in `_Tint`'s
   alpha (`_Glow` the swirl's colour): shut at `VEIL_SHUT_AT`, the jump, the rush to `VEIL_OPEN_FROM`, then open; a failed
   jump still opens. The world's shader draws every beat from that value.

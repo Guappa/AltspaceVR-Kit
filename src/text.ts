@@ -37,6 +37,25 @@ export const TEXT = {
     noToken: (reason: string): string =>
       `Role: the app gave this page no role token (${reason}; a guest, SDK Play mode or a space still loading gets none), so this player isn't taken as the world's owner here. The owner's controls show in the published world, signed in to SideQuest.`,
   },
+  scores: {
+    // the app's own words when SDK Play mode refuses a role token, which the page reads to tell Play mode apart
+    appPlayModeWords: "not available in this build",
+    playMode:
+      "Scores: SDK Play mode gives the page no role token, so runs and saves aren't sent to the world's server here; the game plays on. Publish the world to try them.",
+    noToken: (reason: string): string =>
+      `Scores: the app gave this page no role token (${reason}; a guest or a space still loading gets none), so the world's server can't tell who this player is and keeps nothing for them. Sign in to SideQuest, or try again once the space has loaded.`,
+    unreachable: (url: string, reason: string): string =>
+      `Scores: could not reach the world's server at ${url} (${reason}; no connection, the server asleep or down, or its allowed address not this world's). Try again in a moment; if it stays, check the server is running and its WORLD_ADDRESS.`,
+    refused: (code: string, detail: string): string => `Scores: the world's server turned the request down (${code}): ${detail}`,
+    serverError: (status: number): string =>
+      `Scores: the world's server answered HTTP ${status} without saying why (a crash or a proxy in front of it). Try again in a moment; if it stays, read the server's log.`,
+    unreadableAnswer: (path: string): string =>
+      `Scores: the world's server answered ${path} in a shape this page can't read (a server and page from different kit versions). Deploy the server from the kit tag the page pins.`,
+    unreadableSave: (slot: string): string =>
+      `Scores: the save in "${slot}" is no longer valid JSON, so it loads as empty; the next save replaces it.`,
+    saveFailed: "Your progress wasn't saved just now. It saves again the next time it changes, so keep playing.",
+    saveOffInPlayMode: "Saving is off in Play mode; publish the world to keep progress.",
+  },
   room: {
     hostRuns: (who: string, uid: string): string => `Host: ${who} (${uid}) runs the game`,
     thisPlayer: "this player",

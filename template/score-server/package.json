@@ -1,0 +1,26 @@
+{
+  "name": "score-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A world's own server for leaderboards and saves players can't fake: it checks the page's role token and works out every result itself.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/node/main.ts",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "jose": "6.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261208.1",
+    "@types/node": "26.6.12",
+    "typescript": "7.0.2",
+    "wrangler": "4.172.1"
+  }
+}

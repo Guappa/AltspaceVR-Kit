@@ -16,7 +16,7 @@
 | `src/` | The page package a world's script imports (`altspacevr-kit/math`, `sdk`, `net`, `ui`, `features`). Tour: [docs/page-package.md](docs/page-package.md); map: [ARCHITECTURE.md](ARCHITECTURE.md). |
 | `checks/` | The checks and CI a world runs: Biome base, style rules, boot check, jscpd, SDK watch, the world CI workflow. |
 | `skills/<name>/SKILL.md` | One skill per thing a creator wants to do, in the Agent Skills format. |
-| `template/` | A new world's `AGENTS.md`, `CLAUDE.md` and `.gitignore`. |
+| `template/` | A new world's `AGENTS.md`, `CLAUDE.md` and `.gitignore`, and `score-server/`, the server a world copies for leaderboards and saves players can't fake. |
 | `unity/` | A Unity package of editor tools, as source (`AltspaceVRKit.*`): collider roles, walkable reach, the placement and flicker scans, a build guard against unbaked lights, page screens; a Bakery sample for static shadow casters. |
 | `tools/` | Creation tools a world runs (`sound.py`: ElevenLabs effects and voices, levelled for Unity). |
 | `llms.txt` | A flat index of the kit for any agent. |
@@ -110,7 +110,7 @@
 
 | Skill | Read it when |
 | --- | --- |
-| [share-state-and-sessions](skills/share-state-and-sessions/SKILL.md) | Use when a world shares more than a simple game: keys only the owner may write, server-run matches, private instances and room info, files a world saves, a clock every player agrees on, verifying who hosts, keeping bots out, or limiting how fast each player's requests are served. |
+| [share-state-and-sessions](skills/share-state-and-sessions/SKILL.md) | Use when a world shares more than a simple game: keys only the owner may write, server-run matches, private instances and room info, files a world saves, leaderboards and saves players can't fake (a score server of the world's own), a clock every player agrees on, verifying who hosts, keeping bots out, or limiting how fast each player's requests are served. |
 | [write-the-page-script](skills/write-the-page-script/SKILL.md) | Use when writing a world's page script (index.html / script.js, the BS API): shared state, trigger zones, player controls and what the page can reach. |
 
 ### Testing and publishing

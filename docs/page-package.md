@@ -212,6 +212,10 @@ table with no bridge call, `hexColour` packs a colour for a graph, `cyclePhase` 
 moment of a slow wall-clock drift, and `stepFade` eases each channel at a capped rate, turning round from where it got to
 when a player changes their mind. The page steps fades a few times a second, never per frame.
 
+A world whose scores or saves must hold against a modified page sends them to a server of its own with
+`scoreServer(scene, { url, tell })` (`altspacevr-kit/features`), which proves the player with a single-use role token on
+every request; the server to copy is `template/score-server/` (`share-state-and-sessions` says when and how).
+
 The kit ships as built JavaScript with type declarations (`prepare` runs `tsc` on install, since Node won't strip types
 inside `node_modules`). A world pins a tag, so a kit change reaches it only when the world moves its pin. Use the newest tag
 (`git ls-remote --tags --sort=-v:refname <kit repo> | head -1`, or the repository's Tags page):

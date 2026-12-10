@@ -1,6 +1,6 @@
 ---
 name: share-state-and-sessions
-description: "Use when a world shares more than a simple game: keys only the owner may write, server-run matches, private instances and room info, files a world saves, a clock every player agrees on, verifying who hosts, keeping bots out, or limiting how fast each player's requests are served."
+description: "Use when a world shares more than a simple game: keys only the owner may write, server-run matches, private instances and room info, files a world saves, leaderboards and saves players can't fake (a score server of the world's own), a clock every player agrees on, verifying who hosts, keeping bots out, or limiting how fast each player's requests are served."
 metadata:
   category: "page"
   sdk-checked: "4.0.44"
@@ -39,6 +39,39 @@ moderator, joins each live room, runs the game headless as the permanent host an
 with pages as viewers that fall back to hosting among themselves when it's down. Costs: a server, one bot per room
 instance, a visible extra member, and a headless host runtime in the kit. Start with a spike: a bot joins a test world,
 reads the state, writes a protected key and sends a one-shot.
+
+## Scores and saves players can't fake
+
+A board or a save the page writes itself (space state, a world file) holds whatever a modified page sends. Where a
+score or progress matters to other players, the page proves who its player is and a server of the world's own works
+the results out:
+
+- The page uses the kit's `scoreServer` (`altspacevr-kit/features`): each request fetches a nonce from the server,
+  asks the app for a role token carrying it and sends the token; `submitRun` with a run id made once per run
+  (`newRunId`), `readBoard` with the player's own place, `loadSave` and a debounced `save` that tells the player when
+  a save didn't keep. In SDK Play mode it logs once that there is no token and the game plays on
+  ([World Roles](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/world-roles.md) says why).
+- The server is the kit's `template/score-server/`, copied from the kit's repository at the pinned tag into the world's
+  repo. The world lists its games in `src/games.ts`: bounds per game (most per run, runs a minute, gain a day) and, for
+  a deterministic game, a `replay(seed, inputs)` whose score wins over the page's. Its README has the endpoints and
+  the deploy steps.
+- Any of three hosts runs it, with the same endpoints and checks: Cloudflare (a Worker with one Durable Object per
+  world), Bonto (the Node host as an app; a sleeping app wakes on its next request) or any other Node host of the
+  creator's own, behind HTTPS.
+- A run's inputs prove the score they make, not that a person played them, so a replayed game keeps its bounds too.
+
+Security on every host, the Worker included:
+
+- HTTPS only, and CORS locked to the world's own address.
+- Verify the role token on the server, as
+  [World Roles](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/world-roles.md) says, and take
+  the player only from it; a role or a player the page names proves nothing.
+- Limit how fast each player and each address is served: the template limits runs per player, and the host adds a
+  per-address limit (Cloudflare's rate limiting rules, or the proxy in front of a Node host).
+- Secrets (signing keys, API keys) live in the host's environment, never in the page or the repo.
+- Validate and size-cap every input, and count each run id once, so a retry never counts twice.
+- Log no tokens or personal data, and back up the board and save data regularly (the Durable Object's storage, or the
+  Node host's `DATA_DIR`).
 
 ## SDK docs
 

@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "score-server",
+  "main": "src/cloudflare/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "vars": {
+    // the world's id, from GetRoleToken's worldId or BS.PersistFileBridge.info(scene)
+    "WORLD_ID": "0",
+    // the world's address name: my-world in my-world.worldspace.host, the only origin allowed to call
+    "WORLD_ADDRESS": "my-world"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "SCORE_KEEPER", "class_name": "ScoreKeeper" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ScoreKeeper"] }]
+}

@@ -59,7 +59,7 @@ others where they meet.
 
 ### Page script and multiplayer
 
-- [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md): Use when a world shares more than a simple game: keys only the owner may write, server-run matches, private instances and room info, files a world saves, a clock every player agrees on, verifying who hosts, keeping bots out, or limiting how fast each player's requests are served.
+- [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md): Use when a world shares more than a simple game: keys only the owner may write, server-run matches, private instances and room info, files a world saves, leaderboards and saves players can't fake (a score server of the world's own), a clock every player agrees on, verifying who hosts, keeping bots out, or limiting how fast each player's requests are served.
 - [write-the-page-script](../skills/write-the-page-script/SKILL.md): Use when writing a world's page script (index.html / script.js, the BS API): shared state, trigger zones, player controls and what the page can reach.
 
 ### Testing and publishing
