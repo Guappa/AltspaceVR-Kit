@@ -27,7 +27,9 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   writes per key and retries rate limits with the latest queued value while its ownership predicate holds. `objects.ts` finds scene
   objects by name in the table the SDK hands the page at load (Unity is asked only for a name missing or shared there),
   says what a missing one is for, names an object by its full path from that table (`objectPath`, and `objectsUnder` for
-  a holder's family), and checks the loaded scene carries the page's build stamp.
+  a holder's family), and checks the loaded scene carries the page's build stamp. `sceneExport.ts` reads the module the
+  Unity package's scene export writes (marked objects' names, kinds, paths and poses): `bindSceneExport` resolves them
+  all from that table in one pass, and `sceneExportProblems` is the check a world's test runs on the file.
   `presence.ts` counts the local player's contacts with a zone and follows the local head while its pose is fresh.
   `capabilities.ts` lists every member of the app's API the kit and its worlds call, grouped by what a player loses
   without it; a page reads it once at boot, logs one `[capabilities]` line and a warning per missing group, and

@@ -17,7 +17,7 @@
 | `checks/` | The checks and CI a world runs: Biome base, style rules, boot check, jscpd, SDK watch, the world CI workflow. |
 | `skills/<name>/SKILL.md` | One skill per thing a creator wants to do, in the Agent Skills format. |
 | `template/` | A new world's `AGENTS.md`, `CLAUDE.md` and `.gitignore`, and `score-server/`, the server a world copies for leaderboards and saves players can't fake. |
-| `unity/` | A Unity package of editor tools, as source (`AltspaceVRKit.*`): collider roles, walkable reach, the placement and flicker scans, a build guard against unbaked lights, page screens; a Bakery sample for static shadow casters. |
+| `unity/` | A Unity package of editor tools, as source (`AltspaceVRKit.*`): collider roles, walkable reach, the placement and flicker scans, a build guard against unbaked lights, page screens, the scene export of marked objects to the page; a Bakery sample for static shadow casters. |
 | `tools/` | Creation tools a world runs (`sound.py`: ElevenLabs effects and voices, levelled for Unity). |
 | `llms.txt` | A flat index of the kit for any agent. |
 

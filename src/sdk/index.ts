@@ -8,6 +8,7 @@ export * from "./oneShots.ts";
 export * from "./placement.ts";
 export * from "./presence.ts";
 export * from "./roles.ts";
+export * from "./sceneExport.ts";
 export * from "./scenePools.ts";
 export * from "./spawnPoint.ts";
 export { LONGEST_WRITE_RETRY_MS, WRITE_RETRY_MS } from "./stateWrites.ts";

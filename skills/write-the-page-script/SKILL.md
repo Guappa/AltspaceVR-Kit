@@ -52,6 +52,16 @@ metadata:
   stops the whole bundle. Reach `BS` inside functions, and check it by loading every module with no `BS` defined.
 - Every object name the page looks up comes from one registry in the page, and a test reads the scene file and fails on
   a registered name the scene doesn't hold, so a renamed or missing object fails a test, not a lookup in the app.
+- Objects the page binds by role (buttons, seats, spawns, screens, sounds) come from the kit's scene export rather than
+  paths and positions typed into the page. Mark each in Unity with GameObject > AltspaceVR-Kit > Mark for the page as,
+  or `AltspaceVRKit.PageExport.SceneExport.Mark(transform, kind, name)` from a generator: an EditorOnly child named
+  `PageExport:<kind>[:<name>]`, which the Builder leaves out of the world, so marking ships no script
+  ([Tags](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/tags.md)). Then run Tools >
+  AltspaceVR-Kit > Export scene objects to the page (or `SceneExport.Export()` through MCP's `execute_code`), which
+  writes `page/src/sceneExport.ts` and refuses, writing nothing, a marked object without a BS Object Id on it and every
+  parent, one switched off at load, or a path or name two objects share. Rerun it after every scene change, in the same
+  commit. The page binds once at boot with `bindSceneExport(scene, sceneExport)`, then `byKind("button")` and
+  `one("Door")`; the world's test asserts `sceneExportProblems(sceneExport, namesTheWorldReadsFromData)` is empty.
 - The SDK's object table hands every lookup of a name the same object, and the SDK keeps one transform watch per
   object, so a second `WatchTransform` replaces the first. Watch through the kit's `watchTransform`, which shares the
   one watch; its style rule fails a direct call.
@@ -442,3 +452,4 @@ The SDK's own pages are the source of truth for component fields, limits and API
 - [browser/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/browser/overview.md)
 - [components/special.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/special.md)
 - [visual-scripting/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md)
+- [building-in-unity/tags.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/tags.md)

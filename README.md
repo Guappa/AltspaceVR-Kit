@@ -28,7 +28,7 @@ world's own folder, its Unity tools are editor-only, and nothing calls home.
 | --- | --- | --- |
 | Page package | TypeScript the world's page script imports: the SDK layer, shared state and hosting, UI panels and boards, shared features, maths. | `src/` ([tour](docs/page-package.md), [map](ARCHITECTURE.md)) |
 | Skills | One skill per thing a creator wants to do: lighting, doors, seats, performance on Quest, testing in the app, publishing and more. | `skills/` ([index](AGENTS.md#skills)) |
-| Unity tools | An editor package, as source: collider roles, placement and flicker scans, walkable reach, an unbaked-light build guard, page screens. | `unity/` |
+| Unity tools | An editor package, as source: collider roles, placement and flicker scans, walkable reach, an unbaked-light build guard, page screens, the scene export of marked objects to the page. | `unity/` |
 | World template | A new world's `AGENTS.md`, `CLAUDE.md` and `.gitignore`. | `template/` |
 | Checks | Lint, style, boot and duplicate checks and the CI a world copies, plus a daily SDK watch. | `checks/` |
 | Tools | `sound.py`: sound effects and voices from ElevenLabs, levelled for Unity. | `tools/` |

@@ -14,7 +14,7 @@ Each area imports only the ones below it, and Biome fails the lint on an import 
 | Import | Holds | May import |
 | --- | --- | --- |
 | `altspacevr-kit/math` | Plain maths every page computes alike: vector and quaternion maths, readers for numbers off the wire, a seeded random, fades eased at a capped rate, wall-clock cycles that put every page at the same moment, a day's shared seed, timelines of cues from one start, an aim filter for a shaking laser, unbiased crypto picks and shuffles, hashes, and deterministic 2D circle physics in whole numbers. No SDK. | nothing |
-| `altspacevr-kit/sdk` | With `ui`, the only code that touches `BS.*`: the app's type declarations, the space-state store, presence in a trigger zone, one-shot parsing, whether the local player owns the world, what the app has of the undocumented component bridge (renderer colours, particle stop and play), pools of scene-built effects and sounds, and areas that change how the player moves. | `math` |
+| `altspacevr-kit/sdk` | With `ui`, the only code that touches `BS.*`: the app's type declarations, the space-state store, presence in a trigger zone, one-shot parsing, whether the local player owns the world, what the app has of the undocumented component bridge (renderer colours, particle stop and play), pools of scene-built effects and sounds, areas that change how the player moves, and the reader of the objects Unity's scene export marks. | `math` |
 | `altspacevr-kit/ui` | Everything a world draws on a panel or the radial menu, in one theme: panels, cards, titles, read-outs, buttons, toggles, sliders, offer cards, menus of them, boards and radial options; and the world's words in the player's language. | `math`, `sdk` |
 | `altspacevr-kit/net` | Host election over the newest build in the room, silence takeover, the alive stamp and the empty-room reset, updates while people play, the snapshot link and its phase beat, a schema that packs, reads and checks what a snapshot carries, requests that resend until answered, are capped per sender and say whether the world's owner sent them, the host's guard over the keys it owns, and deterministic sessions: one page plays, the rest replay its inputs. | `math`, `sdk` |
 | `altspacevr-kit/features` | Features many worlds share: version boards, HTML screens on the world's browser texture, the score server link, play credits and dealt secrets on it, arcade stations, the drop-and-merge template, tables of seated players taking turns with hands sealed by their host, mounts one player rides at a time, controller and keyboard input as named intents, shows and rides played from one shared start, and each player's own comfort choices. | `math`, `sdk`, `ui`, `net` |
@@ -236,6 +236,35 @@ change reaches only that player. `objectsUnder(scene, "Room/Lights")` finds a ho
 table with no bridge call, `hexColour` packs a colour for a graph, `cyclePhase` and `cycleBlend` give every page the same
 moment of a slow wall-clock drift, and `stepFade` eases each channel at a capped rate, turning round from where it got to
 when a player changes their mind. The page steps fades a few times a second, never per frame.
+
+A page that binds scene objects by role reads them from the scene export instead of paths and positions typed into
+its code. In Unity, GameObject > AltspaceVR-Kit > Mark for the page as puts an EditorOnly child named
+`PageExport:<kind>[:<name>]` under each object (the Builder leaves EditorOnly objects out of the world, so marking
+ships nothing), and Tools > AltspaceVR-Kit > Export scene objects to the page, or `SceneExport.Export()` from MCP or a
+generator, writes `page/src/sceneExport.ts`: format, scene file, and per object its name, kind (`button`, `seat`,
+`spawn`, `screen`, `sound`, `custom`), path, world position and rotation, sorted by name and rounded to four places so a
+rerun on an unchanged scene changes nothing. It refuses, writing nothing, a marked object without a BS Object Id on it
+and on every parent (the page builds paths from those alone), one switched off at load, and a path or name two objects
+share.
+
+```ts
+import { bindSceneExport, sceneExportProblems } from "altspacevr-kit/sdk";
+import { sceneExport } from "./sceneExport.ts";
+
+const objects = await bindSceneExport(scene, sceneExport);
+for (const button of objects.byKind("button")) button.object.On("click", () => press(button.name));
+const door = objects.one("Door");
+// in the world's test, with any names the page reads from data rather than code
+assert.deepEqual(sceneExportProblems(sceneExport, layout.screenNames), []);
+```
+
+`bindSceneExport` resolves every entry from the object table the SDK hands the page, building each path once with no
+bridge call; only a path the table lacks or shares costs a `FindByPath`. Entries the loaded scene doesn't hold land in
+`missing` with one warning, `byKind` leaves them out and `one` throws naming the path. `one` takes only names the
+export holds, so a typo or a name unmarked since is a type error. `sceneExportProblems` is what can be checked without
+Unity: the format this kit reads, the file as the export writes it (sorted, no shared names or paths, known kinds,
+numeric poses) and the names the page passes; whether the scene still matches the file is the export's to say, rerun
+in Unity.
 
 A world whose scores or saves must hold against a modified page sends them to a server of its own with
 `scoreServer(scene, { url, tell })` (`altspacevr-kit/features`), which proves the player with a single-use role token on

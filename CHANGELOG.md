@@ -8,6 +8,13 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- Scene export: the Unity package's `AltspaceVRKit.PageExport.SceneExport` (Tools > AltspaceVR-Kit > Export scene
+  objects to the page, or `SceneExport.Export()` from MCP) writes the objects a creator marks (an EditorOnly child
+  `PageExport:<kind>[:<name>]`, left out of the world) into `page/src/sceneExport.ts` with each one's path, world
+  position and rotation and a kind (button, seat, spawn, screen, sound, custom), sorted and rounded so diffs stay clean,
+  and refuses shared paths or names and objects the page couldn't reach. `bindSceneExport` in `altspacevr-kit/sdk`
+  binds them all in one pass over the object table, with `byKind` and a typed `one(name)` and a warning naming what the
+  loaded scene lacks; `sceneExportProblems` is the check a world's test runs on the file.
 - Play credits: `creditLedger` in `altspacevr-kit/features` reads the balance and every game's odds, tops up, stakes
   and settles against the world's score server, which issues each round to the table's host with a stake window,
   keeps every balance, takes a stake and pays a settle once per player and round, and draws each round's outcome once
