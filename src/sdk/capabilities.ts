@@ -5,6 +5,7 @@ export const CAPABILITIES = {
   vectors: ["Vector2", "Vector3", "Vector4", "Quaternion"],
   roomEvents: ["Scene.GetInstance", "Scene#On"],
   sceneObjects: ["Scene#Find"],
+  objectPaths: ["Scene#FindByPath"],
   spaceState: ["Scene#SpaceStateGet", "Scene#SpaceStateSet"],
   spaceStateListing: ["Scene#SpaceStateGetAll", "Scene#SpaceStateDelete", "Scene#Off"],
   oneShots: ["Scene#OneShot"],

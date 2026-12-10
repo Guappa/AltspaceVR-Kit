@@ -6,6 +6,11 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- `BS.Scene.FindByPath` in the SDK types: `Find` matches a bare name only, so an object found by its place in the
+  hierarchy (a cat's body among several of the same name) needs the path call.
+
 ## [0.52.4] - 2026-12-09
 
 ### Changed

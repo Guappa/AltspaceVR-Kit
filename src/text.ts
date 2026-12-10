@@ -110,6 +110,7 @@ export const TEXT = {
       vectors: "nothing the page places, turns or colours can be built, and the page stops.",
       roomEvents: "the page hears nothing from the room: no joins, no shared state, no messages.",
       sceneObjects: "the page finds none of the world's objects, so nothing in the scene moves or changes.",
+      objectPaths: "the page can't find an object by its place in the hierarchy, so objects sharing a name can't be told apart.",
       spaceState: "shared state stays on each player's own screen and nothing is kept for a joiner.",
       spaceStateListing:
         "a page can't read all shared keys at once or clear one, so claims and queues built on them stay off; update the app.",
