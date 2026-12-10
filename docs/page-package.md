@@ -243,14 +243,16 @@ its code. In Unity, GameObject > AltspaceVR-Kit > Mark for the page as puts an E
 ships nothing), and Tools > AltspaceVR-Kit > Export scene objects to the page, or `SceneExport.Export()` from MCP or a
 generator, writes `page/src/sceneExport.ts`: format, scene file, and per object its name, kind (`button`, `seat`,
 `spawn`, `screen`, `sound`, `custom`), path, world position and rotation, sorted by name and rounded to four places so a
-rerun on an unchanged scene changes nothing. It refuses, writing nothing, a marked object without a BS Object Id on it
-and on every parent (the page builds paths from those alone), one switched off at load, and a path or name two objects
-share.
+rerun on an unchanged scene changes nothing. It refuses, writing nothing, a scene that is unsaved or open beside
+another, a marked object without a BS Object Id on it and on every parent (the page builds paths from those alone), one
+switched off at load or EditorOnly (itself or a parent), and a name two objects share or a path the page would see twice
+(counted as the page counts: objects active at load with an id, each path restarting below a parent without one).
 
 ```ts
 import { bindSceneExport, sceneExportProblems } from "altspacevr-kit/sdk";
 import { sceneExport } from "./sceneExport.ts";
 
+// waits for Unity to load the scene, so a page calls it once as it boots rather than at module load
 const objects = await bindSceneExport(scene, sceneExport);
 for (const button of objects.byKind("button")) button.object.On("click", () => press(button.name));
 const door = objects.one("Door");
@@ -258,9 +260,10 @@ const door = objects.one("Door");
 assert.deepEqual(sceneExportProblems(sceneExport, layout.screenNames), []);
 ```
 
-`bindSceneExport` resolves every entry from the object table the SDK hands the page, building each path once with no
-bridge call; only a path the table lacks or shares costs a `FindByPath`. Entries the loaded scene doesn't hold land in
-`missing` with one warning, `byKind` leaves them out and `one` throws naming the path. `one` takes only names the
+`bindSceneExport` waits for `WaitForUnityLoaded`, then resolves every entry from the object table the SDK hands the page,
+building each path once with no bridge call. An entry whose path the table lacks lands in `missing`, and one whose path
+two loaded objects share lands in `ambiguous` rather than on either of them, each list with one warning; `byKind` leaves
+them out and `one` throws naming the path. `one` takes only names the
 export holds, so a typo or a name unmarked since is a type error. `sceneExportProblems` is what can be checked without
 Unity: the format this kit reads, the file as the export writes it (sorted, no shared names or paths, known kinds,
 numeric poses) and the names the page passes; whether the scene still matches the file is the export's to say, rerun

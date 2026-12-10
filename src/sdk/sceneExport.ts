@@ -33,6 +33,8 @@ export interface SceneBinding<Export extends SceneExport> {
   byKind(kind: SceneObjectKind): readonly BoundObject<NameIn<Export>>[];
   // every exported object the loaded scene doesn't hold at its path
   readonly missing: readonly ExportedObject[];
+  // every exported object whose path more than one loaded object shares, which the page can't tell apart
+  readonly ambiguous: readonly ExportedObject[];
 }
 
 const isFiniteNumber = (value: unknown): boolean => typeof value === "number" && Number.isFinite(value);
@@ -74,7 +76,7 @@ export function sceneExportProblems(exported: SceneExport, namesThePageUses: rea
   return problems;
 }
 
-// One pass over the table the SDK hands the page; a path two objects share maps to null, as Unity's own search must pick.
+// One pass over the table the SDK hands the page; a path two objects share maps to null rather than to either.
 function objectsByPath(scene: BS.Scene): Map<string, BS.GameObject | null> {
   const byPath = new Map<string, BS.GameObject | null>();
   for (const object of Object.values(scene.objects ?? {})) {
@@ -85,33 +87,38 @@ function objectsByPath(scene: BS.Scene): Map<string, BS.GameObject | null> {
   return byPath;
 }
 
-// Resolves every exported object at once from the object table; only paths the table lacks or shares cost a bridge call.
+// Resolves every exported object from the object table once Unity has loaded the scene, with no bridge call per object.
 export async function bindSceneExport<Export extends SceneExport>(
   scene: BS.Scene,
   exported: Export,
 ): Promise<SceneBinding<Export>> {
   if (exported.format !== SCENE_EXPORT_FORMAT)
     throw new Error(TEXT.sceneExport.otherFormat(exported.format, SCENE_EXPORT_FORMAT));
+  await scene.WaitForUnityLoaded();
   const table = objectsByPath(scene);
-  const objects = await Promise.all(
-    exported.objects.map(async (entry) => table.get(entry.path) ?? (await scene.FindByPath(entry.path)) ?? null),
-  );
   const bound = new Map<string, BoundObject<NameIn<Export>>>();
   const missing: ExportedObject[] = [];
-  exported.objects.forEach((entry, at) => {
-    const object = objects[at];
+  const ambiguous: ExportedObject[] = [];
+  for (const entry of exported.objects) {
+    const object = table.get(entry.path);
     if (object) bound.set(entry.name, { ...entry, object });
-    else missing.push(entry);
-  });
+    else (object === null ? ambiguous : missing).push(entry);
+  }
+  const total = exported.objects.length;
   if (missing.length > 0)
-    console.warn(TEXT.sceneExport.missingAtRuntime(missing.length, exported.objects.length, missing[0]!.path, exported.scene));
+    console.warn(TEXT.sceneExport.missingAtRuntime(missing.length, total, missing[0]!.path, exported.scene));
+  if (ambiguous.length > 0)
+    console.warn(TEXT.sceneExport.ambiguousAtRuntime(ambiguous.length, total, ambiguous[0]!.path, exported.scene));
   return {
     missing,
+    ambiguous,
     one(name) {
       const found = bound.get(name);
       if (found) return found;
       const entry = exported.objects.find((candidate) => candidate.name === name);
-      throw new Error(entry ? TEXT.sceneExport.missingObject(name, entry.path) : TEXT.sceneExport.notExported(name));
+      if (!entry) throw new Error(TEXT.sceneExport.notExported(name));
+      const shared = ambiguous.includes(entry);
+      throw new Error((shared ? TEXT.sceneExport.ambiguousObject : TEXT.sceneExport.missingObject)(name, entry.path));
     },
     byKind(kind) {
       return [...bound.values()].filter((entry) => entry.kind === kind);

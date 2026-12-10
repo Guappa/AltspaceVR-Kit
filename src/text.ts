@@ -30,6 +30,10 @@ export const TEXT = {
       `Scene export: "${name}" is exported at "${path}", and the loaded scene has no object there carrying a BS Object Id. The scene changed after the export, or the object is switched off at load: rerun the export from Unity, rebuild the page and upload both.`,
     missingAtRuntime: (missing: number, total: number, firstPath: string, sceneFile: string): string =>
       `Scene export: ${missing} of ${total} exported objects aren't in the loaded scene, the first at "${firstPath}" (exported from ${sceneFile}). The scene changed since the export, or the app still has the previous upload cached: rerun the export, rebuild and upload both, and rejoin in a few minutes.`,
+    ambiguousObject: (name: string, path: string): string =>
+      `Scene export: "${name}" is exported at "${path}", and more than one object in the loaded scene sits at that path carrying a BS Object Id, so the page won't guess which is meant. The scene changed after the export, which refuses a shared path: rename one in Unity, rerun the export, rebuild the page and upload both.`,
+    ambiguousAtRuntime: (ambiguous: number, total: number, firstPath: string, sceneFile: string): string =>
+      `Scene export: ${ambiguous} of ${total} exported objects share their path with another object in the loaded scene, the first at "${firstPath}" (exported from ${sceneFile}), so the page binds none of them. The scene changed since the export, or the app still has the previous upload cached: rerun the export, which names the clash, rebuild and upload both, and rejoin in a few minutes.`,
   },
   placement: {
     moveFailed: (name: string, reason: string): string =>

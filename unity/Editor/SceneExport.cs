@@ -35,8 +35,24 @@ namespace AltspaceVRKit.PageExport
         {
             if (!Kinds.Contains(kind))
                 throw new ArgumentException($"No page kind \"{kind}\". Use one of {string.Join(", ", Kinds)}.");
-            foreach (var old in MarkersOn(target).ToList()) Undo.DestroyObjectImmediate(old.gameObject);
-            var marker = new GameObject(MarkerPrefix + kind + (string.IsNullOrEmpty(name) ? "" : ":" + name)) { tag = EditorOnlyTag };
+            var stripped = EditorOnlyProblem(target);
+            if (stripped != null) throw new InvalidOperationException("Not marked: " + stripped);
+            var markerName = MarkerPrefix + kind + (string.IsNullOrEmpty(name) ? "" : ":" + name);
+            // a marker the prefab holds can't be destroyed from the scene, so it is the one kept and renamed
+            var markers = MarkersOn(target).OrderByDescending(HeldByPrefab).ToList();
+            var heldExtra = markers.Skip(1).FirstOrDefault(HeldByPrefab);
+            if (heldExtra != null)
+                throw new InvalidOperationException($"Not marked: {HierarchyPath(target)} holds more than one marker from its prefab ({markers[0].name}, {heldExtra.name}), and the scene can't remove one. Open the prefab, keep one marker, then mark the object again.");
+            foreach (var extra in markers.Skip(1)) Undo.DestroyObjectImmediate(extra.gameObject);
+            if (markers.Count > 0)
+            {
+                var kept = markers[0].gameObject;
+                Undo.RecordObject(kept, "Mark for the page");
+                kept.name = markerName;
+                kept.tag = EditorOnlyTag;
+                return kept.transform;
+            }
+            var marker = new GameObject(markerName) { tag = EditorOnlyTag };
             marker.transform.SetParent(target, false);
             Undo.RegisterCreatedObjectUndo(marker, "Mark for the page");
             return marker.transform;
@@ -46,6 +62,8 @@ namespace AltspaceVRKit.PageExport
         {
             outputPath = outputPath ?? DefaultOutputPath;
             var scene = SceneManager.GetActiveScene();
+            var sceneProblem = SceneProblem(scene);
+            if (sceneProblem != null) throw new InvalidOperationException("Scene export refused, nothing written: " + sceneProblem);
             var entries = Collect(scene, out var problems);
             if (problems.Count > 0)
                 throw new InvalidOperationException($"Scene export refused, nothing written ({problems.Count} problems):\n- " + string.Join("\n- ", problems));
@@ -78,23 +96,62 @@ namespace AltspaceVRKit.PageExport
 
         static void MarkSelection(string kind)
         {
-            foreach (var selected in Selection.transforms) Mark(selected, kind);
+            foreach (var selected in Selection.transforms)
+            {
+                try
+                {
+                    Mark(selected, kind);
+                }
+                catch (InvalidOperationException refused)
+                {
+                    Debug.LogError(refused.Message, selected);
+                }
+            }
+        }
+
+        static string SceneProblem(Scene scene)
+        {
+            if (SceneManager.sceneCount > 1)
+                return $"{SceneManager.sceneCount} scenes are open and the export reads only the active one, {scene.name}, so objects marked in the others would be left out. Close every scene but the world's and export again.";
+            if (string.IsNullOrEmpty(scene.path))
+                return "the scene has never been saved, so the file can't name it. Save it under Assets and export again.";
+            if (scene.isDirty)
+                return $"{scene.path} has unsaved changes, so the file would describe a scene that isn't on disk. Save it (File > Save) and export again.";
+            return null;
         }
 
         static IEnumerable<Transform> MarkersOn(Transform target) =>
             target.Cast<Transform>().Where(child => child.name.StartsWith(MarkerPrefix, StringComparison.Ordinal));
 
+        static bool HeldByPrefab(Transform marker) =>
+            PrefabUtility.IsPartOfPrefabInstance(marker.gameObject) && !PrefabUtility.IsAddedGameObjectOverride(marker.gameObject);
+
         static bool CarriesId(Transform transform) => transform.GetComponent<BS.BSObjectId>() != null;
 
-        // the page builds a path from objects with a BS Object Id alone, so every step of an exported path needs one
+        static string HierarchyPath(Transform transform) =>
+            transform.parent == null ? transform.name : HierarchyPath(transform.parent) + "/" + transform.name;
+
+        // as the SDK's UpdatePath: a path restarts at an object whose parent carries no BS Object Id
         static string PagePath(Transform transform) =>
-            transform.parent == null ? transform.name : PagePath(transform.parent) + "/" + transform.name;
+            transform.parent != null && CarriesId(transform.parent) ? PagePath(transform.parent) + "/" + transform.name : transform.name;
+
+        static string EditorOnlyProblem(Transform target)
+        {
+            var stripped = target.GetComponentsInParent<Transform>(true).FirstOrDefault(step => step.CompareTag(EditorOnlyTag));
+            if (stripped == null) return null;
+            var where = stripped == target ? "is tagged EditorOnly" : $"sits under {HierarchyPath(stripped)}, tagged EditorOnly";
+            return $"{HierarchyPath(target)} {where}, so the Builder leaves it out of the world and the page can't find it. Untag it, or mark an object outside it.";
+        }
 
         static List<Entry> Collect(Scene scene, out List<string> problems)
         {
             problems = new List<string>();
             var everything = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Transform>(true)).ToList();
-            var pathCounts = everything.Where(CarriesId).GroupBy(PagePath).ToDictionary(group => group.Key, group => group.Count());
+            // BSObjectId registers in Awake, so the page's table holds only objects the Builder keeps that are active at load
+            var pathCounts = everything
+                .Where(item => CarriesId(item) && item.gameObject.activeInHierarchy && EditorOnlyProblem(item) == null)
+                .GroupBy(PagePath)
+                .ToDictionary(group => group.Key, group => group.Count());
             var entries = new List<Entry>();
             foreach (var marker in everything.Where(item => item.name.StartsWith(MarkerPrefix, StringComparison.Ordinal)))
             {
@@ -115,7 +172,7 @@ namespace AltspaceVRKit.PageExport
                 problems.Add($"Marker {marker.name} sits at the top of the scene. Put it under the object the page should find.");
                 return null;
             }
-            var path = PagePath(target);
+            var path = HierarchyPath(target);
             var before = problems.Count;
             if (!marker.CompareTag(EditorOnlyTag))
                 problems.Add($"Marker under {path} isn't tagged EditorOnly, so it would ship in the world. Tag it EditorOnly or mark the object again.");
@@ -123,15 +180,15 @@ namespace AltspaceVRKit.PageExport
                 problems.Add($"Marker under {path} has kind \"{parts[0]}\". Use one of {string.Join(", ", Kinds)}.");
             var missingId = target.GetComponentsInParent<Transform>(true).FirstOrDefault(step => !CarriesId(step));
             if (missingId != null)
-                problems.Add($"{path}: {PagePath(missingId)} carries no BS Object Id, so the page can't reach {path} by its path. Add a BS Object Id to it, or move the object under one that has one.");
-            else if (pathCounts[path] > 1)
-                problems.Add($"{path} is the path of {pathCounts[path]} objects carrying a BS Object Id, so the page can't tell them apart. Rename one.");
+                problems.Add($"{path}: {HierarchyPath(missingId)} carries no BS Object Id, so the page can't reach {path} by its path. Add a BS Object Id to it, or move the object under one that has one.");
+            else if (pathCounts.TryGetValue(path, out var sharing) && sharing > 1)
+                problems.Add($"{path} is the page's path of {sharing} objects active at load and carrying a BS Object Id (a path restarts below any parent without one), so the page can't tell them apart. Rename one.");
             if (!target.gameObject.activeInHierarchy)
                 problems.Add($"{path} is switched off in the scene, so its id never registers with the page. Leave it on and switch it off from the page as it boots.");
+            var stripped = EditorOnlyProblem(target);
+            if (stripped != null) problems.Add(stripped);
             if (problems.Count > before) return null;
-            var rotation = target.rotation;
-            // q and -q are one rotation; a positive w keeps an unchanged pose from flipping signs in the diff
-            if (rotation.w < 0) rotation = new Quaternion(-rotation.x, -rotation.y, -rotation.z, -rotation.w);
+            var rotation = CanonicalSign(target.rotation);
             return new Entry
             {
                 name = parts.Length > 1 && parts[1].Length > 0 ? parts[1] : target.name,
@@ -169,9 +226,18 @@ namespace AltspaceVRKit.PageExport
         }
 
         // a tenth of a millimetre, and of a rotation component, is finer than anything a page places by
+        static double Rounded(float value) => Math.Round((double)value, 4, MidpointRounding.AwayFromZero);
+
+        // q and -q are one rotation; the first of w, x, y, z that writes as nonzero kept positive stops an unchanged pose flipping signs in the diff
+        static Quaternion CanonicalSign(Quaternion rotation)
+        {
+            var leading = new[] { rotation.w, rotation.x, rotation.y, rotation.z }.Select(Rounded).FirstOrDefault(component => component != 0);
+            return leading < 0 ? new Quaternion(-rotation.x, -rotation.y, -rotation.z, -rotation.w) : rotation;
+        }
+
         static string Number(float value)
         {
-            var rounded = Math.Round((double)value, 4, MidpointRounding.AwayFromZero);
+            var rounded = Rounded(value);
             return rounded == 0 ? "0" : rounded.ToString("0.####", CultureInfo.InvariantCulture);
         }
 

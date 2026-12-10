@@ -34,9 +34,10 @@ interface FakeScene {
   askedPaths: string[];
 }
 
+// the table fills only once Unity has loaded the scene, as the SDK's does; FindByPath would find anything it's asked
 function sceneHolding(paths: readonly string[]): FakeScene {
   const askedPaths: string[] = [];
-  const objects: Record<string, BS.GameObject> = {};
+  const loaded: Record<string, BS.GameObject> = {};
   const idOf = new Map<string, string>();
   for (const objectPath of paths) {
     const names = objectPath.split("/");
@@ -46,14 +47,17 @@ function sceneHolding(paths: readonly string[]): FakeScene {
       const id = String(idOf.size + 1);
       idOf.set(prefix, id);
       const parent = depth === 0 ? "0" : idOf.get(names.slice(0, depth).join("/"))!;
-      objects[id] = { name, unityId: id, parent } as BS.GameObject;
+      loaded[id] = { name, unityId: id, parent } as BS.GameObject;
     });
   }
   const scene = {
-    objects,
+    objects: {},
+    WaitForUnityLoaded: async () => {
+      scene.objects = loaded;
+    },
     FindByPath: async (asked: string) => {
       askedPaths.push(asked);
-      return undefined;
+      return { name: asked.split("/").pop() } as BS.GameObject;
     },
   } as unknown as BS.Scene;
   return { scene, askedPaths };
@@ -156,15 +160,24 @@ describe("bindSceneExport", () => {
     assert.throws(() => bound.one("Hatch"), { message: TEXT.sceneExport.notExported("Hatch") });
   });
 
-  it("asks Unity only for a path the table lacks, and names what the scene and export disagree on", async () => {
+  it("waits for Unity's scene before reading the object table", async () => {
+    const { scene, askedPaths } = sceneHolding(["Root/Hall/Door", "Root/Hall/Lever", "Root/Hall/Bell"]);
+    const { result: bound } = await quietly(() => bindSceneExport(scene, hall));
+    assert.deepEqual(askedPaths, []);
+    assert.deepEqual(bound.missing, []);
+    assert.equal(bound.one("Lever").path, "Root/Hall/Lever");
+  });
+
+  it("names a path the table lacks as missing, asking Unity for nothing", async () => {
     const { scene, askedPaths } = sceneHolding(["Root/Hall/Door", "Root/Hall/Bell"]);
     const { result: bound, warned } = await quietly(() => bindSceneExport(scene, hall));
-    assert.deepEqual(askedPaths, ["Root/Hall/Lever"]);
+    assert.deepEqual(askedPaths, []);
     assert.deepEqual(warned, [TEXT.sceneExport.missingAtRuntime(1, 3, "Root/Hall/Lever", hall.scene)]);
     assert.deepEqual(
       bound.missing.map((entry) => entry.name),
       ["Lever"],
     );
+    assert.deepEqual(bound.ambiguous, []);
     assert.deepEqual(
       bound.byKind("button").map((entry) => entry.name),
       ["Door"],
@@ -172,11 +185,24 @@ describe("bindSceneExport", () => {
     assert.throws(() => bound.one("Lever"), { message: TEXT.sceneExport.missingObject("Lever", "Root/Hall/Lever") });
   });
 
-  it("asks Unity for a path two objects share, as the table can't say which is meant", async () => {
+  it("names a path two loaded objects share as ambiguous rather than picking one", async () => {
     const { scene, askedPaths } = sceneHolding(["Root/Hall/Door", "Root/Hall/Lever", "Root/Hall/Bell"]);
+    await scene.WaitForUnityLoaded();
     scene.objects!.twin = { name: "Door", unityId: "twin", parent: "2" } as BS.GameObject;
-    await quietly(() => bindSceneExport(scene, hall));
-    assert.deepEqual(askedPaths, ["Root/Hall/Door"]);
+    scene.WaitForUnityLoaded = async () => {};
+    const { result: bound, warned } = await quietly(() => bindSceneExport(scene, hall));
+    assert.deepEqual(askedPaths, []);
+    assert.deepEqual(warned, [TEXT.sceneExport.ambiguousAtRuntime(1, 3, "Root/Hall/Door", hall.scene)]);
+    assert.deepEqual(
+      bound.ambiguous.map((entry) => entry.name),
+      ["Door"],
+    );
+    assert.deepEqual(bound.missing, []);
+    assert.deepEqual(
+      bound.byKind("button").map((entry) => entry.name),
+      ["Lever"],
+    );
+    assert.throws(() => bound.one("Door"), { message: TEXT.sceneExport.ambiguousObject("Door", "Root/Hall/Door") });
   });
 
   it("refuses an export in a format this kit doesn't read", async () => {
