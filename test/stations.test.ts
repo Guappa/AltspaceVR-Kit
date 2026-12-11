@@ -219,6 +219,38 @@ describe("an arcade machine", () => {
     }
   });
 
+  it("keeps following a reloaded host whose old page's word it never heard arrives late", async () => {
+    const world = await arcade(3);
+    const { network, pages, machines } = world;
+    const [old, , player] = pages as [FakePage, FakePage, FakePage];
+    const watcherUid = pages[1]!.uid;
+    let late = "";
+    network.drops = ({ from, to, message }) => {
+      if (from !== old || to.uid !== watcherUid || message.tag !== "arcade:host") return false;
+      if (message.station === 0) late = JSON.stringify(message);
+      return true;
+    };
+    const watcher = await reload(world, 1);
+    for (const step of [() => machines[2]!.claim(0), () => machines[2]!.leave(0), () => machines[2]!.claim(0)]) {
+      await act(player, step);
+      await advance(2000);
+    }
+    const host = await reload(world, 0);
+    network.drops = () => false;
+    await advance(4000);
+    await act(player, () => machines[2]!.leave(0));
+    await advance(1000);
+    await act(watcher, () => watcher.scene.emit("one-shot", { data: late, fromId: host.sessionId, fromAdmin: false }));
+    await act(player, () => machines[2]!.claim(0));
+    await advance(3000);
+    const tick = (index: number): number => machines[index]!.view(0).state?.tick ?? -1;
+    assert.ok(Math.abs(tick(1) - tick(2)) < 60, `${watcher.label} watches the new run`);
+    await act(player, () => machines[2]!.leave(0));
+    await advance(1000);
+    const view = machines[1]!.view(0);
+    assert.deepEqual([view.record.phase, view.state], ["idle", null], `${watcher.label} drops the run`);
+  });
+
   it("serves one machine a player, and a busy machine to nobody else", async () => {
     const { pages, machines } = await arcade(3);
     await act(pages[1]!, () => machines[1]!.claim(0));
@@ -375,6 +407,21 @@ describe("an arcade machine", () => {
     }
   });
 
+  it("takes a claim on a machine whose earlier claim the host refused for holding another", async () => {
+    const { pages, machines } = await arcade(3);
+    const player = pages[1]!;
+    await act(player, () => Promise.all([machines[1]!.claim(0), machines[1]!.claim(1)]));
+    await advance(3000);
+    assert.equal(machines[1]!.held(), 0);
+    assert.equal(machines[0]!.view(1).record.phase, "idle");
+    await act(player, () => machines[1]!.leave(0));
+    await advance(2000);
+    await act(player, () => machines[1]!.claim(1));
+    await advance(3000);
+    const view = machines[1]!.view(1);
+    assert.deepEqual([view.record.phase, view.record.player, view.mine], ["playing", player.uid, true]);
+  });
+
   it("takes a claim again once one the host refused for a busy machine has given up", async () => {
     for (const claimer of [2, 0]) {
       const { pages, machines } = await arcade(3);
@@ -414,6 +461,8 @@ describe("an arcade machine", () => {
     await act(player, () => Promise.all([machines[1]!.claim(0), machines[1]!.claim(0)]));
     await advance(3000);
     const view = machines[1]!.view(0);
+    process.stderr.write(`END ${JSON.stringify(view.record)} ${view.state?.tick}
+`);
     assert.deepEqual([view.record.phase, view.record.seed, view.mine], ["playing", "seed-1", true]);
     assert.equal(issued, 1);
     assert.deepEqual(leaves, []);
@@ -471,6 +520,8 @@ describe("an arcade machine", () => {
     await advance(12_000);
     assert.equal(pages[1]!.game.host, pages[1]!.uid, "the next in line hosts");
     const view = machines[1]!.view(0);
+    process.stderr.write(`END ${JSON.stringify(view.record)} ${view.state?.tick}
+`);
     assert.deepEqual([view.record.phase, view.record.player], ["playing", pages[2]!.uid]);
     assert.ok(view.state && view.state.tick > 600, "the watching page plays on through the handover");
     pages[2]!.stalled = true;

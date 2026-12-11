@@ -33,7 +33,6 @@ const PHASES: readonly StationPhase[] = ["idle", "playing", "over"];
 const WANTS: readonly StationWant[] = ["claim", "again", "leave", "over"];
 const SEED_LENGTH_LIMIT = 64;
 const PLAYER_LENGTH_LIMIT = 128;
-const INSTANCE_LENGTH_LIMIT = 64;
 
 export const idleStation = (run = 0, seed = ""): StationRecord => ({ run, phase: "idle", player: null, seed, score: 0 });
 
@@ -63,18 +62,18 @@ export interface StationWord {
   run: StationRun;
   // marks the word sent as the host served the run, so a page hearing it plays from the seed
   start: boolean;
-  // counts the host page's changes to the machine; a reloaded page counts afresh, so it names its `instance` too
+  // counts the host page's changes to the machine; a reloaded page counts afresh, so it names when it started as `since`
+  since: number;
   revision: number;
-  instance: string;
 }
 
 export function readStationRun(message: Record<string, unknown>, stations: number): StationWord | null {
-  const { station, run, player, seed, start, revision, instance } = message;
-  if (!isCount(station) || station >= stations || !isCount(run) || typeof start !== "boolean" || !isCount(revision)) return null;
+  const { station, run, player, seed, start, since, revision } = message;
+  if (!isCount(station) || station >= stations || !isCount(run) || typeof start !== "boolean") return null;
+  if (!isCount(since) || !isCount(revision)) return null;
   if (typeof seed !== "string" || seed.length > SEED_LENGTH_LIMIT) return null;
-  if (typeof instance !== "string" || instance.length === 0 || instance.length > INSTANCE_LENGTH_LIMIT) return null;
   if (player !== null && !isPlayer(player)) return null;
-  return { station, run: { run, player, seed }, start, revision, instance };
+  return { station, run: { run, player, seed }, start, since, revision };
 }
 
 export function readStationRequest(message: Record<string, unknown>, stations: number): StationRequest | null {

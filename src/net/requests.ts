@@ -17,8 +17,8 @@ export interface RequestChannel<Request> {
   read(message: Record<string, unknown>): Request | null;
   // whether the state the request asks for has appeared, so it needs sending no more
   answered(request: Request): boolean;
-  // a press dropped unanswered: too old, turned down by a host since replaced, or the page only watches now
-  expired?(request: Request): void;
+  // a press leaving the queue, answered or not: its state appeared, the host turned it down, or it is too old to send
+  dropped?(request: Request): void;
 }
 
 export interface RequestPacing {
@@ -155,7 +155,7 @@ export function wireRequests<Request extends object>(
   const letGo = (keep: (entry: Pressed<Request>) => boolean): void => {
     const dropped = pressed.filter((entry) => !keep(entry));
     pressed = pressed.filter(keep);
-    for (const entry of dropped) if (!channel.answered(entry.request)) channel.expired?.(entry.request);
+    for (const entry of dropped) channel.dropped?.(entry.request);
   };
   const handleHere = (request: Request): void => {
     const me = game.me();
@@ -202,7 +202,7 @@ export function wireRequests<Request extends object>(
     if (host === null) return;
     if (game.isHost()) {
       for (const entry of pressed) handleHere(entry.request);
-      pressed = [];
+      letGo(() => false);
       return;
     }
     for (const entry of pressed) {

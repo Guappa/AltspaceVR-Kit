@@ -88,8 +88,8 @@ interface Local<State, Input> {
   pending: Press | null;
   // the run as the host last said it; anyone can write a record naming any player or seed, so only this word opens a session
   heard: StationRun | null;
-  // the host page whose word `heard` is, and that word's revision
-  heardFrom: { uid: string; instance: string } | null;
+  // the host page whose word `heard` is, by its uid and start time, and that word's revision
+  heardFrom: { uid: string; since: number } | null;
   revision: number;
   // this page's own words as host count on from here alone, so a word heard while another hosted never lowers them
   sent: number;
@@ -142,17 +142,21 @@ export async function wireStations<State, Input>(
   };
   const holdsAnother = (uid: string | undefined, station: number): boolean =>
     records.some((record, index) => index !== station && record.phase !== "idle" && record.player === uid);
-  // a press the host turned down settles no run, so it is let go for a later press to take its place
+  // a press no longer asked for is let go for a later one; one the record shows served waits on the host's word to start it
   const letGoPress = (request: StationRequest): void => {
-    const { pending } = locals[request.station]!;
-    if (pending?.run === request.run && pending.seed === request.seed) locals[request.station]!.pending = null;
+    const local = locals[request.station]!;
+    const { pending } = local;
+    if (pending?.run !== request.run || pending.seed !== request.seed) return;
+    const record = records[request.station]!;
+    if (record.run === pending.run && record.player === room.me() && record.seed === pending.seed) return;
+    local.pending = null;
   };
   const requests = wireRequests(scene, room, {
     tag: `${options.tag}:ask`,
     read: (message) => readStationRequest(message, options.count),
     answered: (request) =>
       stationAnswered(request, records[request.station]!, room.me(), holdsAnother(room.me(), request.station)),
-    expired: letGoPress,
+    dropped: letGoPress,
   });
 
   // the host's word on the pressed run, or past it, settles the press; one there naming someone else or another seed refused it
@@ -198,17 +202,16 @@ export async function wireStations<State, Input>(
   };
 
   const hostTag = `${options.tag}:host`;
-  // a host page that reloads counts its revisions from 0 again, so pages compare them only within one page's run
-  const instance = crypto.randomUUID();
-  const retired = new Set<string>();
+  // a host page that reloads counts its revisions from 0 again, so its words name when the page started, by the one device's clock
+  const since = Date.now();
   const announce = (station: number, start: boolean): void => {
     const local = locals[station]!;
     const run = stationRunOf(records[station]!);
     local.heard = run;
     const me = room.me();
-    local.heardFrom = me ? { uid: me, instance } : null;
+    local.heardFrom = me ? { uid: me, since } : null;
     scene
-      .OneShot({ tag: hostTag, station, ...run, start, revision: local.sent, instance })
+      .OneShot({ tag: hostTag, station, ...run, start, since, revision: local.sent })
       .catch((error: unknown) => console.warn(TEXT.stations.unannounced(station, errorCode(error))));
   };
   let announcedAt = Number.NEGATIVE_INFINITY;
@@ -225,15 +228,14 @@ export async function wireStations<State, Input>(
     const sender = senderOf(scene, event.detail.fromId);
     if (!message || !sender || sender.uid !== room.host || room.isHost()) return;
     const word = readStationRun(message, options.count);
-    if (!word || retired.has(word.instance)) return;
+    if (!word) return;
     const local = locals[word.station]!;
     const from = local.heardFrom;
-    const sameHost = from?.uid === sender.uid;
-    // one-shots can arrive out of order, so a word older than one applied would turn the machine back; a new host page counts afresh
-    if (sameHost && from.instance === word.instance && word.revision < local.revision) return;
-    if (sameHost && from.instance !== word.instance) retired.add(from.instance);
+    // one-shots can arrive out of order, so a word older than one applied would turn the machine back; a new host counts afresh
+    if (from?.uid === sender.uid && (word.since < from.since || (word.since === from.since && word.revision < local.revision)))
+      return;
     local.heard = word.run;
-    local.heardFrom = { uid: sender.uid, instance: word.instance };
+    local.heardFrom = { uid: sender.uid, since: word.since };
     local.revision = word.revision;
     sync(word.station, word.start);
   };
