@@ -9,7 +9,7 @@ export interface TravelRecord<Area extends string = string> {
   area: Area;
   // whether this decision carries players standing in another area, or only moves the spawn point
   carry: boolean;
-  // the host's clock at the last owner reset, 0 for none; a reset carries everyone standing in an area back to its arrival
+  // the host's clock when this decision was an owner reset, 0 when not; a reset carries everyone standing in an area back to its arrival
   resetAt: number;
   doorwayOpen: boolean;
 }

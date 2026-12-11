@@ -18,7 +18,7 @@ export const decidedTravel = <Area extends string>(
   decision: record.decision + 1,
   area,
   carry: decision.carry === true,
-  resetAt: decision.reset === true ? now : record.resetAt,
+  resetAt: decision.reset === true ? now : 0,
 });
 
 export const doorwayTravel = <Area extends string>(record: TravelRecord<Area>, open: boolean): TravelRecord<Area> => ({

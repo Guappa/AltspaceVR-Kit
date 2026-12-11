@@ -105,10 +105,10 @@ export async function wireAreaTravel<Area extends string>(
   const spawn = spawnPoint(scene);
 
   let record = restingTravel(options.initial);
-  // a new host numbers on from every decision seen, so no guest takes its first decision for one already weighed
+  // every new decision numbers on from every decision seen, its own included, so no guest takes it for one already weighed
   let highestDecision = 0;
-  // a reset made before this page joined is history, not a call to move: the first record read sets it
-  let resetSeen = 0;
+  // a reset in the record read on loading is history, not a call to move
+  let loadedDecision = 0;
   let weighed: number | null = null;
   let settled = false;
   let joined = false;
@@ -143,13 +143,15 @@ export async function wireAreaTravel<Area extends string>(
     if (moved) placeSpawn(next.area);
   };
 
+  // a reset is as fresh as its decision; only a joiner compares clocks, since the reset may predate its join
+  const resetNewer = (joining: boolean): boolean =>
+    record.resetAt > 0 && (!joining || (record.decision > loadedDecision && record.resetAt > joinedAt - RESET_CLOCK_LEEWAY_MS));
+
   const weigh = (): void => {
     if (!mayMove()) return;
-    const resetNewer = record.resetAt > resetSeen && record.resetAt > joinedAt - RESET_CLOCK_LEEWAY_MS;
-    resetSeen = Math.max(resetSeen, record.resetAt);
     const joining = !joined;
     joined = true;
-    const carry = carries(record, { standing, weighed, joining, resetNewer });
+    const carry = carries(record, { standing, weighed, joining, resetNewer: resetNewer(joining) });
     weighed = record.decision;
     if (carry) carryTo(record.area);
   };
@@ -168,6 +170,12 @@ export async function wireAreaTravel<Area extends string>(
   let repeatUntil = 0;
   // the host repeats its own word, never the record, which can be a stranger's write adopted just after a handover
   let told: TravelWord<Area> | null = null;
+  let revision = 0;
+  // a page's word belongs to its tenure, so a later one never republishes it
+  const stopTelling = (): void => {
+    told = null;
+    repeatUntil = 0;
+  };
   const tell = ({ record: word, revision }: TravelWord<Area>): void => {
     void scene
       .OneShot({ ...word, revision, tag: hostTag })
@@ -187,7 +195,8 @@ export async function wireAreaTravel<Area extends string>(
   };
   const publish = (next: TravelRecord<Area>): void => {
     void owned.write(key, next);
-    told = { record: next, revision: (told?.revision ?? 0) + 1 };
+    revision += 1;
+    told = { record: next, revision };
     tell(told);
     repeatUntil = Date.now() + REPEAT_FOR_MS;
     accept(next);
@@ -196,7 +205,7 @@ export async function wireAreaTravel<Area extends string>(
   const initial = readTravelRecord(await store.read(options.path, FEATURE), names);
   if (initial) record = initial;
   highestDecision = record.decision;
-  resetSeen = record.resetAt;
+  loadedDecision = record.decision;
   placeSpawn(record.area);
   store.watch(options.path, (value) => {
     if (disposed || room.isHost()) return;
@@ -217,6 +226,7 @@ export async function wireAreaTravel<Area extends string>(
     if (heardFrom === fromHost.sender.id && word.revision < heardRevision) return;
     heardFrom = fromHost.sender.id;
     heardRevision = word.revision;
+    stopTelling();
     accept(word.record);
   };
   scene.On("one-shot", hear);
@@ -245,7 +255,10 @@ export async function wireAreaTravel<Area extends string>(
     settled = true;
     weigh();
   }, options.settleMs ?? ROOM_SETTLE_MS);
-  const checkTimer = setInterval(tenure.mark, CHECK_MS);
+  const checkTimer = setInterval(() => {
+    tenure.mark();
+    if (!room.isHost()) stopTelling();
+  }, CHECK_MS);
   const repeatTimer = setInterval(() => {
     if (told && hostDecides() && Date.now() <= repeatUntil) tell(told);
   }, REPEAT_EVERY_MS);
@@ -255,7 +268,7 @@ export async function wireAreaTravel<Area extends string>(
   return {
     decide(area, decision = {}) {
       if (!hostDecides()) return false;
-      publish(decidedTravel(ownRecord(), area, decision, Date.now()));
+      publish(decidedTravel({ ...ownRecord(), decision: highestDecision }, area, decision, Date.now()));
       return true;
     },
     openDoorway(open) {

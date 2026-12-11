@@ -255,6 +255,44 @@ describe("area travel", () => {
     assert.deepEqual(guest.moves, ["yard", "roof"]);
   });
 
+  it("numbers on from the other host's decisions when a page hosts again, and never repeats its old word", async () => {
+    const { network, travellers } = await plaza(3);
+    const [first, second, guest] = travellers as [Traveller, Traveller, Traveller];
+    await decide(first, "yard", { carry: true });
+    await advance(500);
+    await runAs(first.page, () => first.page.handover.handOver());
+    while (!second.page.game.isHost()) await advance(100);
+    await decide(second, "roof", { carry: true });
+    await advance(500);
+    guest.stand("roof");
+    await runAs(second.page, () => second.page.handover.handOver());
+    while (!first.page.game.isHost()) await advance(100);
+    await decide(first, "hall", { carry: true });
+    await advance(REPEAT_FOR_MS);
+    assert.deepEqual(guest.moves, ["yard", "roof", "hall"]);
+    assert.equal(guest.travel.view().area, "hall");
+  });
+
+  it("resets players on a successor's reset though its clock runs behind its predecessor's", async () => {
+    const network = await arcadeRoom(1);
+    await join(network, { ...playerOf(1), skew: -RESET_LEEWAY_MS / 2 }, BUILD);
+    await join(network, playerOf(2), BUILD);
+    const travellers: Traveller[] = [];
+    for (let index = 0; index < 3; index++) travellers.push(await board(network.page(playerOf(index).uid)));
+    const [old, heir, guest] = travellers as [Traveller, Traveller, Traveller];
+    for (const traveller of travellers) traveller.stand("hall");
+    await advance(ROOM_SETTLE_MS + 1000);
+    await decide(old, "yard", { reset: true });
+    await advance(500);
+    assert.deepEqual(guest.moves, ["yard"]);
+    guest.stand("yard");
+    await leave(network, old.page.uid);
+    while (!heir.page.game.isHost()) await advance(100);
+    await decide(heir, "yard", { reset: true });
+    await advance(500);
+    assert.deepEqual(guest.moves, ["yard", "yard"]);
+  });
+
   it("republishes none of an adopted stranger's carry when the new host opens the doorway", async () => {
     const { network, travellers } = await plaza(4);
     const [, heir, stranger, guest] = travellers as [Traveller, Traveller, Traveller, Traveller];
