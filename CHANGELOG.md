@@ -6,6 +6,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.58.0] - 2026-12-11
+
 ### Changed
 
 - The skills sync is `npx --no altspacevr-kit-skills`, run in the world's `page/` (`npx --no -- altspacevr-kit-skills
