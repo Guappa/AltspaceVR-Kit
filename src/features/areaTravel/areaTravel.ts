@@ -161,12 +161,12 @@ export async function wireAreaTravel<Area extends string>(
     if (carry) carryTo(record.area);
   };
 
-  // the outgoing host's last record can land just after the handover, so the new host takes it on rather than putting it back
+  // the outgoing host's last record can land just after the handover, so the new host takes its area and doorway until it first speaks
   const adoptsPredecessor = (value: unknown): boolean => {
-    if (!tenure.justTookOver()) return false;
+    if (!tenure.justTookOver() || told !== null) return false;
     const stored = readTravelRecord(value, names);
     if (stored === null || stored.serial <= record.serial) return false;
-    take(stored, null);
+    take({ ...record, serial: stored.serial, area: stored.area, doorwayOpen: stored.doorwayOpen }, null);
     return true;
   };
   const key: OwnedKey = { path: options.path, feature: FEATURE, current: () => record, adopts: adoptsPredecessor };
@@ -175,6 +175,7 @@ export async function wireAreaTravel<Area extends string>(
   let repeatUntil = 0;
   // the host repeats its own word, never the record, which can be a stranger's write adopted just after a handover
   let told: TravelWord<Area> | null = null;
+  // numbers this page's words and the serials of its writes across all its tenures, only ever upward
   let revision = 0;
   // a page's word belongs to its tenure, so a later one never republishes it
   const stopTelling = (): void => {
@@ -186,12 +187,12 @@ export async function wireAreaTravel<Area extends string>(
       .OneShot({ ...word, revision, tag: hostTag })
       .catch((error: unknown) => console.warn(TEXT.areaTravel.newsMissed(word.area, errorCode(error))));
   };
-  // an adopted record lends the host its area and serial, never a carry, decision or reset to republish
+  // an adopted record lends the host its area, never a carry, decision or reset to republish
   const ownRecord = (): TravelRecord<Area> => {
     const { carry, resetAt } = told?.record ?? restingTravel(record.area);
     return { ...record, decision: decisions, carry, resetAt };
   };
-  // once a host word is in, a record no newer than the current one is a delayed write and changes nothing
+  // records only place a joiner; once a host word is in, a record is a delayed or stranger's write and changes nothing
   let wordAccepted = false;
   const accept = (word: TravelRecord<Area>, host: string | null): void => {
     wordAccepted = true;
@@ -199,12 +200,13 @@ export async function wireAreaTravel<Area extends string>(
     weigh();
   };
   const publish = (next: TravelRecord<Area>): void => {
-    void owned.write(key, next);
     revision += 1;
-    told = { record: next, revision };
+    const written = { ...next, serial: revision };
+    void owned.write(key, written);
+    told = { record: written, revision };
     tell(told);
     repeatUntil = Date.now() + REPEAT_FOR_MS;
-    accept(next, localPlayer(scene)?.id ?? null);
+    accept(written, localPlayer(scene)?.id ?? null);
   };
 
   const initial = readTravelRecord(await store.read(options.path, FEATURE), names);
@@ -214,22 +216,20 @@ export async function wireAreaTravel<Area extends string>(
   store.watch(options.path, (value) => {
     if (disposed || room.isHost()) return;
     const heard = readTravelRecord(value, names);
-    if (heard && !(wordAccepted && heard.serial <= record.serial)) take(heard, null);
+    if (heard && !wordAccepted) take(heard, null);
   });
 
-  // the app's session id of the host page whose word was last heard, and that word's revision
-  let heardFrom: string | null = null;
-  let heardRevision = 0;
+  // the highest revision heard from each app session, kept across handovers so a page hosting again can't replay an earlier tenure
+  const heardRevisions = new Map<string, number>();
   // anyone may write the record, so a carry happens only on the word of the host the room knows
   const hear = (event: CustomEvent<BS.OneShotDetail>): void => {
     const fromHost = fromRoomHost(scene, room, event.detail, hostTag);
     if (disposed || !fromHost) return;
     const word = readTravelWord(fromHost.message, names);
     if (!word) return;
-    // one-shots arrive out of order, so revisions count within the app-listed session; an earlier page's session finds no sender
-    if (heardFrom === fromHost.sender.id && word.revision < heardRevision) return;
-    heardFrom = fromHost.sender.id;
-    heardRevision = word.revision;
+    // one-shots arrive out of order and repeat, so only a revision above all heard from that session is news
+    if (word.revision <= (heardRevisions.get(fromHost.sender.id) ?? 0)) return;
+    heardRevisions.set(fromHost.sender.id, word.revision);
     stopTelling();
     accept(word.record, fromHost.sender.id);
   };

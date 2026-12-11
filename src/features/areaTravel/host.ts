@@ -14,7 +14,6 @@ export const decidedTravel = <Area extends string>(
   now: number,
 ): TravelRecord<Area> => ({
   ...record,
-  serial: record.serial + 1,
   decision: record.decision + 1,
   area,
   carry: decision.carry === true,
@@ -23,7 +22,6 @@ export const decidedTravel = <Area extends string>(
 
 export const doorwayTravel = <Area extends string>(record: TravelRecord<Area>, open: boolean): TravelRecord<Area> => ({
   ...record,
-  serial: record.serial + 1,
   doorwayOpen: open,
 });
 

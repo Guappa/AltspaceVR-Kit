@@ -283,6 +283,67 @@ describe("area travel", () => {
     assert.equal(guest.travel.view().area, "yard");
   });
 
+  it("decides and opens the doorway after adopting a record whose serial is the highest count", async () => {
+    const { network, travellers } = await plaza(4);
+    const [old, heir, forger, guest] = travellers as [Traveller, Traveller, Traveller, Traveller];
+    await leave(network, old.page.uid);
+    while (!heir.page.game.isHost()) await advance(100);
+    const forged = { serial: Number.MAX_SAFE_INTEGER, decision: 0, area: "roof", carry: false, resetAt: 0, doorwayOpen: false };
+    await runAs(forger.page, () => forger.page.store.write(PATH, forged, "Forger"));
+    await advance(500);
+    await decide(heir, "yard", { carry: true });
+    await runAs(heir.page, () => heir.travel.openDoorway(true));
+    await advance(500);
+    assert.deepEqual(guest.moves, ["yard"]);
+    assert.equal(guest.travel.view().area, "yard");
+    assert.equal(guest.travel.view().doorwayOpen, true);
+  });
+
+  it("keeps a successor's word when the predecessor's record with a higher serial lands after it", async () => {
+    const { network, travellers } = await plaza(3);
+    const [old, heir, guest] = travellers as [Traveller, Traveller, Traveller];
+    network.drops = ({ to, message }) => to === heir.page && message.tag === `${TAG}:host`;
+    network.stateDelays = (page, path) => {
+      if (path !== PATH) return 0;
+      if (page === heir.page) return 60_000;
+      return page === guest.page && !heir.page.game.isHost() ? 20_000 : 0;
+    };
+    await decide(old, "roof");
+    await decide(old, "hall");
+    await decide(old, "roof");
+    await advance(500);
+    await leave(network, old.page.uid);
+    while (!heir.page.game.isHost()) await advance(100);
+    await decide(heir, "yard");
+    await advance(25_000);
+    assert.equal(guest.travel.view().area, "yard");
+    assert.equal(guest.spawns.at(-1), "yard");
+  });
+
+  it("drops a delayed word from a page's earlier tenure once it hosts again", async () => {
+    const { network, travellers } = await plaza(3);
+    const [first, second, guest] = travellers as [Traveller, Traveller, Traveller];
+    let toGuest = 0;
+    network.delays = ({ from, to, message }) =>
+      from === first.page && to === guest.page && message.tag === `${TAG}:host` && toGuest++ === 0 ? 40_000 : 0;
+    const decidedAt = elapsed();
+    await decide(first, "yard", { carry: true });
+    await advance(REPEAT_EVERY_MS + 500);
+    assert.deepEqual(guest.moves, ["yard"], "the repeat carries while the first word is held back");
+    guest.stand("yard");
+    await runAs(first.page, () => first.page.handover.handOver());
+    while (!second.page.game.isHost()) await advance(100);
+    await decide(second, "roof", { carry: true });
+    await advance(500);
+    guest.stand("roof");
+    await runAs(second.page, () => second.page.handover.handOver());
+    while (!first.page.game.isHost()) await advance(100);
+    assert.ok(elapsed() < decidedAt + 40_000, "the first page hosts again before its held word lands");
+    await advance(decidedAt + 41_000 - elapsed());
+    assert.deepEqual(guest.moves, ["yard", "roof"]);
+    assert.equal(guest.travel.view().area, "roof");
+  });
+
   it("carries on each decision when a page hosts again, and never repeats its old word", async () => {
     const { network, travellers } = await plaza(3);
     const [first, second, guest] = travellers as [Traveller, Traveller, Traveller];
