@@ -352,6 +352,16 @@ describe("an arcade machine", () => {
     assert.deepEqual(network.valueAt("arcade.machines.0"), written);
   });
 
+  it("starts no run for a claim once the host's page disposes its machines", async () => {
+    const { network, pages, machines } = await arcade(2);
+    await act(pages[0]!, () => machines[0]!.dispose());
+    await act(pages[1]!, () => machines[1]!.claim(0));
+    await advance(2000);
+    const view = machines[1]!.view(0);
+    assert.deepEqual([view.record.phase, view.mine, view.state], ["idle", false, null]);
+    assert.notEqual((network.valueAt("arcade.machines.0") as { phase?: string } | undefined)?.phase, "playing");
+  });
+
   it("lets the player leave, and every page drops its copy of the run", async () => {
     const { pages, machines } = await arcade(2);
     await act(pages[1]!, () => machines[1]!.claim(0));

@@ -238,7 +238,10 @@ export async function wireStations<State, Input>(
   };
   scene.On("one-shot", hearHost);
 
+  // the request queue keeps serving after dispose, so a disposed page must not run or announce a game
+  let disposed = false;
   const apply = (station: number, next: StationRecord): void => {
+    if (disposed) return;
     const start = next.phase === "playing" && next.run !== records[station]!.run;
     records[station] = next;
     locals[station]!.sent += 1;
@@ -405,6 +408,7 @@ export async function wireStations<State, Input>(
     },
     held,
     dispose() {
+      disposed = true;
       clearInterval(playTimer);
       clearInterval(checkTimer);
       scene.Off("one-shot", hearHost);
