@@ -42,7 +42,7 @@ The SDK covers much of what a shared game needs; reach for these before building
 A world sends only an event key, and a rule on altvr.app decides what it pays
 ([XP](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/xp.md)). App only: SDK Play mode never
 loads a status. The altvr.app admin page offers, per key, the XP, the period, the payouts and the title of the toast
-players see when it pays, so the page shows no toast of its own.
+players see when it pays, so the page shows no toast of its own for the payout.
 
 **Wiring the keys in the world is only half of it.** A key pays nothing until an admin on the platform's side links XP
 hooks to the world and writes a rule for that key; until then its status `state` is `"none"` and `canEarn(key)` stays
@@ -62,6 +62,21 @@ before relying on it.
   component sends together, so a second key at the same moment would be dropped; the tool sets it to 0 and the page
   holds each key apart from its own last grant instead.
 - Show a reward only while `canEarn` holds, and say so when the weekly limit is reached rather than paying nothing.
+- Tell each player where they stand from their own status: each key's `state` and `resetsAt` say whether it pays now,
+  is used up until a time (`"claimed"`), or pays only later (`"not_yet"`), and the weekly limit says when they have
+  earned all they can this week:
+
+  ```ts
+  rewards.onStatus((status) => {
+    if (status.xpLimitReached) return say(TEXT.xp.weekDone);
+    const found = status.keys.found_secret;
+    if (found?.state === "claimed") say(TEXT.xp.foundAlready(found.resetsAt));
+  });
+  ```
+
+  The app's own toast suits these lines, and nudges as a player nears a reward: `scene.ShowToast(text, { timeout,
+  delay, color })` shows on the calling player's page only
+  ([Showing a Toast](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-api.md#showing-a-toast)).
 
 ## World files
 
