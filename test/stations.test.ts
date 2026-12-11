@@ -356,6 +356,25 @@ describe("an arcade machine", () => {
     assert.equal(machines[1]!.view(1).record.phase, "idle");
   });
 
+  it("plays the first of two quick presses of claim or again, and sends no leave", async () => {
+    const { network, pages, machines } = await arcade(3);
+    const player = pages[1]!;
+    const leaves: unknown[] = [];
+    network.delays = ({ from, message }) => {
+      if (from === player && message.tag === "arcade:ask" && message.want === "leave") leaves.push(message);
+      return 0;
+    };
+    for (const press of [() => machines[1]!.claim(0), () => machines[1]!.again(0)]) {
+      await act(player, () => Promise.all([press(), press()]));
+      await advance(3000);
+      const view = machines[1]!.view(0);
+      assert.deepEqual([view.record.phase, view.record.player, view.mine], ["playing", player.uid, true]);
+      assert.ok(view.state !== null, `${player.label} has a session`);
+      assert.deepEqual(leaves, []);
+      await playToTheEnd(player, machines[1]!, 0);
+    }
+  });
+
   it("marks a game-over score the page's own copy of the run didn't reach as unchecked", async () => {
     const { pages, machines } = await arcade(3);
     await act(pages[1]!, () => machines[1]!.claim(0));

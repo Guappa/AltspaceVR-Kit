@@ -337,6 +337,8 @@ export async function wireStations<State, Input>(
       return;
     }
     const run = records[station]!.run + 1;
+    // a second press before the host answers would replace the seed the host is about to accept
+    if (locals[station]!.started?.run === run) return;
     let seed: string = crypto.randomUUID();
     let runId: string | null = null;
     if (options.scores) {
