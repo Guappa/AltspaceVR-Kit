@@ -23,6 +23,7 @@ import {
   join,
   linesSince,
   type Network,
+  type Player,
   reconnect,
   runAs,
 } from "./support/fakeRoom.ts";
@@ -70,11 +71,15 @@ function wire(
 }
 
 // the player's page loads again while they stay in the world, as a reload does
-async function reload({ network, pages, machines, near }: Arcade, index: number): Promise<FakePage> {
+async function reload(
+  { network, pages, machines, near }: Arcade,
+  index: number,
+  player: Player = playerOf(index),
+): Promise<FakePage> {
   const old = pages[index]!;
   old.dead = true;
   network.members = network.members.filter((member) => member.uid !== old.uid);
-  const page = await join(network, playerOf(index), BUILD);
+  const page = await join(network, player, BUILD);
   pages[index] = page;
   machines[index] = await wire(page, near);
   return page;
@@ -202,9 +207,9 @@ describe("an arcade machine", () => {
     assert.equal(host.game.host, host.uid, "the reloaded page keeps the role");
     await act(player, () => machines[2]!.again(0));
     await advance(500);
-    // a word the old page sent before it closed, heard as the host's while the room still lists that player
+    // a word the old page sent before it closed, arriving once the room lists the player's new session
     for (const page of [pages[1]!, player]) {
-      await act(page, () => page.scene.emit("one-shot", { data: late, fromId: host.sessionId, fromAdmin: false }));
+      await act(page, () => page.scene.emit("one-shot", { data: late, fromId: old.sessionId, fromAdmin: false }));
     }
     for (let step = 0; step < 40; step++) {
       await advance(100);
@@ -217,6 +222,23 @@ describe("an arcade machine", () => {
       const view = machines[index]!.view(0);
       assert.deepEqual([view.record.phase, view.state], ["idle", null], `${pages[index]!.label} drops the run`);
     }
+  });
+
+  it("follows a host that comes back on a device whose clock is behind", async () => {
+    const world = await arcade(3);
+    const { pages, machines } = world;
+    const player = pages[2]!;
+    for (const step of [() => machines[2]!.claim(0), () => machines[2]!.leave(0)]) {
+      await act(player, step);
+      await advance(2000);
+    }
+    const host = await reload(world, 0, { ...playerOf(0), skew: -600_000 });
+    await advance(2000);
+    assert.equal(host.game.host, host.uid, "the returning page keeps the role");
+    await act(player, () => machines[2]!.claim(0));
+    await advance(3000);
+    assert.equal(machines[2]!.view(0).mine, true, `${player.label} plays the new run`);
+    assert.ok(machines[1]!.view(0).state !== null, `${pages[1]!.label} watches the new run`);
   });
 
   it("keeps following a reloaded host whose old page's word it never heard arrives late", async () => {
@@ -240,7 +262,7 @@ describe("an arcade machine", () => {
     await advance(4000);
     await act(player, () => machines[2]!.leave(0));
     await advance(1000);
-    await act(watcher, () => watcher.scene.emit("one-shot", { data: late, fromId: host.sessionId, fromAdmin: false }));
+    await act(watcher, () => watcher.scene.emit("one-shot", { data: late, fromId: old.sessionId, fromAdmin: false }));
     await act(player, () => machines[2]!.claim(0));
     await advance(3000);
     const tick = (index: number): number => machines[index]!.view(0).state?.tick ?? -1;

@@ -62,18 +62,17 @@ export interface StationWord {
   run: StationRun;
   // marks the word sent as the host served the run, so a page hearing it plays from the seed
   start: boolean;
-  // counts the host page's changes to the machine; a reloaded page counts afresh, so it names when it started as `since`
-  since: number;
+  // counts the host page's changes to the machine within its session; a reloaded page is a new session and counts afresh
   revision: number;
 }
 
 export function readStationRun(message: Record<string, unknown>, stations: number): StationWord | null {
-  const { station, run, player, seed, start, since, revision } = message;
+  const { station, run, player, seed, start, revision } = message;
   if (!isCount(station) || station >= stations || !isCount(run) || typeof start !== "boolean") return null;
-  if (!isCount(since) || !isCount(revision)) return null;
+  if (!isCount(revision)) return null;
   if (typeof seed !== "string" || seed.length > SEED_LENGTH_LIMIT) return null;
   if (player !== null && !isPlayer(player)) return null;
-  return { station, run: { run, player, seed }, start, since, revision };
+  return { station, run: { run, player, seed }, start, revision };
 }
 
 export function readStationRequest(message: Record<string, unknown>, stations: number): StationRequest | null {

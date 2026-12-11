@@ -6,7 +6,7 @@ import { DEALS } from "../deals.ts";
 import { GAMES } from "../games.ts";
 import { LEDGER } from "../ledger.ts";
 import { sideQuestKeys, signatureVerifier } from "../roleKeys.ts";
-import { startServer } from "./server.ts";
+import { hopsWarning, startServer } from "./server.ts";
 
 const DEFAULT_PORT = 3000;
 
@@ -28,6 +28,9 @@ if (!usableSecret(nonceSecret)) stop(REFUSALS["secret-unset"].detail);
 const trustedHops = Number(process.env.TRUSTED_HOPS ?? 1);
 if (!Number.isInteger(trustedHops) || trustedHops < 1)
   stop(`TRUSTED_HOPS is "${process.env.TRUSTED_HOPS}"; set it to the number of proxies in front of the server (1 for one reverse proxy), or leave it unset.`);
+const trustProxy = process.env.TRUST_PROXY === "1";
+const hopsRisk = hopsWarning(trustProxy, trustedHops);
+if (hopsRisk) console.warn(`Score server: ${hopsRisk}`);
 const problem = rulesProblem({ ledger: LEDGER, deals: DEALS });
 if (problem) stop(`${problem}. Fix src/ledger.ts or src/deals.ts, then start it again.`);
 
@@ -42,7 +45,7 @@ const running = await startServer({
   dataDir: process.env.DATA_DIR ?? "data",
   port: Number(process.env.PORT ?? DEFAULT_PORT),
   host: process.env.HOST || undefined,
-  trustProxy: process.env.TRUST_PROXY === "1",
+  trustProxy,
   trustedHops,
 });
 console.log(`Score server: listening at ${running.url}`);

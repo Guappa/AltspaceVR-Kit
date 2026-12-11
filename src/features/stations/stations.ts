@@ -4,6 +4,7 @@ import type { HostedRoom } from "../../net/room.ts";
 import { type DeterministicGame, runEnded } from "../../net/session/game.ts";
 import { type GameSession, type SessionOptions, wireSessions } from "../../net/session/sessions.ts";
 import { errorCode } from "../../sdk/errors.ts";
+import { localPlayer } from "../../sdk/localPlayer.ts";
 import { readTagged, senderOf } from "../../sdk/oneShots.ts";
 import type { Store } from "../../sdk/store.ts";
 import { TEXT } from "../../text.ts";
@@ -88,8 +89,8 @@ interface Local<State, Input> {
   pending: Press | null;
   // the run as the host last said it; anyone can write a record naming any player or seed, so only this word opens a session
   heard: StationRun | null;
-  // the host page whose word `heard` is, by its uid and start time, and that word's revision
-  heardFrom: { uid: string; since: number } | null;
+  // the app's session id of the host page whose word `heard` is, and that word's revision
+  heardFrom: string | null;
   revision: number;
   // this page's own words as host count on from here alone, so a word heard while another hosted never lowers them
   sent: number;
@@ -202,16 +203,13 @@ export async function wireStations<State, Input>(
   };
 
   const hostTag = `${options.tag}:host`;
-  // a host page that reloads counts its revisions from 0 again, so its words name when the page started, by the one device's clock
-  const since = Date.now();
   const announce = (station: number, start: boolean): void => {
     const local = locals[station]!;
     const run = stationRunOf(records[station]!);
     local.heard = run;
-    const me = room.me();
-    local.heardFrom = me ? { uid: me, since } : null;
+    local.heardFrom = localPlayer(scene)?.id ?? null;
     scene
-      .OneShot({ tag: hostTag, station, ...run, start, since, revision: local.sent })
+      .OneShot({ tag: hostTag, station, ...run, start, revision: local.sent })
       .catch((error: unknown) => console.warn(TEXT.stations.unannounced(station, errorCode(error))));
   };
   let announcedAt = Number.NEGATIVE_INFINITY;
@@ -230,12 +228,10 @@ export async function wireStations<State, Input>(
     const word = readStationRun(message, options.count);
     if (!word) return;
     const local = locals[word.station]!;
-    const from = local.heardFrom;
-    // one-shots can arrive out of order, so a word older than one applied would turn the machine back; a new host counts afresh
-    if (from?.uid === sender.uid && (word.since < from.since || (word.since === from.since && word.revision < local.revision)))
-      return;
+    // one-shots arrive out of order, so revisions count within the app-listed session; an earlier page's session finds no sender
+    if (local.heardFrom === sender.id && word.revision < local.revision) return;
     local.heard = word.run;
-    local.heardFrom = { uid: sender.uid, since: word.since };
+    local.heardFrom = sender.id;
     local.revision = word.revision;
     sync(word.station, word.start);
   };

@@ -14,6 +14,7 @@ import { addressKey } from "../template/score-server/src/core/addresses.ts";
 import { addressLimiter } from "../template/score-server/src/node/addressLimit.ts";
 import {
   callerAddress,
+  hopsWarning,
   listenHost,
   type NodeLimits,
   type RunningServer,
@@ -320,6 +321,12 @@ describe("the Node host's front door", () => {
     assert.equal(callerAddress("6.6.6.6, 198.51.100.2, 172.20.0.3", "::ffff:10.1.2.3", 2), "198.51.100.2");
     assert.equal(callerAddress("198.51.100.2", "192.168.1.4", 2), "192.168.1.4");
     assert.equal(callerAddress("198.51.100.2", "127.0.0.1", 0), "127.0.0.1");
+  });
+
+  it("warns that more than one trusted hop is safe only behind a proxy locked to the one in front", () => {
+    assert.match(hopsWarning(true, 2) ?? "", /TRUSTED_HOPS is 2.*solely from the one in front/);
+    assert.equal(hopsWarning(true, 1), null);
+    assert.equal(hopsWarning(false, 2), null);
   });
 
   it("counts an IPv6 caller by its /64 and an IPv4 one whole", () => {

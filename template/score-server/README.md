@@ -99,7 +99,7 @@ check it before listing a long replayed game there.
 | `DATA_DIR` | Node only: a folder that survives restarts. Defaults to `data` (git ignores it). |
 | `PORT` | Node only. Defaults to 3000. |
 | `TRUST_PROXY` | Node only: `1` behind a reverse proxy, so the per-address limit reads each caller's address from the `X-Forwarded-For` the proxy adds rather than counting every request as the proxy's. The header is read only from a request that arrives from a loopback or private address, where a proxy sits. Leave it unset when nothing sits in front. |
-| `TRUSTED_HOPS` | Node only, with `TRUST_PROXY`: how many proxies stand in front, each adding one entry to `X-Forwarded-For`. Defaults to 1 (one reverse proxy); 2 for a CDN in front of that proxy. |
+| `TRUSTED_HOPS` | Node only, with `TRUST_PROXY`: how many proxies stand in front, each adding one entry to `X-Forwarded-For`. The default 1 assumes one reverse proxy on the same machine. Above 1 the caller's address comes from an entry a farther proxy wrote, and a caller that reaches the proxy next to the server directly can write that entry itself, so set 2 or more only when that proxy accepts traffic solely from the one in front of it (for example a CDN, with the origin locked to the CDN). The server warns at startup when it is above 1. |
 | `HOST` | Node only: the interface the server listens on. Defaults to `127.0.0.1` with `TRUST_PROXY`, so only a proxy on the same machine reaches it, and to every interface without. Set `0.0.0.0` only where the proxy runs on another machine and nothing else can reach the port. |
 
 Each host limits how fast one address is served before a request reaches the keeper: on Cloudflare the

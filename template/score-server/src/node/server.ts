@@ -92,6 +92,12 @@ export function callerAddress(forwarded: string | undefined, peer: string, trust
   return (entries.length >= trustedHops ? entries[entries.length - trustedHops] : undefined) || peer;
 }
 
+// each entry past the nearest proxy's is the earlier proxy's word, so a caller reaching the nearest one directly writes it
+export function hopsWarning(trustProxy: boolean, trustedHops: number): string | null {
+  if (!trustProxy || trustedHops <= 1) return null;
+  return `TRUSTED_HOPS is ${trustedHops}, so the per-address limit takes the caller's address from an X-Forwarded-For entry a farther proxy wrote. A caller that reaches the proxy next to this server directly can write that entry itself and spread its requests over made-up addresses. Keep it above 1 only where that proxy accepts traffic solely from the one in front of it (for example a CDN, with the origin locked to the CDN); for one proxy on the same machine, leave TRUSTED_HOPS unset.`;
+}
+
 // a proxy on the same machine reaches the server on loopback, so nothing else can reach it and name its own address
 export const listenHost = (options: Pick<NodeServerOptions, "host" | "trustProxy">): string | undefined =>
   options.host ?? (options.trustProxy ? LOOPBACK : undefined);
