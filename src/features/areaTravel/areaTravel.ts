@@ -159,9 +159,11 @@ export async function wireAreaTravel<Area extends string>(
     if (moved) placeSpawn(next.area);
   };
 
-  // a reset is as fresh as its decision; only a joiner compares clocks, since the reset may predate its join
+  // a reset is as fresh as its decision and believed only from a host word; only a joiner compares clocks, since the reset may predate its join
   const resetNewer = (joining: boolean): boolean =>
-    record.resetAt > 0 && (!joining || (!sameDecision(current(), loaded) && record.resetAt > joinedAt - RESET_CLOCK_LEEWAY_MS));
+    wordAccepted &&
+    record.resetAt > 0 &&
+    (!joining || (!sameDecision(current(), loaded) && record.resetAt > joinedAt - RESET_CLOCK_LEEWAY_MS));
 
   const weigh = (): void => {
     if (!mayMove()) return;
@@ -211,9 +213,12 @@ export async function wireAreaTravel<Area extends string>(
   };
   // records only place a joiner; once a host word is in, a record is a delayed or stranger's write and changes nothing
   let wordAccepted = false;
-  const accept = (word: TravelRecord<Area>, host: string | null): void => {
+  const adopt = (word: TravelRecord<Area>, host: string | null): void => {
     wordAccepted = true;
     take(word, host);
+  };
+  const accept = (word: TravelRecord<Area>, host: string | null): void => {
+    adopt(word, host);
     weigh();
   };
   const announceState = (): void => {
@@ -254,6 +259,8 @@ export async function wireAreaTravel<Area extends string>(
   const carryAbove = new Map<string, number>();
   // when a floored session was first heard at the floor's tenure since the host change
   const floorHeardAt = new Map<string, number>();
+  // the latest word, when the floor held its carry back, so a repeat heard once the tenure is proven still carries
+  let heldBack: (WordPlace & { session: string }) | null = null;
   let knownHost = room.host;
   const noteHost = (): void => {
     if (room.host === knownHost) return;
@@ -281,12 +288,21 @@ export async function wireAreaTravel<Area extends string>(
     noteHost();
     const session = fromHost.sender.id;
     proveTenure(session, word.tenure);
+    const floored = word.tenure <= (carryAbove.get(session) ?? 0);
+    const resumes =
+      !floored &&
+      heldBack?.session === session &&
+      heldBack.tenure === word.tenure &&
+      heldBack.revision === word.revision &&
+      sameDecision(current(), { host: session, record: word.record });
     // one-shots arrive out of order and repeat, so only a word that outranks all heard from that session is news
     const held = heardFrom.get(session);
-    if (held && !outranks(word, held)) return;
+    if (held && !outranks(word, held) && !resumes) return;
     heardFrom.set(session, { tenure: word.tenure, revision: word.revision });
+    heldBack = floored ? { session, tenure: word.tenure, revision: word.revision } : null;
     endTenure();
-    accept(word.tenure > (carryAbove.get(session) ?? 0) ? word.record : stateOnly(word.record), session);
+    if (floored) adopt(stateOnly(word.record), session);
+    else accept(word.record, session);
   };
   scene.On("one-shot", hear);
 

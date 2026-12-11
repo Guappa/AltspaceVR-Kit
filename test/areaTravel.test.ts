@@ -447,6 +447,21 @@ describe("area travel", () => {
     assert.deepEqual(guest.moves, ["yard"]);
   });
 
+  it("carries on a repeat of a word held back by the tenure floor once the tenure proves current", async () => {
+    const { travellers } = await plaza(3);
+    const [first, second, guest] = travellers as [Traveller, Traveller, Traveller];
+    guest.page.game.host = second.page.uid;
+    await advance(1500);
+    guest.page.game.host = first.page.uid;
+    await advance(100);
+    await decide(first, "yard", { carry: true });
+    await advance(500);
+    assert.deepEqual(guest.moves, [], "the floor holds the carry back");
+    assert.equal(guest.travel.view().area, "yard");
+    await advance(REPEAT_FOR_MS);
+    assert.deepEqual(guest.moves, ["yard"]);
+  });
+
   it("carries on each decision when a page hosts again, and never repeats its old word", async () => {
     const { travellers } = await plaza(3);
     const [first, second, guest] = travellers as [Traveller, Traveller, Traveller];
@@ -608,6 +623,20 @@ describe("area travel", () => {
     await decide(host, "yard", { reset: true });
     await advance(ROOM_SETTLE_MS + 1000);
     assert.deepEqual(ahead.moves, ["yard"]);
+  });
+
+  it("never resets a joiner on a stranger's record, which only places it", async () => {
+    const { network, travellers } = await plaza(2, deafen(2));
+    const [host, stranger] = travellers as [Traveller, Traveller];
+    const joiner = await board(await join(network, playerOf(2), BUILD));
+    joiner.stand("hall");
+    // a host that sees the stranger's record late puts nothing back while the joiner settles
+    network.stateDelays = (page, path) => (page === host.page && path === PATH ? 60_000 : 0);
+    const forged = { serial: 99, decision: 99, area: "hall", carry: false, resetAt: Date.now(), doorwayOpen: false };
+    await runAs(stranger.page, () => stranger.page.store.write(PATH, forged, "Forger"));
+    await advance(ROOM_SETTLE_MS + 1000);
+    assert.equal(joiner.travel.view().decision, 99, "the stranger's record places the joiner");
+    assert.deepEqual(joiner.moves, []);
   });
 
   it("carries through the doorway only while the host holds it open", async () => {
