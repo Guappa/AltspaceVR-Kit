@@ -1,3 +1,4 @@
+import { readTagged, senderOf } from "../sdk/oneShots.ts";
 import { type Store, sameStoredValue } from "../sdk/store.ts";
 import { TEXT } from "../text.ts";
 import type { HostedRoom } from "./room.ts";
@@ -28,6 +29,41 @@ const ECHO_MS = 3000;
 
 // the outgoing host's last write can land just after the handover, so its successor takes it on for this long
 export const PREDECESSOR_WRITE_MS = 3000;
+
+export interface HostTenure {
+  // called on every check, so a role taken counts from at most one check late
+  mark(): void;
+  // whether this page took the host's role recently enough that a predecessor's last write may still land
+  justTookOver(): boolean;
+}
+
+export function hostTenure(room: Pick<HostedRoom, "isHost">): HostTenure {
+  let since: number | null = null;
+  const mark = (): void => {
+    if (!room.isHost()) since = null;
+    else since ??= Date.now();
+  };
+  return {
+    mark,
+    justTookOver() {
+      mark();
+      return since !== null && Date.now() - since <= PREDECESSOR_WRITE_MS;
+    },
+  };
+}
+
+export interface HostWord {
+  message: Record<string, unknown>;
+  sender: BS.UserData;
+}
+
+// anyone may write a record or send on any tag, so the host's word is believed only from the host the room knows
+export function fromRoomHost(scene: BS.Scene, room: HostedRoom, detail: BS.OneShotDetail, tag: string): HostWord | null {
+  const message = readTagged(detail.data, tag);
+  const sender = senderOf(scene, detail.fromId);
+  if (!message || !sender || sender.uid !== room.host || room.isHost()) return null;
+  return { message, sender };
+}
 
 // two pages that both think they host put back each other's writes for as long as the split lasts, so a key is restored at most this often
 const RESTORE_EVERY_MS = 1000;

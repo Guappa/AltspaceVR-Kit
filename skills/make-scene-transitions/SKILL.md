@@ -23,6 +23,14 @@ metadata:
   in front of the player, not pinned to the view, so the room around it still answers their head; Meta lists blinks and
   environmental sound among the ways to soften a teleport
   ([locomotion comfort](https://developers.meta.com/horizon/design/locomotion-comfort-usability/)).
+- A world with several areas the room moves between together (a round that starts in another area, a reset back to
+  the first one) uses the kit's `wireAreaTravel` (`altspacevr-kit/features`) rather than its own teleports: the host
+  decides the room's area, every page moves its spawn point with it, and a player standing in another area is carried
+  once per decision, after a joiner's room settles, behind the kit's `travelVeil` where the world has one. Decide with
+  `carry` only when the moment needs everyone there; a decision without it just moves where a respawn lands. Its
+  optional doorway is a walk-through zone that carries a player into the current area while the host holds it open.
+  Carrying needs the world setting in [configure-world-settings](../configure-world-settings/SKILL.md) (Scripts may
+  move players).
 - How a thing in the world changes state (an Animator transition, a particle effect ending, a tint easing) is in
   [build-game-props-and-effects](../build-game-props-and-effects/SKILL.md), State changes.
 

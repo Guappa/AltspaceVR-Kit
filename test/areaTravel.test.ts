@@ -1,0 +1,328 @@
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it } from "node:test";
+import { type AreaTravel, type AreaTravelOptions, type TravelArea, wireAreaTravel } from "../src/features/index.ts";
+import { type Vec3, vec } from "../src/math/index.ts";
+import { ROOM_SETTLE_MS } from "../src/net/index.ts";
+import { arcadeRoom, BUILD, playerOf } from "./support/arcadeRoom.ts";
+import { advance, closeRooms, elapsed, type FakePage, join, linesSince, type Network, runAs } from "./support/fakeRoom.ts";
+
+const AREA_NAMES = ["hall", "yard", "roof"] as const;
+type AreaName = (typeof AREA_NAMES)[number];
+const ARRIVALS: Record<AreaName, TravelArea["arrival"]> = {
+  hall: { point: vec(0, 0, 0), yaw: 0 },
+  yard: { point: vec(40, 0, 0), yaw: 90 },
+  roof: { point: vec(80, 12, 0), yaw: 180 },
+};
+const PATH = "plaza.area";
+const TAG = "plaza-area";
+const RESET_LEEWAY_MS = 60_000;
+const REPEAT_EVERY_MS = 2000;
+const REPEAT_FOR_MS = 10_000;
+
+// the page only reads a teleport's position back, so a plain point stands in for the app's vector
+function Vector3(east: number, up: number, north: number): Vec3 {
+  return { x: east, y: up, z: north };
+}
+
+const movingScene = class {
+  TeleportTo(): void {}
+  SetSpawnPoint(): void {}
+};
+const stillScene = class {
+  SetSpawnPoint(): void {}
+};
+const installSdk = (scene: typeof movingScene | typeof stillScene): void => {
+  Reflect.set(globalThis, "BS", { Vector3, Scene: scene });
+};
+
+const previousSdk = Reflect.get(globalThis, "BS");
+beforeEach(() => installSdk(movingScene));
+afterEach(() => {
+  closeRooms();
+  Reflect.set(globalThis, "BS", previousSdk);
+});
+
+type ZoneHandler = (event: { detail: { user: BS.UserData } }) => void;
+const LOCAL: BS.UserData = { uid: "local", id: "local", name: "Local", isLocal: true };
+
+// a trigger zone as the app runs one: switching it back on reports a player already inside
+function fakeZone(name: string) {
+  const handlers: Record<string, ZoneHandler[]> = {};
+  let inside = false;
+  const fire = (event: string): void => {
+    for (const handler of handlers[event] ?? []) handler({ detail: { user: LOCAL } });
+  };
+  const zone = {
+    name,
+    On(event: string, handler: ZoneHandler): void {
+      handlers[event] = [...(handlers[event] ?? []), handler];
+    },
+    Off(event: string, handler: ZoneHandler): void {
+      handlers[event] = (handlers[event] ?? []).filter((kept) => kept !== handler);
+    },
+    SetActive(on: boolean): Promise<void> {
+      if (on && inside) fire("trigger-enter");
+      return Promise.resolve();
+    },
+  };
+  return {
+    zone: zone as unknown as BS.GameObject,
+    get inside(): boolean {
+      return inside;
+    },
+    enter(): void {
+      inside = true;
+      fire("trigger-enter");
+    },
+    leave(): void {
+      inside = false;
+      fire("trigger-exit");
+    },
+  };
+}
+
+interface Traveller {
+  page: FakePage;
+  travel: AreaTravel<AreaName>;
+  moves: AreaName[];
+  spawns: AreaName[];
+  stand(area: AreaName | null): void;
+  walkThroughDoorway(): void;
+}
+
+const areaAt = (east: number): AreaName => AREA_NAMES.find((area) => ARRIVALS[area].point.x === east)!;
+
+async function board(page: FakePage, extra: Partial<AreaTravelOptions<AreaName>> = {}): Promise<Traveller> {
+  const zones = Object.fromEntries(AREA_NAMES.map((area) => [area, fakeZone(area)])) as Record<
+    AreaName,
+    ReturnType<typeof fakeZone>
+  >;
+  const doorway = fakeZone("doorway");
+  const moves: AreaName[] = [];
+  const spawns: AreaName[] = [];
+  Object.assign(page.scene, {
+    TeleportTo: (position: Vec3) => {
+      moves.push(areaAt(position.x));
+      return Promise.resolve();
+    },
+    SetSpawnPoint: (east: number) => {
+      spawns.push(areaAt(east));
+      return Promise.resolve();
+    },
+  });
+  const areas = Object.fromEntries(
+    AREA_NAMES.map((area) => [area, { arrival: ARRIVALS[area], zone: zones[area].zone }]),
+  ) as Record<AreaName, TravelArea>;
+  const options = { path: PATH, tag: TAG, areas, initial: "hall" as const, doorway: doorway.zone, ...extra };
+  const travel = await runAs(page, () => wireAreaTravel(page.scene as unknown as BS.Scene, page.store, page.game, options));
+  return {
+    page,
+    travel,
+    moves,
+    spawns,
+    stand(area) {
+      for (const zone of Object.values(zones)) if (zone.inside) zone.leave();
+      if (area) zones[area].enter();
+    },
+    walkThroughDoorway() {
+      doorway.enter();
+      doorway.leave();
+    },
+  };
+}
+
+async function plaza(count: number): Promise<{ network: Network; travellers: Traveller[] }> {
+  const network = await arcadeRoom(count);
+  const travellers: Traveller[] = [];
+  for (let index = 0; index < count; index++) travellers.push(await board(network.page(playerOf(index).uid)));
+  for (const traveller of travellers) traveller.stand("hall");
+  await advance(ROOM_SETTLE_MS + 1000);
+  return { network, travellers };
+}
+
+const decide = (traveller: Traveller, area: AreaName, how?: Parameters<AreaTravel<AreaName>["decide"]>[1]): Promise<boolean> =>
+  runAs(traveller.page, () => traveller.travel.decide(area, how));
+
+// a room whose owner reset it well before anyone else joins
+async function afterOldReset(): Promise<{ network: Network; host: Traveller }> {
+  const { network, travellers } = await plaza(1);
+  const host = travellers[0]!;
+  await decide(host, "yard", { reset: true });
+  await advance(RESET_LEEWAY_MS * 2);
+  return { network, host };
+}
+
+describe("area travel", () => {
+  it("moves the spawn with every decision and carries a player standing elsewhere once per decision", async () => {
+    const { network, travellers } = await plaza(2);
+    const [host, guest] = travellers as [Traveller, Traveller];
+    assert.equal(await decide(host, "yard", { carry: true }), true);
+    await advance(500);
+    assert.deepEqual(host.moves, ["yard"]);
+    assert.deepEqual(guest.moves, ["yard"]);
+    assert.deepEqual(guest.spawns, ["hall", "yard"]);
+    guest.stand("roof");
+    // the host's word heard again is the same decision, which carries nobody twice
+    await runAs(host.page, () => host.page.scene.OneShot({ ...(network.valueAt(PATH) as object), tag: `${TAG}:host` }));
+    await advance(500);
+    assert.deepEqual(guest.moves, ["yard"]);
+    assert.equal(await decide(host, "roof"), true);
+    await advance(500);
+    assert.deepEqual(guest.moves, ["yard"], "a decision that doesn't require a carry only moves the spawn");
+    assert.deepEqual(guest.spawns, ["hall", "yard", "roof"]);
+    assert.equal(await decide(guest, "hall", { carry: true }), false, "only the host decides");
+  });
+
+  it("never carries a player standing in no area", async () => {
+    const { travellers } = await plaza(2);
+    const [host, guest] = travellers as [Traveller, Traveller];
+    guest.stand(null);
+    await decide(host, "yard", { carry: true });
+    await advance(500);
+    assert.deepEqual(guest.moves, []);
+    assert.deepEqual(guest.spawns, ["hall", "yard"]);
+  });
+
+  it("carries a page that missed the host's word from a repeat", async () => {
+    const { network, travellers } = await plaza(2);
+    const [host, guest] = travellers as [Traveller, Traveller];
+    let dropped = 0;
+    network.drops = ({ to, message }) => to === guest.page && message.tag === `${TAG}:host` && dropped++ === 0;
+    await decide(host, "yard", { carry: true });
+    await advance(500);
+    assert.deepEqual(guest.moves, []);
+    await advance(REPEAT_EVERY_MS);
+    assert.deepEqual(guest.moves, ["yard"]);
+    await advance(REPEAT_FOR_MS);
+    assert.deepEqual(guest.moves, ["yard"], "repeats of one decision carry once");
+  });
+
+  it("stops repeating once the window has passed", async () => {
+    const { network, travellers } = await plaza(2);
+    const [host, guest] = travellers as [Traveller, Traveller];
+    const decidedAt = elapsed();
+    network.drops = ({ to }) => to === guest.page && elapsed() - decidedAt <= REPEAT_FOR_MS;
+    await decide(host, "yard", { carry: true });
+    await advance(REPEAT_FOR_MS * 2);
+    const toldAfter = network.oneShots.filter(({ tag, at }) => tag === `${TAG}:host` && at > decidedAt + REPEAT_FOR_MS);
+    assert.deepEqual(toldAfter, []);
+    assert.deepEqual(guest.moves, []);
+  });
+
+  it("believes a carry only from the host the room knows", async () => {
+    const { travellers } = await plaza(3);
+    const [, guest, stranger] = travellers as [Traveller, Traveller, Traveller];
+    const forged = { serial: 9, decision: 9, area: "roof", carry: true, resetAt: 0, doorwayOpen: false, tag: `${TAG}:host` };
+    await runAs(stranger.page, () => stranger.page.scene.OneShot(forged));
+    await advance(500);
+    assert.deepEqual(guest.moves, []);
+  });
+
+  it("carries a joiner once, after the room settles", async () => {
+    const { network, travellers } = await plaza(1);
+    await decide(travellers[0]!, "yard");
+    await advance(500);
+    const joiner = await board(await join(network, playerOf(1), BUILD));
+    joiner.stand("hall");
+    await advance(1000);
+    await decide(travellers[0]!, "roof");
+    await advance(ROOM_SETTLE_MS - 1500);
+    assert.deepEqual(joiner.moves, [], "nobody is carried before the room settles");
+    await advance(1000);
+    assert.deepEqual(joiner.moves, ["roof"]);
+    await advance(10_000);
+    assert.deepEqual(joiner.moves, ["roof"]);
+  });
+
+  it("carries on an owner reset only when it is newer than the page's join", async () => {
+    const { network, host } = await afterOldReset();
+    const joiner = await board(await join(network, playerOf(1), BUILD));
+    joiner.stand("yard");
+    await advance(ROOM_SETTLE_MS + 1000);
+    assert.deepEqual(joiner.moves, [], "a reset from before the join is history");
+    await decide(host, "yard", { reset: true });
+    await advance(500);
+    assert.deepEqual(joiner.moves, ["yard"], "a reset carries back to the arrival even within the area");
+  });
+
+  it("ignores an old reset a joiner hears only after loading, and takes one a clock ahead of the host's", async () => {
+    const { network, host } = await afterOldReset();
+    const late = await join(network, playerOf(1), BUILD);
+    // the app has no value for the key yet, so the record first arrives in the room's snapshot
+    Object.assign(late.scene, { SpaceStateGet: () => Promise.resolve(undefined) });
+    const lateJoiner = await board(late);
+    lateJoiner.stand("yard");
+    await advance(ROOM_SETTLE_MS + 1000);
+    assert.deepEqual(lateJoiner.moves, []);
+    const ahead = await board(await join(network, { ...playerOf(2), skew: RESET_LEEWAY_MS / 2 }, BUILD));
+    ahead.stand("yard");
+    await decide(host, "yard", { reset: true });
+    await advance(ROOM_SETTLE_MS + 1000);
+    assert.deepEqual(ahead.moves, ["yard"]);
+  });
+
+  it("carries through the doorway only while the host holds it open", async () => {
+    const { travellers } = await plaza(2);
+    const [host, guest] = travellers as [Traveller, Traveller];
+    await decide(host, "roof");
+    await advance(500);
+    guest.walkThroughDoorway();
+    assert.deepEqual(guest.moves, []);
+    assert.equal(await runAs(host.page, () => host.travel.openDoorway(true)), true);
+    await advance(500);
+    guest.walkThroughDoorway();
+    guest.walkThroughDoorway();
+    await runAs(host.page, () => host.travel.openDoorway(false));
+    await advance(500);
+    guest.walkThroughDoorway();
+    assert.deepEqual(guest.moves, ["roof", "roof"]);
+  });
+
+  it("moves nobody from a watch-only page", async () => {
+    const { network, travellers } = await plaza(2);
+    const [host, guest] = travellers as [Traveller, Traveller];
+    guest.page.game.watchOnly = true;
+    await decide(host, "yard", { carry: true });
+    await advance(500);
+    assert.deepEqual(guest.moves, []);
+    const joiner = await join(network, playerOf(2), BUILD);
+    joiner.game.watchOnly = true;
+    const watcher = await board(joiner);
+    watcher.stand("hall");
+    await advance(ROOM_SETTLE_MS + 1000);
+    assert.deepEqual(watcher.moves, []);
+    host.page.game.watchOnly = true;
+    assert.equal(await decide(host, "roof"), false);
+  });
+
+  it("moves nothing where the app can't teleport, and says so once", async () => {
+    installSdk(stillScene);
+    const from = elapsed();
+    const { travellers } = await plaza(2);
+    const [host, guest] = travellers as [Traveller, Traveller];
+    await decide(host, "yard", { carry: true });
+    await decide(host, "roof", { carry: true });
+    await advance(500);
+    assert.deepEqual(guest.moves, []);
+    assert.deepEqual(guest.spawns, []);
+    const warned = linesSince(from, "Area travel: this app's page API has no Scene#TeleportTo");
+    assert.equal(warned.filter((line) => line.page === guest.page.label).length, 1);
+  });
+
+  it("names every problem in its options at once", async () => {
+    const { network } = await plaza(1);
+    const page = network.page(playerOf(0).uid);
+    await assert.rejects(
+      board(page, {
+        path: "",
+        initial: "cellar" as AreaName,
+        settleMs: -1,
+        areas: { hall: { arrival: { point: vec(Number.NaN, 0, 0), yaw: 0 } } } as unknown as Record<AreaName, TravelArea>,
+      }),
+      (error: Error) =>
+        ["path is empty", 'initial is "cellar"', "hall's arrival point", "hall has no presence zone", "settleMs is -1"].every(
+          (part) => error.message.includes(part),
+        ),
+    );
+  });
+});

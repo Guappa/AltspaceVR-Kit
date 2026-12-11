@@ -405,6 +405,31 @@ export const TEXT = {
     newsMissed: (reason: string): string =>
       `Environment: the other players missed an effect or a change to who may switch (${reason}). A missed effect is gone; a missed grant or revoke still holds while this host runs the room, but a page that missed it hosts next with no granted switchers, and the owner grants them again.`,
   },
+  areaTravel: {
+    badOptions: (problems: readonly string[]): string =>
+      `Area travel: the options have ${problems.length === 1 ? "a problem" : `${problems.length} problems`}, so nothing was wired: ${problems.join(" ")}`,
+    problems: {
+      noPath: "path is empty; name the space-state key the room's current area is kept under.",
+      noTag: "tag is empty; name the one-shot tag the host's decisions travel under.",
+      noAreas: "areas is empty; name each area with its arrival point, yaw and presence zone.",
+      unknownInitial: (initial: string, areas: readonly string[]): string =>
+        `initial is "${initial}", which isn't one of the areas (${areas.join(", ")}); name the area whose arrival the world's spawn matches.`,
+      badArrival: (area: string): string =>
+        `${area}'s arrival point or yaw isn't a finite number; give its point in metres and its yaw in degrees.`,
+      noZone: (area: string): string =>
+        `${area} has no presence zone; find the trigger zone covering it in the scene and pass it as zone.`,
+      badSettle: (value: unknown): string =>
+        `settleMs is ${String(value)}, and it must be a finite number of milliseconds, 0 or more; leave it out for the room's own settle time.`,
+    },
+    cannotMove: (members: readonly string[]): string =>
+      `Area travel: this app's page API has no ${members.join(", ")}, so the page neither moves the spawn point nor carries this player between areas; players walk or respawn on their own. An app or SDK update changed it; check the world's SDK watch report.`,
+    spawnFailed: (area: string, reason: string): string =>
+      `Area travel: the spawn point didn't move to ${area} (${reason}), so a respawn lands at the last arrival point that took. Rejoin; if it stays, read the app's log for the error.`,
+    moveFailed: (area: string, reason: string): string =>
+      `Area travel: carrying this player to ${area} failed (${reason}), so they stay where they stand. Press Respawn to land at ${area}'s arrival point, or rejoin the world; if it keeps failing, turn on "Scripts may move players" in the world's altvr.app settings.`,
+    newsMissed: (area: string, reason: string): string =>
+      `Area travel: the other players didn't hear the move to ${area} (${reason}), so players standing elsewhere aren't carried there; their spawn point still follows the record. Decide again to resend it.`,
+  },
   xp: {
     noKeys:
       "XP: the world named no event keys, so no XP reward was wired. List every key the world grants, as its rules on altvr.app name them.",

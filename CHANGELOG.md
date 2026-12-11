@@ -6,6 +6,15 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- `wireAreaTravel` in `altspacevr-kit/features`: areas named by the world, each with an arrival point, a yaw and a
+  presence zone, follow one current area the host decides. Every page moves its spawn point with it; a player standing
+  in another area is carried once per decision when the decision asks for it, a joiner once after the room settles,
+  and everyone in an area on an owner reset newer than their join. An optional doorway carries on entry while open, and
+  an optional `travelVeil` plays round each carry. Without the app's teleport or spawn-point capability nothing moves,
+  and the page says so once. Skill `make-scene-transitions` points at it.
+
 ### Changed
 
 - **Breaking:** `altspacevr-kit-skills --check` accepts only a kit release tag as the world's Unity package ref
