@@ -263,6 +263,9 @@ choice in a surface shader over the baked maps; the page itself writes only ligh
   pixel and takes one of its extra-light slots; on Windows it also renders shadows, the costliest light the app draws.
   The kit's `UnbakedLightGuard` (Unity package, `AltspaceVRKit.SceneChecks`) ships such lights switched off and warns;
   bake after every rebuild that touches lights, before a build.
+- An optional check: the kit's scene report (`Tools/AltspaceVR-Kit/Check this scene against the kit's rules`, or
+  `KitRuleReport.Report()` through MCP) lists lights still needing a bake and objects past Quest's per-object light
+  limit. It changes nothing and blocks no build.
 - Static scenery's shadows are baked only, never realtime; the sun stays fixed, so the bake is the whole answer and the
   shadow map is left to what moves (every caster within the realtime shadow distance draws a second time into it).
   Bakery bakes a shadow only from a renderer whose Cast Shadows is on (`ftBuildGraphics` checks `shadowCastingMode`), so
