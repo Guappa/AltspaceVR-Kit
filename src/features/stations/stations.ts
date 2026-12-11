@@ -72,12 +72,20 @@ const CHECK_MS = 1000;
 const ANNOUNCE_MS = 3000;
 const sessionIdOf = (station: number, run: number): string => `${station}:${run}`;
 
+interface Press {
+  run: number;
+  seed: string;
+  runId: string | null;
+}
+
 interface Local<State, Input> {
   session: GameSession<State, Input> | null;
   // the run, player and seed the session was opened for
   opened: string;
   // the run this page last started here, its seed and score server id; one from an earlier visit is let go
-  started: { run: number; seed: string; runId: string | null } | null;
+  started: Press | null;
+  // the press the host has yet to answer, held from the moment it is made so a second press waits on it
+  pending: Press | null;
   // the run as the host last said it; anyone can write a record naming any player or seed, so only this word opens a session
   heard: StationRun | null;
   // the host page whose word `heard` is, and that word's revision
@@ -105,6 +113,7 @@ export async function wireStations<State, Input>(
     session: null,
     opened: "",
     started: null,
+    pending: null,
     heard: null,
     heardFrom: null,
     revision: 0,
@@ -133,17 +142,39 @@ export async function wireStations<State, Input>(
   };
   const holdsAnother = (uid: string | undefined, station: number): boolean =>
     records.some((record, index) => index !== station && record.phase !== "idle" && record.player === uid);
+  // a press the host turned down settles no run, so it is let go for a later press to take its place
+  const letGoPress = (request: StationRequest): void => {
+    const { pending } = locals[request.station]!;
+    if (pending?.run === request.run && pending.seed === request.seed) locals[request.station]!.pending = null;
+  };
   const requests = wireRequests(scene, room, {
     tag: `${options.tag}:ask`,
     read: (message) => readStationRequest(message, options.count),
     answered: (request) =>
       stationAnswered(request, records[request.station]!, room.me(), holdsAnother(room.me(), request.station)),
+    expired: letGoPress,
   });
+
+  // the host's word on the pressed run, or past it, settles the press; one there naming someone else or another seed refused it
+  const settleClaim = (local: Local<State, Input>, run: StationRun): void => {
+    const { pending, started } = local;
+    if (pending && run.run >= pending.run) {
+      local.pending = null;
+      if (run.run === pending.run && run.player === room.me() && run.seed === pending.seed) {
+        local.started = pending;
+        return;
+      }
+    }
+    if (!started || run.run < started.run) return;
+    if (run.run === started.run && run.player === room.me() && run.seed === started.seed) return;
+    local.started = null;
+  };
 
   // `fresh` when the run starts as this page hears of it, so it plays from the seed
   const sync = (station: number, fresh: boolean): void => {
     const record = records[station]!;
     const local = locals[station]!;
+    if (local.heard) settleClaim(local, local.heard);
     const phaseKey = `${record.run}:${record.phase}`;
     if (phaseKey !== local.phaseKey) {
       local.phaseKey = phaseKey;
@@ -189,13 +220,6 @@ export async function wireStations<State, Input>(
       sync(station, false);
     }
   };
-  // the host's word on the claimed run, or past it, settles the claim; one there naming someone else or another seed refused it
-  const settleClaim = (local: Local<State, Input>, run: StationRun): void => {
-    const { started } = local;
-    if (!started || run.run < started.run) return;
-    if (run.run === started.run && run.player === room.me() && run.seed === started.seed) return;
-    local.started = null;
-  };
   const hearHost = (event: CustomEvent<BS.OneShotDetail>): void => {
     const message = readTagged(event.detail.data, hostTag);
     const sender = senderOf(scene, event.detail.fromId);
@@ -211,7 +235,6 @@ export async function wireStations<State, Input>(
     local.heard = word.run;
     local.heardFrom = { uid: sender.uid, instance: word.instance };
     local.revision = word.revision;
-    settleClaim(local, word.run);
     sync(word.station, word.start);
   };
   scene.On("one-shot", hearHost);
@@ -241,6 +264,7 @@ export async function wireStations<State, Input>(
     const next = servedRecord(records[request.station]!, request, by, holdsAnother(by, request.station));
     if (next === null) {
       console.log(TEXT.stations.turnedDown(request.want, request.station, room.nameOf(by)));
+      if (by === room.me()) letGoPress(request);
       return;
     }
     apply(request.station, next);
@@ -336,20 +360,25 @@ export async function wireStations<State, Input>(
       console.log(TEXT.stations.holdsAnother(station, holding));
       return;
     }
+    const local = locals[station]!;
     const run = records[station]!.run + 1;
     // a second press before the host answers would replace the seed the host is about to accept
-    if (locals[station]!.started?.run === run) return;
-    let seed: string = crypto.randomUUID();
-    let runId: string | null = null;
+    if (local.pending?.run === run) return;
+    const press: Press = { run, seed: crypto.randomUUID(), runId: null };
+    local.pending = press;
     if (options.scores) {
-      const started = await options.scores.server.startRun();
+      const started = await options.scores.server.startRun().catch((error: unknown) => {
+        if (local.pending === press) local.pending = null;
+        throw error;
+      });
       if (started.ok) {
-        seed = started.value.seed;
-        runId = started.value.runId;
+        press.seed = started.value.seed;
+        press.runId = started.value.runId;
       } else console.warn(TEXT.stations.unscored(started.message));
+      // the host's word on the run came while the server answered, so the press has nothing left to ask
+      if (local.pending !== press) return;
     }
-    locals[station]!.started = { run, seed, runId };
-    requests.send({ station, want, run, seed } satisfies StationRequest);
+    requests.send({ station, want, run, seed: press.seed } satisfies StationRequest);
   };
 
   return {

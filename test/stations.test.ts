@@ -375,6 +375,50 @@ describe("an arcade machine", () => {
     }
   });
 
+  it("takes a claim again once one the host refused for a busy machine has given up", async () => {
+    for (const claimer of [2, 0]) {
+      const { pages, machines } = await arcade(3);
+      const holder = pages[1]!;
+      const player = pages[claimer]!;
+      await act(holder, () => machines[1]!.claim(0));
+      await advance(2000);
+      await act(player, () => machines[claimer]!.claim(0));
+      await advance(35_000);
+      await act(holder, () => machines[1]!.leave(0));
+      await advance(2000);
+      assert.equal(machines[claimer]!.view(0).record.phase, "idle");
+      await act(player, () => machines[claimer]!.claim(0));
+      await advance(3000);
+      const view = machines[claimer]!.view(0);
+      assert.deepEqual([view.record.phase, view.record.player, view.mine], ["playing", player.uid, true], player.label);
+      closeRooms();
+    }
+  });
+
+  it("plays the first of two quick presses that each ask the score server for a seed", async () => {
+    let issued = 0;
+    const server = {
+      startRun: (): Promise<ServerAnswer<{ runId: string; seed: string }>> => {
+        issued += 1;
+        return Promise.resolve({ ok: true, value: { runId: `run-${issued}`, seed: `seed-${issued}` } });
+      },
+      submitRun: () => Promise.resolve({ ok: false, reason: "test", message: "kept by the test" } as const),
+    };
+    const { network, pages, machines } = await arcade(3, { scores: { server, game: "jar" } });
+    const player = pages[1]!;
+    const leaves: unknown[] = [];
+    network.delays = ({ from, message }) => {
+      if (from === player && message.tag === "arcade:ask" && message.want === "leave") leaves.push(message);
+      return 0;
+    };
+    await act(player, () => Promise.all([machines[1]!.claim(0), machines[1]!.claim(0)]));
+    await advance(3000);
+    const view = machines[1]!.view(0);
+    assert.deepEqual([view.record.phase, view.record.seed, view.mine], ["playing", "seed-1", true]);
+    assert.equal(issued, 1);
+    assert.deepEqual(leaves, []);
+  });
+
   it("marks a game-over score the page's own copy of the run didn't reach as unchecked", async () => {
     const { pages, machines } = await arcade(3);
     await act(pages[1]!, () => machines[1]!.claim(0));
