@@ -3,8 +3,8 @@ name: build-a-low-poly-landscape
 description: "Use when making an outdoor world or landscape: big simple faces, mesas, paths and props for detail, and the sky, fog, far scenery, far clipping plane and shadows outdoors; mesh ground or Terrain, scatter budgets, impostors and wayfinding (landmarks, paths and light that lead the eye)."
 metadata:
   category: "world"
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  sdk-checked: "4.0.45"
+  sdk-checked-on: "2026-12-11"
 ---
 
 # Build a low-poly landscape

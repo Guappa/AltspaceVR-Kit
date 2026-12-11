@@ -131,7 +131,7 @@ export const REFUSALS = {
   "run-not-started": {
     status: 422,
     detail:
-      "this game replays a seed the server issues, and the run id isn't one it issued in the last 30 minutes or another player already sent it; start each run with startRun and send its runId.",
+      "this game replays a seed the server issues, and the run id isn't one it issued in the last 30 minutes or was already sent (each run id is replayed once, scored or refused); start each run with startRun and send its runId.",
   },
   "score-missing": {
     status: 400,

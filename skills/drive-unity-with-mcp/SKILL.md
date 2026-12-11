@@ -3,8 +3,8 @@ name: drive-unity-with-mcp
 description: "Use when an agent inspects, edits or tests a Unity project through MCP for Unity or Creator Works MCP: check the project, choose supported tools, and recover a pending command without running it twice."
 metadata:
   category: "start"
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  sdk-checked: "4.0.45"
+  sdk-checked-on: "2026-12-11"
 ---
 
 # Drive Unity with MCP

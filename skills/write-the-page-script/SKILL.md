@@ -3,8 +3,8 @@ name: write-the-page-script
 description: "Use when writing a world's page script (index.html / script.js, the BS API): shared state, trigger zones, player controls, words in the player's language and what the page can reach."
 metadata:
   category: "page"
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-10"
+  sdk-checked: "4.0.45"
+  sdk-checked-on: "2026-12-11"
 ---
 
 # Write the page script
@@ -105,7 +105,7 @@ metadata:
   event each: an upgrade passes through an empty object and a number through a missing one. Act on a path only once its
   burst has settled (a short timer reset by each change, about 80 ms), or an upgrade reads as a sale and a new build.
 - Effects that mark a change (a build animation, a sound) play only for changes that arrive live, never for what the
-  first read or a `full` snapshot hands a joiner, or everyone joining watches every tower go up again.
+  first read or a `full` snapshot hands a joiner (one comes again after a reconnect), or everyone joining watches every tower go up again.
 - A UI Kit card's button reports through `OnChange` with `e.value === "card:action"`, not a click (pressing one in Play
   mode: [test-in-play-mode](../test-in-play-mode/SKILL.md)).
 - Every page call into Unity (`SetActive`, `SetLocalPosition`) is a round trip. A look made of dozens of parts (a weapon's
@@ -452,6 +452,10 @@ metadata:
 - Self-hosting a world's files (altvr.app "Host it yourself") would let page fixes ship by a push; it is untested
   here, so try it on a scratch world first.
 
+- A graph tells the page with Send Page Message, cheap enough for every frame, rather than Inject BullSchript, and never
+  builds code from text another player sent; the page calls graphs only after `unity-loaded`
+  ([JavaScript and Graphs](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/javascript.md)).
+  A notice for the local player is the app's toast, `scene.ShowToast` where the app has it (the kit's `watchJoins`).
 - A page that changes a material per player sends a graph message (`scene.SendToVisualScripting`), since JavaScript
   reaches only a material's main colour. The data arrives as JSON text, and the app's graph checker refuses
   `JsonUtility` and `CultureInfo`, so such a graph never runs in the app: send a colour as `"#rrggbb"`, strip the
@@ -471,4 +475,5 @@ The SDK's own pages are the source of truth for component fields, limits and API
 - [browser/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/browser/overview.md)
 - [components/special.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/special.md)
 - [visual-scripting/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md)
+- [visual-scripting/javascript.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/javascript.md)
 - [building-in-unity/tags.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/tags.md)

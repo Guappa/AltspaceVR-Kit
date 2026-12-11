@@ -3,13 +3,15 @@ name: onboard-a-new-creator
 description: "Use first, when someone new to Unity or world building wants to make an Altspace world, or a machine has never built one: what to install and at which versions, starting the first world, connecting the services the creator chooses, and the check that it all works."
 metadata:
   category: "start"
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  sdk-checked: "4.0.45"
+  sdk-checked-on: "2026-12-11"
 ---
 
 # Onboard a new creator
 
-Set the creator up in order, check each step before the next, and explain new terms the first time they come up. Look up
+Set the creator up in order, check each step before the next, and explain new terms the first time they come up, in
+the words of the SDK's [glossary](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/glossary.md) so
+they match the docs the creator will read. Look up
 current install steps for the creator's system yourself; this skill holds only what the kit requires. Ask once for
 permission to install software, for the whole list.
 
@@ -17,6 +19,9 @@ permission to install software, for the whole list.
 
 - Their system, and which devices the world is for (assume Quest unless told otherwise).
 - Which creation services they have accounts for (sound, 3D models, others); only those get set up.
+- Whether they would rather wire graphs than write code: the SDK's
+  [Getting Started with Graphs](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/getting-started.md)
+  is their first world's walkthrough then, and the page script waits until they want it.
 
 ## What to install
 
@@ -92,3 +97,5 @@ Then suggest a small first goal (a room with a light, a seat and a door) and the
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
 
 - [getting-started/installation.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/installation.md)
+- [reference/glossary.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/glossary.md)
+- [visual-scripting/getting-started.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/getting-started.md)

@@ -6,15 +6,15 @@ const REJOIN_QUIET_MS = 30_000;
 const LONGEST_NOTICE = 48;
 
 export interface JoinNotices {
-  scene: Pick<BS.Scene, "On" | "SendToVisualScripting">;
-  // the scene graph's Return ID that shows the toast (an On JS Return Value feeding Add Toast Message)
-  message: string;
+  scene: Pick<BS.Scene, "On" | "SendToVisualScripting" | "ShowToast">;
+  // for an app without `ShowToast`: the scene graph's Return ID that shows the toast (an On JS Return Value feeding Add Toast Message)
+  message?: string;
   words: (name: string) => string;
   chime?: BS.AudioSource | null;
   clock?: () => number;
 }
 
-// A native toast and a chime on every page when another player arrives, so nobody misses a friend walking in.
+// The app's toast and a chime on every page when another player arrives, so nobody misses a friend walking in.
 export function watchJoins({ scene, message, words, chime, clock = Date.now }: JoinNotices): void {
   const startedAt = clock();
   const lastNotice = new Map<string, number>();
@@ -27,7 +27,9 @@ export function watchJoins({ scene, message, words, chime, clock = Date.now }: J
     if (last !== undefined && now - last < REJOIN_QUIET_MS) return;
     const letters = Array.from(words(user.name));
     const shown = letters.length > LONGEST_NOTICE ? [...letters.slice(0, LONGEST_NOTICE - 1), "…"] : letters;
-    void scene.SendToVisualScripting(message, shown.join(""));
+    const notice = shown.join("");
+    if (scene.ShowToast) void scene.ShowToast(notice);
+    else if (message !== undefined) void scene.SendToVisualScripting(message, notice);
     chime?.PlayOneShot(0);
   });
 }

@@ -1,10 +1,10 @@
 ---
 name: share-state-and-sessions
-description: "Use when a world shares more than a simple game: keys only the owner may write, server-run matches, private instances and room info, files a world saves, leaderboards and saves players can't fake (a score server of the world's own), play credits with stakes and payouts, secrets the server deals each player, a clock every player agrees on, verifying who hosts, keeping bots out, or limiting how fast each player's requests are served."
+description: "Use when a world shares more than a simple game: keys only the owner may write, server-run matches, private instances and room info, world state every instance shares, XP rewards, files a world saves, leaderboards and saves players can't fake (a score server of the world's own), play credits with stakes and payouts, secrets the server deals each player, a clock every player agrees on, verifying who hosts, keeping bots out, or limiting how fast each player's requests are served."
 metadata:
   category: "page"
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-10"
+  sdk-checked: "4.0.45"
+  sdk-checked-on: "2026-12-11"
 ---
 
 # Share state and sessions
@@ -17,6 +17,15 @@ The SDK covers much of what a shared game needs; reach for these before building
   its own host from space state.
 - **Private instances and `GetRoomInfo`:** a separate room for a party, and which room this is, whether this player
   owns the world (`world.isOwner`) and how many it holds. The kit's `ownsWorld` reads `GetRoomInfo` first.
+- **World state:** values every instance of the world agrees on, the public one and its overflows (an event's title,
+  whether the stage is open), where space state is one room's. A game's own state stays in space state; world state is
+  app only, so a page reads `worldStateJson` or the `world-state` event while it is unavailable rather than retrying,
+  and prefixes its keys with the world's own name
+  ([World State](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/user-multiplayer.md)).
+- **XP rewards:** a world sends only an event key, on the client of the player who did the thing (every client sends it
+  for a shared moment), and the amounts are rules set on altvr.app. Show a reward only while its key's `canEarn` holds,
+  and say so when the weekly limit is reached rather than paying nothing
+  ([XP](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/xp.md)). App only.
 - **World files:** data a world saves beyond space state's lifetime; what they hold and what they can't is under World
   files, below.
 - **A shared clock:** the Sync Loop and the multiplayer overview's shared clock give every player the same time; what
@@ -168,4 +177,6 @@ The SDK's own pages are the source of truth for component fields, limits and API
 - [javascript-api/saving-data.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/saving-data.md)
 - [javascript-api/world-roles.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/world-roles.md)
 - [multiplayer/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md)
+- [javascript-api/user-multiplayer.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/user-multiplayer.md)
+- [javascript-api/xp.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/xp.md)
 - [reference/ai-agents-mcp.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/ai-agents-mcp.md)

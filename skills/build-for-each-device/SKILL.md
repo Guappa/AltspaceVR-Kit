@@ -3,8 +3,8 @@ name: build-for-each-device
 description: "Use when a world must look right and fit on every device: a Quest version by default with an optional richer PC version from the same scene, the SDK's BS and Mobile shaders, mirrors, Gaussian splats, the Quest 2 and Quest 3 platform filter, the Builder's checks (leftover APV data, the Bundle Analyzer) and the bundle size limit."
 metadata:
   category: "performance"
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  sdk-checked: "4.0.45"
+  sdk-checked-on: "2026-12-11"
 ---
 
 # Build for each device
@@ -42,6 +42,9 @@ version is an extra the creator chooses, made from the same scene:
     that page for the SDK you have, since a later one may add them. The cheapest URP shader for a material is
     [optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md), Cheaper shaders; the weather coat and
     night tint, which only URP scenery takes, are [switch-the-world-look](../switch-the-world-look/SKILL.md).
+  - A stereo (3D) photo or video screen takes the Stereo shader, set by hand since no porting picks it
+    ([Stereo](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/stereo.md)); shape the screen like one
+    eye's picture.
   - Inventory objects and avatars other players see follow their safety level
     ([build-inventory-objects](../build-inventory-objects/SKILL.md)).
 - **Mirrors** draw the scene again for each eye
@@ -63,6 +66,7 @@ The SDK's own pages are the source of truth for component fields, limits and API
 - [components/rendering.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md)
 - [shaders/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md)
 - [safety-levels/shaders.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/shaders.md)
+- [shaders/stereo.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/stereo.md)
 - [building-in-unity/platform-filter.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/platform-filter.md)
 - [building-in-unity/builder.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/builder.md)
 - [building-in-unity/publishing.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/publishing.md)

@@ -145,7 +145,7 @@ export function usageOf(kitRoot, scanDirs) {
   const code = path.join(kitRoot, shipped ? "dist" : "src");
   const declared = fs.readFileSync(path.join(code, shipped ? "src/sdk/bs.d.ts" : "sdk/bs.ts"), "utf8");
   for (const [, name] of declared.matchAll(/^\s+(?:class|const) (\w+)/gm)) note(name, "kit src/sdk/bs.ts");
-  for (const [, name] of declared.matchAll(/^\s+(?:static )?([A-Z]\w*)\(/gm)) note(name, "kit src/sdk/bs.ts");
+  for (const [, name] of declared.matchAll(/^\s+(?:static )?([A-Z]\w*)\??\(/gm)) note(name, "kit src/sdk/bs.ts");
   for (const [, name] of declared.matchAll(/On\(event: ("[\w-]+"(?: \| "[\w-]+")*)/g))
     for (const [, event] of name.matchAll(/"([\w-]+)"/g)) note(event, "kit src/sdk/bs.ts");
   const sources = [code, ...scanDirs].flatMap((root) => filesUnder(root, (name) => SCANNED.has(path.extname(name))));

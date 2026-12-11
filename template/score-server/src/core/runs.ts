@@ -1,4 +1,4 @@
-import { type Refused, refuse } from "./refusals.ts";
+import { isRefused, type Refused, refuse } from "./refusals.ts";
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -56,14 +56,26 @@ export const emptyRecord = (name: string): PlayerRecord => ({
 export const countedBefore = (record: PlayerRecord, runId: string): number | null =>
   record.counted.find(([counted]) => counted === runId)?.[1] ?? null;
 
+const recentGains = (record: PlayerRecord, hour: number): PlayerRecord["gains"] =>
+  record.gains.filter(([at]) => hour - at < HOURS_PER_DAY);
+
 function gainedWithin(record: PlayerRecord, now: number, score: number): PlayerRecord["gains"] {
   const hour = Math.floor(now / HOUR_MS);
-  const recent = record.gains.filter(([at]) => hour - at < HOURS_PER_DAY);
+  const recent = recentGains(record, hour);
   const current = recent.find(([at]) => at === hour);
   return current ? recent.map(([at, gained]): [number, number] => [at, at === hour ? gained + score : gained]) : [...recent, [hour, score]];
 }
 
 const gainOf = (gains: PlayerRecord["gains"]): number => gains.reduce((sum, [, gained]) => sum + gained, 0);
+
+// The record with one more run this minute, or why the minute or the day has no room for one; checked before a replay, so a player past either costs the server nothing.
+export function startedRun(definition: GameDefinition, record: PlayerRecord, now: number): PlayerRecord | Refused {
+  const { bounds } = definition;
+  const recentRunsAt = record.recentRunsAt.filter((at) => now - at < MINUTE_MS);
+  if (recentRunsAt.length >= bounds.maxRunsPerMinute) return refuse("too-many-runs");
+  if (gainOf(recentGains(record, Math.floor(now / HOUR_MS))) >= bounds.maxGainPerDay) return refuse("daily-gain-exceeded");
+  return { ...record, recentRunsAt: [...recentRunsAt, now] };
+}
 
 export const rankedScore = (definition: GameDefinition, record: PlayerRecord): number =>
   definition.ranking === "best" ? record.best : record.total;
@@ -80,23 +92,22 @@ function scoreOf(definition: GameDefinition, claim: RunClaim): number | Refused 
 export function countRun(definition: GameDefinition, record: PlayerRecord, claim: RunClaim, now: number): RunCounted | Refused {
   const earlier = countedBefore(record, claim.runId);
   if (earlier !== null) return { score: earlier, duplicate: true, record };
+  const started = startedRun(definition, record, now);
+  if (isRefused(started)) return started;
   const score = scoreOf(definition, claim);
   if (typeof score !== "number") return score;
   const { bounds } = definition;
   if (!Number.isInteger(score) || score < 0 || score > bounds.maxScorePerRun) return refuse("score-out-of-bounds");
-  const recentRunsAt = record.recentRunsAt.filter((at) => now - at < MINUTE_MS);
-  if (recentRunsAt.length >= bounds.maxRunsPerMinute) return refuse("too-many-runs");
   const gains = gainedWithin(record, now, score);
   if (gainOf(gains) > bounds.maxGainPerDay) return refuse("daily-gain-exceeded");
   return {
     score,
     duplicate: false,
     record: {
-      ...record,
+      ...started,
       best: Math.max(record.best, score),
       total: record.total + score,
       gains,
-      recentRunsAt: [...recentRunsAt, now],
       counted: [...record.counted, [claim.runId, score] as [string, number]].slice(-REMEMBERED_RUNS),
     },
   };

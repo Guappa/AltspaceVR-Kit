@@ -3,8 +3,8 @@ name: design-for-comfort-and-access
 description: "Use when designing how a world feels and who can use it: comfort and motion sickness (slopes, stair layout, walls, ceilings, rides; stair colliders are in generate-geometry), accessibility (seated players, one-handed play, colour-blind players, text contrast, captions and subtitles, hit targets), spawn and arrival, wayfinding from the arrival point, and safety and moderation by design. Holds the comfort pass a test run checks against."
 metadata:
   category: "world"
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-10"
+  sdk-checked: "4.0.45"
+  sdk-checked-on: "2026-12-11"
 ---
 
 # Design for comfort and access

@@ -59,6 +59,8 @@ export const TEXT = {
   },
   stateKeys: {
     emptyPart: "a dotted part is empty, from a doubled or trailing dot or an empty name",
+    prototypePart: (part: string): string =>
+      `the part "${part}" names a JavaScript object's prototype, which every page would read back as part of every object; pass a player-chosen name through keyPart`,
     partTooLong: (part: string, limit: number): string =>
       `the part "${part}" has ${part.length} characters, over the ${limit} a part may hold`,
     encodedPartTooLong: (part: string, bytes: number, limit: number): string =>
@@ -218,10 +220,12 @@ export const TEXT = {
       teleport: "the page can't move a player, so a player stays where they stand.",
       spawnPoint: "the page can't move the spawn point, so arrivals land where the world's altvr.app settings put them.",
       graphMessages: "the page can't hand work to the scene's graphs, so it does that work itself, call by call.",
+      toasts:
+        "the page's notices (a player arriving) go through the scene's toast graph, or don't show where the world has none.",
       inputNames:
         "the page can't read the app's numbers for those keys, buttons or hands, so control bindings that name them do nothing and a rider steers with the rest.",
       inputBlocking:
-        "the page blocks only the controls it can, so a rider's stick, buttons or trigger may also do the app's own moving, turning, jumping, teleporting or grappling.",
+        "the page blocks only the controls it can, so a rider's stick, buttons, stick clicks or trigger may also do the app's own moving, turning, running, jumping, teleporting, recentring or grappling.",
       objectPlacement: "the page can't move, turn, show or hide anything in the scene.",
       objectComponents: "the page can't reach sounds and bodies or add its own parts, so they stay silent or missing.",
       lights: "scene lights keep their built colour and brightness, so a player's light settings don't change them.",

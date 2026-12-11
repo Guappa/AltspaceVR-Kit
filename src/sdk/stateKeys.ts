@@ -7,6 +7,10 @@ export const STATE_KEY_LIMITS = { partCharacters: 64, encodedPartBytes: 47, keyC
 const PLAIN_PART = /^[A-Za-z0-9_\-@]*$/;
 const UNPAIRED_SURROGATE = /\p{Surrogate}/u;
 const HASHED_PART = /^h[0-9a-f]{16}$/;
+// a page rebuilding an object from its leaves would reach a prototype through these, so no key may hold them
+const PROTOTYPE_PARTS: ReadonlySet<string> = new Set(["__proto__", "prototype", "constructor"]);
+
+export const reachesPrototype = (parts: readonly string[]): boolean => parts.some((part) => PROTOTYPE_PARTS.has(part));
 
 export type Branch = { [key: string]: unknown };
 
@@ -22,6 +26,7 @@ const encodedPartLength = (part: string): number =>
 
 function partProblem(part: string): string | null {
   if (part === "") return TEXT.stateKeys.emptyPart;
+  if (PROTOTYPE_PARTS.has(part)) return TEXT.stateKeys.prototypePart(part);
   if (PLAIN_PART.test(part)) {
     return part.length > STATE_KEY_LIMITS.partCharacters
       ? TEXT.stateKeys.partTooLong(part, STATE_KEY_LIMITS.partCharacters)

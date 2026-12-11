@@ -3,8 +3,8 @@ name: test-in-play-mode
 description: "Use when testing a world in the Unity editor's Play mode: the page running in the editor, Visual Scripting graphs, scene checks and what Play mode can't show. For the real app see test-in-the-app; for several players see test-multiplayer-locally."
 metadata:
   category: "testing"
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  sdk-checked: "4.0.45"
+  sdk-checked-on: "2026-12-11"
 ---
 
 # Test in Play mode
@@ -19,6 +19,10 @@ metadata:
 - A graph that runs in Play Mode can still contain nodes the app will not run. Check the saved graph with the
   SDK's [Build Validation](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md#build-validation),
   then test the real input or event in the app. A graph that runs only when invoked manually has not passed this check.
+  In Play mode the page loads a moment after the scene starts, so a graph's On Start can call into a page that isn't
+  there yet ([JavaScript and Graphs](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/javascript.md));
+  a Wait in a flow whose event isn't a coroutine stops it with a console line naming the node
+  ([Triggering Things](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/triggers.md)).
 - Play mode serves `Assets/WebRoot` at `http://localhost:42068/`; page `console.log` shows in the Unity Console prefixed
   `[Ora JS]`.
 - Every Play pass ends by reading the console's errors (`read_console`, types `error`) and accounting for each. A graph's
