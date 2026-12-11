@@ -48,8 +48,11 @@ function fakeZone() {
     Off: (event: string) => handlers.delete(event),
     SetActive: async () => {},
   } as unknown as BS.GameObject;
+  // only the local player's colliders carry the local tags; another player's arrive untagged
   const step = (event: string, isLocal = true): void =>
-    handlers.get(event)?.({ detail: { user: { isLocal }, tag: "BSLocalCharacterFeet" } } as ZoneEvent);
+    handlers.get(event)?.({
+      detail: { user: { isLocal }, tag: isLocal ? "BSLocalCharacterFeet" : "Untagged" },
+    } as ZoneEvent);
   return { zone, step };
 }
 
