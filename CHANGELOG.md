@@ -6,6 +6,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.59.0] - 2026-12-12
+
 ### Added
 
 - `wireAreaTravel` in `altspacevr-kit/features`: areas named by the world, each with an arrival point, a yaw and a
