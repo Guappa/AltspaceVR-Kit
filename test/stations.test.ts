@@ -328,8 +328,8 @@ describe("an arcade machine", () => {
     assert.equal(claims.length, 0);
     const record = machines[1]!.view(1).record;
     const claim = { station: 1, want: "claim", run: record.run + 1, seed: "s" } as const;
-    assert.ok(stationAnswered(claim, record, pages[1]!.uid, true), "a claim the host would refuse is settled");
-    assert.ok(!stationAnswered(claim, record, pages[1]!.uid, false));
+    assert.ok(stationAnswered(claim, record, null, pages[1]!.uid, true), "a claim the host would refuse is settled");
+    assert.ok(!stationAnswered(claim, record, null, pages[1]!.uid, false));
   });
 
   it("stops playing its runs once disposed", async () => {
@@ -543,6 +543,28 @@ describe("an arcade machine", () => {
     assert.ok(view.state !== null, `${player.label} has a session`);
     const sent = new Set(asks.map((ask) => `${ask.want} ${ask.run} ${ask.seed}`));
     assert.deepEqual([...sent], [`claim 1 ${view.record.seed}`], "every ask is the first press, and none a leave");
+  });
+
+  it("takes a claim straight away when again reached the host just after the machine freed itself", async () => {
+    const { network, pages, machines } = await arcade(3);
+    const player = pages[1]!;
+    await act(player, () => machines[1]!.claim(0));
+    await playToTheEnd(player, machines[1]!, 0);
+    const run = machines[1]!.view(0).record.run;
+    network.delays = ({ to, message }) => (to === player && message.tag === "arcade:host" ? 4000 : 0);
+    network.stateDelays = (page) => (page === player ? 4000 : 0);
+    await advance((FREEING.overFreeAfterSeconds + 1) * 1000);
+    assert.equal(machines[0]!.view(0).record.phase, "idle", "the host freed the machine");
+    assert.equal(machines[1]!.view(0).record.phase, "over", `${player.label} has yet to hear it`);
+    await act(player, () => machines[1]!.again(0));
+    await advance(5000);
+    network.delays = () => 0;
+    network.stateDelays = () => 0;
+    assert.deepEqual([machines[1]!.view(0).record.phase, machines[1]!.view(0).record.run], ["idle", run]);
+    await act(player, () => machines[1]!.claim(0));
+    await advance(3000);
+    const view = machines[1]!.view(0);
+    assert.deepEqual([view.record.phase, view.record.run, view.mine], ["playing", run + 1, true]);
   });
 
   it("takes a claim on a machine whose earlier claim the host refused for holding another", async () => {

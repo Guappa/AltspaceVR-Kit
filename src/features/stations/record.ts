@@ -90,10 +90,13 @@ export function readStationRequest(message: Record<string, unknown>, stations: n
 export function stationAnswered(
   request: StationRequest,
   record: StationRecord,
+  heard: StationRun | null,
   me: string | undefined,
   holdsAnother: boolean,
 ): boolean {
   if (request.want === "claim" && holdsAnother) return true;
+  // a machine idle at the run the press saw, or past it, can take no again; only the host's word says so, as anyone can write a record
+  if (request.want === "again" && heard?.player === null && heard.run >= request.run - 1) return true;
   if (request.want === "claim" || request.want === "again") return record.run >= request.run;
   if (request.want === "leave") return record.run !== request.run || record.phase === "idle" || record.player !== me;
   return record.run !== request.run || record.phase !== "playing";

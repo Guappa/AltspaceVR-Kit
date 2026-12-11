@@ -157,7 +157,13 @@ export async function wireStations<State, Input>(
     tag: `${options.tag}:ask`,
     read: (message) => readStationRequest(message, options.count),
     answered: (request) =>
-      stationAnswered(request, records[request.station]!, room.me(), holdsAnother(room.me(), request.station)),
+      stationAnswered(
+        request,
+        records[request.station]!,
+        locals[request.station]!.heard,
+        room.me(),
+        holdsAnother(room.me(), request.station),
+      ),
     dropped: letGoPress,
   });
 
