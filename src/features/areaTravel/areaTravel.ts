@@ -105,6 +105,8 @@ export async function wireAreaTravel<Area extends string>(
   const spawn = spawnPoint(scene);
 
   let record = restingTravel(options.initial);
+  // a new host numbers on from every decision seen, so no guest takes its first decision for one already weighed
+  let highestDecision = 0;
   // a reset made before this page joined is history, not a call to move: the first record read sets it
   let resetSeen = 0;
   let weighed: number | null = null;
@@ -123,7 +125,10 @@ export async function wireAreaTravel<Area extends string>(
 
   const carryTo = (area: Area): void => {
     const { arrival, veil: look } = options.areas[area];
-    const move = (): Promise<void> => scene.TeleportTo(toVector3(arrival.point), arrival.yaw, true);
+    const decision = record.decision;
+    // the veil can hold a move a while, so it runs only if the decision it serves is still the latest
+    const due = (): boolean => mayMove() && standing !== null && record.decision === decision && record.area === area;
+    const move = (): Promise<void> => (due() ? scene.TeleportTo(toVector3(arrival.point), arrival.yaw, true) : Promise.resolve());
     const carried = options.veil && look ? options.veil.carry(look, move) : move();
     void carried.catch((error: unknown) => console.warn(TEXT.areaTravel.moveFailed(area, errorCode(error))));
   };
@@ -134,6 +139,7 @@ export async function wireAreaTravel<Area extends string>(
     if (disposed) return;
     const moved = next.area !== record.area;
     record = next;
+    highestDecision = Math.max(highestDecision, next.decision);
     if (moved) placeSpawn(next.area);
   };
 
@@ -167,23 +173,35 @@ export async function wireAreaTravel<Area extends string>(
       .OneShot({ ...word, revision, tag: hostTag })
       .catch((error: unknown) => console.warn(TEXT.areaTravel.newsMissed(word.area, errorCode(error))));
   };
+  // an adopted record lends the host its area and serial, never a carry, decision or reset to republish
+  const ownRecord = (): TravelRecord<Area> => {
+    const { decision, carry, resetAt } = told?.record ?? { ...restingTravel(record.area), decision: highestDecision };
+    return { ...record, decision, carry, resetAt };
+  };
+  // once a host word is in, a record no newer than the current one is a delayed write and changes nothing
+  let wordAccepted = false;
+  const accept = (word: TravelRecord<Area>): void => {
+    wordAccepted = true;
+    take(word);
+    weigh();
+  };
   const publish = (next: TravelRecord<Area>): void => {
     void owned.write(key, next);
     told = { record: next, revision: (told?.revision ?? 0) + 1 };
     tell(told);
     repeatUntil = Date.now() + REPEAT_FOR_MS;
-    take(next);
-    weigh();
+    accept(next);
   };
 
   const initial = readTravelRecord(await store.read(options.path, FEATURE), names);
   if (initial) record = initial;
+  highestDecision = record.decision;
   resetSeen = record.resetAt;
   placeSpawn(record.area);
   store.watch(options.path, (value) => {
     if (disposed || room.isHost()) return;
     const heard = readTravelRecord(value, names);
-    if (heard) take(heard);
+    if (heard && !(wordAccepted && heard.serial <= record.serial)) take(heard);
   });
 
   // the app's session id of the host page whose word was last heard, and that word's revision
@@ -199,8 +217,7 @@ export async function wireAreaTravel<Area extends string>(
     if (heardFrom === fromHost.sender.id && word.revision < heardRevision) return;
     heardFrom = fromHost.sender.id;
     heardRevision = word.revision;
-    take(word.record);
-    weigh();
+    accept(word.record);
   };
   scene.On("one-shot", hear);
 
@@ -238,12 +255,12 @@ export async function wireAreaTravel<Area extends string>(
   return {
     decide(area, decision = {}) {
       if (!hostDecides()) return false;
-      publish(decidedTravel(record, area, decision, Date.now()));
+      publish(decidedTravel(ownRecord(), area, decision, Date.now()));
       return true;
     },
     openDoorway(open) {
       if (!hostDecides()) return false;
-      if (record.doorwayOpen !== open) publish(doorwayTravel(record, open));
+      if (record.doorwayOpen !== open) publish(doorwayTravel(ownRecord(), open));
       return true;
     },
     view() {

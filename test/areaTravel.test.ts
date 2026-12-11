@@ -18,6 +18,7 @@ const TAG = "plaza-area";
 const RESET_LEEWAY_MS = 60_000;
 const REPEAT_EVERY_MS = 2000;
 const REPEAT_FOR_MS = 10_000;
+const LOOK = { tint: { r: 0, g: 0, b: 0 }, glow: { r: 1, g: 1, b: 1 } };
 
 // the page only reads a teleport's position back, so a plain point stands in for the app's vector
 function Vector3(east: number, up: number, north: number): Vec3 {
@@ -111,7 +112,7 @@ async function board(page: FakePage, extra: Partial<AreaTravelOptions<AreaName>>
     },
   });
   const areas = Object.fromEntries(
-    AREA_NAMES.map((area) => [area, { arrival: ARRIVALS[area], zone: zones[area].zone }]),
+    AREA_NAMES.map((area) => [area, { arrival: ARRIVALS[area], zone: zones[area].zone, veil: LOOK }]),
   ) as Record<AreaName, TravelArea>;
   const options = { path: PATH, tag: TAG, areas, initial: "hall" as const, doorway: doorway.zone, ...extra };
   const travel = await runAs(page, () => wireAreaTravel(page.scene as unknown as BS.Scene, page.store, page.game, options));
@@ -238,6 +239,71 @@ describe("area travel", () => {
     await advance(REPEAT_FOR_MS);
     assert.ok(told.length > 0);
     assert.deepEqual(new Set(told), new Set(["yard"]));
+  });
+
+  it("carries on a new host's first decision after a guest weighed the old host's", async () => {
+    const { network, travellers } = await plaza(3);
+    const [old, heir, guest] = travellers as [Traveller, Traveller, Traveller];
+    await decide(old, "yard", { carry: true });
+    await advance(500);
+    assert.deepEqual(guest.moves, ["yard"]);
+    guest.stand("yard");
+    await leave(network, old.page.uid);
+    while (!heir.page.game.isHost()) await advance(100);
+    await decide(heir, "roof", { carry: true });
+    await advance(500);
+    assert.deepEqual(guest.moves, ["yard", "roof"]);
+  });
+
+  it("republishes none of an adopted stranger's carry when the new host opens the doorway", async () => {
+    const { network, travellers } = await plaza(4);
+    const [, heir, stranger, guest] = travellers as [Traveller, Traveller, Traveller, Traveller];
+    await leave(network, travellers[0]!.page.uid);
+    while (!heir.page.game.isHost()) await advance(100);
+    const forged = { serial: 99, decision: 99, area: "roof", carry: true, resetAt: Date.now(), doorwayOpen: false };
+    await runAs(stranger.page, () => stranger.page.store.write(PATH, forged, "Forger"));
+    await advance(500);
+    await runAs(heir.page, () => heir.travel.openDoorway(true));
+    await advance(500);
+    assert.deepEqual(guest.moves, []);
+    assert.equal(guest.travel.view().area, "roof", "the adopted record still sets the area");
+  });
+
+  it("drops a carry the veil held once a newer decision returns to where the player stands", async () => {
+    const network = await arcadeRoom(2);
+    const held: (() => Promise<void>)[] = [];
+    const veil = {
+      carry: (_look: unknown, move: () => Promise<void>) => {
+        held.push(move);
+        return Promise.resolve();
+      },
+    };
+    const host = await board(network.page(playerOf(0).uid));
+    const guest = await board(network.page(playerOf(1).uid), { veil });
+    host.stand("hall");
+    guest.stand("hall");
+    await advance(ROOM_SETTLE_MS + 1000);
+    await decide(host, "yard", { carry: true });
+    await advance(500);
+    await decide(host, "hall", { carry: true });
+    await advance(500);
+    assert.equal(held.length, 1);
+    await held[0]!();
+    assert.deepEqual(guest.moves, []);
+  });
+
+  it("keeps the latest host word when an older record lands after it", async () => {
+    const { network, travellers } = await plaza(2);
+    const [host, guest] = travellers as [Traveller, Traveller];
+    let delayed = 0;
+    network.stateDelays = (page, path) => (page === guest.page && path === PATH && delayed++ === 0 ? 1000 : 0);
+    await decide(host, "yard");
+    await advance(100);
+    await decide(host, "roof");
+    // the delayed record lands before the host repeats its word
+    await advance(REPEAT_EVERY_MS - 500);
+    assert.equal(guest.travel.view().area, "roof");
+    assert.equal(guest.spawns.at(-1), "roof");
   });
 
   it("believes a carry only from the host the room knows", async () => {
