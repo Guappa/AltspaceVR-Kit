@@ -78,11 +78,10 @@ interface Local<State, Input> {
   opened: string;
   // the run this page last started here, its seed and score server id; one from an earlier visit is let go
   started: { run: number; seed: string; runId: string | null } | null;
-  // the run as the host last said it, and this page's own as the record first showed it served
+  // the run as the host last said it; anyone can write a record naming any player or seed, so only this word opens a session
   heard: StationRun | null;
-  own: StationRun | null;
-  // the host whose word `heard` is and that word's revision; on the host, the revision of its own last word
-  heardFrom: string | null;
+  // the host page whose word `heard` is and that word's revision; on the host, the revision of its own last word
+  heardFrom: { uid: string; instance: string } | null;
   revision: number;
   phaseKey: string;
   phaseSeenAt: number;
@@ -105,7 +104,6 @@ export async function wireStations<State, Input>(
     opened: "",
     started: null,
     heard: null,
-    own: null,
     heardFrom: null,
     revision: 0,
     phaseKey: "",
@@ -139,10 +137,6 @@ export async function wireStations<State, Input>(
       stationAnswered(request, records[request.station]!, room.me(), holdsAnother(room.me(), request.station)),
   });
 
-  // anyone can write a record naming any player or seed, so a session follows the host's word, or the record of this page's own request
-  const followed = ({ heard, own }: Local<State, Input>): StationRun | null =>
-    own && (!heard || heard.run < own.run) ? own : heard;
-
   // `fresh` when the run starts as this page hears of it, so it plays from the seed
   const sync = (station: number, fresh: boolean): void => {
     const record = records[station]!;
@@ -154,10 +148,7 @@ export async function wireStations<State, Input>(
       local.reportedOver = false;
       local.awaySince = null;
     }
-    const { started } = local;
-    const ownServed = started?.run === record.run && started.seed === record.seed && record.player === room.me();
-    if (ownServed && record.phase !== "idle") local.own = stationRunOf(record);
-    const run = followed(local);
+    const { started, heard: run } = local;
     const opened = run?.player ? `${run.run} ${run.player} ${run.seed}` : "";
     if (local.session && local.opened !== opened) {
       sessions.close(local.session.id);
@@ -173,13 +164,17 @@ export async function wireStations<State, Input>(
   };
 
   const hostTag = `${options.tag}:host`;
+  // a host page that reloads counts its revisions from 0 again, so pages compare them only within one page's run
+  const instance = crypto.randomUUID();
+  const retired = new Set<string>();
   const announce = (station: number, start: boolean): void => {
     const local = locals[station]!;
     const run = stationRunOf(records[station]!);
     local.heard = run;
-    local.heardFrom = room.me() ?? null;
+    const me = room.me();
+    local.heardFrom = me ? { uid: me, instance } : null;
     scene
-      .OneShot({ tag: hostTag, station, ...run, start, revision: local.revision })
+      .OneShot({ tag: hostTag, station, ...run, start, revision: local.revision, instance })
       .catch((error: unknown) => console.warn(TEXT.stations.unannounced(station, errorCode(error))));
   };
   let announcedAt = Number.NEGATIVE_INFINITY;
@@ -191,18 +186,29 @@ export async function wireStations<State, Input>(
       sync(station, false);
     }
   };
+  // the host's word on the claimed run, or past it, settles the claim; one there naming someone else or another seed refused it
+  const settleClaim = (local: Local<State, Input>, run: StationRun): void => {
+    const { started } = local;
+    if (!started || run.run < started.run) return;
+    if (run.run === started.run && run.player === room.me() && run.seed === started.seed) return;
+    local.started = null;
+  };
   const hearHost = (event: CustomEvent<BS.OneShotDetail>): void => {
     const message = readTagged(event.detail.data, hostTag);
     const sender = senderOf(scene, event.detail.fromId);
     if (!message || !sender || sender.uid !== room.host || room.isHost()) return;
     const word = readStationRun(message, options.count);
-    if (!word) return;
+    if (!word || retired.has(word.instance)) return;
     const local = locals[word.station]!;
-    // one-shots can arrive out of order, so a word older than one applied would turn the machine back; a new host counts afresh
-    if (sender.uid === local.heardFrom && word.revision < local.revision) return;
+    const from = local.heardFrom;
+    const sameHost = from?.uid === sender.uid;
+    // one-shots can arrive out of order, so a word older than one applied would turn the machine back; a new host page counts afresh
+    if (sameHost && from.instance === word.instance && word.revision < local.revision) return;
+    if (sameHost && from.instance !== word.instance) retired.add(from.instance);
     local.heard = word.run;
-    local.heardFrom = sender.uid;
+    local.heardFrom = { uid: sender.uid, instance: word.instance };
     local.revision = word.revision;
+    settleClaim(local, word.run);
     sync(word.station, word.start);
   };
   scene.On("one-shot", hearHost);

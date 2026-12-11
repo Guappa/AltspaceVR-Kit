@@ -12,8 +12,8 @@ import {
 import { replayRun } from "../src/net/index.ts";
 import { countRun, emptyRecord, type GameDefinition } from "../template/score-server/src/core/runs.ts";
 import { GAME, stateAt, TICK_MS } from "./support/arcade.ts";
-import { arcadeRoom, playerOf } from "./support/arcadeRoom.ts";
-import { advance, closeRooms, crash, elapsed, type FakePage, linesSince, type Network, runAs } from "./support/fakeRoom.ts";
+import { arcadeRoom, BUILD, playerOf } from "./support/arcadeRoom.ts";
+import { advance, closeRooms, crash, elapsed, type FakePage, join, linesSince, type Network, runAs } from "./support/fakeRoom.ts";
 
 type Machines = Stations<DropAndMergeState, number>;
 const FREEING = { overFreeAfterSeconds: 5, silentFreeAfterSeconds: 6, awayFreeAfterSeconds: 4, idleFreeAfterSeconds: null };
@@ -34,21 +34,38 @@ async function arcade(count: number, extra: Partial<StationOptions<DropAndMergeS
   const pages = [...Array(count).keys()].map((index) => network.page(playerOf(index).uid));
   const near = new Map<string, boolean>();
   const machines: Machines[] = [];
-  for (const page of pages) {
-    const options: StationOptions<DropAndMergeState, number> = {
-      path: "arcade.machines",
-      tag: "arcade",
-      count: 2,
-      game: GAME,
-      tickMs: TICK_MS,
-      freeing: FREEING,
-      near: () => near.get(page.uid) ?? true,
-      ...extra,
-    };
-    machines.push(await runAs(page, () => wireStations(page.scene as unknown as BS.Scene, page.store, page.game, options)));
-  }
+  for (const page of pages) machines.push(await wire(page, near, extra));
   await advance(1000);
   return { network, pages, machines, near };
+}
+
+function wire(
+  page: FakePage,
+  near: Map<string, boolean>,
+  extra: Partial<StationOptions<DropAndMergeState, number>> = {},
+): Promise<Machines> {
+  const options: StationOptions<DropAndMergeState, number> = {
+    path: "arcade.machines",
+    tag: "arcade",
+    count: 2,
+    game: GAME,
+    tickMs: TICK_MS,
+    freeing: FREEING,
+    near: () => near.get(page.uid) ?? true,
+    ...extra,
+  };
+  return runAs(page, () => wireStations(page.scene as unknown as BS.Scene, page.store, page.game, options));
+}
+
+// the player's page loads again while they stay in the world, as a reload does
+async function reload({ network, pages, machines, near }: Arcade, index: number): Promise<FakePage> {
+  const old = pages[index]!;
+  old.dead = true;
+  network.members = network.members.filter((member) => member.uid !== old.uid);
+  const page = await join(network, playerOf(index), BUILD);
+  pages[index] = page;
+  machines[index] = await wire(page, near);
+  return page;
 }
 
 const act = (page: FakePage, work: () => unknown): Promise<unknown> => runAs(page, work);
@@ -127,6 +144,66 @@ describe("an arcade machine", () => {
       }
       assert.equal(machines[1]!.view(0).mine, true, `${forged}: the victim still plays the run`);
       closeRooms();
+    }
+  });
+
+  it("plays no claim the host refused, though someone writes a record matching the broadcast request", async () => {
+    const { network, pages, machines } = await arcade(4);
+    const [, holder, victim, attacker] = pages as [FakePage, FakePage, FakePage, FakePage];
+    await act(holder, () => machines[1]!.claim(0));
+    await advance(3000);
+    const heard: Record<string, unknown>[] = [];
+    network.delays = ({ to, message }) => {
+      if (to === attacker && message.tag === "arcade:ask" && message.want === "claim") heard.push(message);
+      return 0;
+    };
+    await act(victim, () => machines[2]!.claim(0));
+    await advance(200);
+    const [claim] = heard as [Record<string, unknown>];
+    const forged = { run: claim.run, phase: "playing", player: victim.uid, seed: claim.seed, score: 0 };
+    await act(attacker, () => attacker.scene.SpaceStateSet("arcade.machines.0", forged));
+    for (let step = 0; step < 10; step++) {
+      await advance(1000);
+      assert.equal(machines[2]!.view(0).mine, false, `${victim.label} plays no refused claim`);
+    }
+    assert.equal(machines[0]!.view(0).record.player, holder.uid);
+    assert.equal(machines[1]!.view(0).mine, true, `${holder.label} plays on`);
+  });
+
+  it("follows a host whose page reloads, and not the words its old page sent late", async () => {
+    const world = await arcade(3);
+    const { network, pages, machines } = world;
+    const player = pages[2]!;
+    for (const step of [() => machines[2]!.claim(0), () => machines[2]!.leave(0), () => machines[2]!.claim(0)]) {
+      await act(player, step);
+      await advance(2000);
+    }
+    const old = pages[0]!;
+    let late = "";
+    network.delays = ({ from, message }) => {
+      if (from === old && message.tag === "arcade:host" && message.station === 0) late = JSON.stringify(message);
+      return 0;
+    };
+    await advance(3000);
+    const host = await reload(world, 0);
+    await advance(2000);
+    assert.equal(host.game.host, host.uid, "the reloaded page keeps the role");
+    await act(player, () => machines[2]!.again(0));
+    await advance(500);
+    // a word the old page sent before it closed, heard as the host's while the room still lists that player
+    for (const page of [pages[1]!, player]) {
+      await act(page, () => page.scene.emit("one-shot", { data: late, fromId: host.sessionId, fromAdmin: false }));
+    }
+    for (let step = 0; step < 40; step++) {
+      await advance(100);
+      assert.equal(machines[2]!.view(0).mine, true, `${player.label} plays the new run`);
+      assert.ok(machines[1]!.view(0).state !== null, `${pages[1]!.label} watches the new run`);
+    }
+    await act(player, () => machines[2]!.leave(0));
+    await advance(1000);
+    for (const index of [1, 2]) {
+      const view = machines[index]!.view(0);
+      assert.deepEqual([view.record.phase, view.state], ["idle", null], `${pages[index]!.label} drops the run`);
     }
   });
 

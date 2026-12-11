@@ -33,6 +33,7 @@ const PHASES: readonly StationPhase[] = ["idle", "playing", "over"];
 const WANTS: readonly StationWant[] = ["claim", "again", "leave", "over"];
 const SEED_LENGTH_LIMIT = 64;
 const PLAYER_LENGTH_LIMIT = 128;
+const INSTANCE_LENGTH_LIMIT = 64;
 
 export const idleStation = (run = 0, seed = ""): StationRecord => ({ run, phase: "idle", player: null, seed, score: 0 });
 
@@ -57,16 +58,23 @@ export function readStationRecord(value: unknown): StationRecord | null {
   return isPlayer(player) ? { run, phase: phase as StationPhase, player, seed, score } : null;
 }
 
-// `start` marks the word sent as the host served the run, so a page hearing it plays from the seed; `revision` counts the host's changes to the machine
-export function readStationRun(
-  message: Record<string, unknown>,
-  stations: number,
-): { station: number; run: StationRun; start: boolean; revision: number } | null {
-  const { station, run, player, seed, start, revision } = message;
+export interface StationWord {
+  station: number;
+  run: StationRun;
+  // marks the word sent as the host served the run, so a page hearing it plays from the seed
+  start: boolean;
+  // counts the host page's changes to the machine; a reloaded page counts afresh, so it names its `instance` too
+  revision: number;
+  instance: string;
+}
+
+export function readStationRun(message: Record<string, unknown>, stations: number): StationWord | null {
+  const { station, run, player, seed, start, revision, instance } = message;
   if (!isCount(station) || station >= stations || !isCount(run) || typeof start !== "boolean" || !isCount(revision)) return null;
   if (typeof seed !== "string" || seed.length > SEED_LENGTH_LIMIT) return null;
+  if (typeof instance !== "string" || instance.length === 0 || instance.length > INSTANCE_LENGTH_LIMIT) return null;
   if (player !== null && !isPlayer(player)) return null;
-  return { station, run: { run, player, seed }, start, revision };
+  return { station, run: { run, player, seed }, start, revision, instance };
 }
 
 export function readStationRequest(message: Record<string, unknown>, stations: number): StationRequest | null {
