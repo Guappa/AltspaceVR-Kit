@@ -334,7 +334,10 @@ export async function wireStations<State, Input>(
 
   // a new host may have missed the last host's words, so each run it inherits gets a session and a full silence window first
   const takeOver = (now: number): void => {
+    announcedAt = Number.NEGATIVE_INFINITY;
     for (const station of stations) {
+      // its count moves on so a late word from an earlier turn as host can't outrank what it says now
+      locals[station]!.sent += 1;
       if (records[station]!.phase !== "playing") continue;
       locals[station]!.phaseSeenAt = now;
       announce(station, false);
@@ -365,7 +368,7 @@ export async function wireStations<State, Input>(
     const local = locals[station]!;
     const run = records[station]!.run + 1;
     // a second press before the host answers would replace the seed the host is about to accept
-    if (local.pending?.run === run) return;
+    if (local.pending) return;
     const press: Press = { run, seed: crypto.randomUUID(), runId: null };
     local.pending = press;
     if (options.scores) {

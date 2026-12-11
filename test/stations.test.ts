@@ -369,6 +369,44 @@ describe("an arcade machine", () => {
     assert.ok(machines[2]!.view(0).state !== null, `${player.label} has a session`);
   });
 
+  it("plays on through a word the host sent in an earlier turn as host that arrives once it hosts again", async () => {
+    const { network, pages, machines } = await arcade(3);
+    const [first, next, player] = pages as [FakePage, FakePage, FakePage];
+    for (const step of [() => machines[2]!.claim(0), () => machines[2]!.leave(0)]) {
+      await act(player, step);
+      await advance(2000);
+    }
+    let late = "";
+    network.delays = ({ from, to, message }) => {
+      if (from === first && to === player && message.tag === "arcade:host" && message.station === 0)
+        late = JSON.stringify(message);
+      return 0;
+    };
+    await advance(3500);
+    network.delays = () => 0;
+    cutOff(first);
+    await advance(8000);
+    reconnect(network, first);
+    await advance(10_000);
+    assert.equal(first.game.host, next.uid, `${next.label} hosts`);
+    await act(player, () => machines[2]!.claim(0));
+    await advance(3000);
+    crash(network, next.uid);
+    await advance(12_000);
+    assert.equal(first.game.host, first.uid, `${first.label} hosts again`);
+    assert.equal(machines[2]!.view(0).record.run, 2);
+    const tick = (): number => machines[2]!.view(0).state?.tick ?? -1;
+    let seen = tick();
+    assert.ok(seen > 0, `${player.label} plays the run`);
+    await act(player, () => player.scene.emit("one-shot", { data: late, fromId: first.sessionId, fromAdmin: false }));
+    for (let step = 0; step < 30; step++) {
+      await advance(100);
+      assert.ok(tick() >= seen, `${player.label} went from tick ${seen} to ${tick()}`);
+      seen = tick();
+    }
+    assert.equal(machines[2]!.view(0).mine, true, `${player.label} still plays the run`);
+  });
+
   it("shows the game over with the run's score on every page, plays again, then frees after the over time", async () => {
     const { pages, machines } = await arcade(3);
     await act(pages[2]!, () => machines[2]!.claim(1));
@@ -405,6 +443,26 @@ describe("an arcade machine", () => {
       assert.deepEqual(leaves, []);
       await playToTheEnd(player, machines[1]!, 0);
     }
+  });
+
+  it("plays the first claim when the record of it arrives before the host's word and claim is pressed again", async () => {
+    const { network, pages, machines } = await arcade(3);
+    const player = pages[1]!;
+    const asks: Record<string, unknown>[] = [];
+    network.delays = ({ from, message }) => {
+      if (from === player && message.tag === "arcade:ask") asks.push(message);
+      return message.tag === "arcade:host" ? 1500 : 0;
+    };
+    await act(player, () => machines[1]!.claim(0));
+    await advance(300);
+    assert.equal(machines[1]!.view(0).record.player, player.uid, "the record arrives first");
+    await act(player, () => machines[1]!.claim(0));
+    await advance(3000);
+    const view = machines[1]!.view(0);
+    assert.deepEqual([view.record.phase, view.record.run, view.record.player, view.mine], ["playing", 1, player.uid, true]);
+    assert.ok(view.state !== null, `${player.label} has a session`);
+    const sent = new Set(asks.map((ask) => `${ask.want} ${ask.run} ${ask.seed}`));
+    assert.deepEqual([...sent], [`claim 1 ${view.record.seed}`], "every ask is the first press, and none a leave");
   });
 
   it("takes a claim on a machine whose earlier claim the host refused for holding another", async () => {
