@@ -22,10 +22,7 @@ The SDK covers much of what a shared game needs; reach for these before building
   app only, so a page reads `worldStateJson` or the `world-state` event while it is unavailable rather than retrying,
   and prefixes its keys with the world's own name
   ([World State](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/user-multiplayer.md)).
-- **XP rewards:** a world sends only an event key, on the client of the player who did the thing (every client sends it
-  for a shared moment), and the amounts are rules set on altvr.app. Show a reward only while its key's `canEarn` holds,
-  and say so when the weekly limit is reached rather than paying nothing
-  ([XP](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/xp.md)). App only.
+- **XP rewards:** event keys the page grants, with what each pays set on altvr.app; under XP rewards, below.
 - **World files:** data a world saves beyond space state's lifetime; what they hold and what they can't is under World
   files, below.
 - **A shared clock:** the Sync Loop and the multiplayer overview's shared clock give every player the same time; what
@@ -39,6 +36,32 @@ The SDK covers much of what a shared game needs; reach for these before building
   nothing; the host's limit is what holds.
 - **Agents in the app:** an app started with `-mcp` plays as an agent; check the AI Agents page for how worlds and
   spaces treat one before testing with it.
+
+## XP rewards
+
+A world sends only an event key, and a rule on altvr.app decides what it pays
+([XP](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/xp.md)). App only: SDK Play mode never
+loads a status. The altvr.app admin page offers, per key, the XP, the period, the payouts and the title of the toast
+players see when it pays, so the page shows no toast of its own.
+
+**Wiring the keys in the world is only half of it.** A key pays nothing until an admin on the platform's side links XP
+hooks to the world and writes a rule for that key; until then its status `state` is `"none"` and `canEarn(key)` stays
+false. Send the platform team the world and its key list, and check every key reads other than `"none"` in the app
+before relying on it.
+
+- The page uses `wireXpRewards(scene, room, keys, { onWeeklyLimitReached })` (`altspacevr-kit/features`) with every key
+  the world grants. It names them all to the app, keeps the newest status (a status event outranks the first reply),
+  and gives `grant(key)`, `canEarn(key)`, `status()` and `onStatus`. A page that only watches sends nothing.
+- XP goes to the player whose client sends the grant: a personal reward on the page of the player who did it, a shared
+  moment on every page present. A reward for finishing a whole game pays only players present for a share of it:
+  `roundsHeldHere()` counts the rounds this page saw finish in the current game.
+- Players see each key as its own line on altvr.app, so we recommend a few clear goals (a round won, a game finished, a
+  secret found) rather than many near-identical keys.
+- The scene holds one Grant XP for every key: `Tools/AltspaceVR-Kit/Add the XP rewards holder`, or
+  `AltspaceVRKit.XpRewardsHolder.Add()` through MCP, adds it with a BS Object Id. Its cooldown counts every key the
+  component sends together, so a second key at the same moment would be dropped; the tool sets it to 0 and the page
+  holds each key apart from its own last grant instead.
+- Show a reward only while `canEarn` holds, and say so when the weekly limit is reached rather than paying nothing.
 
 ## World files
 

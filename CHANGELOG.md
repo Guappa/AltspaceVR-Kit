@@ -15,6 +15,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   `HOST` picks another interface (the Bonto steps set `0.0.0.0`). It reads `X-Forwarded-For` only from a loopback or
   private address, and `TRUSTED_HOPS` names how many proxies add to it.
 - `sealKeys(storage, world)` takes the world's name and keeps each world's key pair apart on a shared device.
+- Skill `share-state-and-sessions`: XP keys pay nothing until the platform's admins link XP hooks to the world and write
+  a rule for each key, said up front with how to check.
 
 ### Fixed
 
@@ -46,6 +48,36 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   README enters `NONCE_SECRET` through the host's own secret settings, never a command line, and says what a replay and
   a board name can't vouch for.
 
+## [0.57.0] - 2026-12-11
+
+### Added
+
+- `wireXpRewards` (`altspacevr-kit/features`): XP rewards through the scene's one Grant XP component. It names the
+  world's keys to the app, checked against the app's key rule and limit, keeps the newest status (a status event
+  outranks the first reply), and gives `grant`, `canEarn`, `status`, `onStatus` and a one-time weekly-limit hook; a
+  watch-only page sends nothing, and each key is throttled apart from its own last grant. `roundsHeldHere` counts the
+  rounds a page saw finish in the current game, so a reward for the whole game pays only those present for a share.
+- Unity: `Tools/AltspaceVR-Kit/Add the XP rewards holder` (`XpRewardsHolder.Add()` for MCP) adds the holder with a
+  BS Object Id and a Grant XP whose Minimum Seconds is 0.
+- SDK types: `Unity.GrantXP#GrantKey`, `Scene.HostExtension` (optional) and the `host-ext` event; capabilities
+  `xpGrants` and `xpStatus`; the XP page's key rule, key limit and status order in `checks/sdk-assumptions.json`.
+- Skill: XP rewards in `share-state-and-sessions` (the feature, few clear keys, the shared cooldown).
+- The environment coat in the Unity package: `Shaders/KitCoat.hlsl`, an include for a world's own URP shaders and
+  Shader Graph's Custom Function node, lays snow on upward faces (amount, softness, optional noise, colour), wetness,
+  tint, glow and a tint on baked light over a surface, all from `_Kit` global shader values presets set and zero
+  leaves off; `AltspaceVR-Kit/Coat Lit` is a URP lit shader for light-mapped scenery on the SDK's BS/Mobile/PBR
+  property names and mask packing that uses it. The skill documents every global (a test holds the table to the
+  include), night for a baked world by tinting, and the per-material swap as the fallback for BS/Mobile shaders.
+- `PlayerSnowfall` in the Unity package builds snowfall that follows each player: an emitter the SDK's Attached Object
+  carries on the local player's body, flakes in world space that stop at roofs, sized to a Quest budget the skill
+  gives, switched by a look's particles.
+
+### Fixed
+
+- `watchLocalPresence` counts a trigger contact from the local player's body, head or feet by its tag when the app
+  sends no user with it, as it can when it doesn't place the local player; `isLocalContact` in
+  `altspacevr-kit/sdk` is the same check for a world's own zones.
+
 ## [0.56.0] - 2026-12-11
 
 ### Added
@@ -64,7 +96,6 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   (`port-udon-behaviour`), baked light and the over-limits card for inventory objects (`build-inventory-objects`),
   `SetSomeSettings` and developer tools for everyone (`configure-world-settings`), the glossary and graphs-first
   creators (`onboard-a-new-creator`).
-
 - `wireEnvironment` in `altspacevr-kit/features`: a world's look as named presets over a base (fog, ambient, the sun,
   global shader floats and colours, the sky, particles, fade seconds) and one-shot effects, switched through the host
   and kept in one record, so a late joiner lands on the blend everyone sees and a quick second switch turns round from
@@ -74,15 +105,6 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   the sun, global shader values, the skybox (swapped at the midpoint) and particles over a look the page sends, then
   stops. The page and the graph share one payload layout, held by a test.
 - Skill `switch-the-world-look`: presets, the record, who may switch, the graph, and what a look reaches and costs.
-- The environment coat in the Unity package: `Shaders/KitCoat.hlsl`, an include for a world's own URP shaders and
-  Shader Graph's Custom Function node, lays snow on upward faces (amount, softness, optional noise, colour), wetness,
-  tint, glow and a tint on baked light over a surface, all from `_Kit` global shader values presets set and zero
-  leaves off; `AltspaceVR-Kit/Coat Lit` is a lit shader on URP Lit's property names that uses it. The skill documents
-  every global (a test holds the table to the include), night for a baked world by tinting, and the per-material swap
-  as the fallback.
-- `PlayerSnowfall` in the Unity package builds snowfall that follows each player: an emitter the SDK's Attached Object
-  carries on the local player's body, flakes in world space that stop at roofs, sized to a Quest budget the skill
-  gives, switched by a look's particles.
 
 ### Changed
 

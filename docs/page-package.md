@@ -17,7 +17,7 @@ Each area imports only the ones below it, and Biome fails the lint on an import 
 | `altspacevr-kit/sdk` | With `ui`, the only code that touches `BS.*`: the app's type declarations, the space-state store and its key limits, which player this page is, settings kept on the device, presence in a trigger zone, one-shot parsing, whether the local player owns the world, what the app has of the undocumented component bridge (renderer colours, particle stop and play), pools of scene-built effects and sounds, areas that change how the player moves, and the reader of the objects Unity's scene export marks. | `math` |
 | `altspacevr-kit/ui` | Everything a world draws on a panel or the radial menu, in one theme: panels, cards, titles, read-outs, buttons, toggles, sliders, offer cards, menus of them, boards and radial options; and the world's words in the player's language. | `math`, `sdk` |
 | `altspacevr-kit/net` | Host election over the newest build in the room, silence takeover, the alive stamp and the empty-room reset, updates while people play, the snapshot link and its phase beat, a schema that packs, reads and checks what a snapshot carries, requests that resend until answered, are capped per sender and say whether the world's owner sent them, the host's guard over the keys it owns, and deterministic sessions: one page plays, the rest replay its inputs. | `math`, `sdk` |
-| `altspacevr-kit/features` | Features many worlds share: version boards, HTML screens on the world's browser texture, the score server link, play credits and dealt secrets on it, arcade stations, the drop-and-merge template, tables of seated players taking turns with hands sealed by their host, mounts one player rides at a time, the room's look switched between presets and faded by a graph, controller and keyboard input as named intents, shows and rides played from one shared start, and each player's own comfort choices. | `math`, `sdk`, `ui`, `net` |
+| `altspacevr-kit/features` | Features many worlds share: version boards, HTML screens on the world's browser texture, the score server link, play credits and dealt secrets on it, arcade stations, the drop-and-merge template, tables of seated players taking turns with hands sealed by their host, mounts one player rides at a time, the room's look switched between presets and faded by a graph, controller and keyboard input as named intents, shows and rides played from one shared start, each player's own comfort choices, and XP rewards. | `math`, `sdk`, `ui`, `net` |
 | `altspacevr-kit/checks/*` | The shared Biome config, the style rules, the boot check, the jscpd base and a CI template. | |
 
 Nothing in the kit names a world or a world's things; the world passes in what is its own. A lantern garden, say:
@@ -399,6 +399,42 @@ returns what the device kept, unchecked, for the caller to read as it reads anyt
 `dailySeed(ms, salt)` is the same for everyone on one UTC day. `fairRandomInt(bound)` and `shuffled(items)` draw from
 `crypto.getRandomValues` with rejection sampling, so no number is favoured; `shuffled` takes a seeded `below` where
 every page must shuffle alike.
+
+## XP rewards
+
+A world grants XP by event keys, each paid by a rule set on altvr.app
+([share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md), XP rewards). The page names every key once and
+grants through the scene's one Grant XP component, which the Unity package's `Tools/AltspaceVR-Kit/Add the XP rewards
+holder` adds as `XpRewards`:
+
+```ts
+import { roundsHeldHere, wireXpRewards } from "altspacevr-kit/features";
+
+const xp = await wireXpRewards(scene, garden, ["round_won", "game_finished"], {
+  onWeeklyLimitReached: () => showNote(words.weeklyLimit),
+});
+const held = roundsHeldHere();
+xp?.onStatus(() => lanternGlow(xp.canEarn("game_finished")));
+
+function roundFinished(gameId: string, round: number, rounds: number): void {
+  held.roundDone(gameId, round);
+  xp?.grant("round_won");
+  if (round === rounds && held.heldShare(rounds, 2 / 3)) xp?.grant("game_finished");
+}
+```
+
+`wireXpRewards(scene, room, keys, { holder, onWeeklyLimitReached })` throws on a key the app would refuse (anything but
+1 to 64 of `a-z 0-9 _ . -`) or on more keys than the app names, and is `null`, said once in the log, where the app lacks
+Grant XP or the scene lacks its holder. It listens for the app's status before asking for it, so a status event always
+outranks the first reply, and `status()` is the newest: `loaded`, `signedIn`, `xpLimitReached`, `weeklyLimit` and each
+named key's `canEarn`, `state`, `xp` and limits, every field missing from the app read as can't earn.
+`onWeeklyLimitReached` runs once, the first time the player is at their weekly limit. `grant(key)` answers `"sent"`,
+`"watching"` (the room's `watchOnly`, which sends nothing), `"too-soon"` (the same key within `XP_GRANT_GAP_MS` of its
+last grant) or `"unnamed"`; the holder's own cooldown is 0, since it counts every key together. Whether a sent grant pays
+is the key's rule, and the app shows the rule's toast when it does. `roundsHeldHere()` counts the rounds this page saw
+finish in the current game, a new game id or a lower round starting it over, so a reward for the whole game pays only
+those present for `heldShare(rounds, share)` of it. `xpRewards({ scene, room, keys, grantKey })` is the same with the
+grant given, for a test.
 
 ## Arcade machines
 

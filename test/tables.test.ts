@@ -163,6 +163,16 @@ async function playTurn(room: Room, table: number, size: RaceStep): Promise<void
   await advance(1500);
 }
 
+async function seatThreeAndPlayTwoTurns(room: Room): Promise<void> {
+  await sitDown(room, 0, [
+    [1, 0],
+    [2, 1],
+    [3, 2],
+  ]);
+  await playTurn(room, 0, 2);
+  await playTurn(room, 0, 2);
+}
+
 describe("tables in a room", () => {
   it("shows who sits where on every page, and frees a seat when its player stands or leaves the world", async () => {
     const room = await tableRoom(3);
@@ -245,13 +255,7 @@ describe("tables in a room", () => {
 
   it("hands a stalled host's table to the next seated player without losing the turn", async () => {
     const room = await tableRoom(4, { turnSeconds: 30 });
-    await sitDown(room, 0, [
-      [1, 0],
-      [2, 1],
-      [3, 2],
-    ]);
-    await playTurn(room, 0, 2);
-    await playTurn(room, 0, 2);
+    await seatThreeAndPlayTwoTurns(room);
     const before = room.tables[3]!.view(0);
     assert.deepEqual([before.host, before.seats[before.actor!]], [room.pages[1]!.uid, room.pages[3]!.uid]);
     await advance(4000);
@@ -362,13 +366,7 @@ describe("tables in a room", () => {
 
   it("keeps a host that wakes from a stall off its tables until the room has settled who hosts them", async () => {
     const room = await tableRoom(4, { turnSeconds: 12 });
-    await sitDown(room, 0, [
-      [1, 0],
-      [2, 1],
-      [3, 2],
-    ]);
-    await playTurn(room, 0, 2);
-    await playTurn(room, 0, 2);
+    await seatThreeAndPlayTwoTurns(room);
     const sleeper = room.pages[1]!;
     const before = room.tables[3]!.view(0);
     const wakeAt = Date.now() + 12_000;
@@ -396,13 +394,7 @@ describe("tables in a room", () => {
 
   it("charges the player none of a silent host's silence, so their press reaches the host who takes over", async () => {
     const room = await tableRoom(4, { turnSeconds: 6 });
-    await sitDown(room, 0, [
-      [1, 0],
-      [2, 1],
-      [3, 2],
-    ]);
-    await playTurn(room, 0, 2);
-    await playTurn(room, 0, 2);
+    await seatThreeAndPlayTwoTurns(room);
     const successor = room.pages[2]!;
     // the resend reaches the new host after its first ticks
     room.network.delays = ({ to, message }) => (to === successor && message.tag === "lounge-tables:0:ask" ? 1000 : 0);
