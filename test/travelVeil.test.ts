@@ -113,3 +113,26 @@ it("hides the veil and takes the next carry even when painting it open fails", a
   await veil.carry(LOOK, async () => {});
   assert.equal(events.filter((event) => event === "show").length, 2);
 });
+
+it("never runs a carry's move once a later carry has taken over while the veil was closing", async () => {
+  const { shell } = fakeShell();
+  let release = (): void => {};
+  const veil = await travelVeil(shell, {
+    wait: () => new Promise<void>((done) => (release = done)),
+  });
+  const moves: string[] = [];
+  const first = veil.carry(LOOK, async () => {
+    moves.push("older");
+  });
+  await veil.carry(LOOK, async () => {
+    moves.push("newer");
+  });
+  let settled = false;
+  void first.then(() => (settled = true));
+  for (let step = 0; step < 400 && !settled; step++) {
+    release();
+    await new Promise((done) => setImmediate(done));
+  }
+  await first;
+  assert.deepEqual(moves, ["newer"]);
+});

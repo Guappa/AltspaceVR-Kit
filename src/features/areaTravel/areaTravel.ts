@@ -11,7 +11,7 @@ import type { Store } from "../../sdk/store.ts";
 import { TEXT } from "../../text.ts";
 import type { TravelVeil, VeilLook } from "../travelVeil.ts";
 import { carries, decidedTravel, doorwayTravel, type TravelDecision } from "./host.ts";
-import { readTravelRecord, restingTravel, type TravelRecord } from "./record.ts";
+import { readTravelRecord, readTravelWord, restingTravel, type TravelRecord, type TravelWord } from "./record.ts";
 
 export type { TravelDecision } from "./host.ts";
 
@@ -160,14 +160,17 @@ export async function wireAreaTravel<Area extends string>(
   const owned = guardOwned(store, room, [key]);
 
   let repeatUntil = 0;
-  const tell = (word: TravelRecord<Area>): void => {
+  // the host repeats its own word, never the record, which can be a stranger's write adopted just after a handover
+  let told: TravelWord<Area> | null = null;
+  const tell = ({ record: word, revision }: TravelWord<Area>): void => {
     void scene
-      .OneShot({ ...word, tag: hostTag })
+      .OneShot({ ...word, revision, tag: hostTag })
       .catch((error: unknown) => console.warn(TEXT.areaTravel.newsMissed(word.area, errorCode(error))));
   };
   const publish = (next: TravelRecord<Area>): void => {
     void owned.write(key, next);
-    tell(next);
+    told = { record: next, revision: (told?.revision ?? 0) + 1 };
+    tell(told);
     repeatUntil = Date.now() + REPEAT_FOR_MS;
     take(next);
     weigh();
@@ -183,13 +186,20 @@ export async function wireAreaTravel<Area extends string>(
     if (heard) take(heard);
   });
 
+  // the app's session id of the host page whose word was last heard, and that word's revision
+  let heardFrom: string | null = null;
+  let heardRevision = 0;
   // anyone may write the record, so a carry happens only on the word of the host the room knows
   const hear = (event: CustomEvent<BS.OneShotDetail>): void => {
-    const word = fromRoomHost(scene, room, event.detail, hostTag);
-    if (disposed || !word) return;
-    const news = readTravelRecord(word.message, names);
-    if (!news) return;
-    take(news);
+    const fromHost = fromRoomHost(scene, room, event.detail, hostTag);
+    if (disposed || !fromHost) return;
+    const word = readTravelWord(fromHost.message, names);
+    if (!word) return;
+    // one-shots arrive out of order, so revisions count within the app-listed session; an earlier page's session finds no sender
+    if (heardFrom === fromHost.sender.id && word.revision < heardRevision) return;
+    heardFrom = fromHost.sender.id;
+    heardRevision = word.revision;
+    take(word.record);
     weigh();
   };
   scene.On("one-shot", hear);
@@ -220,7 +230,7 @@ export async function wireAreaTravel<Area extends string>(
   }, options.settleMs ?? ROOM_SETTLE_MS);
   const checkTimer = setInterval(tenure.mark, CHECK_MS);
   const repeatTimer = setInterval(() => {
-    if (hostDecides() && Date.now() <= repeatUntil) tell(record);
+    if (told && hostDecides() && Date.now() <= repeatUntil) tell(told);
   }, REPEAT_EVERY_MS);
 
   const hostDecides = (): boolean => !disposed && room.isHost() && !room.watchOnly;

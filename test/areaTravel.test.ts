@@ -4,7 +4,7 @@ import { type AreaTravel, type AreaTravelOptions, type TravelArea, wireAreaTrave
 import { type Vec3, vec } from "../src/math/index.ts";
 import { ROOM_SETTLE_MS } from "../src/net/index.ts";
 import { arcadeRoom, BUILD, playerOf } from "./support/arcadeRoom.ts";
-import { advance, closeRooms, elapsed, type FakePage, join, linesSince, type Network, runAs } from "./support/fakeRoom.ts";
+import { advance, closeRooms, elapsed, type FakePage, join, leave, linesSince, type Network, runAs } from "./support/fakeRoom.ts";
 
 const AREA_NAMES = ["hall", "yard", "roof"] as const;
 type AreaName = (typeof AREA_NAMES)[number];
@@ -207,6 +207,37 @@ describe("area travel", () => {
     const toldAfter = network.oneShots.filter(({ tag, at }) => tag === `${TAG}:host` && at > decidedAt + REPEAT_FOR_MS);
     assert.deepEqual(toldAfter, []);
     assert.deepEqual(guest.moves, []);
+  });
+
+  it("drops a host word that arrives after a newer one, so neither the area nor a carry rolls back", async () => {
+    const { network, travellers } = await plaza(2);
+    const [host, guest] = travellers as [Traveller, Traveller];
+    let delayed = 0;
+    network.delays = ({ to, message }) => (to === guest.page && message.tag === `${TAG}:host` && delayed++ === 0 ? 1000 : 0);
+    await decide(host, "yard", { carry: true });
+    await advance(100);
+    await decide(host, "roof", { carry: true });
+    await advance(2000);
+    assert.deepEqual(guest.moves, ["roof"]);
+    assert.equal(guest.travel.view().area, "roof");
+  });
+
+  it("repeats only its own decision when a stranger's record is adopted just after a handover", async () => {
+    const { network, travellers } = await plaza(3);
+    const [, heir, stranger] = travellers as [Traveller, Traveller, Traveller];
+    await leave(network, travellers[0]!.page.uid);
+    while (!heir.page.game.isHost()) await advance(100);
+    await decide(heir, "yard", { carry: true });
+    const told: unknown[] = [];
+    network.drops = ({ from, message }) => {
+      if (from === heir.page && message.tag === `${TAG}:host`) told.push(message.area);
+      return false;
+    };
+    const forged = { serial: 99, decision: 99, area: "roof", carry: true, resetAt: 0, doorwayOpen: false };
+    await runAs(stranger.page, () => stranger.page.store.write(PATH, forged, "Forger"));
+    await advance(REPEAT_FOR_MS);
+    assert.ok(told.length > 0);
+    assert.deepEqual(new Set(told), new Set(["yard"]));
   });
 
   it("believes a carry only from the host the room knows", async () => {

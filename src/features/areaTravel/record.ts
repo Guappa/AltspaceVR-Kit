@@ -32,3 +32,19 @@ export function readTravelRecord<Area extends string>(value: unknown, areas: Rea
   if (!isNumber(resetAt) || resetAt < 0) return null;
   return { serial, decision, area: area as Area, carry, resetAt, doorwayOpen };
 }
+
+// The host's word: its record, and the word's place among the words of the host page that sent it.
+export interface TravelWord<Area extends string = string> {
+  record: TravelRecord<Area>;
+  // counts the host page's own words within its session; a reloaded page is a new session and counts afresh
+  revision: number;
+}
+
+export function readTravelWord<Area extends string>(
+  message: Record<string, unknown>,
+  areas: ReadonlySet<Area>,
+): TravelWord<Area> | null {
+  const record = readTravelRecord(message, areas);
+  if (record === null || !isCount(message.revision)) return null;
+  return { record, revision: message.revision };
+}
