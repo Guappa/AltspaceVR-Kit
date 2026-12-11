@@ -120,6 +120,21 @@ describe("keys the host owns", () => {
     assert.equal(linesSince(from, "changed by someone other").length, 1);
   });
 
+  it("still puts back a stranger's later write when the echo of the host's earlier restore arrives after it", async () => {
+    const { network, host, pages } = await roomWith([GUEST, TROLL]);
+    const [guest, troll] = pages as [FakePage, FakePage];
+    const kept = host.garden.gold;
+    network.stateDelays = (page, path) => (page === host && path === PATHS.gold && network.valueAt(path) === kept ? 500 : 0);
+    for (let forged = 0; forged < 2; forged++) {
+      await runAs(troll, () => troll.scene.SpaceStateSet(PATHS.gold, 222));
+      await advance(300);
+    }
+    await advance(3000);
+    assert.equal(host.garden.gold, kept);
+    assert.equal(network.valueAt(PATHS.gold), kept);
+    assert.equal(guest.garden.gold, kept);
+  });
+
   it("are no longer put back, nor written, once the guard is disposed", async () => {
     const { network, host, pages } = await roomWith([GUEST]);
     const guest = pages[0]!;

@@ -17,6 +17,12 @@ export interface OwnedWrites {
   dispose(): void;
 }
 
+interface OwnWrite {
+  value: unknown;
+  at: number;
+  order: number;
+}
+
 // the host's own writes come back within this, any of them possibly behind a newer one it has made since
 const ECHO_MS = 3000;
 
@@ -28,15 +34,18 @@ const RESTORE_EVERY_MS = 1000;
 
 // Space state lets anyone write any key, so the host puts back what it owns; its own writes go through here to be told apart.
 export function guardOwned(store: Store, game: HostedRoom, owned: readonly OwnedKey[]): OwnedWrites {
-  const written = new Map<string, { value: unknown; at: number }[]>();
+  const written = new Map<string, OwnWrite[]>();
   const reported = new Set<string>();
-  const recentWrites = (path: string, now: number): { value: unknown; at: number }[] =>
+  const recentWrites = (path: string, now: number): OwnWrite[] =>
     (written.get(path) ?? []).filter((entry) => now - entry.at < ECHO_MS);
   const leftToHost = new Set<string>();
   const restoredAt = new Map<string, number>();
   // keys a stranger's value still stands under, and those with a restore waiting for their pace
   const standing = new Set<string>();
   const waiting = new Set<string>();
+  // an echo can arrive after a stranger's later write, so only a write issued since the last one seen answers it
+  const conflictSeenAfter = new Map<string, number>();
+  let issued = 0;
   let disposed = false;
   const mayWrite = (): boolean => !disposed && game.isHost() && !game.watchOnly;
   const write = (key: OwnedKey, value: unknown): Promise<void> => {
@@ -48,7 +57,8 @@ export function guardOwned(store: Store, game: HostedRoom, owned: readonly Owned
     }
     if (!mayWrite()) return Promise.resolve();
     const now = Date.now();
-    const entry = { value, at: now };
+    issued += 1;
+    const entry = { value, at: now, order: issued };
     written.set(key.path, [...recentWrites(key.path, now), entry]);
     return store.share(key.path, value, key.feature, mayWrite).then((shared) => {
       if (!shared)
@@ -85,10 +95,15 @@ export function guardOwned(store: Store, game: HostedRoom, owned: readonly Owned
       let echoed = pending.length - 1;
       while (echoed >= 0 && !sameStoredValue(pending[echoed]!.value, value)) echoed -= 1;
       written.set(key.path, echoed < 0 ? pending : pending.slice(echoed + 1));
-      if (echoed >= 0 || sameStoredValue(value, key.current()) || key.adopts?.(value)) {
+      if (echoed >= 0) {
+        if (pending[echoed]!.order > (conflictSeenAfter.get(key.path) ?? 0)) standing.delete(key.path);
+        return true;
+      }
+      if (sameStoredValue(value, key.current()) || key.adopts?.(value)) {
         standing.delete(key.path);
         return true;
       }
+      conflictSeenAfter.set(key.path, issued);
       standing.add(key.path);
       if (!reported.has(key.path)) {
         reported.add(key.path);
