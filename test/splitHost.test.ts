@@ -20,6 +20,11 @@ function assertNoHostClaims(network: Network, from: number): void {
   );
 }
 
+async function untilHosting(page: { game: { isHost(): boolean } }): Promise<void> {
+  for (let step = 0; step < 80 && !page.game.isHost(); step++) await advance(100);
+  assert.equal(page.game.isHost(), true);
+}
+
 afterEach(closeRooms);
 
 describe("a reset during a slow connection", () => {
@@ -27,8 +32,7 @@ describe("a reset during a slow connection", () => {
     const { network, host, guest } = await hostedRoom();
     network.delays = ({ to, message }) => (to === guest && message.tag === SNAPSHOT_TAG ? 15_000 : 0);
     network.stateDelays = (page, path) => (page === host && path === PATHS.host ? 500 : 0);
-    for (let step = 0; step < 80 && !guest.game.isHost(); step++) await advance(100);
-    assert.equal(guest.game.isHost(), true);
+    await untilHosting(guest);
     guest.garden.gold = 9;
     await runAs(guest, () => guest.owned.write(guest.goldKey, 9));
     await advance(1500);
@@ -132,8 +136,7 @@ describe("a reset during a slow connection", () => {
     const { network, host, guest } = await hostedRoom();
     network.delays = ({ to, message }) => (to === guest && message.tag === SNAPSHOT_TAG ? 8000 : 0);
     network.stateDelays = (page, path) => (page === host && path === PATHS.host ? 2000 : 0);
-    for (let step = 0; step < 80 && !guest.game.isHost(); step++) await advance(100);
-    assert.equal(guest.game.isHost(), true);
+    await untilHosting(guest);
     await runAs(host, () => host.handover.handOver());
     await advance(10_000);
     assert.equal(guest.game.isHost(), true);
@@ -157,8 +160,7 @@ describe("a reset during a slow connection", () => {
     network.delays = ({ to }) => (to === guest ? 30_000 : 0);
     network.stateDelays = (page, path) =>
       page === guest && path === PATHS.host && network.valueAt(path) === host.uid ? 4000 : 0;
-    for (let step = 0; step < 80 && !guest.game.isHost(); step++) await advance(100);
-    assert.equal(guest.game.isHost(), true);
+    await untilHosting(guest);
     assert.ok(host.game.claimEpisode);
     const from = elapsed();
     guest.garden.gold = 9;
@@ -168,6 +170,28 @@ describe("a reset during a slow connection", () => {
     assert.ok(network.writes.filter((write) => write.at >= from && write.path === PATHS.gold).length <= 7);
     await advance(2000);
     assert.equal(guest.game.isHost(), false);
+  });
+
+  it("keeps restoring one key at most once a second after the claim episode expires with both pages still hosting", async () => {
+    const { network, host, guest } = await hostedRoom();
+    network.delays = ({ to }) => (to === guest ? 90_000 : 0);
+    network.stateDelays = (page, path) =>
+      page === guest && path === PATHS.host && network.valueAt(path) === host.uid ? 90_000 : 0;
+    await untilHosting(guest);
+    guest.garden.gold = 9;
+    await runAs(guest, () => guest.owned.write(guest.goldKey, 9));
+    await advance(35_000);
+    assert.equal(host.game.claimEpisode, undefined);
+    assert.equal(guest.game.claimEpisode, undefined);
+    for (let window = 0; window < 4; window++) {
+      const from = elapsed();
+      await advance(5000);
+      assert.equal(host.game.isHost() && guest.game.isHost(), true);
+      for (const page of [host, guest]) {
+        const restores = network.writes.filter((write) => write.at >= from && write.by === page.uid && write.path === PATHS.gold);
+        assert.ok(restores.length <= 5, `${page.uid} restored ${restores.length} times in 5 seconds`);
+      }
+    }
   });
 
   it("drops an owned retry after the sitting host refuses the claim", async () => {
@@ -201,6 +225,7 @@ describe("a reset during a slow connection", () => {
       await runAs(guest, () => guest.scene.SpaceStateSet(PATHS.gold, value));
       await advance(500);
       assert.equal(network.valueAt(PATHS.gold), host.garden.gold);
+      await advance(500);
     }
   });
 
@@ -250,6 +275,7 @@ describe("a reset during a slow connection", () => {
       await runAs(host, () => host.scene.SpaceStateSet(PATHS.gold, value));
       await advance(500);
       assert.equal(network.valueAt(PATHS.gold), guest.garden.gold);
+      await advance(500);
     }
     await runAs(host, () => host.link.beat({ id: "break", elapsedSeconds: 1 }));
     await advance(500);

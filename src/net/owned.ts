@@ -23,8 +23,8 @@ const ECHO_MS = 3000;
 // the outgoing host's last write can land just after the handover, so its successor takes it on for this long
 export const PREDECESSOR_WRITE_MS = 3000;
 
-// in a host dispute two pages that both run the game put back each other's writes, so each restores a key at most this often then
-const DISPUTED_RESTORE_MS = 1000;
+// two pages that both think they host put back each other's writes for as long as the split lasts, so a key is restored at most this often
+const RESTORE_EVERY_MS = 1000;
 
 // Space state lets anyone write any key, so the host puts back what it owns; its own writes go through here to be told apart.
 export function guardOwned(store: Store, game: HostedRoom, owned: readonly OwnedKey[]): OwnedWrites {
@@ -34,7 +34,7 @@ export function guardOwned(store: Store, game: HostedRoom, owned: readonly Owned
     (written.get(path) ?? []).filter((entry) => now - entry.at < ECHO_MS);
   const leftToHost = new Set<string>();
   const restoredAt = new Map<string, number>();
-  // keys a stranger's value still stands under, and those with a restore waiting for the dispute's pace
+  // keys a stranger's value still stands under, and those with a restore waiting for their pace
   const standing = new Set<string>();
   const waiting = new Set<string>();
   let disposed = false;
@@ -66,7 +66,7 @@ export function guardOwned(store: Store, game: HostedRoom, owned: readonly Owned
   // every stranger's write is put back, the last one too, however fast they come
   const restoreInTurn = (key: OwnedKey): void => {
     const since = Date.now() - (restoredAt.get(key.path) ?? Number.NEGATIVE_INFINITY);
-    if (!game.claimEpisode || since >= DISPUTED_RESTORE_MS) {
+    if (since >= RESTORE_EVERY_MS) {
       restore(key);
       return;
     }
@@ -75,7 +75,7 @@ export function guardOwned(store: Store, game: HostedRoom, owned: readonly Owned
     setTimeout(() => {
       waiting.delete(key.path);
       if (mayWrite() && standing.has(key.path)) restore(key);
-    }, DISPUTED_RESTORE_MS - since);
+    }, RESTORE_EVERY_MS - since);
   };
   // the host's game never acts on a stranger's value, which would undo what it runs before the restore came back
   for (const key of owned) {
