@@ -287,6 +287,8 @@ export const TEXT = {
       `Station ${station}: run ${run} reached the game's cap of ${ticks} ticks, so it ends where it stands and scores what it has, as the score server's replay does.`,
     holdsAnother: (station: number, held: number): string =>
       `Station ${station}: this player already holds machine ${held}, and the host serves one machine a player, so the claim wasn't sent. Leave that machine first.`,
+    unannounced: (station: number, code: string): string =>
+      `Station ${station}: the host's word on the machine's run didn't go out (${code}), so pages that missed it wait for the next, a few seconds on.`,
     unscored: (reason: string): string =>
       `Station: the world's score server didn't start a run (${reason}), so this one plays from a seed of the page's own and isn't sent for the board.`,
   },

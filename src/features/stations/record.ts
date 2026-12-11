@@ -11,6 +11,14 @@ export interface StationRecord {
   score: number;
 }
 
+// the run a machine plays as the host says by one-shot, which a page believes only from the host the room knows, as anyone may write a record
+export interface StationRun {
+  run: number;
+  // null while the machine is idle
+  player: string | null;
+  seed: string;
+}
+
 export type StationWant = "claim" | "again" | "leave" | "over";
 
 export interface StationRequest {
@@ -30,16 +38,35 @@ export const idleStation = (run = 0, seed = ""): StationRecord => ({ run, phase:
 
 const isSeed = (value: unknown): value is string =>
   typeof value === "string" && value.length > 0 && value.length <= SEED_LENGTH_LIMIT;
+const isPlayer = (value: unknown): value is string =>
+  typeof value === "string" && value.length > 0 && value.length <= PLAYER_LENGTH_LIMIT;
+
+export const stationRunOf = (record: StationRecord): StationRun => ({
+  run: record.run,
+  player: record.phase === "idle" ? null : record.player,
+  seed: record.seed,
+});
 
 export function readStationRecord(value: unknown): StationRecord | null {
   if (value === null || typeof value !== "object") return null;
   const { run, phase, player, seed, score } = value as Record<string, unknown>;
   if (!isCount(run) || !PHASES.includes(phase as StationPhase) || !isCount(score)) return null;
   if (typeof seed !== "string" || seed.length > SEED_LENGTH_LIMIT) return null;
-  const playerOk = typeof player === "string" && player.length > 0 && player.length <= PLAYER_LENGTH_LIMIT;
   // an idle machine has no player; space state drops a null leaf, so an idle record may arrive without one
   if (phase === "idle") return { run, phase, player: null, seed, score };
-  return playerOk ? { run, phase: phase as StationPhase, player, seed, score } : null;
+  return isPlayer(player) ? { run, phase: phase as StationPhase, player, seed, score } : null;
+}
+
+// `start` marks the word sent as the host served the run, so a page hearing it plays from the seed
+export function readStationRun(
+  message: Record<string, unknown>,
+  stations: number,
+): { station: number; run: StationRun; start: boolean } | null {
+  const { station, run, player, seed, start } = message;
+  if (!isCount(station) || station >= stations || !isCount(run) || typeof start !== "boolean") return null;
+  if (typeof seed !== "string" || seed.length > SEED_LENGTH_LIMIT) return null;
+  if (player !== null && !isPlayer(player)) return null;
+  return { station, run: { run, player, seed }, start };
 }
 
 export function readStationRequest(message: Record<string, unknown>, stations: number): StationRequest | null {

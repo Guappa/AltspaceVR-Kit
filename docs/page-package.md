@@ -439,7 +439,9 @@ requestAnimationFrame(function draw() {
 under `path` as keys it owns, serves one machine a player, and frees a machine after a game over
 (`overFreeAfterSeconds`), when its player leaves the world, sends nothing (`silentFreeAfterSeconds`) or, with
 `idleFreeAfterSeconds`, drops nothing; a player whose `near` stays false for `awayFreeAfterSeconds` leaves by their own
-page. `view(machine)` gives the record (`idle`, `playing` or `over`, the player, the run, the seed, the score), the
+page. Anyone can write a record, so a page plays or watches the run the host names by one-shot on `${tag}:host` as it
+serves it and every few seconds after, and the player's page the run the record shows served for its own request.
+`view(machine)` gives the record (`idle`, `playing` or `over`, the player, the run, the seed, the score), the
 state this page plays or watches, and `scoreChecked`: whether this page's own copy of the run ended on that score, since
 the score in the record is the one the player's page reported. A run that reaches the game's `mostTicks` ends where it
 stands and scores what it has. `dispose()` stops the stations' timers and sessions.

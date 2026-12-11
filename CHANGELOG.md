@@ -24,14 +24,17 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - Forged writes to a host's keys during a host dispute no longer stand on other pages: the host puts back each one, at
   most once a second a key, the last one included; such writes no longer keep the dispute going, and a dispute ends 30
   seconds after it began at the latest.
-- A machine record written just before the host's no longer locks a run to the wrong player or seed: a page reopens
-  the run's session when the host's record names another player or seed, and keeps the run it started.
+- A machine record anyone writes no longer locks a run to the wrong player or seed, nor restarts a run under way: a
+  page opens a run's session only from the host's word on `${tag}:host`, sent as it serves the run and every 3 seconds
+  after, or for the player's own page from the record of its own request, and keeps that session through any record
+  naming another player or seed for the run.
 - The score server refuses any method but `POST` and `OPTIONS` before reading a body on both hosts, counts preflights
   against the address limit, and counts an IPv6 caller by its /64.
 - The score server warns at start of a ledger pick whose stake returns itself or more on average.
 - A playing page answers one sender's asks for missed inputs at most twice a second.
-- A table host clears the near flags of players who left in one write, and a page near the table writes its flag again
-  if that cleanup dropped it.
+- A table host clears the near flags of players who left in one write, and each page writes its own flag again
+  whenever the list disagrees with where it stands, so the cleanup neither drops a flag raised meanwhile nor brings back
+  one dropped meanwhile.
 - `isCount` takes only safe integers.
 - The skills sync refuses a skill home or rules folder linked to a folder outside the world.
 - The SDK watch downloads a package only from an `https://` address with a sha512 integrity, stops past 512 MB

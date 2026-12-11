@@ -348,10 +348,10 @@ describe("tables in a room", () => {
 
   it("hands a table to its seated players even from a player whose near flag stays up", async () => {
     const room = await tableRoom(3);
-    const forger = room.pages[2]!;
-    await as(forger, () => forger.store.write(`lounge.tables.0.near.${forger.uid}`, true, "Forged"));
+    const stander = room.pages[2]!;
+    room.near.set(stander.uid, [true, false]);
     await advance(8000);
-    assert.equal(room.tables[0]!.view(0).host, forger.uid, "nobody seated, so a player near hosts");
+    assert.equal(room.tables[0]!.view(0).host, stander.uid, "nobody seated, so a player near hosts");
     await sitDown(room, 0, [
       [0, 0],
       [1, 1],
@@ -431,6 +431,22 @@ describe("tables in a room", () => {
     crash(room.network, leaver.uid);
     await advance(6000);
     assert.deepEqual(room.network.valueAt("lounge.tables.1.near"), { [host.uid]: true, [arriving.uid]: true });
+  });
+
+  it("drops the flag of a player who walked off while the near cleanup was on its way", async () => {
+    const room = await tableRoom(4);
+    for (const page of room.pages.slice(1)) room.near.set(page.uid, [true, false]);
+    await advance(6000);
+    const hostUid = room.tables[0]!.view(0).host;
+    const [walker, leaver] = room.pages.slice(1).filter((page) => page.uid !== hostUid) as [FakePage, FakePage];
+    // the host's whole-list cleanup lands after the walker's own drop, which the host hears of only later
+    room.network.writeDelay = (page, path) => (page.uid === hostUid && path === "lounge.tables.0.near" ? 1500 : 0);
+    room.network.stateDelays = (page, path) => (page.uid === hostUid && path === `lounge.tables.0.near.${walker.uid}` ? 3000 : 0);
+    crash(room.network, leaver.uid);
+    await advance(1200);
+    room.near.set(walker.uid, [false, false]);
+    await advance(6000);
+    assert.deepEqual(room.network.valueAt("lounge.tables.0.near"), { [hostUid!]: true });
   });
 
   it("keeps an idle table cheap: a slow alive stamp, and no near flag left once a player walks off", async () => {

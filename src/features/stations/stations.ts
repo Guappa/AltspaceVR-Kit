@@ -3,6 +3,8 @@ import { wireRequests } from "../../net/requests.ts";
 import type { HostedRoom } from "../../net/room.ts";
 import { type DeterministicGame, runEnded } from "../../net/session/game.ts";
 import { type GameSession, type SessionOptions, wireSessions } from "../../net/session/sessions.ts";
+import { errorCode } from "../../sdk/errors.ts";
+import { readTagged, senderOf } from "../../sdk/oneShots.ts";
 import type { Store } from "../../sdk/store.ts";
 import { TEXT } from "../../text.ts";
 import type { RunCounted, ScoreServer } from "../scoreServer.ts";
@@ -11,9 +13,12 @@ import {
   idleStation,
   readStationRecord,
   readStationRequest,
+  readStationRun,
   type StationRecord,
   type StationRequest,
+  type StationRun,
   stationAnswered,
+  stationRunOf,
 } from "./record.ts";
 
 export interface StationScores {
@@ -26,7 +31,7 @@ export interface StationScores {
 export interface StationOptions<State, Input> {
   // the space-state key under which the host keeps one record per machine
   path: string;
-  // the one-shot tag; requests travel as `${tag}:ask` and the runs as `${tag}:play`
+  // the one-shot tag; requests travel as `${tag}:ask`, the runs as `${tag}:play` and the host's word on them as `${tag}:host`
   tag: string;
   count: number;
   game: DeterministicGame<State, Input>;
@@ -63,14 +68,19 @@ export interface Stations<State, Input> {
 
 const FEATURE = "Station";
 const CHECK_MS = 1000;
+// the host says each machine's run again this often, for a page that joined since or missed the word
+const ANNOUNCE_MS = 3000;
 const sessionIdOf = (station: number, run: number): string => `${station}:${run}`;
 
 interface Local<State, Input> {
   session: GameSession<State, Input> | null;
   // the run, player and seed the session was opened for
   opened: string;
-  // the run this page last started here and its score server id; one from an earlier visit is let go
-  started: { run: number; runId: string | null } | null;
+  // the run this page last started here, its seed and score server id; one from an earlier visit is let go
+  started: { run: number; seed: string; runId: string | null } | null;
+  // the run as the host last said it, and this page's own as the record first showed it served
+  heard: StationRun | null;
+  own: StationRun | null;
   phaseKey: string;
   phaseSeenAt: number;
   awaySince: number | null;
@@ -91,6 +101,8 @@ export async function wireStations<State, Input>(
     session: null,
     opened: "",
     started: null,
+    heard: null,
+    own: null,
     phaseKey: "",
     phaseSeenAt: Date.now(),
     awaySince: null,
@@ -122,6 +134,11 @@ export async function wireStations<State, Input>(
       stationAnswered(request, records[request.station]!, room.me(), holdsAnother(room.me(), request.station)),
   });
 
+  // anyone can write a record naming any player or seed, so a session follows the host's word, or the record of this page's own request
+  const followed = ({ heard, own }: Local<State, Input>): StationRun | null =>
+    own && (!heard || heard.run < own.run) ? own : heard;
+
+  // `fresh` when the run starts as this page hears of it, so it plays from the seed
   const sync = (station: number, fresh: boolean): void => {
     const record = records[station]!;
     const local = locals[station]!;
@@ -132,25 +149,57 @@ export async function wireStations<State, Input>(
       local.reportedOver = false;
       local.awaySince = null;
     }
-    const id = sessionIdOf(station, record.run);
-    // a record anyone wrote before the host's can name another player or seed for the run, so the host's own reopens it
-    const opened = `${id} ${record.player} ${record.seed}`;
-    if (record.phase === "idle" || (local.session && local.opened !== opened)) {
-      if (local.session) sessions.close(local.session.id);
+    const { started } = local;
+    const ownServed = started?.run === record.run && started.seed === record.seed && record.player === room.me();
+    if (ownServed && record.phase !== "idle") local.own = stationRunOf(record);
+    const run = followed(local);
+    const opened = run?.player ? `${run.run} ${run.player} ${run.seed}` : "";
+    if (local.session && local.opened !== opened) {
+      sessions.close(local.session.id);
       local.session = null;
     }
-    if (record.phase === "idle" || local.session || !record.player) return;
-    if (record.player === room.me() && local.started?.run !== record.run) {
-      requests.send({ station, want: "leave", run: record.run });
+    if (!run?.player || local.session) return;
+    if (run.player === room.me() && started?.run !== run.run) {
+      requests.send({ station, want: "leave", run: run.run });
       return;
     }
-    local.session = sessions.open(id, record.seed, record.player, fresh && record.phase === "playing");
+    local.session = sessions.open(sessionIdOf(station, run.run), run.seed, run.player, fresh);
     local.opened = opened;
   };
 
+  const hostTag = `${options.tag}:host`;
+  const announce = (station: number, start: boolean): void => {
+    const run = stationRunOf(records[station]!);
+    locals[station]!.heard = run;
+    scene
+      .OneShot({ tag: hostTag, station, ...run, start })
+      .catch((error: unknown) => console.warn(TEXT.stations.unannounced(station, errorCode(error))));
+  };
+  let announcedAt = Number.NEGATIVE_INFINITY;
+  const announceAll = (now: number): void => {
+    if (now - announcedAt < ANNOUNCE_MS) return;
+    announcedAt = now;
+    for (const station of stations) {
+      announce(station, false);
+      sync(station, false);
+    }
+  };
+  const hearHost = (event: CustomEvent<BS.OneShotDetail>): void => {
+    const message = readTagged(event.detail.data, hostTag);
+    const sender = senderOf(scene, event.detail.fromId);
+    if (!message || !sender || sender.uid !== room.host || room.isHost()) return;
+    const word = readStationRun(message, options.count);
+    if (!word) return;
+    locals[word.station]!.heard = word.run;
+    sync(word.station, word.start);
+  };
+  scene.On("one-shot", hearHost);
+
   const apply = (station: number, next: StationRecord): void => {
+    const start = next.phase === "playing" && next.run !== records[station]!.run;
     records[station] = next;
-    sync(station, true);
+    announce(station, start);
+    sync(station, start);
     void owned.write(keys[station]!, next);
   };
 
@@ -162,7 +211,7 @@ export async function wireStations<State, Input>(
       // the host's own record is the newest; an echo of an older write of its own would only turn it back
       if (room.isHost()) return;
       records[station] = readStationRecord(value) ?? idleStation();
-      sync(station, live);
+      sync(station, live && records[station]!.phase === "playing");
     });
   }
 
@@ -238,7 +287,10 @@ export async function wireStations<State, Input>(
   const playTimer = setInterval(playOn, options.tickMs);
   const checkTimer = setInterval(() => {
     const now = Date.now();
-    if (room.isHost()) freeIdleMachines(now);
+    if (room.isHost()) {
+      freeIdleMachines(now);
+      announceAll(now);
+    }
     walkAway(now);
   }, CHECK_MS);
 
@@ -258,7 +310,7 @@ export async function wireStations<State, Input>(
         runId = started.value.runId;
       } else console.warn(TEXT.stations.unscored(started.message));
     }
-    locals[station]!.started = { run, runId };
+    locals[station]!.started = { run, seed, runId };
     requests.send({ station, want, run, seed } satisfies StationRequest);
   };
 
@@ -284,6 +336,7 @@ export async function wireStations<State, Input>(
     dispose() {
       clearInterval(playTimer);
       clearInterval(checkTimer);
+      scene.Off("one-shot", hearHost);
       sessions.dispose();
       owned.dispose();
     },
