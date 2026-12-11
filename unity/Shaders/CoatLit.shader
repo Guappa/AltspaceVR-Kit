@@ -279,10 +279,15 @@ Shader "AltspaceVR-Kit/Coat Lit"
             #pragma shader_feature EDITOR_VISUALIZATION
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/UniversalMetaPass.hlsl"
 
+            // bounced light as URP Lit's meta pass gives it, so metal bounces its reflectance rather than its colour as diffuse
             half4 CoatMetaFragment(Varyings input) : SV_Target
             {
+                half alpha = 1;
+                BRDFData brdfData;
+                InitializeBRDFData((SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) * _BaseColor).rgb, _Metallic, half3(0, 0, 0), _Smoothness, alpha, brdfData);
+
                 MetaInput metaInput = (MetaInput)0;
-                metaInput.Albedo = (SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) * _BaseColor).rgb;
+                metaInput.Albedo = brdfData.diffuse + brdfData.specular * brdfData.roughness * 0.5;
                 metaInput.Emission = _EmissionColor.rgb;
                 return UniversalFragmentMeta(input, metaInput);
             }

@@ -45,6 +45,10 @@ describe("the snowfall's Quest budget", () => {
     const size = (name: string): number => Math.round(Number(constant(name)) * 100);
     assert.match(skill, new RegExp(`${size("FlakeSizeMin")} to ${size("FlakeSizeMax")} cm across`));
   });
+
+  it("starts at the height the skill gives", () => {
+    assert.match(skill, new RegExp(`above the hips,\\s+${constant("SpawnHeight")} m unless set`));
+  });
 });
 
 describe("the Unity package's files", () => {

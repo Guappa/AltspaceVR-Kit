@@ -18,8 +18,8 @@ namespace AltspaceVRKit.Environments
         public const float MaxScreenShare = 0.01f;
         // flakes start on a square this far each side of the player and this high above their hips, and fall past the feet
         public const float HalfWidth = 8f;
-        public const float Height = 5f;
-        public const float Lifetime = 8f;
+        public const float SpawnHeight = 5f;
+        const float HipsAboveFeet = 1f;
         const float FallSpeedMin = 0.8f;
         const float FallSpeedMax = 1.2f;
         const float Drift = 0.25f;
@@ -35,6 +35,8 @@ namespace AltspaceVRKit.Environments
             public string folder = "Assets/Environment";
             public int flakes = QuestFlakes;
             public float halfWidth = HalfWidth;
+            // above the tallest roof players walk under, so stopAtRoofs catches every flake born over it
+            public float spawnHeight = SpawnHeight;
             // flakes die on the first collider they meet, so none falls through a roof; costs a little CPU per flake
             public bool stopAtRoofs = true;
         }
@@ -49,8 +51,8 @@ namespace AltspaceVRKit.Environments
 
         public static ParticleSystem Build(Settings settings)
         {
-            if (settings.flakes <= 0 || settings.halfWidth <= 0)
-                throw new ArgumentException($"Snowfall needs flakes and a half width above zero (got {settings.flakes} flakes, {settings.halfWidth} m). Start from the defaults, {QuestFlakes} flakes and {HalfWidth} m, the Quest budget.");
+            if (settings.flakes <= 0 || settings.halfWidth <= 0 || settings.spawnHeight <= 0)
+                throw new ArgumentException($"Snowfall needs flakes, a half width and a spawn height above zero (got {settings.flakes} flakes, {settings.halfWidth} m, {settings.spawnHeight} m). Start from the defaults, {QuestFlakes} flakes and {HalfWidth} m, the Quest budget, and {SpawnHeight} m above the hips, raised over the tallest roof players walk under.");
             var holder = new GameObject(settings.name);
             Undo.RegisterCreatedObjectUndo(holder, "Add snowfall");
             var system = holder.AddComponent<ParticleSystem>();
@@ -66,18 +68,20 @@ namespace AltspaceVRKit.Environments
             main.loop = true;
             main.playOnAwake = false;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.startLifetime = Lifetime;
+            // long enough for the slowest flake to reach the feet
+            var lifetime = (settings.spawnHeight + HipsAboveFeet) / FallSpeedMin;
+            main.startLifetime = lifetime;
             main.startSpeed = 0f;
             main.startSize = new ParticleSystem.MinMaxCurve(FlakeSizeMin, FlakeSizeMax);
             main.maxParticles = settings.flakes;
 
             var emission = system.emission;
-            emission.rateOverTime = settings.flakes / Lifetime;
+            emission.rateOverTime = settings.flakes / lifetime;
 
             // born above the head, not around it, so a flake never starts inside a room
             var shape = system.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
-            shape.position = new Vector3(0f, Height, 0f);
+            shape.position = new Vector3(0f, settings.spawnHeight, 0f);
             shape.scale = new Vector3(settings.halfWidth * 2f, 0f, settings.halfWidth * 2f);
 
             // world-space velocity, so a leaning body doesn't tilt the fall
