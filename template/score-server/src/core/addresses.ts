@@ -3,7 +3,8 @@ const MAPPED_PREFIX = "0:0:0:0:0:ffff:";
 
 // One subscriber holds a whole IPv6 /64, so the limit counts a /64 as one address; IPv4 and IPv4-mapped stay whole.
 export function addressKey(address: string): string {
-  const bare = address.replace(/%.*$/, "").toLowerCase();
+  const zone = address.indexOf("%");
+  const bare = (zone < 0 ? address : address.slice(0, zone)).toLowerCase();
   if (!bare.includes(":")) return bare;
   const groups = ipv6Groups(bare);
   if (groups.join(":").startsWith(MAPPED_PREFIX)) return embeddedIpv4(groups[6]!, groups[7]!);
