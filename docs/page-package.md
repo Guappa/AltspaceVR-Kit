@@ -650,15 +650,15 @@ travel.openDoorway(true);
 const { area, standing, doorwayOpen, decision } = travel.view();
 ```
 
-The host keeps one record at `path`, `guardOwned` putting it back over anyone else's: `serial` and `decision` (counts
-of writes and decisions), `area`, `carry`, `resetAt` (the host's clock when the decision was a `decide(area, { reset: true })`,
+The host keeps one record at `path`, `guardOwned` putting it back over anyone else's: `serial` (a count of writes),
+`decision` (the deciding host page's own count of its decisions in its session), `area`, `carry`, `resetAt` (the host's clock when the decision was a `decide(area, { reset: true })`,
 0 when not) and `doorwayOpen`. Every page moves its spawn point to the record's area's arrival whenever the area changes. A
 carry happens only on the host's own one-shot on `${tag}:host`, believed from the host the room knows, never from a
-record anyone could write: once per `decision`, and only for a player standing in an area's zone (`watchLocalPresence`)
+record anyone could write: once per decision, known by the sender's session as the app reports it and its `decision`, and only for a player standing in an area's zone (`watchLocalPresence`)
 other than the decided one, when the decision says `carry`. A reset carries everyone standing in an area to the
-arrival once, by its `decision` like any other; a joiner takes one only when it was not in the record read on loading
-and is newer than its join, less a minute for clocks that disagree. Every new decision numbers on from the highest
-decision the host page has seen, and a page that stops hosting stops repeating its word. A joiner is weighed once when the room has settled (`ROOM_SETTLE_MS`, or `settleMs`) against the record then:
+arrival once, like any other decision; a joiner takes one only when it was not in the record read on loading
+and is newer than its join, less a minute for clocks that disagree. No record or other host feeds a page's count, and
+a page that stops hosting stops repeating its word. A joiner is weighed once when the room has settled (`ROOM_SETTLE_MS`, or `settleMs`) against the record then:
 carried if it stands in another area. A player in no zone is between areas and is never carried. The doorway carries a
 player on each entry while the record holds it open, unless they already stand in the current area. A carry plays
 behind `veil` where both it and the area's `veil` look are given; a failed one warns with Respawn and rejoining to try.

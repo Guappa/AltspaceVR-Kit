@@ -4,7 +4,7 @@ import { isCount, isNumber } from "../../math/readers.ts";
 export interface TravelRecord<Area extends string = string> {
   // counts every write, so the next host can tell its predecessor's last record from an older one
   serial: number;
-  // counts every decision; a page carries its player at most once for each
+  // the deciding host's own count of its decisions within its session, never carried over from a record or another host
   decision: number;
   area: Area;
   // whether this decision carries players standing in another area, or only moves the spawn point

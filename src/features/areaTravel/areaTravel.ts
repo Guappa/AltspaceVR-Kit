@@ -5,12 +5,13 @@ import { type HostedRoom, ROOM_SETTLE_MS } from "../../net/room.ts";
 import { toVector3 } from "../../sdk/bsValues.ts";
 import { type Capability, readCapabilities } from "../../sdk/capabilities.ts";
 import { errorCode } from "../../sdk/errors.ts";
+import { localPlayer } from "../../sdk/localPlayer.ts";
 import { type LocalPresence, watchLocalPresence } from "../../sdk/presence.ts";
 import { spawnPoint } from "../../sdk/spawnPoint.ts";
 import type { Store } from "../../sdk/store.ts";
 import { TEXT } from "../../text.ts";
 import type { TravelVeil, VeilLook } from "../travelVeil.ts";
-import { carries, decidedTravel, doorwayTravel, type TravelDecision } from "./host.ts";
+import { carries, type Decided, decidedTravel, doorwayTravel, sameDecision, type TravelDecision } from "./host.ts";
 import { readTravelRecord, readTravelWord, restingTravel, type TravelRecord, type TravelWord } from "./record.ts";
 
 export type { TravelDecision } from "./host.ts";
@@ -105,11 +106,14 @@ export async function wireAreaTravel<Area extends string>(
   const spawn = spawnPoint(scene);
 
   let record = restingTravel(options.initial);
-  // every new decision numbers on from every decision seen, its own included, so no guest takes it for one already weighed
-  let highestDecision = 0;
+  // the session of the host whose word set the record's decision, null when the record came from space state
+  let decider: string | null = null;
+  const current = (): Decided => ({ host: decider, record });
   // a reset in the record read on loading is history, not a call to move
-  let loadedDecision = 0;
-  let weighed: number | null = null;
+  let loaded = current();
+  let weighed: Decided | null = null;
+  // only this page counts its own decisions, so no record or other host can move or exhaust the count
+  let decisions = 0;
   let settled = false;
   let joined = false;
   const tenure = hostTenure(room);
@@ -125,9 +129,9 @@ export async function wireAreaTravel<Area extends string>(
 
   const carryTo = (area: Area): void => {
     const { arrival, veil: look } = options.areas[area];
-    const decision = record.decision;
+    const decided = current();
     // the veil can hold a move a while, so it runs only if the decision it serves is still the latest
-    const due = (): boolean => mayMove() && standing !== null && record.decision === decision && record.area === area;
+    const due = (): boolean => mayMove() && standing !== null && sameDecision(current(), decided) && record.area === area;
     const move = (): Promise<void> => (due() ? scene.TeleportTo(toVector3(arrival.point), arrival.yaw, true) : Promise.resolve());
     const carried = options.veil && look ? options.veil.carry(look, move) : move();
     void carried.catch((error: unknown) => console.warn(TEXT.areaTravel.moveFailed(area, errorCode(error))));
@@ -135,24 +139,25 @@ export async function wireAreaTravel<Area extends string>(
 
   const mayMove = (): boolean => !disposed && settled && canMove && !room.watchOnly;
 
-  const take = (next: TravelRecord<Area>): void => {
+  const take = (next: TravelRecord<Area>, host: string | null): void => {
     if (disposed) return;
     const moved = next.area !== record.area;
     record = next;
-    highestDecision = Math.max(highestDecision, next.decision);
+    decider = host;
     if (moved) placeSpawn(next.area);
   };
 
   // a reset is as fresh as its decision; only a joiner compares clocks, since the reset may predate its join
   const resetNewer = (joining: boolean): boolean =>
-    record.resetAt > 0 && (!joining || (record.decision > loadedDecision && record.resetAt > joinedAt - RESET_CLOCK_LEEWAY_MS));
+    record.resetAt > 0 && (!joining || (!sameDecision(current(), loaded) && record.resetAt > joinedAt - RESET_CLOCK_LEEWAY_MS));
 
   const weigh = (): void => {
     if (!mayMove()) return;
     const joining = !joined;
     joined = true;
-    const carry = carries(record, { standing, weighed, joining, resetNewer: resetNewer(joining) });
-    weighed = record.decision;
+    const already = weighed !== null && sameDecision(weighed, current());
+    const carry = carries(record, { standing, weighed: already, joining, resetNewer: resetNewer(joining) });
+    weighed = current();
     if (carry) carryTo(record.area);
   };
 
@@ -161,7 +166,7 @@ export async function wireAreaTravel<Area extends string>(
     if (!tenure.justTookOver()) return false;
     const stored = readTravelRecord(value, names);
     if (stored === null || stored.serial <= record.serial) return false;
-    take(stored);
+    take(stored, null);
     return true;
   };
   const key: OwnedKey = { path: options.path, feature: FEATURE, current: () => record, adopts: adoptsPredecessor };
@@ -183,14 +188,14 @@ export async function wireAreaTravel<Area extends string>(
   };
   // an adopted record lends the host its area and serial, never a carry, decision or reset to republish
   const ownRecord = (): TravelRecord<Area> => {
-    const { decision, carry, resetAt } = told?.record ?? { ...restingTravel(record.area), decision: highestDecision };
-    return { ...record, decision, carry, resetAt };
+    const { carry, resetAt } = told?.record ?? restingTravel(record.area);
+    return { ...record, decision: decisions, carry, resetAt };
   };
   // once a host word is in, a record no newer than the current one is a delayed write and changes nothing
   let wordAccepted = false;
-  const accept = (word: TravelRecord<Area>): void => {
+  const accept = (word: TravelRecord<Area>, host: string | null): void => {
     wordAccepted = true;
-    take(word);
+    take(word, host);
     weigh();
   };
   const publish = (next: TravelRecord<Area>): void => {
@@ -199,18 +204,17 @@ export async function wireAreaTravel<Area extends string>(
     told = { record: next, revision };
     tell(told);
     repeatUntil = Date.now() + REPEAT_FOR_MS;
-    accept(next);
+    accept(next, localPlayer(scene)?.id ?? null);
   };
 
   const initial = readTravelRecord(await store.read(options.path, FEATURE), names);
   if (initial) record = initial;
-  highestDecision = record.decision;
-  loadedDecision = record.decision;
+  loaded = current();
   placeSpawn(record.area);
   store.watch(options.path, (value) => {
     if (disposed || room.isHost()) return;
     const heard = readTravelRecord(value, names);
-    if (heard && !(wordAccepted && heard.serial <= record.serial)) take(heard);
+    if (heard && !(wordAccepted && heard.serial <= record.serial)) take(heard, null);
   });
 
   // the app's session id of the host page whose word was last heard, and that word's revision
@@ -227,7 +231,7 @@ export async function wireAreaTravel<Area extends string>(
     heardFrom = fromHost.sender.id;
     heardRevision = word.revision;
     stopTelling();
-    accept(word.record);
+    accept(word.record, fromHost.sender.id);
   };
   scene.On("one-shot", hear);
 
@@ -268,7 +272,9 @@ export async function wireAreaTravel<Area extends string>(
   return {
     decide(area, decision = {}) {
       if (!hostDecides()) return false;
-      publish(decidedTravel({ ...ownRecord(), decision: highestDecision }, area, decision, Date.now()));
+      const next = decidedTravel(ownRecord(), area, decision, Date.now());
+      decisions = next.decision;
+      publish(next);
       return true;
     },
     openDoorway(open) {

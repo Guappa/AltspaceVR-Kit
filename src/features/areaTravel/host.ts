@@ -27,17 +27,31 @@ export const doorwayTravel = <Area extends string>(record: TravelRecord<Area>, o
   doorwayOpen: open,
 });
 
+// A decision is its host's session, as the app vouches for the sender, and that host's own count within it; a record read from space state names no host.
+export interface Decided {
+  host: string | null;
+  record: TravelRecord;
+}
+
+// a record from space state matches a word only when it decides the same, so a joiner it carried is not carried again by the word
+export function sameDecision(one: Decided, other: Decided): boolean {
+  if (one.record.decision !== other.record.decision) return false;
+  if (one.host !== null && other.host !== null) return one.host === other.host;
+  const [mine, theirs] = [one.record, other.record];
+  return mine.area === theirs.area && mine.carry === theirs.carry && mine.resetAt === theirs.resetAt;
+}
+
 export interface CarryMoment {
   standing: string | null;
-  // the decision this page last weighed, so a decision heard again never carries twice
-  weighed: number | null;
+  // whether this page already weighed the decision, so a decision heard again never carries twice
+  weighed: boolean;
   joining: boolean;
   resetNewer: boolean;
 }
 
 // standing in no area is a smooth teleport's flight between its exit and entry, so nobody is carried from there
 export function carries(record: TravelRecord, moment: CarryMoment): boolean {
-  if (moment.standing === null || moment.weighed === record.decision) return false;
+  if (moment.standing === null || moment.weighed) return false;
   if (moment.resetNewer) return true;
   if (moment.standing === record.area) return false;
   return moment.joining || record.carry;

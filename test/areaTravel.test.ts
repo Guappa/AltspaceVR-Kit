@@ -153,6 +153,22 @@ async function afterOldReset(): Promise<{ network: Network; host: Traveller }> {
   return { network, host };
 }
 
+// a guest is carried by the old host's decision, then the heir makes its first; returns the guest's moves
+async function carriedByOldThenHeir(prepare: (network: Network, heir: Traveller) => void): Promise<AreaName[]> {
+  const { network, travellers } = await plaza(3);
+  const [old, heir, guest] = travellers as [Traveller, Traveller, Traveller];
+  prepare(network, heir);
+  await decide(old, "yard", { carry: true });
+  await advance(500);
+  assert.deepEqual(guest.moves, ["yard"]);
+  guest.stand("yard");
+  await leave(network, old.page.uid);
+  while (!heir.page.game.isHost()) await advance(100);
+  await decide(heir, "roof", { carry: true });
+  await advance(500);
+  return guest.moves;
+}
+
 describe("area travel", () => {
   it("moves the spawn with every decision and carries a player standing elsewhere once per decision", async () => {
     const { network, travellers } = await plaza(2);
@@ -242,20 +258,32 @@ describe("area travel", () => {
   });
 
   it("carries on a new host's first decision after a guest weighed the old host's", async () => {
-    const { network, travellers } = await plaza(3);
-    const [old, heir, guest] = travellers as [Traveller, Traveller, Traveller];
-    await decide(old, "yard", { carry: true });
-    await advance(500);
-    assert.deepEqual(guest.moves, ["yard"]);
-    guest.stand("yard");
-    await leave(network, old.page.uid);
-    while (!heir.page.game.isHost()) await advance(100);
-    await decide(heir, "roof", { carry: true });
-    await advance(500);
-    assert.deepEqual(guest.moves, ["yard", "roof"]);
+    assert.deepEqual(await carriedByOldThenHeir(() => {}), ["yard", "roof"]);
   });
 
-  it("numbers on from the other host's decisions when a page hosts again, and never repeats its old word", async () => {
+  it("carries on a new host's first decision though it never heard the old host's", async () => {
+    const cutOff = (network: Network, heir: Traveller): void => {
+      network.drops = ({ to, message }) => to === heir.page && message.tag === `${TAG}:host`;
+      network.stateDelays = (page, path) => (page === heir.page && path === PATH ? 60_000 : 0);
+    };
+    assert.deepEqual(await carriedByOldThenHeir(cutOff), ["yard", "roof"]);
+  });
+
+  it("decides on from its own count after a stranger's record claims the highest decision", async () => {
+    const { network, travellers } = await plaza(3);
+    const [old, heir, guest] = travellers as [Traveller, Traveller, Traveller];
+    const forged = { serial: 99, decision: Number.MAX_SAFE_INTEGER, area: "hall", carry: false, resetAt: 0, doorwayOpen: false };
+    await runAs(guest.page, () => guest.page.store.write(PATH, forged, "Forger"));
+    await advance(500);
+    await leave(network, old.page.uid);
+    while (!heir.page.game.isHost()) await advance(100);
+    await decide(heir, "yard", { carry: true });
+    await advance(500);
+    assert.deepEqual(guest.moves, ["yard"]);
+    assert.equal(guest.travel.view().area, "yard");
+  });
+
+  it("carries on each decision when a page hosts again, and never repeats its old word", async () => {
     const { network, travellers } = await plaza(3);
     const [first, second, guest] = travellers as [Traveller, Traveller, Traveller];
     await decide(first, "yard", { carry: true });
