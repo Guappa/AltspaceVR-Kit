@@ -57,16 +57,16 @@ export function readStationRecord(value: unknown): StationRecord | null {
   return isPlayer(player) ? { run, phase: phase as StationPhase, player, seed, score } : null;
 }
 
-// `start` marks the word sent as the host served the run, so a page hearing it plays from the seed
+// `start` marks the word sent as the host served the run, so a page hearing it plays from the seed; `revision` counts the host's changes to the machine
 export function readStationRun(
   message: Record<string, unknown>,
   stations: number,
-): { station: number; run: StationRun; start: boolean } | null {
-  const { station, run, player, seed, start } = message;
-  if (!isCount(station) || station >= stations || !isCount(run) || typeof start !== "boolean") return null;
+): { station: number; run: StationRun; start: boolean; revision: number } | null {
+  const { station, run, player, seed, start, revision } = message;
+  if (!isCount(station) || station >= stations || !isCount(run) || typeof start !== "boolean" || !isCount(revision)) return null;
   if (typeof seed !== "string" || seed.length > SEED_LENGTH_LIMIT) return null;
   if (player !== null && !isPlayer(player)) return null;
-  return { station, run: { run, player, seed }, start };
+  return { station, run: { run, player, seed }, start, revision };
 }
 
 export function readStationRequest(message: Record<string, unknown>, stations: number): StationRequest | null {

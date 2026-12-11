@@ -185,6 +185,43 @@ describe("an arcade machine", () => {
     for (const machine of machines) assert.deepEqual([machine.view(0).record.phase, machine.view(0).state], ["idle", null]);
   });
 
+  it("keeps a closed run closed when the host's word on its start arrives after the release", async () => {
+    const { network, pages, machines } = await arcade(3);
+    network.delays = ({ message }) => (message.tag === "arcade:host" && message.start === true ? 1500 : 0);
+    await act(pages[1]!, () => machines[1]!.claim(0));
+    await advance(500);
+    await act(pages[1]!, () => machines[1]!.leave(0));
+    await advance(200);
+    for (let step = 0; step < 30; step++) {
+      await advance(100);
+      for (const [index, machine] of machines.entries()) {
+        const view = machine.view(0);
+        assert.deepEqual([view.record.phase, view.state, view.mine], ["idle", null, false], `${pages[index]!.label}`);
+      }
+    }
+  });
+
+  it("follows the next host's word on a machine though it missed the last host's", async () => {
+    const { network, pages, machines } = await arcade(4);
+    const [first, next, player, watcher] = pages as [FakePage, FakePage, FakePage, FakePage];
+    network.drops = ({ to, message }) => to === next && message.tag === "arcade:host";
+    for (const step of [() => machines[2]!.claim(0), () => machines[2]!.leave(0), () => machines[2]!.claim(0)]) {
+      await act(player, step);
+      await advance(2000);
+    }
+    assert.equal(machines[3]!.view(0).state !== null, true, `${watcher.label} watches the run`);
+    network.drops = () => false;
+    crash(network, first.uid);
+    await advance(12_000);
+    assert.equal(next.game.host, next.uid);
+    await act(player, () => machines[2]!.leave(0));
+    await advance(2000);
+    for (const index of [1, 2, 3]) {
+      const view = machines[index]!.view(0);
+      assert.deepEqual([view.record.phase, view.state], ["idle", null], `${pages[index]!.label} drops the run`);
+    }
+  });
+
   it("shows the game over with the run's score on every page, plays again, then frees after the over time", async () => {
     const { pages, machines } = await arcade(3);
     await act(pages[2]!, () => machines[2]!.claim(1));

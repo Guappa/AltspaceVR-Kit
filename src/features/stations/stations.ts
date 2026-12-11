@@ -81,6 +81,9 @@ interface Local<State, Input> {
   // the run as the host last said it, and this page's own as the record first showed it served
   heard: StationRun | null;
   own: StationRun | null;
+  // the host whose word `heard` is and that word's revision; on the host, the revision of its own last word
+  heardFrom: string | null;
+  revision: number;
   phaseKey: string;
   phaseSeenAt: number;
   awaySince: number | null;
@@ -103,6 +106,8 @@ export async function wireStations<State, Input>(
     started: null,
     heard: null,
     own: null,
+    heardFrom: null,
+    revision: 0,
     phaseKey: "",
     phaseSeenAt: Date.now(),
     awaySince: null,
@@ -169,10 +174,12 @@ export async function wireStations<State, Input>(
 
   const hostTag = `${options.tag}:host`;
   const announce = (station: number, start: boolean): void => {
+    const local = locals[station]!;
     const run = stationRunOf(records[station]!);
-    locals[station]!.heard = run;
+    local.heard = run;
+    local.heardFrom = room.me() ?? null;
     scene
-      .OneShot({ tag: hostTag, station, ...run, start })
+      .OneShot({ tag: hostTag, station, ...run, start, revision: local.revision })
       .catch((error: unknown) => console.warn(TEXT.stations.unannounced(station, errorCode(error))));
   };
   let announcedAt = Number.NEGATIVE_INFINITY;
@@ -190,7 +197,12 @@ export async function wireStations<State, Input>(
     if (!message || !sender || sender.uid !== room.host || room.isHost()) return;
     const word = readStationRun(message, options.count);
     if (!word) return;
-    locals[word.station]!.heard = word.run;
+    const local = locals[word.station]!;
+    // one-shots can arrive out of order, so a word older than one applied would turn the machine back; a new host counts afresh
+    if (sender.uid === local.heardFrom && word.revision < local.revision) return;
+    local.heard = word.run;
+    local.heardFrom = sender.uid;
+    local.revision = word.revision;
     sync(word.station, word.start);
   };
   scene.On("one-shot", hearHost);
@@ -198,6 +210,7 @@ export async function wireStations<State, Input>(
   const apply = (station: number, next: StationRecord): void => {
     const start = next.phase === "playing" && next.run !== records[station]!.run;
     records[station] = next;
+    locals[station]!.revision += 1;
     announce(station, start);
     sync(station, start);
     void owned.write(keys[station]!, next);
