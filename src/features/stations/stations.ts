@@ -1,5 +1,5 @@
 import { guardOwned, type OwnedKey } from "../../net/owned.ts";
-import { wireRequests } from "../../net/requests.ts";
+import { PRESS_KEPT_MS, wireRequests } from "../../net/requests.ts";
 import type { HostedRoom } from "../../net/room.ts";
 import { type DeterministicGame, runEnded } from "../../net/session/game.ts";
 import { type GameSession, type SessionOptions, wireSessions } from "../../net/session/sessions.ts";
@@ -77,6 +77,7 @@ interface Press {
   run: number;
   seed: string;
   runId: string | null;
+  pressedAt: number;
 }
 
 interface Local<State, Input> {
@@ -365,9 +366,9 @@ export async function wireStations<State, Input>(
     }
     const local = locals[station]!;
     const run = records[station]!.run + 1;
-    // a second press before the host answers would replace the seed the host is about to accept
-    if (local.pending) return;
-    const press: Press = { run, seed: crypto.randomUUID(), runId: null };
+    // a second press would replace the seed the host is about to accept; a forged record can leave a press unsettled, so it holds only as long as the queue keeps one
+    if (local.pending && Date.now() - local.pending.pressedAt < PRESS_KEPT_MS) return;
+    const press: Press = { run, seed: crypto.randomUUID(), runId: null, pressedAt: Date.now() };
     local.pending = press;
     if (options.scores) {
       const started = await options.scores.server.startRun().catch((error: unknown) => {

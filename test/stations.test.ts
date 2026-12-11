@@ -9,7 +9,7 @@ import {
   stationAnswered,
   wireStations,
 } from "../src/features/index.ts";
-import { replayRun } from "../src/net/index.ts";
+import { PRESS_KEPT_MS, replayRun } from "../src/net/index.ts";
 import { countRun, emptyRecord, type GameDefinition } from "../template/score-server/src/core/runs.ts";
 import { GAME, stateAt, TICK_MS } from "./support/arcade.ts";
 import { arcadeRoom, BUILD, playerOf } from "./support/arcadeRoom.ts";
@@ -103,6 +103,34 @@ async function playToTheEnd(page: FakePage, machines: Machines, station: number)
   assert.deepEqual([machines.view(station).record.phase, machines.view(station).record.run], ["over", run]);
 }
 
+interface ForgedClaim {
+  network: Network;
+  machines: Machines[];
+  holder: FakePage;
+  victim: FakePage;
+  // the claims the attacker's page hears broadcast
+  heard: Record<string, unknown>[];
+}
+
+// the victim claims the holder's busy machine, and the attacker writes a record matching the claim it heard
+async function forgeRefusedClaim(): Promise<ForgedClaim> {
+  const { network, pages, machines } = await arcade(4);
+  const [, holder, victim, attacker] = pages as [FakePage, FakePage, FakePage, FakePage];
+  await act(holder, () => machines[1]!.claim(0));
+  await advance(3000);
+  const heard: Record<string, unknown>[] = [];
+  network.delays = ({ to, message }) => {
+    if (to === attacker && message.tag === "arcade:ask" && message.want === "claim") heard.push(message);
+    return 0;
+  };
+  await act(victim, () => machines[2]!.claim(0));
+  await advance(200);
+  const [claim] = heard as [Record<string, unknown>];
+  const forged = { run: claim.run, phase: "playing", player: victim.uid, seed: claim.seed, score: 0 };
+  await act(attacker, () => attacker.scene.SpaceStateSet("arcade.machines.0", forged));
+  return { network, machines, holder, victim, heard };
+}
+
 describe("an arcade machine", () => {
   it("is claimed through the host, played on the claimer's page and watched on every other", async () => {
     const { pages, machines } = await arcade(3);
@@ -165,26 +193,31 @@ describe("an arcade machine", () => {
   });
 
   it("plays no claim the host refused, though someone writes a record matching the broadcast request", async () => {
-    const { network, pages, machines } = await arcade(4);
-    const [, holder, victim, attacker] = pages as [FakePage, FakePage, FakePage, FakePage];
-    await act(holder, () => machines[1]!.claim(0));
-    await advance(3000);
-    const heard: Record<string, unknown>[] = [];
-    network.delays = ({ to, message }) => {
-      if (to === attacker && message.tag === "arcade:ask" && message.want === "claim") heard.push(message);
-      return 0;
-    };
-    await act(victim, () => machines[2]!.claim(0));
-    await advance(200);
-    const [claim] = heard as [Record<string, unknown>];
-    const forged = { run: claim.run, phase: "playing", player: victim.uid, seed: claim.seed, score: 0 };
-    await act(attacker, () => attacker.scene.SpaceStateSet("arcade.machines.0", forged));
+    const { machines, holder, victim } = await forgeRefusedClaim();
     for (let step = 0; step < 10; step++) {
       await advance(1000);
       assert.equal(machines[2]!.view(0).mine, false, `${victim.label} plays no refused claim`);
     }
     assert.equal(machines[0]!.view(0).record.player, holder.uid);
     assert.equal(machines[1]!.view(0).mine, true, `${holder.label} plays on`);
+  });
+
+  it("takes a claim again once a refused one, settled by a record someone wrote, is past the time a press is kept", async () => {
+    const { network, machines, holder, victim, heard } = await forgeRefusedClaim();
+    network.stateDelays = (page) => (page === victim ? 1500 : 0);
+    await advance(1000);
+    network.stateDelays = () => 0;
+    await advance(2000);
+    assert.equal(machines[2]!.view(0).record.player, holder.uid, "the host puts the real record back");
+    await act(holder, () => machines[1]!.leave(0));
+    await advance(PRESS_KEPT_MS);
+    assert.equal(machines[2]!.view(0).record.phase, "idle");
+    heard.length = 0;
+    await act(victim, () => machines[2]!.claim(0));
+    await advance(3000);
+    assert.ok(heard.length > 0, `${victim.label} sends the claim`);
+    const view = machines[2]!.view(0);
+    assert.deepEqual([view.record.phase, view.record.player, view.mine], ["playing", victim.uid, true]);
   });
 
   it("follows a host whose page reloads, and not the words its old page sent late", async () => {

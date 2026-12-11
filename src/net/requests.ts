@@ -39,7 +39,7 @@ export const REQUESTS_PER_SECOND = 8;
 const IN_FLIGHT_MS = 1000;
 const HOST_CHECK_MS = 500;
 // a press this old is past sending again, whoever runs the game by then
-const KEPT_MS = 30_000;
+export const PRESS_KEPT_MS = 30_000;
 const SECOND_MS = 1000;
 
 interface Pressed<Request> {
@@ -180,7 +180,7 @@ export function wireRequests<Request extends object>(
       sentAt: 0,
       resends: 0,
     };
-    letGo((kept) => now - kept.pressedAt < KEPT_MS);
+    letGo((kept) => now - kept.pressedAt < PRESS_KEPT_MS);
     pressed = [...pressed, entry];
     if (game.host === null) console.warn(TEXT.requests.choosingHost);
     else deliverPaced(entry, game.host, now);
@@ -193,7 +193,7 @@ export function wireRequests<Request extends object>(
   };
   setInterval(() => {
     const now = Date.now();
-    letGo((entry) => !game.watchOnly && now - entry.pressedAt < KEPT_MS && !channel.answered(entry.request));
+    letGo((entry) => !game.watchOnly && now - entry.pressedAt < PRESS_KEPT_MS && !channel.answered(entry.request));
     const host = game.host;
     if (host !== askedHost) {
       askedHost = host;
