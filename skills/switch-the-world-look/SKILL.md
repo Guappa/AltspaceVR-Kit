@@ -1,6 +1,6 @@
 ---
 name: switch-the-world-look
-description: "Use when a world changes its whole look in play: named presets (day, night, winter, a party) the room fades between, one-shot effects for an event (fireworks, lanterns), who may switch (the owner, named players, players the owner grants, a schedule by time of day or date), and the stock environment graph that fades fog, ambient, sun, global shader values, the sky and particles. Also what a look can't reach (players' own objects and avatars) and what it costs on Quest."
+description: "Use when a world changes its whole look in play: named presets (day, night, winter, a party) the room fades between, one-shot effects for an event (fireworks, lanterns), who may switch (the owner, named players, players the owner grants, a schedule by time of day or date), the stock environment graph that fades fog, ambient, sun, global shader values, the sky and particles, the shader coat (snow on upward faces, wet, tint, glow) a world's own shaders take, night for a baked world by tinting its baked light, and snowfall that follows each player. Also what a look can't reach (players' own objects and avatars) and its Quest budgets."
 metadata:
   category: "lighting"
   sdk-checked: "4.0.44"
@@ -140,18 +140,138 @@ or `Tools/AltspaceVR-Kit/Build environment graph on selection`, which leaves the
 - Ambient from the skybox isn't recomputed when the sky changes, so a world that switches skies lights its ambient
   from a colour or gradient, which the presets set.
 - The scene's sun is `RenderSettings.sun` (Lighting window, Sun Source); a baked sun keeps its bake, so its colour and
-  rotation change only realtime light and shadows. A preset doesn't swap lightmaps: bake for the base look and let
-  fog, ambient, sun and shader values carry the rest.
+  rotation change only realtime light and shadows. A preset doesn't swap lightmaps; night over a bake is a tint
+  ([Night for baked worlds](#night-for-baked-worlds)).
+
+## The coat: snow, wet, tint and glow
+
+The Unity package ships `Shaders/KitCoat.hlsl`, an include for a world's own URP shaders, and `AltspaceVR-Kit/Coat Lit`,
+a lit shader that uses it. A world may draw its scenery with its own shaders; a hand-written one passes the eye through
+for single-pass VR, as Coat Lit does
+([components/rendering.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md), Custom
+shaders in VR). The coat reads these global shader values, which presets set like any other:
+
+| Global | Preset field | What it does |
+| --- | --- | --- |
+| `_KitSnowAmount` | `shaderFloats` | How far snow reaches down from surfaces facing straight up: 0 none, about 0.5 floors and gentle slopes, 1 down to walls. |
+| `_KitSnowSoftness` | `shaderFloats` | How wide the snow's edge fades, in the same facing scale: 0.05 crisp, 0.3 soft. |
+| `_KitSnowNoise` | `shaderFloats` | How much the material's noise map breaks the edge; needs Snow Noise on the material. |
+| `_KitSnowColour` | `shaderColours` | The snow's colour; alpha is how much of it, so unset snow is white. |
+| `_KitWetness` | `shaderFloats` | 0 dry to 1 soaked: darker albedo, glossier surface; none under snow. |
+| `_KitTint` | `shaderColours` | Multiplies albedo by the colour; alpha is how much. |
+| `_KitGlow` | `shaderFloats` | The material's own emission grows by this much: 0 as made, 2 three times as bright. |
+| `_KitBakedTint` | `shaderColours` | Multiplies baked light (lightmaps and probes) by the colour; alpha is how much. |
+
+A global no preset names stays zero, and zero is always no coat, so a world turns on only what it uses:
+
+```ts
+base: {
+  shaderFloats: { _KitSnowAmount: 0, _KitSnowSoftness: 0.15, _KitWetness: 0, _KitGlow: 0 },
+  shaderColours: { _KitTint: "#ffffff00", _KitBakedTint: "#ffffff00" },
+  particles: { snowfall: false },
+},
+presets: {
+  day: {},
+  rain: { shaderFloats: { _KitWetness: 0.8 }, fadeSeconds: 30 },
+  winter: { shaderFloats: { _KitSnowAmount: 0.55 }, particles: { snowfall: true }, fadeSeconds: 20 },
+  party: { shaderColours: { _KitTint: "#ff9ad5ff" }, shaderFloats: { _KitGlow: 2 } },
+},
+```
+
+- **Coat Lit** takes URP Lit's property names (Base Map, Base Color, Smoothness, Metallic, Emission), so switching a
+  Lit material to it keeps its look. It adds Weather Reach (0 under a roof: no snow or wet there, still tint, glow and
+  night) and an optional Snow Noise map, sampled once in world space. It has no normal map; a material that needs one
+  takes the include in a shader of its own.
+- **A hand-written shader** includes
+  `Packages/com.altspacevr-kit.creator-tools/Shaders/KitCoat.hlsl` and, before lighting, calls
+  `KitApplyCoat(normalWS, noise01, weather, albedo, smoothness, metallic, emission)` with the world normal, 0.5 when it
+  has no noise, its own weather reach, and its surface values, which the call changes in place. For night, after it
+  samples baked light: `bakedGI = KitTintBakedLight(bakedGI)`. Never declare a `_Kit` global in the material's
+  properties or its `UnityPerMaterial` block: a material value hides the global.
+- **A Shader Graph** takes the coat through a Custom Function node in File mode: Source `KitCoat.hlsl`, Name `KitCoat`,
+  inputs `NormalWS` (Normal Vector, World), `Noise`, `Weather`, `Albedo`, `Smoothness`, `Metallic`, `Emission`, and its
+  four outputs to the master stack. Leave the `_Kit` globals off the Blackboard. A Lit graph adds baked light itself, so
+  `KitBakedTint` can't reach it; lightmapped scenery that must darken at night uses Coat Lit. The kit ships no
+  subgraph: a `.shadersubgraph` is Shader Graph's own serialized file, tied to its version, while the node reads the
+  include directly ([Unity's Custom Function node](https://docs.unity3d.com/Packages/com.unity.shadergraph@17.0/manual/Custom-Function-Node.html)).
+- The coat is arithmetic only, no branches, and reads no texture but the optional noise.
+- **Fallback, per material:** an object whose shader can't take the coat (a BS/Mobile shader, which comes with the app,
+  or a third-party one) gets a snowed copy of its material. A world that is always winter swaps them at edit time
+  ([show-the-outdoors-through-windows](../show-the-outdoors-through-windows/SKILL.md), the seasonal coat); one that
+  switches keeps the few such objects in two versions and has the page show the one `view().preset` calls for.
+  Per object that crosses the app's bridge, so keep it to a handful.
+
+## Night for baked worlds
+
+A world baked for day can't rebake for night in play. A night preset tints the bake instead:
+
+- `_KitBakedTint` darkens and colours baked light in Coat Lit and any shader that calls `KitTintBakedLight`, lightmaps
+  and light probes alike: `"#28324dff"` reads as moonlight. With it, lower the realtime sun's intensity, deepen fog
+  and ambient, and raise `_KitGlow` so lamps and windows (their materials' emission) carry the scene:
+
+  ```ts
+  night: {
+    sun: { intensity: 0.05 }, fog: { colour: "#0b1020" }, ambient: { colour: "#1a2238" },
+    shaderColours: { _KitBakedTint: "#28324dff" }, shaderFloats: { _KitGlow: 2 }, fadeSeconds: 8,
+  },
+  ```
+
+- Bake the base look, as the scene is saved; Coat Lit's bake pass sees each surface uncoated, so the bake is the
+  same whatever preset the editor shows.
+- URP's own Lit and the BS/Mobile shaders never read the tint (the BS/Mobile ones read no lightmaps at all:
+  [shaders/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md), Lighting). Baked
+  scenery on them stays day-lit, so switch the lightmapped materials to Coat Lit.
+- Light probes keep the bake's light, which no preset changes, and avatars and players' objects are lit by them; at
+  night they stay lit as baked, apart from the realtime sun and fog. Keep night presets dusky rather than black, or
+  bake the probes at the dimmer light a night needs and accept a duller day.
+- No second set of lightmaps: the members the app approves include `LightmapSettings.lightmaps`, but none of them
+  makes or changes a `LightmapData`, so a graph can't build the set it would switch to, and the SDK documents no
+  lightmap switching ([visual-scripting/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md),
+  Build validation). A second set would also double the lightmaps' memory
+  ([reference/performance.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)).
+
+## Snowfall that follows each player
+
+`AltspaceVRKit.Environments.PlayerSnowfall` builds it: `Build(new PlayerSnowfall.Settings { name, folder, flakes,
+halfWidth, stopAtRoofs })`, or `Tools/AltspaceVR-Kit/Add snowfall that follows each player`. Add the system to the
+graph's Particles list, name it in the page's `particles`, and switch it on in the presets that snow.
+
+- It rides on the SDK's Attached Object, set to attach itself at start: each page attaches its own copy to its own
+  player only, so every player has snow around them and none sees anyone else's emitter, with no page code and no
+  per-frame writes
+  ([components/vr-interaction.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/vr-interaction.md),
+  AttachedObject).
+- It follows the body, not the head, so looking about doesn't swing it. Flakes are born on a square above the player
+  and live in world space with a world-space fall, so they stay where they fell as the player walks and don't lean
+  with them. A player who teleports sees the new spot fill over a few seconds, like snow starting.
+- `stopAtRoofs` kills a flake on the first collider it meets, so none falls through a roof into a room; it costs a
+  little CPU per flake. Turn it off in a world with no roofs.
+- The look starts and stops it at the fade's midpoint, and stopping lets the flakes already out finish falling.
+- Play mode shows only head attachments without local multiplayer
+  ([javascript-api/user-multiplayer.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/user-multiplayer.md),
+  Attaching Objects to Users), so in the editor the snow stays where the object sits; test the following in local
+  multiplayer or the app.
+- The flakes draw with `BS/Mobile/Particles/Alpha Blended`
+  ([shaders/particles-alpha-blended.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/particles-alpha-blended.md)),
+  a small soft dot the builder makes once.
 
 ## What a look reaches, and what it costs
 
-- Fog, ambient and the sun reach everything rendered, players' own objects and avatars included; so does snowfall from
-  the world's particle systems. Global shader values reach only shaders that read them, the world's own, so frost or
-  wetness coats the world's surfaces and never what players bring.
-- On Quest the cost is mostly pixels: a coat that adds shader work to every covered surface, and particle overdraw
-  (big soft flakes filling the view). Measure a preset at its heaviest, the coat full on and the particles at their
-  densest, from where players stand ([measure-performance](../measure-performance/SKILL.md),
-  [build-for-each-device](../build-for-each-device/SKILL.md)).
+- Fog and the realtime sun reach everything rendered, players' own objects and avatars included, and so does each
+  player's own snowfall; ambient reaches what baked probes don't light. Global shader values reach only shaders that
+  read them, the world's own, so snow, wetness, tint, glow and the night tint coat the world's surfaces and never
+  avatars or what players bring. The per-material swap above is the fallback for the world's own objects whose shader
+  can't take the coat.
+- On Quest the cost is mostly coated pixels and snow overdraw. Starting budgets for the Quest version, to measure
+  against ([measure-performance](../measure-performance/SKILL.md),
+  [build-for-each-device](../build-for-each-device/SKILL.md)):
+  - Snowfall: about 300 flakes alive, 2 to 4 cm across, each held under 1 % of the view (the renderer's Max Particle
+    Size, 0.01), so together they cover around 1 % of the view; a PC version can take about three times the count.
+    Big soft flakes near the eye are what blows it: every layer is drawn again, in each eye.
+  - The coat: give it to the scenery weather reaches and night darkens, not to every surface. Indoor materials that
+    want neither stay on a cheaper shader, since Weather Reach 0 still runs the arithmetic. The noise map is the one
+    extra texture read, so leave Snow Noise off where the edge can be clean.
+  - Measure a preset at its heaviest, the coat full on and the flakes at their densest, from where players stand.
 - A fade costs graph work every frame for its length only, more for every channel; at rest the graph does nothing.
 - Tinting objects one by one from the page crosses the app's bridge per object, far too slow for a whole world; a look
   is global values and a few lights.
@@ -162,8 +282,9 @@ or `Tools/AltspaceVR-Kit/Build environment graph on selection`, which leaves the
   about a payload format it doesn't read.
 - With several players ([test-multiplayer-locally](../test-multiplayer-locally/SKILL.md)): switch, join a player in
   mid-fade, switch twice quickly, fire an effect and join after it.
-- In the app ([test-in-the-app](../test-in-the-app/SKILL.md)): the owner's switch (Play mode has no owner), the frame
-  time on Quest at the heaviest preset.
+- In the app ([test-in-the-app](../test-in-the-app/SKILL.md)): the owner's switch (Play mode has no owner), snowfall
+  following a walking player and stopping at a roof, night over the bake from inside and out, and the frame time on
+  Quest at the heaviest preset.
 
 ## SDK docs
 
@@ -174,3 +295,9 @@ The SDK's own pages are the source of truth for component fields, limits and API
 - [javascript-api/scene-events.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-events.md)
 - [multiplayer/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md)
 - [browser/space-browser.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/browser/space-browser.md)
+- [components/rendering.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md)
+- [shaders/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md)
+- [shaders/particles-alpha-blended.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/particles-alpha-blended.md)
+- [components/vr-interaction.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/vr-interaction.md)
+- [javascript-api/user-multiplayer.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/user-multiplayer.md)
+- [reference/performance.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)

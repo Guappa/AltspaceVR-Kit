@@ -17,6 +17,15 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   the sun, global shader values, the skybox (swapped at the midpoint) and particles over a look the page sends, then
   stops. The page and the graph share one payload layout, held by a test.
 - Skill `switch-the-world-look`: presets, the record, who may switch, the graph, and what a look reaches and costs.
+- The environment coat in the Unity package: `Shaders/KitCoat.hlsl`, an include for a world's own URP shaders and
+  Shader Graph's Custom Function node, lays snow on upward faces (amount, softness, optional noise, colour), wetness,
+  tint, glow and a tint on baked light over a surface, all from `_Kit` global shader values presets set and zero
+  leaves off; `AltspaceVR-Kit/Coat Lit` is a lit shader on URP Lit's property names that uses it. The skill documents
+  every global (a test holds the table to the include), night for a baked world by tinting, and the per-material swap
+  as the fallback.
+- `PlayerSnowfall` in the Unity package builds snowfall that follows each player: an emitter the SDK's Attached Object
+  carries on the local player's body, flakes in world space that stop at roofs, sized to a Quest budget the skill
+  gives, switched by a look's particles.
 
 ## [0.55.0] - 2026-12-10
 
