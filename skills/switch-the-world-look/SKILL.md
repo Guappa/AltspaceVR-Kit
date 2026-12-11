@@ -73,7 +73,8 @@ the blend at that moment and the seconds left, so:
   a record carries none, as anyone can write one. A page that misses the one-shot misses the effect, and a player who
   arrives afterwards never sees it.
 - Presses made together go one at a time, each once the record shows the last answered: the last of several switches,
-  and every effect, grant and revoke in the order pressed.
+  and every effect, grant and revoke in the order pressed. Each player counts their own effects, and the record keeps
+  each player's last one served, so two players firing at once both get theirs and each page knows its own landed.
 - The fade's start follows the kit's rule for stamps from a sender's clock (heard live, it counts from now; read on
   joining, as it stands), as in [write-the-page-script](../write-the-page-script/SKILL.md), Shared time.
 
@@ -103,8 +104,11 @@ page's own claim:
 Space state doesn't say who wrote a value, so the kit can't tell the outgoing host's last record from one any player
 wrote in the same moments. A new host takes on only the look of a newer record that lands in its first seconds (the
 preset and its fade), never its switchers, and builds who may switch from what it trusts: the owner's own requests
-(`fromAdmin`), `switchers.uids` in the page's code, and grants it heard the host before it announce. A page that joined
-after the last grant, or missed its one-shot, hosts without the owner's grants, and the owner grants them again. In the
+(`fromAdmin`), `switchers.uids` in the page's code, and the owner's grants as the host last announced them. Each
+announcement carries the whole list and the number of the change it follows, which the record shows too; a page that
+never heard the latest number (it joined after, missed the one-shot, or a record names a number no host announced) may
+have missed a revoke, so it hosts with no granted switchers and the owner grants them again. A grant can be lost over a
+handover; a revoke never is. In the
 gap before a new host takes over, any player can change the look the room shows, never who may switch or an effect; the
 new host carries that look on.
 

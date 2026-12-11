@@ -143,10 +143,11 @@ export async function wireEnvironment(
     grants: { asked: null, waiting: [] },
   };
   let draining = false;
-  // who the owner lets switch, as this page served it or heard it from the host the room knows; anyone may write a record
-  let authority: EnvironmentAuthority = { grants: 0, switchers: [] };
+  // who the owner lets switch, as this page last served it or heard it from the host the room knows; anyone may write a record
+  let heard: EnvironmentAuthority = { grants: 0, switchers: [] };
   let hostSince: number | null = null;
   let disposed = false;
+  const me = (): string => room.me() ?? "";
 
   void ownsWorld(scene).then((owns) => {
     ownsHere = owns;
@@ -168,11 +169,11 @@ export async function wireEnvironment(
     options.onEffect?.(effect);
   };
 
-  const withAuthority = (next: EnvironmentRecord): EnvironmentRecord => ({
-    ...next,
-    grants: Math.max(next.grants, authority.grants),
-    switchers: authority.switchers,
-  });
+  // a record numbering a change to the switchers this page never heard announced may hide a revoke, so it trusts none
+  const withAuthority = (next: EnvironmentRecord): EnvironmentRecord => {
+    const grants = Math.max(next.grants, heard.grants);
+    return { ...next, grants, switchers: grants === heard.grants ? heard.switchers : [] };
+  };
 
   // a host serving its own press comes back in here, so the outer pass sends what the inner one would have
   const drain = (): void => {
@@ -181,10 +182,10 @@ export async function wireEnvironment(
     for (let sent = true; sent; ) {
       sent = false;
       for (const lane of Object.values(lanes)) {
-        if (lane.asked && environmentAnswered(lane.asked.request, record)) lane.asked = null;
+        if (lane.asked && environmentAnswered(lane.asked.request, record, me())) lane.asked = null;
         const press = lane.asked ? undefined : lane.waiting.shift();
         if (!press || (press.want === "switch" && press.preset === record.preset)) continue;
-        lane.asked = { request: requestFor(press, record), at: Date.now() };
+        lane.asked = { request: requestFor(press, record, me()), at: Date.now() };
         requests.send(lane.asked.request);
         sent = true;
       }
@@ -231,7 +232,7 @@ export async function wireEnvironment(
     tag: `${options.tag}:ask`,
     read: (message) => readEnvironmentRequest(message, names),
     // a switch pressed again, or a press given up on, needs sending no more
-    answered: (request) => request !== lanes[laneName(request.want)].asked?.request || environmentAnswered(request, record),
+    answered: (request) => request !== lanes[laneName(request.want)].asked?.request || environmentAnswered(request, record, me()),
   });
 
   // the record goes out before this page acts on it, so a press served on the way can't be overtaken by an older record
@@ -262,7 +263,7 @@ export async function wireEnvironment(
     const news = readHostNews(message, names);
     if (news === null) return;
     if ("effect" in news) fire(news.effect);
-    else if (news.grants >= authority.grants) authority = news;
+    else if (news.grants >= heard.grants) heard = news;
   };
   app.On("one-shot", hear);
 
@@ -275,12 +276,12 @@ export async function wireEnvironment(
       console.log(TEXT.environments.turnedDown(request.want, room.nameOf(by), TEXT.environments.refusals[outcome]));
       return;
     }
-    if ("uid" in request) authority = { grants: outcome.grants, switchers: outcome.switchers };
+    if ("uid" in request) heard = { grants: outcome.grants, switchers: outcome.switchers };
     apply(outcome);
-    if ("uid" in request) tell(authority);
+    if ("uid" in request) tell(heard);
     if (request.want === "effect") {
       fire(request.effect);
-      tell({ effect: request.effect, id: request.id });
+      tell({ effect: request.effect, id: outcome.effect });
     }
   });
 
@@ -295,7 +296,7 @@ export async function wireEnvironment(
 
   // a page taking over hosts from what it followed, which anyone could have written, so it puts back the switchers it trusts
   const restoreAuthority = (): void => {
-    if (!room.isHost() || room.watchOnly || sameStoredValue(record.switchers, authority.switchers)) return;
+    if (!room.isHost() || room.watchOnly || sameStoredValue(record, withAuthority(record))) return;
     apply({ ...record, serial: record.serial + 1 });
   };
 
@@ -308,7 +309,6 @@ export async function wireEnvironment(
     followSchedule(now);
   }, CHECK_MS);
 
-  const me = (): string => room.me() ?? "";
   const refuse = (refusal: EnvironmentRefusal, explanation: string): EnvironmentAnswer => {
     console.log(explanation);
     return { sent: false, refusal, explanation };

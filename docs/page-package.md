@@ -563,15 +563,17 @@ const { preset, previous, progress, switchers, mayAsk } = look.view();
 The host keeps one record at `path`: `serial` and `change` (counts of writes and switches), `preset`, `previous`,
 `from` (the look players saw when the switch landed, four numbers a channel in `compileLooks`' order), `fadeStartedAt`
 (the host's clock) and `fadeSeconds`, `scheduled` (the schedule entry last applied, -1 for `otherwise`), `effect`
-(the count of effects fired), and `grants` and `switchers`. Requests travel as `${tag}:ask`, each naming the count it
-follows, so a repeat is stale; a page sends one request of each kind at a time, the next once the record shows the
+(the count of effects fired), `effectsServed` (each player's own count of effects the host served them, the last 64
+players kept), and `grants` and `switchers`. Requests travel as `${tag}:ask`, each naming the count it follows (an
+effect names the asker's own count, so two players firing at once are both served), so a repeat is stale; a page sends one request of each kind at a time, the next once the record shows the
 last answered, so presses made together never name the same count. Every page sends its graph `${graph}:look` with `lookPayload`'s text: the
 blend at this moment, the seconds left and where in them skies and particles switch, so a late joiner lands where
 everyone else is and a switch mid-fade turns round from the blend on show. The host announces each effect it serves, and each
 change to `switchers`, as a one-shot on `${tag}:host`; a page fires `${graph}:effect` (the effect's index) and
 `onEffect` only for an effect whose sender is the host the room knows, never from a record anyone could write. The
 host decides from the switchers it served or heard so announced, never from the record's list, so a record written
-over the handover can't grant anyone. The host serves a switch
+over the handover can't grant anyone; each announcement carries the whole list and its `grants` number, and a page that
+never heard the number the record shows hosts with no granted switchers, so a missed revoke never comes back. The host serves a switch
 or an effect from the owner (`fromAdmin`, or `ownsWorld` on its own page) unless `switchers.owner` is false, a uid in
 `switchers.uids`, or one the owner granted with `grant` where `switchers.ownerGrants` is set; `grant` and `revoke` are
 the owner's alone. With a `schedule`, the host switches at each boundary (`scheduledEntry`: the first entry whose `hours`

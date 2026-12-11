@@ -1,6 +1,12 @@
 import type { TEXT } from "../../text.ts";
 import { blendLook, type LookBook } from "./look.ts";
-import { type EnvironmentRecord, type EnvironmentRequest, SWITCHERS_LIMIT } from "./record.ts";
+import {
+  EFFECTS_SERVED_LIMIT,
+  type EnvironmentRecord,
+  type EnvironmentRequest,
+  effectsServedTo,
+  SWITCHERS_LIMIT,
+} from "./record.ts";
 
 // Who may switch the look and fire effects; the world's owner alone grants and revokes.
 export interface SwitchPolicy {
@@ -67,9 +73,16 @@ function servedSwitch(
   return switchedRecord(record, preset, context);
 }
 
-function servedEffect(record: EnvironmentRecord, id: number): EnvironmentRecord | EnvironmentRefusal {
-  if (id !== record.effect + 1) return "stale";
-  return { ...record, serial: record.serial + 1, effect: id };
+// each asker counts their own effects, so two fired at once are both served and the host numbers them in turn
+function servedEffect(record: EnvironmentRecord, request: number, uid: string): EnvironmentRecord | EnvironmentRefusal {
+  if (request !== effectsServedTo(record, uid) + 1) return "stale";
+  const others = record.effectsServed.filter((served) => served.uid !== uid);
+  return {
+    ...record,
+    serial: record.serial + 1,
+    effect: record.effect + 1,
+    effectsServed: [...others, { uid, request }].slice(-EFFECTS_SERVED_LIMIT),
+  };
 }
 
 function servedGrant(
@@ -100,6 +113,6 @@ export function servedEnvironment(
 ): EnvironmentRecord | EnvironmentRefusal {
   if ("uid" in request) return servedGrant(record, request, asker, context.policy);
   if (!maySwitch(context.policy, asker, record)) return "notAllowed";
-  if ("effect" in request) return servedEffect(record, request.id);
+  if ("effect" in request) return servedEffect(record, request.request, asker.uid);
   return servedSwitch(record, request.preset, request.change, context);
 }

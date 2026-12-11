@@ -470,12 +470,11 @@ describe("the room's look", () => {
     await advance(300);
     assert.equal(world.pages[OWNER]!.game.isHost(), true);
     const forger = world.pages[2]!;
-    const stored = world.network.valueAt("plaza.look") as { serial: number; grants: number };
+    const stored = world.network.valueAt("plaza.look") as { serial: number };
     await act(forger, () =>
       forger.scene.SpaceStateSet("plaza.look", {
         ...stored,
         serial: stored.serial + 5,
-        grants: stored.grants + 5,
         switchers: [granted, forger.uid],
       }),
     );
@@ -495,6 +494,38 @@ describe("the room's look", () => {
       world.looks.slice(1).map((look) => look.view().preset),
       ["night", "night", "night"],
     );
+  });
+
+  it("fires both of two effects players press at once, and counts each answered only once it is served", async () => {
+    const world = await plaza(3);
+    await act(world.pages[OWNER]!, () => world.looks[OWNER]!.fire("fireworks"));
+    await act(world.pages[NAMED]!, () => world.looks[NAMED]!.fire("lanterns"));
+    await advance(5000);
+    for (const page of world.pages) assert.deepEqual([...world.effectsHeard.get(page.uid)!].sort(), ["fireworks", "lanterns"]);
+  });
+
+  it("hosts with no granted switchers when the page taking over missed the latest change to them", async () => {
+    const world = await plaza(4, { switchers: { ownerGrants: true } });
+    const [successor, revoked] = [world.pages[2]!, world.pages[3]!];
+    await act(world.pages[OWNER]!, () => world.looks[OWNER]!.grant(revoked.uid));
+    await advance(1000);
+    world.network.drops = ({ to, message }) => to === successor && message.tag === "plaza-look:host";
+    await act(world.pages[OWNER]!, () => world.looks[OWNER]!.revoke(revoked.uid));
+    await advance(1000);
+    world.network.drops = () => false;
+    await leave(world.network, world.pages[0]!.uid);
+    await advance(3000);
+    await leave(world.network, world.pages[OWNER]!.uid);
+    await advance(3000);
+    assert.equal(successor.game.isHost(), true);
+    assert.deepEqual((world.network.valueAt("plaza.look") as { switchers?: string[] }).switchers ?? [], []);
+    const answer = await act(revoked, () => world.looks[3]!.switchTo("night"));
+    assert.equal(answer.sent === false && answer.refusal, "notAllowed");
+    await act(revoked, () =>
+      revoked.scene.OneShot({ tag: "plaza-look:ask", want: "switch", preset: "night", change: 1, pressId: "kept" }),
+    );
+    await advance(2000);
+    assert.deepEqual([world.looks[2]!.view().preset, world.looks[3]!.view().preset], ["day", "day"]);
   });
 
   it("runs an effect only when the host announces it, never from a record or a message anyone else sends", async () => {
