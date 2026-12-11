@@ -10,8 +10,15 @@ import type { GameDefinition } from "../template/score-server/src/core/runs.ts";
 import { DEALS } from "../template/score-server/src/deals.ts";
 import { DROP_AND_MERGE_RULES, GAMES as TEMPLATE_GAMES } from "../template/score-server/src/games.ts";
 import { LEDGER } from "../template/score-server/src/ledger.ts";
+import { addressKey } from "../template/score-server/src/core/addresses.ts";
 import { addressLimiter } from "../template/score-server/src/node/addressLimit.ts";
-import { type NodeLimits, type RunningServer, startServer } from "../template/score-server/src/node/server.ts";
+import {
+  callerAddress,
+  listenHost,
+  type NodeLimits,
+  type RunningServer,
+  startServer,
+} from "../template/score-server/src/node/server.ts";
 import {
   appScene,
   type Body,
@@ -238,6 +245,19 @@ describe("the Node score server, over real HTTP", () => {
     }
   });
 
+  it("refuses a method it never serves before reading the body, and counts a preflight against the limit", async () => {
+    const limited = await start({ burst: 2, perSecond: 0.001 });
+    try {
+      const put = await fetch(`${limited.url}/save`, { method: "PUT", headers: { Origin: ORIGIN }, body: "x".repeat(100_000) });
+      assert.deepEqual([put.status, ((await put.json()) as Body).refused], [404, "no-such-route"]);
+      const preflight = (): Promise<number> =>
+        fetch(`${limited.url}/run`, { method: "OPTIONS", headers: { Origin: ORIGIN } }).then((response) => response.status);
+      assert.deepEqual([await preflight(), await preflight(), await preflight()], [204, 204, 429]);
+    } finally {
+      await limited.close();
+    }
+  });
+
   it("closes a connection whose body arrives too slowly", async () => {
     const slow = await start({ requestTimeoutMs: 600 });
     try {
@@ -263,5 +283,51 @@ describe("the Node host's address limit", () => {
     assert.equal(allow("a", 1_000), false);
     assert.equal(allow("b", 1_000), true);
     assert.equal(allow("a", 1_000), true);
+  });
+});
+
+describe("the Node host's front door", () => {
+  it("listens on loopback alone behind a proxy, so nothing but the proxy can name a caller's address", async () => {
+    assert.equal(listenHost({ trustProxy: true }), "127.0.0.1");
+    assert.equal(listenHost({ trustProxy: true, host: "0.0.0.0" }), "0.0.0.0");
+    assert.equal(listenHost({}), undefined);
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "score-server-proxied-"));
+    const { verifySignature } = await localSigner();
+    const proxied = await startServer({
+      worldId: WORLD_ID,
+      worldOrigin: ORIGIN,
+      games: GAMES,
+      ledger: LEDGER,
+      deals: DEALS,
+      verifySignature,
+      dataDir,
+      port: 0,
+      nonceSecret: NONCE_SECRET,
+      trustProxy: true,
+    });
+    try {
+      assert.equal(new URL(proxied.url).hostname, "127.0.0.1");
+    } finally {
+      await proxied.close();
+      fs.rmSync(dataDir, { recursive: true, force: true });
+    }
+  });
+
+  it("reads X-Forwarded-For only from a nearby proxy, the entry the trusted hops say", () => {
+    assert.equal(callerAddress("10.0.0.9", "203.0.113.7", 1), "203.0.113.7");
+    assert.equal(callerAddress("10.0.0.9", "::ffff:203.0.113.7", 1), "::ffff:203.0.113.7");
+    assert.equal(callerAddress("6.6.6.6, 198.51.100.2", "127.0.0.1", 1), "198.51.100.2");
+    assert.equal(callerAddress("6.6.6.6, 198.51.100.2, 172.20.0.3", "::ffff:10.1.2.3", 2), "198.51.100.2");
+    assert.equal(callerAddress("198.51.100.2", "192.168.1.4", 2), "192.168.1.4");
+    assert.equal(callerAddress("198.51.100.2", "127.0.0.1", 0), "127.0.0.1");
+  });
+
+  it("counts an IPv6 caller by its /64 and an IPv4 one whole", () => {
+    assert.equal(addressKey("2001:db8:0:1:aaaa::1"), "2001:db8:0:1::/64");
+    assert.equal(addressKey("2001:DB8:0:1:ffff:ffff:ffff:ffff"), "2001:db8:0:1::/64");
+    assert.equal(addressKey("2001:db8::7"), "2001:db8:0:0::/64");
+    assert.equal(addressKey("fe80::1%eth0"), "fe80:0:0:0::/64");
+    assert.equal(addressKey("::ffff:198.51.100.2"), "198.51.100.2");
+    assert.equal(addressKey("198.51.100.2"), "198.51.100.2");
   });
 });

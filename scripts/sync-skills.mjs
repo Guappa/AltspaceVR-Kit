@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Copies the kit's skills and world rules into a world where agents look for them; --check reports version skew instead.
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, globSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, globSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -29,6 +29,14 @@ function worldRoot() {
     console.error("No world to sync into: run this inside the world's git checkout, or pass --to <world folder>.");
     process.exit(1);
   }
+}
+
+// the sync deletes and writes inside each home, so one linked out of the world would have it do so elsewhere
+function leavesWorld(root, home) {
+  let probe = home;
+  while (!existsSync(probe)) probe = path.dirname(probe);
+  const inside = path.relative(realpathSync(root), realpathSync(probe));
+  return inside.startsWith("..") || path.isAbsolute(inside);
 }
 
 function syncedManifest(home) {
@@ -126,7 +134,7 @@ function checkInstall(root, version) {
   const manifest = path.join(root, "Packages", "manifest.json");
   const unity = existsSync(manifest) ? (UNITY_PIN.exec(readFileSync(manifest, "utf8"))?.[1] ?? null) : null;
   const skew = [
-    skills !== null && skills !== version && `the synced skills are from ${skills}; run npx altspacevr-kit-skills in page/`,
+    skills !== null && skills !== version && `the synced skills are from ${skills}; run npx --no altspacevr-kit-skills in page/`,
     unity !== null && unity !== version && `the Unity package is pinned at v${unity}; set Packages/manifest.json to #v${version}`,
   ].filter(Boolean);
   if (skew.length === 0) {
@@ -147,6 +155,13 @@ if (process.argv.includes("--check")) checkInstall(root, version);
 else {
   const docsRoot = installedDocs(root);
   const homes = SKILL_HOMES.map((home) => path.join(root, home));
+  const linkedOut = [...homes, path.join(root, RULES_HOME)].filter((home) => leavesWorld(root, home));
+  for (const home of linkedOut) {
+    console.error(
+      `${home} is a link to a folder outside the world, so the sync wrote nothing; make it a plain folder, then sync again.`,
+    );
+  }
+  if (linkedOut.length > 0) process.exit(1);
   const clashes = homes.map((home) => [home, clashesIn(home, names)]).filter(([, clash]) => clash.length > 0);
   for (const [home, clash] of clashes) {
     console.error(`${home} already has its own ${clash.join(", ")}; rename the world's copy, then sync again.`);

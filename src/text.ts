@@ -179,7 +179,7 @@ export const TEXT = {
     watchOnly: (feature: string, path: string): string =>
       `${feature}: this page only watches, as it can't follow the room's build, so it leaves "${path}" to the room's host. Rejoin the world to play.`,
     restored: (feature: string, path: string): string =>
-      `${feature}: "${path}" was changed by someone other than the host (a broken or modified page, or a second host as a split connection heals), so the host writes its own value back. During a host dispute it restores each key only once; rejoin if the game stays out of sync.`,
+      `${feature}: "${path}" was changed by someone other than the host (a broken or modified page, or a second host as a split connection heals), so the host writes its own value back. During a host dispute it writes each key back at most once a second; rejoin if the game stays out of sync.`,
   },
   ui: {
     radialFull: (label: string, taken: readonly string[], slots: number): string =>

@@ -152,7 +152,7 @@ describe("a reset during a slow connection", () => {
     assertNoHostClaims(network, from);
   });
 
-  it("limits both guards to one restore per key during a claim episode", async () => {
+  it("limits both guards to one restore per key a second during a claim episode", async () => {
     const { network, host, guest } = await hostedRoom();
     network.delays = ({ to }) => (to === guest ? 30_000 : 0);
     network.stateDelays = (page, path) =>
@@ -165,7 +165,7 @@ describe("a reset during a slow connection", () => {
     await runAs(guest, () => guest.owned.write(guest.goldKey, 9));
     await advance(3000);
     assert.equal(guest.game.isHost(), true);
-    assert.ok(network.writes.filter((write) => write.at >= from && write.path === PATHS.gold).length <= 3);
+    assert.ok(network.writes.filter((write) => write.at >= from && write.path === PATHS.gold).length <= 7);
     await advance(2000);
     assert.equal(guest.game.isHost(), false);
   });
@@ -202,6 +202,41 @@ describe("a reset during a slow connection", () => {
       await advance(500);
       assert.equal(network.valueAt(PATHS.gold), host.garden.gold);
     }
+  });
+
+  it("ends the claim episode on time however many forged owned writes come in", async () => {
+    const { network, host } = await hostedRoom();
+    const troll = await join(network, { uid: "troll", name: "Troll" }, BUILD);
+    await advance(6000);
+    await runAs(troll, () => troll.scene.SpaceStateSet(PATHS.host, troll.uid));
+    await advance(500);
+    assert.ok(host.game.claimEpisode);
+    for (let step = 0; step < 10; step++) {
+      await runAs(troll, () => troll.scene.SpaceStateSet(PATHS.gold, 1000 + step));
+      await advance(500);
+    }
+    assert.equal(host.game.claimEpisode, undefined);
+  });
+
+  it("puts back every forged owned write during a long dispute, one a second at most, so followers end on the host's value", async () => {
+    const { network, host, guest } = await hostedRoom();
+    const troll = await join(network, { uid: "troll", name: "Troll" }, BUILD);
+    await advance(6000);
+    const from = elapsed();
+    let startedAt = 0;
+    for (let step = 0; step < 90; step++) {
+      if (step % 4 === 0) await runAs(troll, () => troll.scene.SpaceStateSet(PATHS.host, troll.uid));
+      await runAs(troll, () => troll.scene.SpaceStateSet(PATHS.gold, 100_000 + step));
+      await advance(500);
+      startedAt = host.game.claimEpisode?.startedAt ?? startedAt;
+    }
+    assert.ok(Date.now() - startedAt < 30_000, "the dispute starts over rather than lasting forever");
+    await advance(3000);
+    assert.equal(host.game.host, host.uid);
+    assert.equal(network.valueAt(PATHS.gold), host.garden.gold);
+    assert.equal(guest.garden.gold, host.garden.gold);
+    const restores = network.writes.filter((write) => write.at >= from && write.by === host.uid && write.path === PATHS.gold);
+    assert.ok(restores.length <= 50, `${restores.length} restores in 45 seconds`);
   });
 
   it("ends the dispute a claim window after a won silence claim, so a late beat or a stranger's write changes nothing", async () => {

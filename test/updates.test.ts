@@ -109,4 +109,18 @@ describe("a forged announcement", () => {
     assert.ok(pages.every((page) => !page.game.watchOnly));
     assert.ok(pages.every((page) => page.game.host === ANNA.uid));
   });
+
+  it("neither leads the line of hosts nor is handed the game when it asks for it", async () => {
+    const { network, pages } = await roomOnFirst();
+    const troll = await join(network, CLEO, FIRST);
+    await advance(SETTLE_MS);
+    await runAs(troll, () => troll.scene.SpaceStateSet(`${PATHS.builds}.${CLEO.uid}`, { ...FIRST, builtAt: 9e15 }));
+    troll.stalled = true;
+    await advance(150);
+    assert.ok(pages.every((page) => page.builds.hostLine()[0] !== CLEO.uid));
+    await runAs(troll, () => troll.scene.OneShot({ tag: `${PATHS.host}:handover`, request: true, host: ANNA.uid }));
+    await advance(10_000);
+    assert.ok(pages.every((page) => page.game.host === ANNA.uid));
+    assert.equal(network.valueAt(PATHS.host), ANNA.uid);
+  });
 });

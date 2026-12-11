@@ -25,6 +25,9 @@ function setting(name: string): string {
 
 const nonceSecret = process.env.NONCE_SECRET;
 if (!usableSecret(nonceSecret)) stop(REFUSALS["secret-unset"].detail);
+const trustedHops = Number(process.env.TRUSTED_HOPS ?? 1);
+if (!Number.isInteger(trustedHops) || trustedHops < 1)
+  stop(`TRUSTED_HOPS is "${process.env.TRUSTED_HOPS}"; set it to the number of proxies in front of the server (1 for one reverse proxy), or leave it unset.`);
 const problem = rulesProblem({ ledger: LEDGER, deals: DEALS });
 if (problem) stop(`${problem}. Fix src/ledger.ts or src/deals.ts, then start it again.`);
 
@@ -38,6 +41,8 @@ const running = await startServer({
   verifySignature: signatureVerifier(sideQuestKeys()),
   dataDir: process.env.DATA_DIR ?? "data",
   port: Number(process.env.PORT ?? DEFAULT_PORT),
+  host: process.env.HOST || undefined,
   trustProxy: process.env.TRUST_PROXY === "1",
+  trustedHops,
 });
 console.log(`Score server: listening at ${running.url}`);

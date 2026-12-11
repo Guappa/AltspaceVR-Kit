@@ -30,6 +30,8 @@ export const SESSION_DEFAULTS = {
 
 // a watching page asks again no sooner than this, so a missed answer costs one more ask, not a flood
 const NEED_EVERY_MS = 1000;
+// the playing page answers one sender's asks no closer than this, so a page sending a flood of them costs it little
+const NEED_ANSWER_GAP_MS = NEED_EVERY_MS / 2;
 // a playing page starts a snapshot no sooner than this after its last, so every page asking for one shares it
 const SNAPSHOT_EVERY_MS = 3000;
 // one snapshot part goes out this often, so a late joiner's snapshot never bursts the room's one-shots
@@ -65,7 +67,7 @@ export interface GameSessions<State, Input> {
 }
 
 interface Running<State, Input> extends GameSession<State, Input> {
-  hear(message: SessionMessage, now: number): void;
+  hear(message: SessionMessage, now: number, from: string): void;
   nextPart(): SessionMessage | null;
 }
 
@@ -126,6 +128,7 @@ function playing<State, Input>(
   let snapshotId = 0;
   let snapshotAt = Number.NEGATIVE_INFINITY;
   let parts: SessionMessage[] = [];
+  const askedAt = new Map<string, number>();
   return {
     id,
     owner,
@@ -157,8 +160,9 @@ function playing<State, Input>(
     heardAt: (now) => now,
     lastInputAt: () => lastInputAt,
     counts: () => ({ rollbacks: 0, resyncs: 0 }),
-    hear(message, now) {
-      if (message.kind !== "need") return;
+    hear(message, now, from) {
+      if (message.kind !== "need" || now - (askedAt.get(from) ?? Number.NEGATIVE_INFINITY) < NEED_ANSWER_GAP_MS) return;
+      askedAt.set(from, now);
       if (!message.full && message.known < copy.known()) {
         send(inputsThatFit(id, message.known, copy.inputsFrom(message.known), options.tag));
         return;
@@ -324,7 +328,7 @@ export function wireSessions<State, Input>(
     if (!message || !session || !sender) return;
     // only the player's own page speaks for the run; anyone in the room may ask it for what they missed
     if (message.kind !== "need" && sender.uid !== session.owner) return;
-    session.hear(message, Date.now());
+    session.hear(message, Date.now(), sender.uid);
   };
   scene.On("one-shot", hear);
   const partTimer = setInterval(() => {

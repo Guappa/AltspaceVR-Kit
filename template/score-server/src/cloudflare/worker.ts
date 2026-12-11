@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { addressKey } from "../core/addresses.ts";
 import { sqlDeals } from "../core/dealStore.ts";
 import { declaredLengthRefusal, refusalResponse, scoreKeeper } from "../core/keeper.ts";
 import { sqlLedger } from "../core/ledgerStore.ts";
@@ -59,13 +60,15 @@ export class ScoreKeeper extends DurableObject<Env> {
   }
 }
 
-// Turned away here, before the Durable Object: a flood from one address, and a body with no length or too long one.
+// Turned away here, before the Durable Object: a method the server never serves, a flood from one address, and a body
+// with no length or too long one.
 async function screen(request: Request, env: Env): Promise<Response | null> {
   const origin = exactOrigin(env.WORLD_ORIGIN);
   if (!origin) return Response.json(refuse("origin-unset"), { status: REFUSALS["origin-unset"].status });
-  if (request.method !== "POST") return null;
-  const { success } = await env.ADDRESS_LIMIT.limit({ key: request.headers.get("CF-Connecting-IP") ?? "" });
+  if (request.method !== "POST" && request.method !== "OPTIONS") return refusalResponse(origin, refuse("no-such-route"));
+  const { success } = await env.ADDRESS_LIMIT.limit({ key: addressKey(request.headers.get("CF-Connecting-IP") ?? "") });
   if (!success) return refusalResponse(origin, refuse("rate-limited"));
+  if (request.method === "OPTIONS") return null;
   const unread = declaredLengthRefusal(request);
   return unread ? refusalResponse(origin, unread) : null;
 }

@@ -23,6 +23,7 @@ export function registryOf(manifest: unknown): string;
 export function isNewer(candidate: string, pinned: string): boolean;
 export function latestOf(packument: unknown): string;
 export function readPackage(stream: Readable): Promise<PackageFiles>;
+export function downloadPackage(dist: { tarball: string; integrity?: string }): Promise<PackageFiles>;
 export function usageOf(kitRoot: string, scanDirs: readonly string[]): Usage;
 export function contract(
   usage: Usage,

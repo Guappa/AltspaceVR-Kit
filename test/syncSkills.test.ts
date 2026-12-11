@@ -57,6 +57,20 @@ describe("syncing the kit's skills into a world", () => {
     assert.ok(fs.existsSync(path.join(root, ".agents/altspacevr-kit/RULES.md")));
   });
 
+  it("refuses a skill home or rules folder linked to a folder outside the world, and writes nothing there", () => {
+    for (const linked of [".claude", ".agents/skills", ".agents/altspacevr-kit"]) {
+      const root = world();
+      const outside = world({ "keep.txt": "mine" });
+      fs.mkdirSync(path.dirname(path.join(root, linked)), { recursive: true });
+      fs.symlinkSync(outside, path.join(root, linked), "junction");
+      const before = snapshot(outside);
+      const run = sync(root);
+      assert.equal(run.status, 1, linked);
+      assert.match(run.stderr, /outside the world/);
+      assert.deepEqual(snapshot(outside), before, `${linked}: nothing written outside the world`);
+    }
+  });
+
   it("syncs again over its own earlier copies", () => {
     const root = world();
     assert.equal(sync(root).status, 0);

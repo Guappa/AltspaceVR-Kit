@@ -10,6 +10,7 @@ import {
   type LedgerGame,
   type LedgerRules,
   ledgerRulesProblem,
+  ledgerRulesWarnings,
   settled,
   toppedUp,
   topUpState,
@@ -55,6 +56,13 @@ describe("a world's ledger rules", () => {
     const heavy = { a: { weight: 2 ** 31, pays: 2 }, b: { weight: 2 ** 31 + 1, pays: 2 } };
     assert.match(problem({ games: { wheel: { ...WHEEL, outcomes: heavy } } })!, /weights add up/);
     assert.match(problem({ games: { wheel: { ...WHEEL, stakeSeconds: 0 } } })!, /stakeSeconds/);
+  });
+
+  it("warns of a pick that pays back its stake or more on average, and of none in the template's rules", () => {
+    assert.deepEqual(ledgerRulesWarnings(LEDGER), []);
+    const warnings = ledgerRulesWarnings(RULES);
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0]!, /^wheel\.red: .*1\.50 times.*below 1\.33/);
   });
 
   it("keeps the ledger to balance, top-up, round, stake and settle: nothing buys, sells, sends or cashes out credits", () => {

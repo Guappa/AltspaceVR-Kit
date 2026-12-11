@@ -61,10 +61,11 @@ Pick the newest tag from the [releases](https://github.com/Guappa/AltspaceVR-Kit
    npm install altspacevr-kit@git+https://github.com/Guappa/AltspaceVR-Kit.git#vX.Y.Z
    ```
 
-2. The skills, copied into the world where agents look for them (again after every version move):
+2. The skills, copied into the world where agents look for them (again after every version move), run in `page/`;
+   `--no` runs only the kit installed there, never a package of that name fetched from the registry:
 
    ```sh
-   npx altspacevr-kit-skills
+   npx --no altspacevr-kit-skills
    ```
 
 3. The Unity tools, in Unity's Package Manager > Add package from git URL:

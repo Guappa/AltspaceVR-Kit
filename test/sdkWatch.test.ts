@@ -10,6 +10,7 @@ import zlib from "node:zlib";
 import {
   contract,
   docsDiff,
+  downloadPackage,
   isNewer,
   latestOf,
   pinnedVersion,
@@ -185,6 +186,18 @@ describe("the SDK watch", () => {
     assert.equal(status, 1);
     assert.equal(report, null);
     assert.doesNotMatch(outputs, /status=/);
+  });
+
+  it("leaves out of the report a file whose name could carry markdown", async () => {
+    const files = await readPackage(tarball({ "Docs/fine.md": "a", "Docs/[x](https:evil).md": "b", "Docs/a b.md": "c" }));
+    assert.deepEqual([...files.keys()], ["Docs/fine.md"]);
+  });
+
+  it("downloads a package only from an https address with a sha512 integrity", async () => {
+    const bytes = zlib.gzipSync(tar(PINNED));
+    await assert.rejects(downloadPackage({ tarball: "http://registry.example/sdk.tgz", integrity: integrity(bytes) }), /https/);
+    const sha1 = `sha1-${createHash("sha1").update(bytes).digest("base64")}`;
+    await assert.rejects(downloadPackage({ tarball: tarballUrl("4.0.1"), integrity: sha1 }), /sha512/);
   });
 
   it("refuses a package whose bytes don't match the integrity the registry lists", () => {

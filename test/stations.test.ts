@@ -85,6 +85,26 @@ describe("an arcade machine", () => {
     assert.equal(machines[0]!.held(), null);
   });
 
+  it("plays the host's run, not a record someone wrote just before it naming another player or seed", async () => {
+    for (const forged of [{ player: "attacker" }, { player: "victim", seed: "forged" }]) {
+      const { pages, machines } = await arcade(4);
+      const [, victim, watcher, attacker] = pages as [FakePage, FakePage, FakePage, FakePage];
+      const named = forged.player === "victim" ? victim.uid : attacker.uid;
+      const record = { run: 1, phase: "playing", player: named, seed: forged.seed ?? "forged-seed", score: 0 };
+      await act(attacker, () => attacker.scene.SpaceStateSet("arcade.machines.0", record));
+      await advance(100);
+      await act(victim, () => machines[1]!.claim(0));
+      await advance(5000);
+      assert.equal(machines[0]!.view(0).record.player, victim.uid);
+      assert.equal(machines[1]!.view(0).mine, true, `${forged.player}: the victim plays the run`);
+      assert.equal(await act(victim, () => machines[1]!.input(0, 100)), true);
+      await advance(3000);
+      const tick = (index: number): number => machines[index]!.view(0).state?.tick ?? -1;
+      assert.ok(Math.abs(tick(2) - tick(1)) < 60, `${forged.player}: ${watcher.label} watches the victim's run`);
+      closeRooms();
+    }
+  });
+
   it("serves one machine a player, and a busy machine to nobody else", async () => {
     const { pages, machines } = await arcade(3);
     await act(pages[1]!, () => machines[1]!.claim(0));

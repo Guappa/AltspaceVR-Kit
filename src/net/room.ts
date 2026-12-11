@@ -3,12 +3,12 @@ import { readTagged, senderOf } from "../sdk/oneShots.ts";
 import type { Store } from "../sdk/store.ts";
 import { TEXT } from "../text.ts";
 import { roomWasEmpty, wireAliveStamp } from "./alive.ts";
-import { newerBuild, type RoomBuilds } from "./builds.ts";
+import { newerBuild, type RoomBuilds, sameBuild } from "./builds.ts";
 
 // everyone plays together; `host` is the one client that runs the game and serves everyone's requests
 export interface HostedRoom {
   host: string | null;
-  claimEpisode?: { activityAt: number };
+  claimEpisode?: { startedAt: number; activityAt: number };
   // a page left on a build that can't share the room's game presses nothing; the world's views read it too
   watchOnly: boolean;
   me(): string | undefined;
@@ -64,6 +64,8 @@ export const CLAIM_MS = 3000;
 const LONGEST_CLAIM_BACKOFF_MS = 60_000;
 // a stalled page or a headset taken off keeps its player in the room while their game stops, so a silent host is taken over from
 const HOST_SILENT_MS = 5000;
+// anyone can keep a dispute going by writing the host key, so one ends this long after it began and a new one starts over
+const LONGEST_DISPUTE_MS = 30_000;
 const SILENCE_CHECK_MS = 1000;
 // checks this far apart mean this page was the one stalled, not the host
 const STALLED_MS = 3 * SILENCE_CHECK_MS;
@@ -88,7 +90,7 @@ function claimAfter(host: string | null, me: string | undefined, line: readonly 
 }
 
 function noteDispute(game: HostedRoom): void {
-  game.claimEpisode ??= { activityAt: Date.now() };
+  game.claimEpisode ??= { startedAt: Date.now(), activityAt: Date.now() };
   game.claimEpisode.activityAt = Date.now();
 }
 
@@ -328,7 +330,9 @@ export async function wireRoom(
     if (message.request === true) {
       if (!game.isHost() || message.host !== game.host || builds.hostLine()[0] !== sender.uid) return;
       const candidate = builds.buildOf(sender.uid);
-      if (candidate && newerBuild(candidate, builds.mine)) void passHost(sender.uid);
+      const live = builds.liveBuild();
+      // only the live script vouches for a build, so the game goes only to a page announcing that one
+      if (candidate && live && sameBuild(candidate, live) && newerBuild(candidate, builds.mine)) void passHost(sender.uid);
       return;
     }
     if (sender.uid !== game.host && sender.uid !== challenged()) return;
@@ -381,7 +385,9 @@ export async function wireRoom(
       awakeSince = now;
     }
     checkedAt = now;
-    if (game.claimEpisode && challenged() === null && now - game.claimEpisode.activityAt >= CLAIM_MS) delete game.claimEpisode;
+    const episode = game.claimEpisode;
+    const quiet = episode && challenged() === null && now - episode.activityAt >= CLAIM_MS;
+    if (episode && (quiet || now - episode.startedAt >= LONGEST_DISPUTE_MS)) delete game.claimEpisode;
     // a player who left takes their announced build with them, so the entries never outgrow the room
     if (game.isHost() && settled()) void builds.prune();
     takeOverForNewerBuild();

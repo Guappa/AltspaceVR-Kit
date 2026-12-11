@@ -50,6 +50,10 @@ good for 30 minutes and counts for one player only. A player keeps up to 16 save
 `src/core/keeper.ts`), and a day's gain is counted over the last 24 hours, hour by hour. Board names arrive stripped of
 control and bidi characters; show them as plain text, never as HTML or rich text.
 
+What the server can vouch for has limits. A replay proves the inputs are ones the game accepts from that seed, not that
+a person pressed them: a script that plays well posts a real score. A board name is whatever the page sends with the
+run, so a player can show any name within the length cap; the token's subject, not the name, decides whose score it is.
+
 Play credits are worth nothing and can't be bought, sent or cashed out: the ledger has no route for it, and none takes a
 balance from the page. A player's account opens at `startBalance` on first use. A round is the server's: the table's
 host starts it with `/ledger/round` (up to 8 open at once, `MOST_OPEN_ROUNDS` in `src/core/ledgerStore.ts`), it takes
@@ -91,15 +95,18 @@ check it before listing a long replayed game there.
 | --- | --- |
 | `WORLD_ID` | The world's id, from `GetRoleToken`'s `worldId` or `BS.PersistFileBridge.info(scene)`. |
 | `WORLD_ORIGIN` | The world's page origin as its address shows it, `https://<address>.<world host>` with no trailing slash or path (the Builder shows the address). |
-| `NONCE_SECRET` | A secret of 32 or more random characters that signs the nonces, such as the output of `openssl rand -hex 32`. Keep it out of the repo; changing it voids the nonces and run ids already issued. |
-| `DATA_DIR` | Node only: a folder that survives restarts. Defaults to `data`. |
+| `NONCE_SECRET` | A secret of 32 or more random characters that signs the nonces, such as the output of `openssl rand -hex 32`. Keep it out of the repo, and enter it yourself in the host's secret prompt or settings rather than on a command line an agent runs, where it would land in a shell history and a transcript. Changing it voids the nonces and run ids already issued. |
+| `DATA_DIR` | Node only: a folder that survives restarts. Defaults to `data` (git ignores it). |
 | `PORT` | Node only. Defaults to 3000. |
-| `TRUST_PROXY` | Node only: `1` behind a reverse proxy, so the per-address limit reads each caller's address from the `X-Forwarded-For` the proxy adds rather than counting every request as the proxy's. Leave it unset when nothing sits in front, or a caller could name any address. |
+| `TRUST_PROXY` | Node only: `1` behind a reverse proxy, so the per-address limit reads each caller's address from the `X-Forwarded-For` the proxy adds rather than counting every request as the proxy's. The header is read only from a request that arrives from a loopback or private address, where a proxy sits. Leave it unset when nothing sits in front. |
+| `TRUSTED_HOPS` | Node only, with `TRUST_PROXY`: how many proxies stand in front, each adding one entry to `X-Forwarded-For`. Defaults to 1 (one reverse proxy); 2 for a CDN in front of that proxy. |
+| `HOST` | Node only: the interface the server listens on. Defaults to `127.0.0.1` with `TRUST_PROXY`, so only a proxy on the same machine reaches it, and to every interface without. Set `0.0.0.0` only where the proxy runs on another machine and nothing else can reach the port. |
 
 Each host limits how fast one address is served before a request reaches the keeper: on Cloudflare the
 `ADDRESS_LIMIT` rate-limiting binding in `wrangler.jsonc` (120 requests a minute), on Node a token bucket per address
-(`NODE_LIMITS` in `src/node/server.ts`: a burst of 60, then 2 a second). Node also closes a request that hasn't arrived
-whole within 15 seconds.
+(`NODE_LIMITS` in `src/node/server.ts`: a burst of 60, then 2 a second). An IPv6 caller counts by its /64, which one
+subscriber holds whole. Both hosts refuse any method but `POST` and `OPTIONS` before reading a body, and limit both.
+Node also closes a request that hasn't arrived whole within 15 seconds.
 
 ## Deploy on Cloudflare
 
@@ -118,18 +125,24 @@ whole within 15 seconds.
    `bonto git pull <subdomain>` (or write the files with `bonto files write` / `bonto files upload`).
 4. `bonto packages set-node-version <subdomain> 22` (or newer), and `bonto packages install <subdomain> jose` if
    `bonto packages list <subdomain>` doesn't show it installed from `package.json`.
-5. `bonto apps update <subdomain> --start-script start --env WORLD_ID=<id> --env WORLD_ORIGIN=<origin> --env NONCE_SECRET=<the secret> --env DATA_DIR=<a folder that persists> --env TRUST_PROXY=1`.
-6. Put `https://<subdomain>.bonto.run` in the page. A sleeping app wakes on the first request, so that request is slow.
+5. `bonto apps update <subdomain> --start-script start --env WORLD_ID=<id> --env WORLD_ORIGIN=<origin> --env DATA_DIR=<a folder that persists> --env TRUST_PROXY=1 --env HOST=0.0.0.0`.
+   `HOST=0.0.0.0` lets Bonto's proxy reach the app however it connects; the address limit still reads
+   `X-Forwarded-For` only from a loopback or private address, so a caller reaching the port directly can't name one.
+6. Add `NONCE_SECRET` yourself in the app's environment settings on Bonto, pasting the secret there rather than into a
+   command, then restart the app.
+7. Put `https://<subdomain>.bonto.run` in the page. A sleeping app wakes on the first request, so that request is slow.
 
 ## Run it on any host
 
 A VPS or a machine of your own runs the Node host as it is, no container needed:
 
 1. Install Node 22.18 or newer, copy this folder there and run `npm install --omit=dev`.
-2. Set `WORLD_ID`, `WORLD_ORIGIN`, `NONCE_SECRET` and `DATA_DIR` (a folder on a disk that survives restarts) in the
-   environment, and `PORT` if 3000 is taken.
+2. Set `WORLD_ID`, `WORLD_ORIGIN` and `DATA_DIR` (a folder on a disk that survives restarts) in the environment, and
+   `PORT` if 3000 is taken. Put `NONCE_SECRET` in the service's environment file yourself (a systemd
+   `EnvironmentFile` readable only by the service's user, say), not on a command line.
 3. `npm start`, under whatever keeps it running (a systemd unit, pm2).
-4. Put it behind HTTPS with a reverse proxy (Caddy, nginx) and set `TRUST_PROXY=1`; the page only calls `https://`.
+4. Put it behind HTTPS with a reverse proxy (Caddy, nginx) on the same machine and set `TRUST_PROXY=1`; the server then
+   listens on `127.0.0.1` alone, so every caller comes through the proxy. The page only calls `https://`.
 5. Back up `DATA_DIR` regularly: it holds every board, run and save.
 
 ## Check it

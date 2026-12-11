@@ -3,4 +3,4 @@
 
 ## Claude Code only
 
-- Skills load from `.claude/skills/`, synced by `npx altspacevr-kit-skills`.
+- Skills load from `.claude/skills/`, synced by `npx --no altspacevr-kit-skills` in `page/`.

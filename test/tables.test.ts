@@ -445,6 +445,21 @@ describe("tables in a room", () => {
     assert.ok(stamps.length <= 2, `${stamps.length} alive stamps in 20 s`);
   });
 
+  it("clears near flags for players who aren't here in one write, and keeps the flags of those who are", async () => {
+    const room = await tableRoom(3);
+    const near = room.pages[2]!;
+    room.near.set(near.uid, [true, false]);
+    await advance(4000);
+    const troll = room.pages[0]!;
+    const made = Object.fromEntries([...Array(40).keys()].map((index) => [`made-up-${index}`, true]));
+    await runAs(troll, () => troll.scene.SpaceStateSet("lounge.tables.0.near", { ...made, [near.uid]: true }));
+    const from = elapsed();
+    await advance(3000);
+    const cleanups = room.network.writes.filter((write) => write.at >= from && write.path.startsWith("lounge.tables.0.near"));
+    assert.ok(cleanups.length <= 2, `${cleanups.length} near writes`);
+    assert.deepEqual(room.network.valueAt("lounge.tables.0.near"), { [near.uid]: true });
+  });
+
   it("keeps the seat of a player the host's room list misses only briefly", async () => {
     const room = await tableRoom(3);
     await sitDown(room, 0, [

@@ -134,7 +134,8 @@ app reloads the whole space, leaves the room and keeps the loading cage shut, an
 fresh instance with no state. So every update reaches `onUpdate` for the world to ask its players to rejoin, a
 compatible one with the page playing on, an incompatible one with the page set watch-only and out of the line of hosts.
 The notice names the newer build's version. Only pages on the room's highest compatibility host; a newer build takes the role from an older one
-only once it has heard the game it would carry on. Every interval and limit is a parameter with a named default.
+only once it has heard the game it would carry on, and only if it is the build the live script serves: any page can
+write an announcement, so one newer than the live build goes to the back of the line of hosts. Every interval and limit is a parameter with a named default.
 
 Every build shows its version on a board, over a few notes in players' words from a hand-written notes file keyed by
 minor version. A patch keeps its minor's notes and adds at most one line; a pre-release version (`0.3.0-test.<id>`)
@@ -507,7 +508,7 @@ page hosts. Each table host also writes the table's alive stamp, so a room arriv
 only if nothing moved while it awaited, for work `act` can't do, such as sealing a deal.
 
 A game whose dealer may know every hand but nobody else may seals them in the table's state. Each page keeps a key
-pair on its device and publishes the public half in its own user state; the host commits to each seat's items and
+pair on its device, under the world's own name, and publishes the public half in its own user state; the host commits to each seat's items and
 seals them to that seat's key, each player opens their own, and every page checks the openings shown at the end:
 
 ```ts
@@ -515,7 +516,7 @@ import { checkShowdown, dealSealed, openSeat, publishSealKey, sealContext, sealK
 import { shuffled } from "altspacevr-kit/math";
 import { deviceStorage } from "altspacevr-kit/sdk";
 
-const keys = await sealKeys(deviceStorage(warn));
+const keys = await sealKeys(deviceStorage(warn), "garden");
 await publishSealKey(scene, keys);
 const context = (seat: number): string => sealContext("garden-tables", 0, dealId, seat);
 await tables.hostChange(0, async ({ seats }) => {
@@ -644,10 +645,11 @@ then set the dependency to the shorthand, which the lockfile resolves the same w
 "dependencies": { "altspacevr-kit": "github:your-account/AltspaceVR-Kit#vX.Y.Z" }
 ```
 
-Then copy that tag's skills into the world, where agents look for them, and again after every pin move:
+Then copy that tag's skills into the world, where agents look for them, and again after every pin move, in `page/`
+(`--no` runs only the kit installed there, never a package of that name fetched from the registry):
 
 ```sh
-npx altspacevr-kit-skills
+npx --no altspacevr-kit-skills
 ```
 
 

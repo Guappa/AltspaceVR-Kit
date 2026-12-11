@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { addressKey } from "../core/addresses.ts";
 import { sqlDeals } from "../core/dealStore.ts";
 import { type KeeperSetup, refusalResponse, scoreKeeper } from "../core/keeper.ts";
 import { sqlLedger } from "../core/ledgerStore.ts";
@@ -27,10 +28,14 @@ export interface NodeServerOptions
   // a folder that outlives a restart; the runs, boards and saves live in one SQLite file there
   dataDir: string;
   port: number;
+  // the interface it listens on; behind a proxy on the same machine loopback, so only the proxy reaches it, otherwise all
+  host?: string;
   // signs and checks nonces; at least 32 characters, from the host's environment
   nonceSecret: string;
   // behind a reverse proxy every request comes from the proxy, so the address is the one it adds to X-Forwarded-For
   trustProxy?: boolean;
+  // the proxies in front of the server, each adding one entry to X-Forwarded-For; 1 unless a CDN sits before the proxy
+  trustedHops?: number;
   limits?: Partial<NodeLimits>;
 }
 
@@ -71,15 +76,25 @@ async function toRequest(incoming: IncomingMessage): Promise<Request> {
   const url = `http://localhost${incoming.url ?? "/"}`;
   const headers = new Headers();
   for (const [name, value] of Object.entries(incoming.headers)) if (typeof value === "string") headers.set(name, value);
-  const reads = incoming.method !== "GET" && incoming.method !== "HEAD" && incoming.method !== "OPTIONS";
-  return new Request(url, { method: incoming.method, headers, body: reads ? new Uint8Array(await bodyOf(incoming)) : null });
+  const body = incoming.method === "POST" ? new Uint8Array(await bodyOf(incoming)) : null;
+  return new Request(url, { method: incoming.method, headers, body });
 }
 
-function addressOf(incoming: IncomingMessage, trustProxy: boolean): string {
-  const forwarded = incoming.headers["x-forwarded-for"];
-  const proxied = trustProxy && typeof forwarded === "string" ? forwarded.split(",").at(-1)?.trim() : undefined;
-  return proxied || incoming.socket.remoteAddress || "";
+const LOOPBACK = "127.0.0.1";
+// loopback and private ranges, where a proxy sits; a request straight from the internet never names its own address
+const NEARBY = /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1$|f[cd][0-9a-f]{2}:)/i;
+
+// The caller's address: the entry the nearest trusted proxy added, counted from the right, or the socket's own.
+export function callerAddress(forwarded: string | undefined, peer: string, trustedHops: number): string {
+  const unmapped = peer.replace(/^::ffff:(?=\d+\.)/i, "");
+  if (trustedHops < 1 || forwarded === undefined || !NEARBY.test(unmapped)) return peer;
+  const entries = forwarded.split(",").map((entry) => entry.trim());
+  return (entries.length >= trustedHops ? entries[entries.length - trustedHops] : undefined) || peer;
 }
+
+// a proxy on the same machine reaches the server on loopback, so nothing else can reach it and name its own address
+export const listenHost = (options: Pick<NodeServerOptions, "host" | "trustProxy">): string | undefined =>
+  options.host ?? (options.trustProxy ? LOOPBACK : undefined);
 
 async function send(response: Response, outgoing: ServerResponse): Promise<void> {
   outgoing.writeHead(response.status, Object.fromEntries(response.headers));
@@ -95,11 +110,19 @@ export async function startServer(options: NodeServerOptions): Promise<RunningSe
   const handle = scoreKeeper({ ...options, store: sqlStore(sql), ledgerStore: sqlLedger(sql), dealStore: sqlDeals(sql), nonces });
   const limits = { ...NODE_LIMITS, ...options.limits };
   const allow = addressLimiter(limits);
+  const trustedHops = options.trustProxy ? (options.trustedHops ?? 1) : 0;
   const respond = async (incoming: IncomingMessage): Promise<Response> => {
-    if (incoming.method !== "POST" || allow(addressOf(incoming, options.trustProxy ?? false), Date.now()))
-      return handle(await toRequest(incoming));
+    const forwarded = incoming.headers["x-forwarded-for"];
+    const caller = callerAddress(typeof forwarded === "string" ? forwarded : undefined, incoming.socket.remoteAddress ?? "", trustedHops);
+    const refusal =
+      incoming.method !== "POST" && incoming.method !== "OPTIONS"
+        ? refuse("no-such-route")
+        : allow(addressKey(caller), Date.now())
+          ? null
+          : refuse("rate-limited");
+    if (!refusal) return handle(await toRequest(incoming));
     incoming.resume();
-    return refusalResponse(options.worldOrigin, refuse("rate-limited"));
+    return refusalResponse(options.worldOrigin, refusal);
   };
   const server = createServer(
     {
@@ -117,10 +140,11 @@ export async function startServer(options: NodeServerOptions): Promise<RunningSe
         });
     },
   );
-  await new Promise<void>((resolve) => server.listen(options.port, resolve));
+  const host = listenHost(options);
+  await new Promise<void>((resolve) => server.listen(options.port, host, resolve));
   const { port } = server.address() as AddressInfo;
   return {
-    url: `http://localhost:${port}`,
+    url: `http://${host === LOOPBACK ? LOOPBACK : "localhost"}:${port}`,
     close: () =>
       new Promise((resolve, reject) =>
         server.close((error) => {

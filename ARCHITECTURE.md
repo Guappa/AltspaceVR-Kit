@@ -63,7 +63,8 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   pictures, fonts, decorations and skin stay in the world.
 - `src/net/` is a room playing together. `room.ts`: host election and a split room healing; a present host changes only
   by an authenticated handover, departure or silence, including handing the game to a newer build. `builds.ts`: the
-  build stamp and banner, each player's announced build, the line of hosts.
+  build stamp and banner, each player's announced build, the line of hosts, ordered only by the build the live script
+  vouches for: an announcement newer than it goes last, and a handover goes only to a page announcing the live build.
   `updates.ts`: the once-a-minute check of the live script and what an update means for this page. `alive.ts`: the
   host's alive stamp and the reset for a joiner of an empty room. `requests.ts`: requests that resend until the state
   they ask for shows, capped per sender, carrying the owner's `fromAdmin`. `owned.ts`: the host's guard over the keys it
@@ -79,8 +80,9 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   while the host remains present, up to a silence window after the claim lands. Pending store writes and long local
   frames restart the silence grace. After applying a map change, a world calls the returned
   `RoomHandover.deferSilence()` to give delayed messages the same grace.
-  `HostedRoom.claimEpisode` belongs to the election and owned-key guards: each key is restored once during a dispute,
-  which ends after a claim window without a conflicting claim, beat or owned value. Following another host also ends it.
+  `HostedRoom.claimEpisode` belongs to the election and owned-key guards: during a dispute each stranger's write to an
+  owned key is put back at most once a second, the last one included, and the dispute ends after a claim window without
+  a conflicting claim or beat, or 30 seconds after it began. Following another host also ends it.
   `Store.write` and `share` accept an ownership predicate checked before each attempt; `guardOwned` supplies it for
   host-owned keys and drops writes from followers. `Store.writing()` includes queued, in-flight and retrying writes.
 - `src/features/` holds a feature many worlds share as one declaration built from the areas below: `versionBoard.ts`,
@@ -175,7 +177,7 @@ the services the creator chooses, and a first-run check.
 **Adopting it.** Install the newest tag, then name it in the shorthand npm resolves the same way on every machine
 (`docs/page-package.md`, Using it from a world, has both lines). A world's CI starts from `checks/world-checks.yml`.
 
-**Moving a world's pin.** The install line above with the new tag, the dependency set to it, `npx altspacevr-kit-skills`
+**Moving a world's pin.** The install line above with the new tag, the dependency set to it, `npx --no altspacevr-kit-skills`
 in `page/` so the world's agents read the skills of that tag, the world's `npm run check`, and one commit (`build: pin
 the kit at v<x.y.z>`). Code a world needs that left the kit (a game's rules) becomes the world's own, copied from
 the tag it last pinned.

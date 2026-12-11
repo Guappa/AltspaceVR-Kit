@@ -14,6 +14,11 @@ const KEPT = [/^Runtime\/Resources\/injection\.js$/, /^Runtime\/.*\.cs$/, /^Docs
 const SCANNED = new Set([".ts", ".mjs", ".js", ".cs"]);
 // a version goes into GITHUB_OUTPUT and issue titles, so it may hold nothing a shell or jq reads as syntax
 const VERSION = /^\d+\.\d+\.\d+[\w.+-]*$/;
+// a file name goes into the watch issue's markdown, so one with anything else in it is left out of the report
+const SAFE_NAME = /^[\w./-]+$/;
+// the SDK's package is a few hundred MB unpacked; anything far past that is not the SDK, and memory is the runner's
+const MOST_DOWNLOAD_BYTES = 512 * 1024 * 1024;
+const MOST_UNPACKED_BYTES = 2 * 1024 * 1024 * 1024;
 
 export function pinnedVersion(manifest) {
   const version = manifest.dependencies?.[PACKAGE];
@@ -78,7 +83,7 @@ export async function readPackage(stream) {
         name,
         type,
         size: Number.parseInt(field(124, 12).trim() || "0", 8),
-        keep: type === "0" && KEPT.some((rule) => rule.test(name)),
+        keep: type === "0" && SAFE_NAME.test(name) && KEPT.some((rule) => rule.test(name)),
       };
     }
   }
@@ -108,20 +113,42 @@ export function distOf(packument, version, fix) {
   return dist;
 }
 
+// the body in chunks, stopping once it passes the cap rather than holding whatever the server sends
+async function boundedBody(response, url) {
+  const chunks = [];
+  let length = 0;
+  for await (const chunk of response.body ?? []) {
+    length += chunk.length;
+    if (length > MOST_DOWNLOAD_BYTES)
+      throw new Error(
+        `SDK watch: ${url} is larger than ${MOST_DOWNLOAD_BYTES / 1024 / 1024} MB, far past any SDK package, so it was not read; check the registry in Packages/manifest.json.`,
+      );
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
 export async function downloadPackage(dist) {
+  if (!URL.canParse(dist.tarball) || new URL(dist.tarball).protocol !== "https:")
+    throw new Error(
+      `SDK watch: the registry lists the package at ${JSON.stringify(dist.tarball)}, not an https:// address, so it was not downloaded; check the registry in Packages/manifest.json.`,
+    );
+  const [algorithm, expected] = (dist.integrity ?? "").split(" ")[0].split(/-(.*)/s);
+  if (algorithm !== "sha512" || !expected)
+    throw new Error(
+      `SDK watch: the registry lists no sha512 integrity for ${dist.tarball} (${dist.integrity ?? "none"}), so it was not read; run the watch again, and if it fails the same way, tell the SDK's maintainers.`,
+    );
   const response = await fetch(dist.tarball);
   if (!response.ok)
     throw new Error(
       `SDK watch: could not download ${dist.tarball} (HTTP ${response.status}); the registry may be down, so try the run again later.`,
     );
-  const bytes = Buffer.from(await response.arrayBuffer());
-  const [algorithm, expected] = (dist.integrity ?? "").split(" ")[0].split(/-(.*)/s);
-  const actual = algorithm ? createHash(algorithm).update(bytes).digest("base64") : null;
-  if (!expected || actual !== expected)
+  const bytes = await boundedBody(response, dist.tarball);
+  if (createHash(algorithm).update(bytes).digest("base64") !== expected)
     throw new Error(
-      `SDK watch: ${dist.tarball} does not match the integrity the registry lists for it (${dist.integrity ?? "none"}), so it was not read; run the watch again, and if it fails the same way, tell the SDK's maintainers.`,
+      `SDK watch: ${dist.tarball} does not match the integrity the registry lists for it (${dist.integrity}), so it was not read; run the watch again, and if it fails the same way, tell the SDK's maintainers.`,
     );
-  return readPackage(Readable.from([zlib.gunzipSync(bytes)]));
+  return readPackage(Readable.from([zlib.gunzipSync(bytes, { maxOutputLength: MOST_UNPACKED_BYTES })]));
 }
 
 function filesUnder(root, keep) {

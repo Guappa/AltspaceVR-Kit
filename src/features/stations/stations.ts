@@ -67,6 +67,8 @@ const sessionIdOf = (station: number, run: number): string => `${station}:${run}
 
 interface Local<State, Input> {
   session: GameSession<State, Input> | null;
+  // the run, player and seed the session was opened for
+  opened: string;
   // the run this page last started here and its score server id; one from an earlier visit is let go
   started: { run: number; runId: string | null } | null;
   phaseKey: string;
@@ -87,6 +89,7 @@ export async function wireStations<State, Input>(
   const records: StationRecord[] = stations.map(() => idleStation());
   const locals: Local<State, Input>[] = stations.map(() => ({
     session: null,
+    opened: "",
     started: null,
     phaseKey: "",
     phaseSeenAt: Date.now(),
@@ -119,13 +122,6 @@ export async function wireStations<State, Input>(
       stationAnswered(request, records[request.station]!, room.me(), holdsAnother(room.me(), request.station)),
   });
 
-  // a run the record has moved past, or that went to someone else, is no longer this page's to submit
-  const forgetPassedRun = (local: Local<State, Input>, record: StationRecord): void => {
-    const { started } = local;
-    if (!started || record.run < started.run) return;
-    if (record.run !== started.run || record.player !== room.me()) local.started = null;
-  };
-
   const sync = (station: number, fresh: boolean): void => {
     const record = records[station]!;
     const local = locals[station]!;
@@ -136,9 +132,10 @@ export async function wireStations<State, Input>(
       local.reportedOver = false;
       local.awaySince = null;
     }
-    forgetPassedRun(local, record);
     const id = sessionIdOf(station, record.run);
-    if (record.phase === "idle" || (local.session && local.session.id !== id)) {
+    // a record anyone wrote before the host's can name another player or seed for the run, so the host's own reopens it
+    const opened = `${id} ${record.player} ${record.seed}`;
+    if (record.phase === "idle" || (local.session && local.opened !== opened)) {
       if (local.session) sessions.close(local.session.id);
       local.session = null;
     }
@@ -148,6 +145,7 @@ export async function wireStations<State, Input>(
       return;
     }
     local.session = sessions.open(id, record.seed, record.player, fresh && record.phase === "playing");
+    local.opened = opened;
   };
 
   const apply = (station: number, next: StationRecord): void => {

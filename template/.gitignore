@@ -77,6 +77,12 @@ asset.world.meta
 Thumbs.db
 .claude/settings.local.json
 
+# Secrets: environment files, Worker dev vars and keys
+.env
+.env.*
+.dev.vars*
+*.pem
+
 # Raw asset downloads (archives); imported content lives under each world's Assets/ThirdParty
 downloads/
 

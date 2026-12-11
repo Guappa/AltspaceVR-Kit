@@ -31,7 +31,7 @@ function memoryStorage(): DeviceStorage & { kept: Map<string, string> } {
 const contextOf = (seat: number): string => sealContext("lounge-tables", 0, "deal-7", seat);
 
 async function threeSeats(): Promise<{ keys: SealKeys[]; dealt: Awaited<ReturnType<typeof dealSealed>> }> {
-  const keys = await Promise.all([0, 1, 2].map(() => sealKeys(memoryStorage())));
+  const keys = await Promise.all([0, 1, 2].map(() => sealKeys(memoryStorage(), "garden")));
   const hands = new Map(
     [["a", "b"], ["c"], ["d", "e"]].map((items, seat) => [seat, { items, publicKey: keys[seat]!.publicKey }] as const),
   );
@@ -40,7 +40,7 @@ async function threeSeats(): Promise<{ keys: SealKeys[]; dealt: Awaited<ReturnTy
 
 describe("a sealed box", () => {
   it("opens for its own key and context only", async () => {
-    const [anna, ben] = [await sealKeys(memoryStorage()), await sealKeys(memoryStorage())];
+    const [anna, ben] = [await sealKeys(memoryStorage(), "garden"), await sealKeys(memoryStorage(), "garden")];
     const box = await sealTo(anna.publicKey, "the lantern key", contextOf(0));
     assert.equal(await anna.open(box, contextOf(0)), "the lantern key");
     assert.equal(await ben.open(box, contextOf(0)), null, "another player's key");
@@ -50,11 +50,14 @@ describe("a sealed box", () => {
 
   it("keeps a page's keys on the device, so a reload still opens what was sealed to it", async () => {
     const storage = memoryStorage();
-    const before = await sealKeys(storage);
+    const before = await sealKeys(storage, "garden");
     const box = await sealTo(before.publicKey, "kept", contextOf(0));
-    const after = await sealKeys(storage);
+    const after = await sealKeys(storage, "garden");
     assert.equal(after.publicKey, before.publicKey);
     assert.equal(await after.open(box, contextOf(0)), "kept");
+    const otherWorld = await sealKeys(storage, "orchard");
+    assert.notEqual(otherWorld.publicKey, before.publicKey, "another world on the device keeps its own pair");
+    assert.equal(await otherWorld.open(box, contextOf(0)), null);
   });
 
   it("publishes the public key in the player's own user state and reads another player's from theirs", async () => {
@@ -63,7 +66,7 @@ describe("a sealed box", () => {
       UserStateSet: async (key: string, value: unknown) => void userState.set(`uid-anna:${key}`, value),
       UserStateGet: async (key: string, uid?: string) => userState.get(`${uid}:${key}`),
     };
-    const keys = await sealKeys(memoryStorage());
+    const keys = await sealKeys(memoryStorage(), "garden");
     await publishSealKey(scene, keys);
     assert.equal(userState.get(`uid-anna:${SEAL_KEY_PATH}`), keys.publicKey);
     assert.equal(await sealKeyOf(scene, "uid-anna"), keys.publicKey);

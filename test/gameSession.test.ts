@@ -286,6 +286,20 @@ describe("a deterministic session in a room", () => {
     assertFollows(watcher!, player!);
   });
 
+  it("answers one page's asks for missed inputs no more than twice a second however often it sends them", async () => {
+    const network = await arcadeRoom(2);
+    const [player, asker] = await runWith(network, 2);
+    await playScript(player!, scriptedDrops(3, 100, 22));
+    await advance(3000);
+    const askInputs = packSessionMessage({ kind: "need", session: "0:1", known: 0, full: false });
+    await runAs(asker!.page, () => setInterval(() => void asker!.page.scene.OneShot({ ...askInputs, tag: TAG }), 20));
+    const before = network.oneShots.length;
+    await advance(5000);
+    const resends = network.oneShots.slice(before).filter((sent) => sent.from === player!.page.uid && sent.tag === TAG).length;
+    // its own inputs and beats go out besides, a few a second
+    assert.ok(resends < 40, `the player's page sent ${resends} messages in five seconds of asking`);
+  });
+
   it("sends none of the player's own inputs that the game can't read", async () => {
     const network = await arcadeRoom(2);
     const [player, watcher] = await runWith(network, 2);

@@ -4,7 +4,8 @@ import { TEXT } from "../../text.ts";
 
 // the user-state key each page publishes its public sealing key under; user state is written by its own player alone
 export const SEAL_KEY_PATH = "sealKey";
-const STORED_KEYS = "kit.sealKeys";
+// worlds can share a device's page storage, so each keeps its own pair
+const storedKeysOf = (world: string): string => `kit.sealKeys.${world}`;
 const CURVE = { name: "ECDH", namedCurve: "P-256" } as const;
 const IV_BYTES = 12;
 const SALT_BYTES = 16;
@@ -93,8 +94,8 @@ async function keysFrom(pair: CryptoKeyPair): Promise<SealKeys> {
   };
 }
 
-async function storedPair(storage: DeviceStorage): Promise<CryptoKeyPair | null> {
-  const stored = storage.read(STORED_KEYS) as { publicKey?: JsonWebKey; privateKey?: JsonWebKey } | null;
+async function storedPair(storage: DeviceStorage, world: string): Promise<CryptoKeyPair | null> {
+  const stored = storage.read(storedKeysOf(world)) as { publicKey?: JsonWebKey; privateKey?: JsonWebKey } | null;
   if (!stored?.publicKey || !stored.privateKey) return null;
   try {
     return {
@@ -108,11 +109,11 @@ async function storedPair(storage: DeviceStorage): Promise<CryptoKeyPair | null>
 }
 
 // This page's sealing keys, kept on the device so a reload mid-deal still opens what was sealed to it.
-export async function sealKeys(storage: DeviceStorage): Promise<SealKeys> {
-  const kept = await storedPair(storage);
+export async function sealKeys(storage: DeviceStorage, world: string): Promise<SealKeys> {
+  const kept = await storedPair(storage, world);
   if (kept) return keysFrom(kept);
   const pair = await crypto.subtle.generateKey(CURVE, true, ["deriveBits"]);
-  storage.write(STORED_KEYS, {
+  storage.write(storedKeysOf(world), {
     publicKey: await crypto.subtle.exportKey("jwk", pair.publicKey),
     privateKey: await crypto.subtle.exportKey("jwk", pair.privateKey),
   });

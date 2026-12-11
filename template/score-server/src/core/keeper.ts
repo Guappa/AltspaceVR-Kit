@@ -3,7 +3,7 @@ import { identify } from "./claims.ts";
 import { dealRoutes } from "./dealRoutes.ts";
 import { type DealDefinition, dealsProblem } from "./deals.ts";
 import type { DealStore } from "./dealStore.ts";
-import { type LedgerRules, ledgerRulesProblem } from "./ledger.ts";
+import { type LedgerRules, ledgerRulesProblem, ledgerRulesWarnings } from "./ledger.ts";
 import { ledgerRoutes } from "./ledgerRoutes.ts";
 import type { LedgerStore } from "./ledgerStore.ts";
 import { NONCE_LIFE_MS, type NonceBook, RUN_LIFE_MS, randomHex } from "./nonces.ts";
@@ -194,6 +194,7 @@ export function scoreKeeper(setup: KeeperSetup): (request: Request) => Promise<R
   const reply = (answer: Answer): Response => replyWith(cors, answer);
   const problem = rulesProblem(setup);
   if (problem) console.error(`Score server: ${problem}.`);
+  else for (const warning of ledgerRulesWarnings(setup.ledger)) console.warn(`Score server: ${warning}.`);
   return async (request) => {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     if (problem) return reply(refuse("rules-invalid"));

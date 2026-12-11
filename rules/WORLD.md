@@ -1,6 +1,6 @@
 # AltspaceVR-Kit: rules for every world
 
-Synced into each world by `npx altspacevr-kit-skills` with the kit's skills, so a world's rules follow its kit pin.
+Synced into each world by `npx --no altspacevr-kit-skills` (in `page/`) with the kit's skills, so a world's rules follow its kit pin.
 A world's own `AGENTS.md` adds what only that world needs.
 
 ## Skills

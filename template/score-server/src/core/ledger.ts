@@ -119,6 +119,17 @@ export function ledgerRulesProblem(rules: LedgerRules): string | null {
   return null;
 }
 
+// Picks that pay back a stake or more on average, which a player can stake on over and over to grow their balance.
+export const ledgerRulesWarnings = (rules: LedgerRules): string[] =>
+  Object.entries(rules.games).flatMap(([name, game]) =>
+    oddsOf(game)
+      .filter(({ returns }) => returns >= 1)
+      .map(
+        ({ pick, returns }) =>
+          `${name}.${pick}: a stake on it returns ${returns.toFixed(2)} times itself on average, so players gain credits on average by staking on it; set its pays below ${(game.outcomes[pick]!.pays / returns).toFixed(2)}`,
+      ),
+  );
+
 export const newAccount = (rules: LedgerRules): LedgerAccount => ({ balance: rules.startBalance, topUpsAt: [] });
 
 const topUpsWithin = (account: LedgerAccount, now: number): number[] => account.topUpsAt.filter((at) => now - at < DAY_MS);

@@ -33,7 +33,7 @@ missing, then check again. Install only the per-feature tools for features the c
 | Tool | Needed for | Version | Check |
 | --- | --- | --- | --- |
 | Git | The world's history; installing the kit | a current release | `git --version` |
-| Node.js | The page script's build and checks; `npx altspacevr-kit-skills` | 22.18 or newer (the current LTS is best) | `node --version` |
+| Node.js | The page script's build and checks; `npx --no altspacevr-kit-skills` | 22.18 or newer (the current LTS is best) | `node --version` |
 | Unity Hub and the Unity editor | The world itself | as [start-a-world](../start-a-world/SKILL.md) names it | the Hub lists that editor with both build modules |
 | A Unity bridge for the agent | The agent working in the editor | see [set-up-creation-services](../set-up-creation-services/SKILL.md) | the agent lists the open scene |
 
@@ -63,7 +63,7 @@ app, and an existing project on another version isn't the place to start a new w
 2. A Unity project there from the Universal 3D (URP) template on the exact editor, with the SDK added as
    [start-a-world](../start-a-world/SKILL.md) says, and the kit's Unity tools from the same tag as the page's pin
    (Package Manager, git URL `https://github.com/<account>/AltspaceVR-Kit.git?path=/unity#vX.Y.Z`).
-3. `page/` with the kit pinned to a release tag, then `npx altspacevr-kit-skills` there.
+3. `page/` with the kit pinned to a release tag, then `npx --no altspacevr-kit-skills` there (`--no` runs only that installed kit, never one fetched from the registry).
 4. A first commit with no generated folders in it (`git status` shows no `Library/`).
 
 ## Services

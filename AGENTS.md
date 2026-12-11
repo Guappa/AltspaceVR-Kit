@@ -26,10 +26,12 @@
 - Pin a release tag in the world's `page/` ([docs/page-package.md](docs/page-package.md), Using it from a world, has the lines).
 - Add the Unity tools from the same tag in the world's Package Manager (Add package from git URL):
   `https://github.com/<account>/AltspaceVR-Kit.git?path=/unity#vX.Y.Z`, the path before the tag.
-- After installing, and after every pin move, run `npx altspacevr-kit-skills` in `page/`: it copies that tag's skills into
+- After installing, and after every pin move, run `npx --no altspacevr-kit-skills` in `page/`: it copies that tag's skills into
   the world's `.agents/skills/` and `.claude/skills/`, and the kit's rules for every world into
   `.agents/altspacevr-kit/RULES.md`, linking each skill to the installed SDK's own docs where the world has them.
-  `npx altspacevr-kit-skills --check` fails when the page's kit, the synced skills and the Unity package disagree.
+  `npx --no -- altspacevr-kit-skills --check` fails when the page's kit, the synced skills and the Unity package disagree.
+  `--no` runs only the kit installed in `page/`, never a package of that name fetched from the registry, and `--` keeps
+  npm from taking the flags after it as its own.
 - The world's CI calls the kit's reusable workflows at the pinned tag (`checks/world-checks.yml`, `checks/sdk-watch.yml`).
 - A skill links the SDK pages its API facts come from and says which SDK version it was checked against; read the
   linked page before relying on an API fact.
