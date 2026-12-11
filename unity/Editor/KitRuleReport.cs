@@ -27,16 +27,34 @@ namespace AltspaceVRKit.SceneChecks
         // optimize-meshes-and-materials and place-furniture-and-props: one coarse walkable-ground mesh per outdoor map
         const int WalkableMeshColliders = 1;
         // a long list buries the other rules, so each names this many and counts the rest
-        const int ListedPerRule = 20;
+        const int ListedPerRule = 10;
         const string EditorOnlyTag = "EditorOnly";
         const string AndroidPlatform = "Android";
+        static readonly (string name, bool android)[] Builds = { ("Quest", true), ("PC", false) };
+        const string FarSceneryId = "far-scenery";
+        const string UnbakedLightsId = "unbaked-lights";
+        const string WalkableCollidersId = "walkable-colliders";
+        const string LightsPerObjectId = "lights-per-object";
+        const string TextureSizesId = "texture-sizes";
+        static readonly string[] RuleIds = { FarSceneryId, UnbakedLightsId, WalkableCollidersId, LightsPerObjectId, TextureSizesId };
+
+        sealed class Finding
+        {
+            public string Path;
+            public string Text;
+        }
 
         sealed class Section
         {
+            public string Id;
             public string Rule;
-            public List<string> Findings = new List<string>();
+            public List<Finding> Findings = new List<Finding>();
+            public List<string> CheckInBuilder = new List<string>();
+            public int Accepted;
             public string Note;
             public string Unchecked;
+
+            public void Add(string path, string detail) => Findings.Add(new Finding { Path = path, Text = $"{path}: {detail}" });
         }
 
         [MenuItem(MenuRoot + "Check this scene against the kit's rules")]
@@ -46,19 +64,32 @@ namespace AltspaceVRKit.SceneChecks
         {
             var scene = SceneManager.GetActiveScene();
             var sections = new[] { FarScenery(scene), UnbakedLights(scene), WalkableColliders(scene), LightsPerObject(scene), TextureSizes(scene) };
+            var accepted = AcceptedFindings.Load();
+            foreach (var section in sections) section.Accepted = section.Findings.RemoveAll(finding => accepted.Contains((section.Id, finding.Path)));
             var report = new StringBuilder($"Kit rule report for {(string.IsNullOrEmpty(scene.path) ? scene.name : scene.path)}: " +
                                            "a check you chose to run. It reads the active scene only and changes nothing.\n");
             foreach (var section in sections.Where(section => section.Findings.Count > 0))
             {
-                report.Append($"\n{section.Rule}: {section.Findings.Count} found.{(section.Note == null ? "" : " " + section.Note)}\n");
-                foreach (var finding in section.Findings.Take(ListedPerRule)) report.Append($"- {finding}\n");
-                if (section.Findings.Count > ListedPerRule) report.Append($"- and {section.Findings.Count - ListedPerRule} more of the same rule.\n");
+                report.Append($"\n{section.Rule} ({section.Id}): {section.Findings.Count} found.{(section.Note == null ? "" : " " + section.Note)}\n");
+                AppendCapped(report, section.Findings.Select(finding => finding.Text).ToList());
+                if (section.Accepted > 0) report.Append($"- Accepted: {section.Accepted}\n");
+            }
+            var toCheck = sections.Where(section => section.CheckInBuilder.Count > 0).ToList();
+            if (toCheck.Count > 0)
+            {
+                report.Append("\nCheck in the Builder (the report can't measure these from their import settings, so they are not counted as found):\n");
+                foreach (var section in toCheck)
+                {
+                    report.Append($"{section.Rule}:\n");
+                    AppendCapped(report, section.CheckInBuilder);
+                }
             }
             var passed = sections.Where(section => section.Findings.Count == 0 && section.Unchecked == null).ToList();
             if (passed.Count > 0)
             {
                 report.Append("\nPassed:\n");
-                foreach (var section in passed) report.Append($"- {section.Rule}{(section.Note == null ? "" : ". " + section.Note)}\n");
+                foreach (var section in passed)
+                    report.Append($"- {section.Rule}{(section.Note == null ? "" : ". " + section.Note)}{(section.Accepted > 0 ? $" Accepted: {section.Accepted}." : "")}\n");
             }
             var skipped = sections.Where(section => section.Unchecked != null).ToList();
             if (skipped.Count > 0)
@@ -66,12 +97,32 @@ namespace AltspaceVRKit.SceneChecks
                 report.Append("\nNot checked:\n");
                 foreach (var section in skipped) report.Append($"- {section.Rule}: {section.Unchecked}\n");
             }
+            report.Append($"\nTo mark a finding as intentional, call KitRuleReport.Accept(\"<rule id>\", \"<object or asset path>\", \"<reason>\") through MCP, " +
+                          $"with the id in the rule's heading and the path that starts the finding; it then counts under that rule's Accepted, kept in " +
+                          $"{AcceptedFindings.FilePath} for the world to commit.\n");
             return report.ToString();
+        }
+
+        // the one write the report makes: a finding marked intentional, kept in the world's accepted list
+        public static void Accept(string ruleId, string objectPath, string reason)
+        {
+            if (!RuleIds.Contains(ruleId))
+                throw new ArgumentException($"\"{ruleId}\" is not a rule id of the kit's rule report ({string.Join(", ", RuleIds)}). " +
+                                            "Copy the id in parentheses from the rule's heading in the report.", nameof(ruleId));
+            if (string.IsNullOrWhiteSpace(objectPath))
+                throw new ArgumentException("The object path is empty. Copy the object or asset path that starts the finding's line in the report.", nameof(objectPath));
+            AcceptedFindings.Add(ruleId, objectPath, reason);
+        }
+
+        static void AppendCapped(StringBuilder report, IReadOnlyList<string> lines)
+        {
+            foreach (var line in lines.Take(ListedPerRule)) report.Append($"- {line}\n");
+            if (lines.Count > ListedPerRule) report.Append($"- and {lines.Count - ListedPerRule} more of the same rule.\n");
         }
 
         static Section FarScenery(Scene scene)
         {
-            var section = new Section { Rule = "Scenery past the far clipping plane" };
+            var section = new Section { Id = FarSceneryId, Rule = "Scenery past the far clipping plane" };
             var (farPlane, farSource) = FarPlane(scene);
             var walkable = Shipped<Collider>(scene).Where(IsWalkable).ToList();
             var spawns = Shipped<BS.BSSpawn>(scene).Where(spawn => spawn.enabled).ToList();
@@ -90,7 +141,7 @@ namespace AltspaceVRKit.SceneChecks
                 .Where(entry => entry.distance > farPlane)
                 .OrderByDescending(entry => entry.distance);
             foreach (var (renderer, distance) in farthest)
-                section.Findings.Add($"{ColliderRoles.PathOf(renderer.transform)}: reaches {distance:F0} m from where a player can be, past the {farPlane:F0} m far plane, " +
+                section.Add(ColliderRoles.PathOf(renderer.transform), $"reaches {distance:F0} m from where a player can be, past the {farPlane:F0} m far plane, " +
                                      "so it is sliced flat and pops as a player turns their head. Set the far value (y) of Scene Settings' clippingPlane " +
                                      $"to at least {Mathf.Ceil(distance):F0} m, or bring the object closer. Skill: build-a-low-poly-landscape.");
             return section;
@@ -117,9 +168,9 @@ namespace AltspaceVRKit.SceneChecks
 
         static Section UnbakedLights(Scene scene)
         {
-            var section = new Section { Rule = "Baked lights still needing a bake" };
+            var section = new Section { Id = UnbakedLightsId, Rule = "Baked lights still needing a bake" };
             foreach (var light in Shipped<Light>(scene).Where(NeedsBake))
-                section.Findings.Add($"{ColliderRoles.PathOf(light.transform)}: a Baked light with no bake (it was added or rebuilt since the last one), so the editor draws it " +
+                section.Add(ColliderRoles.PathOf(light.transform), "a Baked light with no bake (it was added or rebuilt since the last one), so the editor draws it " +
                                      "live with its shadows and the build guard ships it switched off, its light missing. Bake the scene, then run the report again. " +
                                      "Skill: light-a-world.");
             return section;
@@ -127,17 +178,34 @@ namespace AltspaceVRKit.SceneChecks
 
         static Section WalkableColliders(Scene scene)
         {
-            var section = new Section { Rule = "Walkable surfaces and collider roles" };
-            var meshes = Shipped<Collider>(scene).Where(IsWalkable).OfType<MeshCollider>().ToList();
-            if (meshes.Count > WalkableMeshColliders)
+            var section = new Section
             {
+                Id = WalkableCollidersId,
+                Rule = "Walkable surfaces and collider roles",
+                Note = $"Walkable mesh colliders are counted per build ({string.Join(" and ", Builds.Select(build => build.name))}), with only the ones a Platform Filter ships to it.",
+            };
+            var walkableMeshes = Shipped<Collider>(scene).Where(IsWalkable).OfType<MeshCollider>().ToList();
+            var strays = new Dictionary<MeshCollider, (string text, List<string> builds)>();
+            foreach (var (build, android) in Builds)
+            {
+                var meshes = walkableMeshes.Where(collider => ShipsInBuild(collider, android)).ToList();
+                if (meshes.Count <= WalkableMeshColliders) continue;
                 var ground = meshes.OrderByDescending(collider => collider.bounds.size.x * collider.bounds.size.z).First();
-                foreach (var stray in ColliderRoles.StrayMeshColliders(meshes, ground))
-                    section.Findings.Add($"{stray}: {meshes.Count} walkable mesh colliders where the kit keeps {WalkableMeshColliders} (an outdoor map's coarse ground, " +
-                                         $"taken here to be the widest, {ColliderRoles.PathOf(ground.transform)}). A mesh catches feet on its steps and the app raycasts " +
-                                         "against it constantly; floors, stairs and terraces walk on flat boxes or a slope plane. Skills: generate-geometry, " +
-                                         "optimize-meshes-and-materials.");
+                var described = meshes.Where(collider => collider != ground).Zip(ColliderRoles.StrayMeshColliders(meshes, ground), (collider, text) => (collider, text));
+                foreach (var (stray, text) in described)
+                {
+                    if (!strays.ContainsKey(stray)) strays[stray] = (text, new List<string>());
+                    strays[stray].builds.Add($"the {build} build's {meshes.Count} (its ground taken to be the widest, {ColliderRoles.PathOf(ground.transform)})");
+                }
             }
+            foreach (var pair in strays)
+                section.Findings.Add(new Finding
+                {
+                    Path = ColliderRoles.PathOf(pair.Key.transform),
+                    Text = $"{pair.Value.text}: one of {string.Join(" and ", pair.Value.builds)} walkable mesh colliders, where the kit keeps {WalkableMeshColliders} " +
+                           "per build (an outdoor map's coarse ground). A mesh catches feet on its steps and the app raycasts against it constantly; floors, " +
+                           "stairs and terraces walk on flat boxes or a slope plane. Skills: generate-geometry, optimize-meshes-and-materials.",
+                });
             foreach (var collider in Shipped<Collider>(scene))
             {
                 if (!ColliderRoles.TryRoleOf(collider, out var role)) continue;
@@ -145,7 +213,7 @@ namespace AltspaceVRKit.SceneChecks
                 var expected = ColliderRoles.LayerOf(role);
                 if (layer == expected) continue;
                 var standing = ColliderRoles.Standable(layer) ? "players can stand and teleport onto it" : "nobody can stand or teleport onto it";
-                section.Findings.Add($"{ColliderRoles.PathOf(collider.transform)}: a {role} collider on layer {layer} ({LayerMask.LayerToName(layer)}) where the {role} role's " +
+                section.Add(ColliderRoles.PathOf(collider.transform), $"a {role} collider on layer {layer} ({LayerMask.LayerToName(layer)}) where the {role} role's " +
                                      $"layer is {expected} ({LayerMask.LayerToName(expected)}), so {standing} and hands and bodies meet it as another role. Move it to " +
                                      $"layer {expected}, or rename it after the role it plays. Skill: place-furniture-and-props.");
             }
@@ -156,6 +224,7 @@ namespace AltspaceVRKit.SceneChecks
         {
             var section = new Section
             {
+                Id = LightsPerObjectId,
                 Rule = "Realtime lights per object on Quest",
                 Note = $"Each Quest headset ({string.Join(" and ", QuestDevices.Select(device => device.name))}, a Platform Filter's low and high end) is " +
                        "counted on its own, with only the lights and objects that ship to it, and the worse one is named. A point or spot light counts when " +
@@ -174,7 +243,7 @@ namespace AltspaceVRKit.SceneChecks
                     .OrderByDescending(entry => entry.reaching.Count)
                     .FirstOrDefault();
                 if (reaching == null || reaching.Count <= QuestLightsPerObject) continue;
-                section.Findings.Add($"{ColliderRoles.PathOf(renderer.transform)}: on {device}, reached by {reaching.Count} realtime lights ({string.Join(", ", reaching.Take(6).Select(light => light.name))}), " +
+                section.Add(ColliderRoles.PathOf(renderer.transform), $"on {device}, reached by {reaching.Count} realtime lights ({string.Join(", ", reaching.Take(6).Select(light => light.name))}), " +
                                      $"over Quest's {QuestLightsPerObject} per object, so Quest leaves some out and its light jumps as the chosen few change. Split it so " +
                                      $"no piece's bounds meets more than {QuestLightsPerObject}, shorten the lights' ranges, or bake them. Skill: light-a-world.");
             }
@@ -201,18 +270,21 @@ namespace AltspaceVRKit.SceneChecks
         {
             var section = new Section
             {
+                Id = TextureSizesId,
                 Rule = "Texture sizes on Quest",
                 Note = "Textures are every asset the Quest bundle's objects reference, inactive objects included, followed through materials, terrain " +
-                       "data and other assets, plus the skybox and the lightmaps; objects under EditorOnly or a Platform Filter without Android are left out.",
+                       "data and other assets, plus the skybox and the lightmaps those objects use; objects under EditorOnly or a Platform Filter without " +
+                       "Android are left out. Sizes are the Android import's: Unity's own when Android is the active build target, otherwise the source " +
+                       "through the importer's Non-Power of 2 scaling, cubemap face layout and Android Max Size.",
             };
+            var questComponents = ShippedToQuestBundle(scene).ToList();
             var assetUsers = new Dictionary<UnityEngine.Object, string>();
-            foreach (var component in ShippedToQuestBundle(scene))
+            foreach (var component in questComponents)
                 foreach (var asset in ReferencedAssets(component))
                     if (!assetUsers.ContainsKey(asset)) assetUsers[asset] = $"on {ColliderRoles.PathOf(component.transform)}";
             if (RenderSettings.skybox != null && !assetUsers.ContainsKey(RenderSettings.skybox)) assetUsers[RenderSettings.skybox] = "the scene's skybox";
-            foreach (var lightmap in LightmapSettings.lightmaps)
-                foreach (var texture in new Texture[] { lightmap.lightmapColor, lightmap.lightmapDir, lightmap.shadowMask }.Where(texture => texture != null))
-                    if (!assetUsers.ContainsKey(texture)) assetUsers[texture] = "a baked lightmap of the scene";
+            foreach (var texture in UsedLightmaps(questComponents))
+                if (!assetUsers.ContainsKey(texture)) assetUsers[texture] = "a baked lightmap of the scene";
             var users = new Dictionary<Texture, string>();
             foreach (var pair in assetUsers)
                 foreach (var texture in EditorUtility.CollectDependencies(new[] { pair.Key }).OfType<Texture>())
@@ -222,16 +294,71 @@ namespace AltspaceVRKit.SceneChecks
             {
                 var path = AssetDatabase.GetAssetPath(pair.Key);
                 if (!(AssetImporter.GetAtPath(path) is TextureImporter importer)) continue;
-                var android = importer.GetPlatformTextureSettings(AndroidPlatform);
-                importer.GetSourceTextureWidthAndHeight(out var width, out var height);
-                var size = Mathf.Min(android.overridden ? android.maxTextureSize : importer.maxTextureSize, Mathf.Max(width, height));
-                if (size > QuestTextureSize) oversized.Add((path, size, pair.Value));
+                var size = QuestSize(pair.Key, importer);
+                if (size == null)
+                    section.CheckInBuilder.Add($"{path} ({pair.Value}): a {importer.textureShape} texture whose Quest size the report " +
+                                               "can't work out from its import settings; the Builder's Android textures check measures it.");
+                else if (size > QuestTextureSize) oversized.Add((path, size.Value, pair.Value));
             }
             foreach (var (path, size, user) in oversized.OrderByDescending(entry => entry.size))
-                section.Findings.Add($"{path} ({user}): {size} px on Quest, over the {QuestTextureSize} px the Builder's Android " +
-                                     $"textures check warns about, so it takes memory and download the headset can't spare. Set its importer's Android Max Size to " +
-                                     $"{QuestTextureSize} or less; {PlentyTextureSize} is plenty for most world textures. Skills: optimize-meshes-and-materials, build-for-each-device.");
+                section.Add(path, $"{size} px on Quest ({user}), over the {QuestTextureSize} px the Builder's Android " +
+                                  $"textures check warns about, so it takes memory and download the headset can't spare. Set its importer's Android Max Size to " +
+                                  $"{QuestTextureSize} or less; {PlentyTextureSize} is plenty for most world textures. Skills: optimize-meshes-and-materials, build-for-each-device.");
             return section;
+        }
+
+        // only the lightmaps the inspected scene's objects point at, as LightmapSettings also holds those of additively loaded scenes
+        static IEnumerable<Texture> UsedLightmaps(IReadOnlyCollection<Component> components)
+        {
+            var lightmaps = LightmapSettings.lightmaps;
+            return components.OfType<Renderer>().Select(renderer => renderer.lightmapIndex)
+                .Concat(components.OfType<Terrain>().Select(terrain => terrain.lightmapIndex))
+                .Where(index => index >= 0 && index < lightmaps.Length)
+                .Distinct()
+                .SelectMany(index => new Texture[] { lightmaps[index].lightmapColor, lightmaps[index].lightmapDir, lightmaps[index].shadowMask })
+                .Where(texture => texture != null);
+        }
+
+        // the largest side as imported for Android, or null where the import's own conversion decides it
+        static int? QuestSize(Texture texture, TextureImporter importer)
+        {
+            if (EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android) return Mathf.Max(texture.width, texture.height);
+            var android = importer.GetPlatformTextureSettings(AndroidPlatform);
+            var maxSize = android.overridden ? android.maxTextureSize : importer.maxTextureSize;
+            importer.GetSourceTextureWidthAndHeight(out var width, out var height);
+            var largest = ImportedLargestSide(importer, width, height);
+            return largest == null ? (int?)null : Mathf.Min(largest.Value, maxSize);
+        }
+
+        static int? ImportedLargestSide(TextureImporter importer, int width, int height)
+        {
+            if (importer.textureShape == TextureImporterShape.Texture2D)
+                return Mathf.Max(ScaledToPowerOfTwo(width, importer.npotScale), ScaledToPowerOfTwo(height, importer.npotScale));
+            if (importer.textureShape != TextureImporterShape.TextureCube) return null;
+            if (importer.generateCubemap != TextureImporterGenerateCubemap.AutoCubemap && importer.generateCubemap != TextureImporterGenerateCubemap.FullCubemap) return null;
+            var face = CubemapFace(width, height);
+            return face == null ? (int?)null : ScaledToPowerOfTwo(face.Value, importer.npotScale);
+        }
+
+        // a strip of six faces or a cross of four by three; a latitude-longitude or sphere map's face size is the conversion's choice
+        static int? CubemapFace(int width, int height)
+        {
+            int longer = Mathf.Max(width, height), shorter = Mathf.Min(width, height);
+            if (longer == shorter * 6) return shorter;
+            if (longer * 3 == shorter * 4) return longer / 4;
+            return null;
+        }
+
+        static int ScaledToPowerOfTwo(int side, TextureImporterNPOTScale scale)
+        {
+            if (Mathf.IsPowerOfTwo(side)) return side;
+            switch (scale)
+            {
+                case TextureImporterNPOTScale.ToNearest: return Mathf.ClosestPowerOfTwo(side);
+                case TextureImporterNPOTScale.ToLarger: return Mathf.NextPowerOfTwo(side);
+                case TextureImporterNPOTScale.ToSmaller: return Mathf.NextPowerOfTwo(side) / 2;
+                default: return side;
+            }
         }
 
         static bool IsWalkable(Collider collider) =>
@@ -247,7 +374,7 @@ namespace AltspaceVRKit.SceneChecks
         // the Quest bundle holds inactive objects too, as a page or graph can switch them on
         static IEnumerable<Component> ShippedToQuestBundle(Scene scene) =>
             scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Component>(true))
-                .Where(component => component != null && !UnderEditorOnly(component) && ShipsOnQuest(component));
+                .Where(component => component != null && !UnderEditorOnly(component) && ShipsInBuild(component, true));
 
         // assets only: a reference to a scene object would walk the hierarchy into objects the bundle leaves out
         static IEnumerable<UnityEngine.Object> ReferencedAssets(Component component)
@@ -262,9 +389,9 @@ namespace AltspaceVRKit.SceneChecks
             return assets;
         }
 
-        // a Platform Filter without mobile anywhere above leaves the object out of the Quest bundle
-        static bool ShipsOnQuest(Component component) =>
-            component.GetComponentsInParent<BS.BSPlatformFilter>(true).All(filter => filter.includeOnMobile);
+        // a Platform Filter whose platform half leaves a platform out keeps the object out of that platform's bundle
+        static bool ShipsInBuild(Component component, bool android) =>
+            component.GetComponentsInParent<BS.BSPlatformFilter>(true).All(filter => BS.BSPlatformFilter.IsPlatformIncluded(android, filter.includeOnMobile, filter.includeOnDesktop));
 
         // a Quest player is always in a headset, so the filter's VR half applies too
         static bool ShipsOnDevice(Component component, bool lowEnd) =>

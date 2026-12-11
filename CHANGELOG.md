@@ -12,8 +12,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   opt-in console report of scenery past the scene's far clipping plane, Baked lights still needing a bake, walkable
   mesh colliders and role colliders off their layer, objects reached by more realtime lights than Quest's per-object
   limit, and textures over the Builder's Android size. Each finding names the object, the measured number against the
-  kit's, and the skill to read. It changes nothing and blocks no build, Play mode or CI. Skills
-  `build-a-low-poly-landscape`, `light-a-world`, `generate-geometry`, `place-furniture-and-props`,
+  kit's, and the skill to read, ten lines per rule at most, in one console message. A finding marked intentional with
+  `KitRuleReport.Accept(ruleId, objectPath, reason)` moves into its rule's Accepted count, kept in
+  `ProjectSettings/AltspaceVRKitAcceptedFindings.json`, the only file the tool writes. It blocks no build, Play mode or
+  CI. Skills `build-a-low-poly-landscape`, `light-a-world`, `generate-geometry`, `place-furniture-and-props`,
   `optimize-meshes-and-materials` and `build-for-each-device` point at it.
 
 ## [0.59.0] - 2026-12-12
