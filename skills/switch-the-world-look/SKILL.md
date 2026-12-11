@@ -203,6 +203,26 @@ presets: {
   include directly ([Unity's Custom Function node](https://docs.unity3d.com/Packages/com.unity.shadergraph@17.0/manual/Custom-Function-Node.html)).
 - The coat is arithmetic only, no branches, and reads no texture but the optional noise.
 
+### Moving URP Lit materials to Coat Lit
+
+Switching a material's shader from URP Lit to Coat Lit in the Inspector keeps every value the two share by name: base
+map and colour, alpha clipping, Metallic, Smoothness, Occlusion Strength, normal map, emission and the reflection
+toggles. The maps don't line up: URP Lit reads a Metallic Map (R metallic, A smoothness) and an Occlusion Map (G),
+Coat Lit one Mask Map. Packing two textures into one is a choice of size, compression and colour space a shader switch
+can't make safely, so Coat Lit leaves it to you and logs a warning naming each map the material had:
+
+- Pack one texture: R from the Metallic Map's R, G from the Occlusion Map's G, A from the Metallic Map's A (or the
+  Base Map's alpha where URP took smoothness from albedo). A channel with no map is white. Use an image editor's
+  channel compose or the texturing tool the maps came from.
+- Import it with sRGB off, set it as Mask Map, and set Metallic to 1 where URP had a Metallic Map: URP took metallic
+  from the map alone and ignored the slider, while Coat Lit multiplies the two.
+- A specular-workflow material has no metallic to pack; set Metallic and Smoothness by eye.
+- The old map references stay in the material's saved properties, so switching back to URP Lit finds them again.
+
+Emission bakes into lightmaps as URP's materials do: while a material's emission isn't black, the foot of its
+Inspector shows the Global Illumination mode. A material set to None stays out of the bake whether its emission is on
+or off.
+
 ### What takes the coat, and what can't
 
 Which shaders moving things and scenery use is [build-for-each-device](../build-for-each-device/SKILL.md), Shaders;
@@ -238,7 +258,8 @@ A world baked for day can't rebake for night in play. A night preset tints the b
 - Bake the base look, as the scene is saved; Coat Lit's bake pass sees each surface uncoated, so the bake is the
   same whatever preset the editor shows.
 - URP's own Lit never reads the tint, so baked scenery on it stays day-lit: switch the lightmapped materials to Coat
-  Lit. What can't take the tint, and its fallback, is [What takes the coat](#what-takes-the-coat-and-what-cant).
+  Lit, packing their maps first ([Moving URP Lit materials to Coat Lit](#moving-urp-lit-materials-to-coat-lit)).
+  What can't take the tint, and its fallback, is [What takes the coat](#what-takes-the-coat-and-what-cant).
 - Light probes keep the bake's light, which no preset changes, and avatars and players' objects are lit by them; at
   night they stay lit as baked, apart from the realtime sun and fog. Keep night presets dusky rather than black, or
   bake the probes at the dimmer light a night needs and accept a duller day.
