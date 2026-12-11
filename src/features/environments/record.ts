@@ -1,12 +1,5 @@
 import { isCount, isNumber } from "../../math/readers.ts";
 
-export interface EffectEvent {
-  id: number;
-  effect: string;
-  // the host's clock when it fired
-  at: number;
-}
-
 // The room's one look as the host keeps it; each counter names what a request means, so a repeat is stale.
 export interface EnvironmentRecord {
   // counts every write, so the next host can tell its predecessor's last record from an older one
@@ -22,11 +15,11 @@ export interface EnvironmentRecord {
   fadeSeconds: number;
   // the schedule's entry the host last applied, so a switch by hand holds until the schedule's next boundary
   scheduled: number | null;
-  // counts every effect fired
+  // counts every effect fired; the effects themselves go out from the host by one-shot, as anyone may write a record
   effect: number;
-  effects: readonly EffectEvent[];
   // counts every change to who the owner lets switch
   grants: number;
+  // shown on every page; the host decides from its own list, never from a record
   switchers: readonly string[];
 }
 
@@ -35,14 +28,26 @@ export type EnvironmentRequest =
   | { want: "effect"; effect: string; id: number }
   | { want: "grant" | "revoke"; uid: string; grants: number };
 
+// a press as the player makes it, before the page names the change it asks for
+export type EnvironmentPress =
+  | { want: "switch"; preset: string }
+  | { want: "effect"; effect: string }
+  | { want: "grant" | "revoke"; uid: string };
+
+export interface EnvironmentAuthority {
+  grants: number;
+  switchers: readonly string[];
+}
+
+// what the host tells every page by one-shot, which a page believes only from the host the room knows
+export type HostNews = { effect: string; id: number } | EnvironmentAuthority;
+
 export interface EnvironmentNames {
   presets: ReadonlySet<string>;
   effects: ReadonlySet<string>;
   rowLength: number;
 }
 
-// a few kept is enough for every page to hear each one, as a page fires only those newer than it has heard
-export const EFFECTS_KEPT = 8;
 const UID_LENGTH_LIMIT = 128;
 export const SWITCHERS_LIMIT = 64;
 
@@ -59,7 +64,6 @@ export const restingRecord = (preset: string, row: readonly number[], scheduled:
   fadeSeconds: 0,
   scheduled,
   effect: 0,
-  effects: [],
   grants: 0,
   switchers: [],
 });
@@ -68,19 +72,6 @@ export const restingRecord = (preset: string, row: readonly number[], scheduled:
 export function storedEnvironment(record: EnvironmentRecord): Record<string, unknown> {
   const { scheduled, ...rest } = record;
   return scheduled === null ? rest : { ...rest, scheduled };
-}
-
-function readEffects(value: unknown, names: EnvironmentNames): EffectEvent[] | null {
-  if (value === undefined) return [];
-  if (!Array.isArray(value) || value.length > EFFECTS_KEPT) return null;
-  const events: EffectEvent[] = [];
-  for (const entry of value as unknown[]) {
-    if (entry === null || typeof entry !== "object") return null;
-    const { id, effect, at } = entry as Record<string, unknown>;
-    if (!isCount(id) || typeof effect !== "string" || !names.effects.has(effect) || !isNumber(at)) return null;
-    events.push({ id, effect, at });
-  }
-  return events;
 }
 
 function readSwitchers(value: unknown): string[] | null {
@@ -99,9 +90,8 @@ export function readEnvironmentRecord(value: unknown, names: EnvironmentNames): 
   if (!Array.isArray(from) || from.length !== names.rowLength || !from.every(isNumber)) return null;
   if (!isNumber(fadeStartedAt) || !isNumber(fadeSeconds) || fadeSeconds < 0) return null;
   if (scheduled !== undefined && scheduled !== null && !(Number.isInteger(scheduled) && (scheduled as number) >= -1)) return null;
-  const effects = readEffects(fields.effects, names);
   const switchers = readSwitchers(fields.switchers);
-  if (effects === null || switchers === null) return null;
+  if (switchers === null) return null;
   return {
     serial: serial as number,
     change: change as number,
@@ -112,7 +102,6 @@ export function readEnvironmentRecord(value: unknown, names: EnvironmentNames): 
     fadeSeconds,
     scheduled: (scheduled as number | undefined) ?? null,
     effect: effect as number,
-    effects,
     grants: grants as number,
     switchers,
   };
@@ -133,6 +122,20 @@ export function readEnvironmentRequest(message: Record<string, unknown>, names: 
     return isUid(uid) && isCount(grants) ? { want, uid, grants } : null;
   }
   return null;
+}
+
+export function readHostNews(message: Record<string, unknown>, names: EnvironmentNames): HostNews | null {
+  const { effect, id, grants } = message;
+  if (typeof effect === "string") return names.effects.has(effect) && isCount(id) ? { effect, id } : null;
+  const switchers = readSwitchers(message.switchers);
+  return isCount(grants) && switchers !== null ? { grants, switchers } : null;
+}
+
+// the request for a press, naming the change after the record's, so a repeat of it is stale
+export function requestFor(press: EnvironmentPress, record: EnvironmentRecord): EnvironmentRequest {
+  if (press.want === "switch") return { ...press, change: record.change + 1 };
+  if (press.want === "effect") return { ...press, id: record.effect + 1 };
+  return { ...press, grants: record.grants + 1 };
 }
 
 // whether the record has moved past what the request asked for, served or not, so the page stops sending it

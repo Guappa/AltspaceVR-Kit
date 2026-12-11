@@ -62,14 +62,18 @@ look.fire("fireworks");
 
 The host keeps one record at `path`: the preset, the previous one, the look players saw when the switch landed (`from`,
 four numbers a channel), the fade's start stamped on the host's clock and its length, the schedule entry last applied,
-the last few effect events and the owner's grants. Every page works out how far the fade has got and sends its graph
+a count of effects fired and the owner's grants. Every page works out how far the fade has got and sends its graph
 the blend at that moment and the seconds left, so:
 
 - A late joiner lands on the blend everyone else sees and fades on from there; a sky or particle switch still lands at
   the fade's own midpoint.
 - A switch in the middle of a fade turns round from the blend players see, never from the last target, so nothing
   jumps.
-- An effect fires once per event on each page that hears it live; a player who arrives afterwards never sees it.
+- An effect goes out from the host as a one-shot, and a page runs it only when its sender is the host the room knows;
+  a record carries none, as anyone can write one. A page that misses the one-shot misses the effect, and a player who
+  arrives afterwards never sees it.
+- Presses made together go one at a time, each once the record shows the last answered: the last of several switches,
+  and every effect, grant and revoke in the order pressed.
 - The fade's start follows the kit's rule for stamps from a sender's clock (heard live, it counts from now; read on
   joining, as it stands), as in [write-the-page-script](../write-the-page-script/SKILL.md), Shared time.
 
@@ -84,13 +88,25 @@ page's own claim:
   role). Set `switchers.owner: false` to leave the owner out.
 - **Named players**: `switchers.uids`, fixed in the page's code.
 - **Players the owner grants in play**: with `switchers.ownerGrants`, the owner's `grant(uid)` and `revoke(uid)` go to the
-  host, which serves them only from the owner and keeps the list in the record. The record is a key the host guards,
-  so a page that writes it directly is put back. Protected space state would also hold a list only the owner and
-  moderators write, but the kit's store doesn't yet tell a protected value from a public one at the same key.
+  host, which serves them only from the owner, shows the list in the record and announces it to every page by one-shot.
+  The record is a key the host guards, so a page that writes it directly is put back. The host decides only from the
+  list it served or heard announced by the host the room knows, never from the record's. Protected space state would
+  also hold a list only the owner and moderators write, but the kit's store doesn't yet tell a protected value from a
+  public one at the same key.
 - **A schedule**: `schedule.entries` of presets by `hours` (`"HH:MM"` to `"HH:MM"`, wrapping midnight) and `days`
   (`"MM-DD"` to `"MM-DD"`, wrapping the new year), first match wins, `otherwise` outside them all, read on the host's
   clock with `utcOffsetMinutes`. The host switches at each boundary; a switch by hand holds until the next one.
   `utcOffsetMinutes` is fixed, so summer time takes entries of its own.
+
+### Limits of a host handover
+
+Space state doesn't say who wrote a value, so the kit can't tell the outgoing host's last record from one any player
+wrote in the same moments. A new host takes on only the look of a newer record that lands in its first seconds (the
+preset and its fade), never its switchers, and builds who may switch from what it trusts: the owner's own requests
+(`fromAdmin`), `switchers.uids` in the page's code, and grants it heard the host before it announce. A page that joined
+after the last grant, or missed its one-shot, hosts without the owner's grants, and the owner grants them again. In the
+gap before a new host takes over, any player can change the look the room shows, never who may switch or an effect; the
+new host carries that look on.
 
 A refusal comes back from `switchTo`, `fire`, `grant` or `revoke` with an explanation the world can show; the host
 logs every request it turns down. SDK Play mode never reports an owner, so test the owner's controls in the published

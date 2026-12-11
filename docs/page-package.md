@@ -562,17 +562,22 @@ const { preset, previous, progress, switchers, mayAsk } = look.view();
 
 The host keeps one record at `path`: `serial` and `change` (counts of writes and switches), `preset`, `previous`,
 `from` (the look players saw when the switch landed, four numbers a channel in `compileLooks`' order), `fadeStartedAt`
-(the host's clock) and `fadeSeconds`, `scheduled` (the schedule entry last applied, -1 for `otherwise`), `effect` and the
-last eight `effects` (`id`, `effect`, `at`), and `grants` and `switchers`. Requests travel as `${tag}:ask`, each naming
-the count it follows, so a repeat is stale. Every page sends its graph `${graph}:look` with `lookPayload`'s text: the
+(the host's clock) and `fadeSeconds`, `scheduled` (the schedule entry last applied, -1 for `otherwise`), `effect`
+(the count of effects fired), and `grants` and `switchers`. Requests travel as `${tag}:ask`, each naming the count it
+follows, so a repeat is stale; a page sends one request of each kind at a time, the next once the record shows the
+last answered, so presses made together never name the same count. Every page sends its graph `${graph}:look` with `lookPayload`'s text: the
 blend at this moment, the seconds left and where in them skies and particles switch, so a late joiner lands where
-everyone else is and a switch mid-fade turns round from the blend on show. A page fires `${graph}:effect` (the effect's
-index) and `onEffect` once for each effect it hears live, never for one fired before it loaded. The host serves a switch
+everyone else is and a switch mid-fade turns round from the blend on show. The host announces each effect it serves, and each
+change to `switchers`, as a one-shot on `${tag}:host`; a page fires `${graph}:effect` (the effect's index) and
+`onEffect` only for an effect whose sender is the host the room knows, never from a record anyone could write. The
+host decides from the switchers it served or heard so announced, never from the record's list, so a record written
+over the handover can't grant anyone. The host serves a switch
 or an effect from the owner (`fromAdmin`, or `ownsWorld` on its own page) unless `switchers.owner` is false, a uid in
 `switchers.uids`, or one the owner granted with `grant` where `switchers.ownerGrants` is set; `grant` and `revoke` are
 the owner's alone. With a `schedule`, the host switches at each boundary (`scheduledEntry`: the first entry whose `hours`
 and `days` hold on the host's clock moved by `utcOffsetMinutes`), and a switch by hand holds until the next. A switch
-asked while one is still unanswered waits and goes once it is, the latest kept. Bad options throw with every problem
+asked while one is still unanswered waits and goes once it is, the latest kept; effects, grants and revokes wait their
+turn and all go. Bad options throw with every problem
 named; refusals and turn-downs read from `TEXT.environments`. `LOOK_CHANNEL_KINDS` and `LOOK_PAYLOAD` are the layout
 `unity/Editor/EnvironmentGraph.cs` parses, and a test holds the two to it.
 

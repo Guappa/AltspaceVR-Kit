@@ -394,5 +394,7 @@ export const TEXT = {
       "Environment: this world doesn't let its owner grant switching in play. Set switchers.ownerGrants in the world's environment options, or name the players in switchers.uids.",
     scheduled: (preset: string): string =>
       `Environment: the schedule has reached ${preset}, so the host switches the room to it until the next boundary.`,
+    newsMissed: (reason: string): string =>
+      `Environment: the other players missed an effect or a change to who may switch (${reason}). A missed effect is gone; a missed grant still holds while this host runs the room, but a page that missed it doesn't carry it on if it hosts next.`,
   },
 } as const;

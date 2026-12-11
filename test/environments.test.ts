@@ -17,7 +17,7 @@ import {
   wireEnvironment,
 } from "../src/features/index.ts";
 import { arcadeRoom, BUILD, playerOf } from "./support/arcadeRoom.ts";
-import { advance, closeRooms, elapsed, type FakePage, join, linesSince, type Network, runAs } from "./support/fakeRoom.ts";
+import { advance, closeRooms, elapsed, type FakePage, join, leave, linesSince, type Network, runAs } from "./support/fakeRoom.ts";
 import { type GraphMessage, recordGraphMessages } from "./support/graphMessages.ts";
 
 afterEach(closeRooms);
@@ -420,5 +420,95 @@ describe("the room's look", () => {
     await act(world.pages[2]!, () => world.looks[2]!.switchTo("night"));
     await advance(1000);
     assert.deepEqual(presets(world), ["night", "night", "night"]);
+  });
+
+  it("sends a grant and a revoke made at once in turn, so the revoke holds", async () => {
+    const world = await plaza(3, { switchers: { ownerGrants: true } });
+    const uid = world.pages[2]!.uid;
+    const answers = await act(world.pages[OWNER]!, () => [world.looks[OWNER]!.grant(uid), world.looks[OWNER]!.revoke(uid)]);
+    assert.deepEqual(answers, [{ sent: true }, { sent: true }]);
+    await advance(3000);
+    for (const look of world.looks) assert.deepEqual(look.view().switchers, []);
+  });
+
+  it("fires every effect pressed before the host answered the first", async () => {
+    const world = await plaza(3);
+    await act(world.pages[OWNER]!, () => {
+      world.looks[OWNER]!.fire("fireworks");
+      world.looks[OWNER]!.fire("lanterns");
+    });
+    await advance(3000);
+    for (const page of world.pages) assert.deepEqual(world.effectsHeard.get(page.uid), ["fireworks", "lanterns"]);
+  });
+
+  it("publishes the newest switch when a page that becomes host serves its own waiting presses", async () => {
+    const world = await plaza(3);
+    const [host, owner] = [world.pages[0]!, world.pages[OWNER]!];
+    world.network.drops = ({ from, to }) => from === owner && to === host;
+    await act(owner, () => {
+      world.looks[OWNER]!.switchTo("night");
+      world.looks[OWNER]!.switchTo("winter");
+    });
+    await advance(500);
+    await leave(world.network, host.uid);
+    world.network.drops = () => false;
+    await advance(3000);
+    assert.equal(owner.game.isHost(), true);
+    assert.equal((world.network.valueAt("plaza.look") as { preset: string }).preset, "winter");
+    assert.deepEqual(
+      world.looks.slice(1).map((look) => look.view().preset),
+      ["winter", "winter"],
+    );
+  });
+
+  it("never lets a record written in the new host's first moments grant anyone switching", async () => {
+    const world = await plaza(4, { switchers: { ownerGrants: true } });
+    const granted = world.pages[3]!.uid;
+    await act(world.pages[OWNER]!, () => world.looks[OWNER]!.grant(granted));
+    await advance(1000);
+    await leave(world.network, world.pages[0]!.uid);
+    await advance(300);
+    assert.equal(world.pages[OWNER]!.game.isHost(), true);
+    const forger = world.pages[2]!;
+    const stored = world.network.valueAt("plaza.look") as { serial: number; grants: number };
+    await act(forger, () =>
+      forger.scene.SpaceStateSet("plaza.look", {
+        ...stored,
+        serial: stored.serial + 5,
+        grants: stored.grants + 5,
+        switchers: [granted, forger.uid],
+      }),
+    );
+    await advance(200);
+    await act(forger, () =>
+      forger.scene.OneShot({ tag: "plaza-look:ask", want: "switch", preset: "night", change: 1, pressId: "forged" }),
+    );
+    await advance(2000);
+    assert.deepEqual(
+      world.looks.slice(1).map((look) => look.view().preset),
+      ["day", "day", "day"],
+    );
+    assert.deepEqual(world.looks[OWNER]!.view().switchers, [granted], "the grant the old host announced carries over");
+    await act(world.pages[3]!, () => world.looks[3]!.switchTo("night"));
+    await advance(1000);
+    assert.deepEqual(
+      world.looks.slice(1).map((look) => look.view().preset),
+      ["night", "night", "night"],
+    );
+  });
+
+  it("runs an effect only when the host announces it, never from a record or a message anyone else sends", async () => {
+    const world = await plaza(3);
+    await act(world.pages[OWNER]!, () => world.looks[OWNER]!.switchTo("night"));
+    await advance(1000);
+    const forger = world.pages[2]!;
+    const stored = world.network.valueAt("plaza.look") as { serial: number; effect: number };
+    const event = { id: stored.effect + 1, effect: "fireworks", at: Date.now() };
+    await act(forger, () =>
+      forger.scene.SpaceStateSet("plaza.look", { ...stored, serial: stored.serial + 1, effect: event.id, effects: [event] }),
+    );
+    await act(forger, () => forger.scene.OneShot({ tag: "plaza-look:host", ...event }));
+    await advance(2000);
+    for (const page of world.pages) assert.deepEqual(effectsSent(world, page), []);
   });
 });

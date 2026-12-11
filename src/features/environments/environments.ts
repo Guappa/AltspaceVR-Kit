@@ -2,8 +2,10 @@ import { timelineStartedAt } from "../../math/timeline.ts";
 import { guardOwned, type OwnedKey, PREDECESSOR_WRITE_MS } from "../../net/owned.ts";
 import { CONFIRM_WITHIN_SECONDS, RESENDS_TO_SAME_HOST, wireRequests } from "../../net/requests.ts";
 import type { HostedRoom } from "../../net/room.ts";
+import { errorCode } from "../../sdk/errors.ts";
+import { readTagged, senderOf } from "../../sdk/oneShots.ts";
 import { ownsWorld } from "../../sdk/roles.ts";
-import type { Store } from "../../sdk/store.ts";
+import { type Store, sameStoredValue } from "../../sdk/store.ts";
 import { TEXT } from "../../text.ts";
 import { type EnvironmentRefusal, maySwitch, servedEnvironment, type SwitchPolicy, switchedRecord } from "./host.ts";
 import {
@@ -17,12 +19,17 @@ import {
   type PresetLook,
 } from "./look.ts";
 import {
+  type EnvironmentAuthority,
   type EnvironmentNames,
+  type EnvironmentPress,
   type EnvironmentRecord,
   type EnvironmentRequest,
   environmentAnswered,
+  type HostNews,
   readEnvironmentRecord,
   readEnvironmentRequest,
+  readHostNews,
+  requestFor,
   restingRecord,
   storedEnvironment,
 } from "./record.ts";
@@ -31,7 +38,7 @@ import { type EnvironmentSchedule, scheduledEntry, scheduledPreset, scheduleProb
 export interface EnvironmentOptions {
   // the space-state key of the room's one look record
   path: string;
-  // the one-shot tag; requests travel as `${tag}:ask`
+  // the one-shot tag; requests travel as `${tag}:ask`, the host's effects and grants as `${tag}:host`
   tag: string;
   // the environment graph's name, the start of its Return IDs `${graph}:look` and `${graph}:effect`
   graph: string;
@@ -74,17 +81,22 @@ export interface Environment {
   dispose(): void;
 }
 
-type EnvironmentScene = Pick<BS.Scene, "SendToVisualScripting">;
+type EnvironmentScene = Pick<BS.Scene, "On" | "Off" | "OneShot" | "SendToVisualScripting">;
+
+// one request of each kind in flight, each naming the change the one before it left, so none reuses another's
+interface Lane {
+  asked: { request: EnvironmentRequest; at: number } | null;
+  waiting: EnvironmentPress[];
+}
 
 export const DEFAULT_FADE_SECONDS = 4;
 const FEATURE = "Environment";
 const CHECK_MS = 1000;
-// a press the host never answered is past resending by then, so a switch waiting behind it goes on its own
+// a press the host never answered is past resending by then, so a press waiting behind it goes on its own
 const ASK_LAPSES_MS = (CONFIRM_WITHIN_SECONDS * (RESENDS_TO_SAME_HOST + 1) + 1) * 1000;
-// enough fired effects remembered that a record put back from before can't fire one twice
-const FIRED_REMEMBERED = 64;
 
-const effectKey = (event: { id: number; at: number }): string => `${event.id}@${event.at}`;
+const laneName = (want: EnvironmentPress["want"]): "switch" | "effect" | "grants" =>
+  want === "switch" || want === "effect" ? want : "grants";
 
 function lookOptionsProblem(options: EnvironmentOptions, book: LookBook): string[] {
   const presets = new Set(book.values.keys());
@@ -113,6 +125,7 @@ export async function wireEnvironment(
   };
   const policy = options.switchers ?? {};
   const schedule = options.schedule;
+  const hostTag = `${options.tag}:host`;
 
   const restingAt = (now: number): EnvironmentRecord => {
     const entry = schedule ? scheduledEntry(schedule, now) : null;
@@ -124,11 +137,16 @@ export async function wireEnvironment(
   // when the current record's fade began on this page's clock
   let startedAt = 0;
   let ownsHere = false;
-  let asked: { request: Extract<EnvironmentRequest, { want: "switch" }>; at: number } | null = null;
-  let waiting: string | null = null;
+  const lanes: Record<ReturnType<typeof laneName>, Lane> = {
+    switch: { asked: null, waiting: [] },
+    effect: { asked: null, waiting: [] },
+    grants: { asked: null, waiting: [] },
+  };
+  let draining = false;
+  // who the owner lets switch, as this page served it or heard it from the host the room knows; anyone may write a record
+  let authority: EnvironmentAuthority = { grants: 0, switchers: [] };
   let hostSince: number | null = null;
   let disposed = false;
-  const fired = new Set<string>();
 
   void ownsWorld(scene).then((owns) => {
     ownsHere = owns;
@@ -150,24 +168,28 @@ export async function wireEnvironment(
     options.onEffect?.(effect);
   };
 
-  // a page joining after an effect went off never sees it; one hearing it live sees it once, whatever echoes after
-  const fireNew = (next: EnvironmentRecord, live: boolean): void => {
-    for (const event of next.effects) {
-      const key = effectKey(event);
-      if (fired.has(key)) continue;
-      fired.add(key);
-      if (live) fire(event.effect);
-    }
-    for (const key of [...fired].slice(0, Math.max(0, fired.size - FIRED_REMEMBERED))) fired.delete(key);
-  };
+  const withAuthority = (next: EnvironmentRecord): EnvironmentRecord => ({
+    ...next,
+    grants: Math.max(next.grants, authority.grants),
+    switchers: authority.switchers,
+  });
 
-  const sendWaiting = (): void => {
-    if (asked || waiting === null) return;
-    const preset = waiting;
-    waiting = null;
-    if (preset === record.preset) return;
-    asked = { request: { want: "switch", preset, change: record.change + 1 }, at: Date.now() };
-    requests.send(asked.request);
+  // a host serving its own press comes back in here, so the outer pass sends what the inner one would have
+  const drain = (): void => {
+    if (draining) return;
+    draining = true;
+    for (let sent = true; sent; ) {
+      sent = false;
+      for (const lane of Object.values(lanes)) {
+        if (lane.asked && environmentAnswered(lane.asked.request, record)) lane.asked = null;
+        const press = lane.asked ? undefined : lane.waiting.shift();
+        if (!press || (press.want === "switch" && press.preset === record.preset)) continue;
+        lane.asked = { request: requestFor(press, record), at: Date.now() };
+        requests.send(lane.asked.request);
+        sent = true;
+      }
+    }
+    draining = false;
   };
 
   const follow = (next: EnvironmentRecord, live: boolean, first = false): void => {
@@ -179,9 +201,7 @@ export async function wireEnvironment(
       startedAt = timelineStartedAt({ stampedAt: next.fadeStartedAt, leadSeconds: 0 }, live, now);
       show(now);
     }
-    fireNew(next, live);
-    if (asked && environmentAnswered(asked.request, next)) asked = null;
-    sendWaiting();
+    drain();
   };
 
   const tookHostAt = (): number | null => {
@@ -189,52 +209,79 @@ export async function wireEnvironment(
     else hostSince ??= Date.now();
     return hostSince;
   };
-  // the outgoing host's last record can land after the handover, and putting the older one back would undo a switch
-  const fromPredecessor = (value: unknown): boolean => {
+  // the outgoing host's last record can land after the handover, but so can anyone's, so only its look is taken on
+  const adoptsPredecessor = (value: unknown): boolean => {
     const since = tookHostAt();
     if (since === null || Date.now() - since > PREDECESSOR_WRITE_MS) return false;
     const stored = readEnvironmentRecord(value, names);
-    return stored !== null && stored.serial > record.serial;
+    if (stored === null || stored.serial <= record.serial) return false;
+    const look = withAuthority(stored);
+    follow(look, true);
+    return sameStoredValue(storedEnvironment(look), value);
   };
 
   const key: OwnedKey = {
     path: options.path,
     feature: FEATURE,
     current: () => storedEnvironment(record),
-    adopts: fromPredecessor,
+    adopts: adoptsPredecessor,
   };
   const owned = guardOwned(store, room, [key]);
   const requests = wireRequests(scene, room, {
     tag: `${options.tag}:ask`,
     read: (message) => readEnvironmentRequest(message, names),
-    // a switch pressed again replaces the earlier press, which then needs sending no more
-    answered: (request) => (request.want === "switch" && request !== asked?.request) || environmentAnswered(request, record),
+    // a switch pressed again, or a press given up on, needs sending no more
+    answered: (request) => request !== lanes[laneName(request.want)].asked?.request || environmentAnswered(request, record),
   });
 
+  // the record goes out before this page acts on it, so a press served on the way can't be overtaken by an older record
   const apply = (next: EnvironmentRecord): void => {
-    follow(next, true);
-    void owned.write(key, storedEnvironment(next));
+    const served = withAuthority(next);
+    void owned.write(key, storedEnvironment(served));
+    follow(served, true);
+  };
+
+  const tell = (news: HostNews): void => {
+    void app
+      .OneShot({ ...news, tag: hostTag })
+      .catch((error: unknown) => console.warn(TEXT.environments.newsMissed(errorCode(error))));
   };
 
   follow(readEnvironmentRecord(await store.read(options.path, FEATURE), names) ?? record, false, true);
   store.watch(options.path, (value, live) => {
-    if (disposed) return;
-    const adopted = room.isHost() && fromPredecessor(value);
-    // the host's own record is the newest; an echo of an older write of its own would only turn it back
-    if (room.isHost() && !adopted) return;
+    // the host's own record is the newest, and a predecessor's it takes on is adopted before this
+    if (disposed || room.isHost()) return;
     follow(readEnvironmentRecord(value, names) ?? restingAt(Date.now()), live);
   });
+
+  // a record can't say who wrote it, so effects and grants are believed only from the host the room knows
+  const hear = (event: CustomEvent<BS.OneShotDetail>): void => {
+    const message = readTagged(event.detail.data, hostTag);
+    const sender = senderOf(scene, event.detail.fromId);
+    if (disposed || !message || !sender || sender.uid !== room.host || room.isHost()) return;
+    const news = readHostNews(message, names);
+    if (news === null) return;
+    if ("effect" in news) fire(news.effect);
+    else if (news.grants >= authority.grants) authority = news;
+  };
+  app.On("one-shot", hear);
 
   requests.serve((request, by, fromAdmin) => {
     if (disposed) return;
     const now = Date.now();
     const asker = { uid: by, owner: fromAdmin ?? ownsHere };
-    const outcome = servedEnvironment(record, request, asker, { policy, book, progress: progressAt(now), now });
+    const outcome = servedEnvironment(withAuthority(record), request, asker, { policy, book, progress: progressAt(now), now });
     if (typeof outcome === "string") {
       console.log(TEXT.environments.turnedDown(request.want, room.nameOf(by), TEXT.environments.refusals[outcome]));
       return;
     }
+    if ("uid" in request) authority = { grants: outcome.grants, switchers: outcome.switchers };
     apply(outcome);
+    if ("uid" in request) tell(authority);
+    if (request.want === "effect") {
+      fire(request.effect);
+      tell({ effect: request.effect, id: request.id });
+    }
   });
 
   const followSchedule = (now: number): void => {
@@ -246,13 +293,18 @@ export async function wireEnvironment(
     apply(switchedRecord(record, preset, { book, progress: progressAt(now), now }, entry));
   };
 
+  // a page taking over hosts from what it followed, which anyone could have written, so it puts back the switchers it trusts
+  const restoreAuthority = (): void => {
+    if (!room.isHost() || room.watchOnly || sameStoredValue(record.switchers, authority.switchers)) return;
+    apply({ ...record, serial: record.serial + 1 });
+  };
+
   const checkTimer = setInterval(() => {
     const now = Date.now();
     tookHostAt();
-    if (asked && now - asked.at >= ASK_LAPSES_MS) {
-      asked = null;
-      sendWaiting();
-    }
+    restoreAuthority();
+    for (const lane of Object.values(lanes)) if (lane.asked && now - lane.asked.at >= ASK_LAPSES_MS) lane.asked = null;
+    drain();
     followSchedule(now);
   }, CHECK_MS);
 
@@ -262,31 +314,30 @@ export async function wireEnvironment(
     return { sent: false, refusal, explanation };
   };
   const mayAsk = (): boolean => maySwitch(policy, { uid: me(), owner: ownsHere }, record);
+  const press = (next: EnvironmentPress): EnvironmentAnswer => {
+    const lane = lanes[laneName(next.want)];
+    // only the last look pressed matters, so a switch replaces one still waiting; every effect and grant goes in turn
+    lane.waiting = next.want === "switch" ? [next] : [...lane.waiting, next];
+    drain();
+    return { sent: true };
+  };
   const askGrant = (want: "grant" | "revoke", uid: string): EnvironmentAnswer => {
     if (!ownsHere) return refuse("ownerOnly", TEXT.environments.ownerOnly);
     if (policy.ownerGrants !== true) return refuse("noGrants", TEXT.environments.noGrants);
-    requests.send({ want, uid, grants: record.grants + 1 });
-    return { sent: true };
+    return press({ want, uid });
   };
 
   return {
     switchTo(preset) {
       if (!names.presets.has(preset)) return refuse("unknownPreset", TEXT.environments.unknownPreset(preset, [...names.presets]));
       if (!mayAsk()) return refuse("notAllowed", TEXT.environments.notAllowed);
-      if (asked) {
-        waiting = preset;
-        return { sent: true };
-      }
-      if (preset === record.preset) return refuse("showing", TEXT.environments.showing(preset));
-      waiting = preset;
-      sendWaiting();
-      return { sent: true };
+      if (!lanes.switch.asked && preset === record.preset) return refuse("showing", TEXT.environments.showing(preset));
+      return press({ want: "switch", preset });
     },
     fire(effect) {
       if (!names.effects.has(effect)) return refuse("unknownEffect", TEXT.environments.unknownEffect(effect, [...names.effects]));
       if (!mayAsk()) return refuse("notAllowed", TEXT.environments.notAllowed);
-      requests.send({ want: "effect", effect, id: record.effect + 1 });
-      return { sent: true };
+      return press({ want: "effect", effect });
     },
     grant: (uid) => askGrant("grant", uid),
     revoke: (uid) => askGrant("revoke", uid),
@@ -301,8 +352,11 @@ export async function wireEnvironment(
     },
     dispose() {
       disposed = true;
-      asked = null;
-      waiting = null;
+      for (const lane of Object.values(lanes)) {
+        lane.asked = null;
+        lane.waiting = [];
+      }
+      app.Off("one-shot", hear);
       clearInterval(checkTimer);
     },
   };
