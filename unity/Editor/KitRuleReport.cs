@@ -18,6 +18,8 @@ namespace AltspaceVRKit.SceneChecks
         const float DefaultFarPlane = 1500f;
         // light-a-world: Quest's extra lights per object (the SDK's Docs/reference/performance.md)
         const int QuestLightsPerObject = 4;
+        // the filter's headset half splits Quest into low end (Quest 2 and older) and high end (Quest 3 and newer)
+        static readonly (string name, bool lowEnd)[] QuestDevices = { ("Quest 2", true), ("Quest 3", false) };
         // optimize-meshes-and-materials: the Builder's Android textures warning (the SDK's Docs/reference/performance.md)
         const int QuestTextureSize = 2048;
         // optimize-meshes-and-materials: 1024 px is plenty for most world textures (measured on SDK 4.0.37)
@@ -155,28 +157,41 @@ namespace AltspaceVRKit.SceneChecks
             var section = new Section
             {
                 Rule = "Realtime lights per object on Quest",
-                Note = "A point or spot light counts when its position is within its range of an object's bounds (a spot's cone is not narrowed), and every " +
-                       "directional light but the main one counts on every object; renderers whose shaders are all unlit are skipped.",
+                Note = $"Each Quest headset ({string.Join(" and ", QuestDevices.Select(device => device.name))}, a Platform Filter's low and high end) is " +
+                       "counted on its own, with only the lights and objects that ship to it, and the worse one is named. A point or spot light counts when " +
+                       "its position is within its range of an object's bounds (a spot's cone is not narrowed), and every directional light but that " +
+                       "headset's main one counts on every object; renderers whose shaders are all unlit are skipped.",
             };
-            var live = Shipped<Light>(scene).Where(ShipsOnQuest)
+            var live = Shipped<Light>(scene)
                 .Where(light => light.enabled && (light.lightmapBakeType != LightmapBakeType.Baked || NeedsBake(light)))
                 .ToList();
-            var directional = live.Where(light => light.type == LightType.Directional).ToList();
-            // URP's main light: the scene's sun when it is live, otherwise the brightest directional light
-            var main = directional.Contains(RenderSettings.sun) ? RenderSettings.sun : directional.OrderByDescending(light => light.intensity).FirstOrDefault();
-            var additional = live.Where(light => light.type == LightType.Point || light.type == LightType.Spot || (light.type == LightType.Directional && light != main)).ToList();
-            foreach (var renderer in Shipped<Renderer>(scene).Where(ShipsOnQuest).Where(renderer => renderer.enabled && IsLit(renderer)))
+            var devices = QuestDevices.Select(device => (device.name, device.lowEnd,
+                                                         additional: AdditionalLights(live.Where(light => ShipsOnDevice(light, device.lowEnd)).ToList()))).ToList();
+            foreach (var renderer in Shipped<Renderer>(scene).Where(renderer => renderer.enabled && IsLit(renderer)))
             {
-                var reaching = additional.Where(light => (light.cullingMask & (1 << renderer.gameObject.layer)) != 0 &&
-                                                         (light.type == LightType.Directional ||
-                                                          renderer.bounds.SqrDistance(light.transform.position) < light.range * light.range)).ToList();
-                if (reaching.Count <= QuestLightsPerObject) continue;
-                section.Findings.Add($"{ColliderRoles.PathOf(renderer.transform)}: reached by {reaching.Count} realtime lights ({string.Join(", ", reaching.Take(6).Select(light => light.name))}), " +
+                var (device, reaching) = devices.Where(entry => ShipsOnDevice(renderer, entry.lowEnd))
+                    .Select(entry => (entry.name, reaching: entry.additional.Where(light => Reaches(light, renderer)).ToList()))
+                    .OrderByDescending(entry => entry.reaching.Count)
+                    .FirstOrDefault();
+                if (reaching == null || reaching.Count <= QuestLightsPerObject) continue;
+                section.Findings.Add($"{ColliderRoles.PathOf(renderer.transform)}: on {device}, reached by {reaching.Count} realtime lights ({string.Join(", ", reaching.Take(6).Select(light => light.name))}), " +
                                      $"over Quest's {QuestLightsPerObject} per object, so Quest leaves some out and its light jumps as the chosen few change. Split it so " +
                                      $"no piece's bounds meets more than {QuestLightsPerObject}, shorten the lights' ranges, or bake them. Skill: light-a-world.");
             }
             return section;
         }
+
+        static List<Light> AdditionalLights(List<Light> live)
+        {
+            var directional = live.Where(light => light.type == LightType.Directional).ToList();
+            // URP's main light: the scene's sun when it is live, otherwise the brightest directional light
+            var main = directional.Contains(RenderSettings.sun) ? RenderSettings.sun : directional.OrderByDescending(light => light.intensity).FirstOrDefault();
+            return live.Where(light => light.type == LightType.Point || light.type == LightType.Spot || (light.type == LightType.Directional && light != main)).ToList();
+        }
+
+        static bool Reaches(Light light, Renderer renderer) =>
+            (light.cullingMask & (1 << renderer.gameObject.layer)) != 0 &&
+            (light.type == LightType.Directional || renderer.bounds.SqrDistance(light.transform.position) < light.range * light.range);
 
         static bool IsLit(Renderer renderer) =>
             renderer.sharedMaterials.Any(material => material != null && material.shader != null &&
@@ -184,15 +199,24 @@ namespace AltspaceVRKit.SceneChecks
 
         static Section TextureSizes(Scene scene)
         {
-            var section = new Section { Rule = "Texture sizes on Quest" };
-            var users = new Dictionary<Texture, string>();
-            foreach (var renderer in Shipped<Renderer>(scene).Where(ShipsOnQuest))
-                foreach (var material in renderer.sharedMaterials.Where(material => material != null))
-                    foreach (var texture in material.GetTexturePropertyNameIDs().Select(material.GetTexture).Where(texture => texture != null))
-                        if (!users.ContainsKey(texture)) users[texture] = $"on {ColliderRoles.PathOf(renderer.transform)}";
+            var section = new Section
+            {
+                Rule = "Texture sizes on Quest",
+                Note = "Textures are every asset the Quest bundle's objects reference, inactive objects included, followed through materials, terrain " +
+                       "data and other assets, plus the skybox and the lightmaps; objects under EditorOnly or a Platform Filter without Android are left out.",
+            };
+            var assetUsers = new Dictionary<UnityEngine.Object, string>();
+            foreach (var component in ShippedToQuestBundle(scene))
+                foreach (var asset in ReferencedAssets(component))
+                    if (!assetUsers.ContainsKey(asset)) assetUsers[asset] = $"on {ColliderRoles.PathOf(component.transform)}";
+            if (RenderSettings.skybox != null && !assetUsers.ContainsKey(RenderSettings.skybox)) assetUsers[RenderSettings.skybox] = "the scene's skybox";
             foreach (var lightmap in LightmapSettings.lightmaps)
                 foreach (var texture in new Texture[] { lightmap.lightmapColor, lightmap.lightmapDir, lightmap.shadowMask }.Where(texture => texture != null))
-                    if (!users.ContainsKey(texture)) users[texture] = "a baked lightmap of the scene";
+                    if (!assetUsers.ContainsKey(texture)) assetUsers[texture] = "a baked lightmap of the scene";
+            var users = new Dictionary<Texture, string>();
+            foreach (var pair in assetUsers)
+                foreach (var texture in EditorUtility.CollectDependencies(new[] { pair.Key }).OfType<Texture>())
+                    if (!users.ContainsKey(texture)) users[texture] = pair.Value;
             var oversized = new List<(string path, int size, string user)>();
             foreach (var pair in users)
             {
@@ -216,12 +240,37 @@ namespace AltspaceVRKit.SceneChecks
         // what the world ships: active, and not under an EditorOnly object, which the Builder leaves out
         static IEnumerable<T> Shipped<T>(Scene scene) where T : Component =>
             scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<T>(true))
-                .Where(component => component.gameObject.activeInHierarchy &&
-                                    !component.GetComponentsInParent<Transform>(true).Any(step => step.CompareTag(EditorOnlyTag)));
+                .Where(component => component.gameObject.activeInHierarchy && !UnderEditorOnly(component));
+
+        static bool UnderEditorOnly(Component component) => component.GetComponentsInParent<Transform>(true).Any(step => step.CompareTag(EditorOnlyTag));
+
+        // the Quest bundle holds inactive objects too, as a page or graph can switch them on
+        static IEnumerable<Component> ShippedToQuestBundle(Scene scene) =>
+            scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Component>(true))
+                .Where(component => component != null && !UnderEditorOnly(component) && ShipsOnQuest(component));
+
+        // assets only: a reference to a scene object would walk the hierarchy into objects the bundle leaves out
+        static IEnumerable<UnityEngine.Object> ReferencedAssets(Component component)
+        {
+            using var serialized = new SerializedObject(component);
+            var property = serialized.GetIterator();
+            var assets = new List<UnityEngine.Object>();
+            while (property.Next(true))
+                if (property.propertyType == SerializedPropertyType.ObjectReference && property.name != "m_Script" &&
+                    property.objectReferenceValue != null && EditorUtility.IsPersistent(property.objectReferenceValue))
+                    assets.Add(property.objectReferenceValue);
+            return assets;
+        }
 
         // a Platform Filter without mobile anywhere above leaves the object out of the Quest bundle
         static bool ShipsOnQuest(Component component) =>
             component.GetComponentsInParent<BS.BSPlatformFilter>(true).All(filter => filter.includeOnMobile);
+
+        // a Quest player is always in a headset, so the filter's VR half applies too
+        static bool ShipsOnDevice(Component component, bool lowEnd) =>
+            component.GetComponentsInParent<BS.BSPlatformFilter>(true).All(filter => BS.BSPlatformFilter.ShouldShowOnDevice(
+                true, true, lowEnd, filter.includeOnMobile, filter.includeOnDesktop, filter.includeInVR, filter.includeInNonVR,
+                filter.includeOnLowEndMobile, filter.includeOnHighEndMobile));
 
         static IEnumerable<Vector3> TopCorners(Bounds bounds) => new[]
         {
