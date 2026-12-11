@@ -6,6 +6,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.57.0] - 2026-12-11
+
 ### Added
 
 - `wireXpRewards` (`altspacevr-kit/features`): XP rewards through the scene's one Grant XP component. It names the

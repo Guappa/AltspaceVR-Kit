@@ -1,7 +1,7 @@
 {
   "name": "com.altspacevr-kit.creator-tools",
   "displayName": "AltspaceVR-Kit Creator Tools",
-  "version": "0.56.0",
+  "version": "0.57.0",
   "unity": "6000.3",
   "description": "Editor tools for building Altspace worlds: collider roles, placement and flicker scans, walkable reach, an unbaked-light build guard, page screens, the scene export of marked objects to the page, the environment graph that fades a world's look, snowfall that follows each player and the XP rewards holder; the environment coat shader include and a lit shader that uses it. Source, to read and change.",
   "license": "MIT",
