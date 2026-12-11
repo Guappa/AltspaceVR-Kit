@@ -17,7 +17,7 @@
 | `checks/` | The checks and CI a world runs: Biome base, style rules, boot check, jscpd, SDK watch, the world CI workflow. |
 | `skills/<name>/SKILL.md` | One skill per thing a creator wants to do, in the Agent Skills format. |
 | `template/` | A new world's `AGENTS.md`, `CLAUDE.md` and `.gitignore`, and `score-server/`, the server a world copies for leaderboards and saves players can't fake. |
-| `unity/` | A Unity package of editor tools, as source (`AltspaceVRKit.*`): collider roles, walkable reach, the placement and flicker scans, a build guard against unbaked lights, page screens, the scene export of marked objects to the page, the environment graph that fades a world's look; a Bakery sample for static shadow casters. |
+| `unity/` | A Unity package of editor tools, as source (`AltspaceVRKit.*`): collider roles, walkable reach, the placement and flicker scans, a build guard against unbaked lights, page screens, the scene export of marked objects to the page, the environment graph that fades a world's look, snowfall that follows each player; shaders (`Shaders/`): the environment coat include and a lit shader that uses it; a Bakery sample for static shadow casters. |
 | `tools/` | Creation tools a world runs (`sound.py`: ElevenLabs effects and voices, levelled for Unity). |
 | `llms.txt` | A flat index of the kit for any agent. |
 
@@ -78,7 +78,7 @@
 | Skill | Read it when |
 | --- | --- |
 | [light-a-world](skills/light-a-world/SKILL.md) | Use when lighting a world: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also probe layout, light leaks, checking a bake, albedo ranges, and flicker or strobe limits for comfort. |
-| [switch-the-world-look](skills/switch-the-world-look/SKILL.md) | Use when a world changes its whole look in play: named presets (day, night, winter, a party) the room fades between, one-shot effects for an event (fireworks, lanterns), who may switch (the owner, named players, players the owner grants, a schedule by time of day or date), and the stock environment graph that fades fog, ambient, sun, global shader values, the sky and particles. Also what a look can't reach (players' own objects and avatars) and what it costs on Quest. |
+| [switch-the-world-look](skills/switch-the-world-look/SKILL.md) | Use when a world changes its whole look in play: named presets (day, night, winter, a party) the room fades between, one-shot effects for an event (fireworks, lanterns), who may switch (the owner, named players, players the owner grants, a schedule by time of day or date), the stock environment graph that fades fog, ambient, sun, global shader values, the sky and particles, the shader coat (snow on upward faces, wet, tint, glow) a world's own shaders take, night for a baked world by tinting its baked light, and snowfall that follows each player. Also what a look can't reach (players' own objects and avatars) and its Quest budgets. |
 
 ### Sound
 

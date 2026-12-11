@@ -3,7 +3,7 @@
   "displayName": "AltspaceVR-Kit Creator Tools",
   "version": "0.56.0",
   "unity": "6000.3",
-  "description": "Editor tools for building Altspace worlds: collider roles, placement and flicker scans, walkable reach, an unbaked-light build guard, page screens, the scene export of marked objects to the page and the environment graph that fades a world's look. Source, to read and change.",
+  "description": "Editor tools for building Altspace worlds: collider roles, placement and flicker scans, walkable reach, an unbaked-light build guard, page screens, the scene export of marked objects to the page, the environment graph that fades a world's look and snowfall that follows each player; the environment coat shader include and a lit shader that uses it. Source, to read and change.",
   "license": "MIT",
   "dependencies": {
     "com.unity.nuget.newtonsoft-json": "3.0.2",

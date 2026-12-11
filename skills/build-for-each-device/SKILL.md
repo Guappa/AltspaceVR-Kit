@@ -31,11 +31,22 @@ version is an extra the creator chooses, made from the same scene:
 
 ## On every device
 
-- **Shaders:** pick a world's shaders by cost on Quest; the SDK's own mobile set ([Mobile Shaders](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md))
-  is built for it. A stereo (3D) photo or video screen takes its Stereo shader, set by hand since no porting picks it
-  ([Stereo](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/stereo.md)); shape the screen like one eye's
-  picture. Inventory objects and avatars other players see follow their safety level
-  ([build-inventory-objects](../build-inventory-objects/SKILL.md)).
+- **Shaders:** two families, by what the surface is, each picked by cost on Quest.
+  - What moves (what the page shows, hides, moves or spawns, grabbables, players' objects) and every Safe version
+    take the SDK's BS/Mobile set: made for Quest and for things that move, lit by probes, and what Safe players see
+    anyway ([Mobile Shaders](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md),
+    [Shaders for Safe](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/shaders.md)).
+  - A world's static, light-mapped scenery takes URP's own shaders, or a URP shader of the world's own, because as of
+    SDK 4.0.45 the BS/Mobile shaders don't read baked lightmaps
+    ([Mobile Shaders](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md), Lighting); check
+    that page for the SDK you have, since a later one may add them. The cheapest URP shader for a material is
+    [optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md), Cheaper shaders; the weather coat and
+    night tint, which only URP scenery takes, are [switch-the-world-look](../switch-the-world-look/SKILL.md).
+  - A stereo (3D) photo or video screen takes the Stereo shader, set by hand since no porting picks it
+    ([Stereo](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/stereo.md)); shape the screen like one
+    eye's picture.
+  - Inventory objects and avatars other players see follow their safety level
+    ([build-inventory-objects](../build-inventory-objects/SKILL.md)).
 - **Mirrors** draw the scene again for each eye
   ([performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)). We recommend faking
   a mirror that only needs to show the room (a mirrored copy of the static room behind glass), because it costs its own
@@ -54,6 +65,7 @@ The SDK's own pages are the source of truth for component fields, limits and API
 
 - [components/rendering.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md)
 - [shaders/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md)
+- [safety-levels/shaders.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/shaders.md)
 - [shaders/stereo.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/stereo.md)
 - [building-in-unity/platform-filter.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/platform-filter.md)
 - [building-in-unity/builder.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/builder.md)

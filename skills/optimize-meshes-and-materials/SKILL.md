@@ -85,6 +85,8 @@ receives what: a probe-lit prop costs no lightmap space.
 
 ## Cheaper shaders
 
+- These are URP's shaders, for a world's static, light-mapped scenery; what moves takes the SDK's BS/Mobile set
+  ([build-for-each-device](../build-for-each-device/SKILL.md), Shaders).
 - Specular highlights respond only to realtime lights, and a normal map shows only where
   [light-a-world](../light-a-world/SKILL.md) says (directional mode).
 - Matte opaque materials (smoothness at most 0.35 and metallic at most 0.15 (measured on SDK 4.0.37)) move from URP Lit to Simple Lit with

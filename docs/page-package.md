@@ -586,6 +586,13 @@ turn and all go. Bad options throw with every problem
 named; refusals and turn-downs read from `TEXT.environments`. `LOOK_CHANNEL_KINDS` and `LOOK_PAYLOAD` are the layout
 `unity/Editor/EnvironmentGraph.cs` parses, and a test holds the two to it.
 
+The coat the Unity package's shaders lay over a world's own surfaces reads named globals a preset sets through
+`shaderFloats` and `shaderColours`, which zero leaves off: `_KitSnowAmount`, `_KitSnowSoftness`, `_KitSnowNoise`,
+`_KitWetness` and `_KitGlow` as floats, `_KitSnowColour`, `_KitTint` and `_KitBakedTint` (the night tint on baked light)
+as colours whose alpha is how much applies. They live in `unity/Shaders/KitCoat.hlsl`, which `Coat Lit` uses and a
+world's own shaders include; a test holds the skill's table to the include. Snowfall that follows each player is a
+particle system the Unity package's `PlayerSnowfall` attaches to the local player, named in `particles` like any other.
+
 ## Mounts and controls
 
 A mount (a horse, a cart, a boat) is scene-built: a synced physics body with an SDK seat on it and a drive graph that
