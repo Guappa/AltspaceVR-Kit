@@ -3,8 +3,8 @@ name: build-for-each-device
 description: "Use when a world must look right and fit on every device: a Quest version by default with an optional richer PC version from the same scene, the SDK's BS and Mobile shaders, mirrors, Gaussian splats, the Quest 2 and Quest 3 platform filter, the Builder's checks (leftover APV data, the Bundle Analyzer) and the bundle size limit."
 metadata:
   category: "performance"
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  sdk-checked: "4.0.45"
+  sdk-checked-on: "2026-12-11"
 ---
 
 # Build for each device
@@ -32,7 +32,9 @@ version is an extra the creator chooses, made from the same scene:
 ## On every device
 
 - **Shaders:** pick a world's shaders by cost on Quest; the SDK's own mobile set ([Mobile Shaders](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md))
-  is built for it. Inventory objects and avatars other players see follow their safety level
+  is built for it. A stereo (3D) photo or video screen takes its Stereo shader, set by hand since no porting picks it
+  ([Stereo](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/stereo.md)); shape the screen like one eye's
+  picture. Inventory objects and avatars other players see follow their safety level
   ([build-inventory-objects](../build-inventory-objects/SKILL.md)).
 - **Mirrors** draw the scene again for each eye
   ([performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)). We recommend faking
@@ -52,6 +54,7 @@ The SDK's own pages are the source of truth for component fields, limits and API
 
 - [components/rendering.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md)
 - [shaders/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md)
+- [shaders/stereo.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/stereo.md)
 - [building-in-unity/platform-filter.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/platform-filter.md)
 - [building-in-unity/builder.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/builder.md)
 - [building-in-unity/publishing.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/publishing.md)

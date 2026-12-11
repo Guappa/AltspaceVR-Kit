@@ -3,8 +3,8 @@ name: test-multiplayer-locally
 description: "Use when testing what players share (synced objects and ownership, one-shots, space and user state, seats and attachments, late joiners) with up to four players on one computer in the Unity editor, before publishing: a test matrix of who acts when, and testing under lag and packet loss."
 metadata:
   category: "testing"
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  sdk-checked: "4.0.45"
+  sdk-checked-on: "2026-12-11"
 ---
 
 # Test multiplayer locally
@@ -23,6 +23,9 @@ moderators) and how it differs from the live servers are in the SDK's `multiplay
 - An agent drives the main editor through the Unity MCP ([drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md));
   the extra players are driven by clicking into their Game views, so a multiplayer test needs either the creator at the
   keyboard or checks the page logs on its own (each player's console).
+- World state and XP refuse every call here, local multiplayer included, and no overflow forms on one computer
+  ([local testing](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/local-testing.md)): test what
+  a world shares across its instances in the app.
 - Local testing covers what players share; the real rig, the app's caching and the uploaded world still need
   [test-in-the-app](../test-in-the-app/SKILL.md).
 

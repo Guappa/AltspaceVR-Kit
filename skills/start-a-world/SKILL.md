@@ -3,8 +3,8 @@ name: start-a-world
 description: "Use when creating a new Altspace world or checking the platform's hard limits: Unity version, SDK registry, URP, layers, upload rules, Quest budgets, object-id limits."
 metadata:
   category: "start"
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  sdk-checked: "4.0.45"
+  sdk-checked-on: "2026-12-11"
 ---
 
 # Start a world
@@ -18,14 +18,17 @@ Worlds for the relaunched Altspace (SideQuest), built in Unity with the **SideQu
 Every scene in a Unity project shares the one `Assets/WebRoot/index.html`, so a second scene leaks its scripts into the
 first world. A new world is a new Unity project in its own repo: copy the kit's `template/` into it, then copy an existing world's
 `Packages/manifest.json` and `ProjectSettings/` only after checking its editor and SDK match the SDK's installation page
-(below), or create from the Universal 3D template and add the scoped registry below.
+(below), or create from the Universal 3D template and add the scoped registry below. Never copy the SDK's own folder
+into `Packages/`: Package Manager then lists it as Custom and never updates it; the Setup panel offers to replace such
+a copy ([installation](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/installation.md)).
 
 ## Hard constraints
 
 - **Unity at exactly the version the SDK's [installation](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/installation.md) page names**, with Android +
   Windows build support. Other versions may not load in the app.
 - **SDK registry:** add the scoped registry exactly as the SDK's [installation](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/installation.md) page gives it, and
-  compare its scopes after every SDK update, since they grow with the SDK's dependencies. The host
+  compare its scopes after every SDK update, since they grow with the SDK's dependencies (the Setup panel's SDK version
+  item adds the ones a newer SDK needs, from the version the installation page names). The host
   is a CNAME to `custom.bonto.run`; a DNS filter (a Pi-hole) blocks it unless `greenfield-registry.sdq.st` is on its allow list.
 - **URP**, Linear color space, Forward on Quest (Vulkan), at the URP version the SDK's installation page names. Keep
   reflection-probe blending and box projection on in every URP asset: the app has them on,

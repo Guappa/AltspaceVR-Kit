@@ -3,8 +3,8 @@ name: make-doors-and-lifts
 description: "Use when adding doors players open, lifts that carry them, or rides and shows everyone sees at the same moment (a tour past scenery, a sky show), including a ride that stays comfortable (constant speed, a cage, a fade for long drops, the world moving past a rider who stands still)."
 metadata:
   category: "interaction"
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-10"
+  sdk-checked: "4.0.45"
+  sdk-checked-on: "2026-12-11"
 ---
 
 # Make doors, lifts and rides

@@ -1,0 +1,74 @@
+[
+  {
+    "id": "state-key-part",
+    "page": "javascript-api/scene-api.md",
+    "text": "Each dotted part can be up to 64 characters (47 UTF-8 bytes if it has any other character in it)",
+    "where": "kit src/sdk/stateKeys.ts STATE_KEY_LIMITS"
+  },
+  {
+    "id": "state-key-whole",
+    "page": "javascript-api/scene-api.md",
+    "text": "a whole key up to 256 characters once encoded and 64 parts",
+    "where": "kit src/sdk/stateKeys.ts STATE_KEY_LIMITS"
+  },
+  {
+    "id": "one-shot-size",
+    "page": "multiplayer/overview.md",
+    "text": "up to 4,089 bytes of text",
+    "where": "kit src/sdk/oneShots.ts ONE_SHOT_BYTES"
+  },
+  {
+    "id": "one-shot-not-echoed",
+    "page": "javascript-api/user-multiplayer.md",
+    "text": "A one-shot never comes back to the player who sent it",
+    "where": "kit src/net/session, src/net/requests.ts (a sender acts on its own message itself)"
+  },
+  {
+    "id": "one-shot-from-admin",
+    "page": "javascript-api/scene-events.md",
+    "text": "fromAdmin",
+    "where": "kit src/net/requests.ts (owner-only requests)"
+  },
+  {
+    "id": "space-state-full-snapshot",
+    "page": "javascript-api/scene-events.md",
+    "text": "`full` is true for a snapshot",
+    "where": "kit src/sdk/store.ts, src/net/room.ts (a snapshot is not live)"
+  },
+  {
+    "id": "graph-data-is-json",
+    "page": "visual-scripting/javascript.md",
+    "text": "The page sends `JSON.stringify(data)`",
+    "where": "kit src/features/mounts, src/features/pageScreens (graphs strip the quotes)"
+  },
+  {
+    "id": "graph-callback-node",
+    "page": "visual-scripting/overview.md",
+    "text": "| On BullSchript Callback Received |",
+    "where": "kit unity/Editor/PageScreens.cs, src/features/mounts (graphs the kit builds or expects)"
+  },
+  {
+    "id": "graph-browser-size-node",
+    "page": "visual-scripting/overview.md",
+    "text": "| Set World Browser Size |",
+    "where": "kit unity/Editor/PageScreens.cs"
+  },
+  {
+    "id": "toast-may-be-missing",
+    "page": "javascript-api/scene-api.md",
+    "text": "check `if (scene.ShowToast)` before calling it",
+    "where": "kit src/features/joinNotices.ts (falls back to the world's toast graph)"
+  },
+  {
+    "id": "stick-click-blocks",
+    "page": "javascript-api/scene-settings.md",
+    "text": "| `SetBlockLeftThumbstickClick` | Running (clicking the left stick) |",
+    "where": "kit src/features/controls/schemes.ts takenControls"
+  },
+  {
+    "id": "player-physics-key",
+    "page": "settings/all-settings.md",
+    "text": "physics_move_speed",
+    "where": "kit src/sdk/surfaces.ts, src/sdk/bs.ts MovementChanges"
+  }
+]

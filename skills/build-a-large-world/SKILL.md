@@ -3,8 +3,8 @@ name: build-a-large-world
 description: "Use when a world is bigger than a few hundred metres, or wants a ready-made feature (a video player, a leaderboard, a jukebox) without writing script: the SDK's large-world support and snippets."
 metadata:
   category: "world"
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  sdk-checked: "4.0.45"
+  sdk-checked-on: "2026-12-11"
 ---
 
 # Build a large world

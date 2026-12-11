@@ -3,8 +3,8 @@ name: build-inventory-objects
 description: "Use when making a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation and see-through bodies."
 metadata:
   category: "models"
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  sdk-checked: "4.0.45"
+  sdk-checked-on: "2026-12-11"
 ---
 
 # Build inventory objects
@@ -20,6 +20,10 @@ prefab each, built and uploaded into the user's inventory. They carry no page, s
   below are for the versions that keep their own shaders.
 - Read [what each level may use](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/what-content-may-use.md) before adding a component; the Builder
   refuses what a version may not hold and names it. Motion is an animation clip, not code.
+- Bake an object's light into it rather than carrying lights: the lightmaps the Builder takes with it cost no level's
+  memory ([safety levels](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/overview.md)). A version
+  over its level's limits shows the next safer one, or a placeholder whose card lists the limits it is over: spawn the
+  object at each level in the app and read that card rather than guessing.
 - An object without its own collider and a non-kinematic Rigidbody stays where it is let go and hangs in the air. Give
   anything that should fall both, with a no-bounce, high-friction physics material.
 - A custom centre of mass does not survive spawning: a deuce that righted itself from every drop in Unity landed on its
@@ -53,6 +57,7 @@ prefab each, built and uploaded into the user's inventory. They carry no page, s
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
 
 - [building-in-unity/inventory-objects.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/inventory-objects.md)
+- [safety-levels/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/overview.md)
 - [safety-levels/three-versions.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/three-versions.md)
 - [safety-levels/shaders.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/shaders.md)
 - [building-in-unity/what-content-may-use.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/what-content-may-use.md)

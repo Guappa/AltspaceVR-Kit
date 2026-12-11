@@ -65,6 +65,7 @@ declare global {
     }
 
     interface SpaceStateDetail {
+      // a whole snapshot: on joining, after a reconnect, when a value turns protected or public; it can come more than once
       full: boolean;
       changes: SpaceStateChange[];
     }
@@ -120,6 +121,14 @@ declare global {
     const ButtonType: Readonly<Record<string, number>>;
     const HandSide: { readonly LEFT: number; readonly RIGHT: number };
 
+    interface ToastOptions {
+      // seconds
+      timeout?: number;
+      delay?: number;
+      // the card's accent, RGBA from 0 to 1; the app's own colour when left out
+      color?: Vector4;
+    }
+
     interface RoleToken {
       token: string;
       role: "owner" | "moderator" | "staff" | "visitor";
@@ -134,7 +143,9 @@ declare global {
       localUser?: UserData;
       users: Record<string, UserData | undefined>;
       SetSettings(settings: SceneSettings): Promise<void>;
-      On(event: "space-state", handler: (event: CustomEvent<SpaceStateDetail>) => void): void;
+      On(event: "space-state" | "world-state", handler: (event: CustomEvent<SpaceStateDetail>) => void): void;
+      // once Unity destroyed an object the page knew; the page has already dropped it from `objects`
+      On(event: "object-removed", handler: (event: CustomEvent<{ unityId: number | string; object: GameObject }>) => void): void;
       On(event: "unity-loaded", handler: () => void): void;
       On(event: "user-joined" | "user-left", handler: (event: CustomEvent<UserData>) => void): void;
       On(event: "user-leaving", handler: (event: CustomEvent<LeavingDetail>) => void): void;
@@ -152,6 +163,15 @@ declare global {
       SetBlockRightSecondary(blocked: boolean): Promise<void>;
       SetBlockLeftTrigger(blocked: boolean): Promise<void>;
       SetBlockRightTrigger(blocked: boolean): Promise<void>;
+      // the left stick's click runs, the right one's recentres a seated player
+      SetBlockLeftThumbstickClick(blocked: boolean): Promise<void>;
+      SetBlockRightThumbstickClick(blocked: boolean): Promise<void>;
+      // the app's toast, for the local player only; an app from before it has none
+      ShowToast?(text: string, options?: ToastOptions): Promise<void>;
+      // the settings named, leaving every other one as it is, where SetSettings sends them all
+      SetSomeSettings(settings: Readonly<Record<string, number | boolean>>): Promise<void>;
+      // holds players in the loading cage while the page builds, up to the app's own time limit
+      SetWorldBuilding(building: boolean): Promise<void>;
       OneShot(message: object): Promise<void>;
       Find(name: string): Promise<GameObject | null>;
       // resolves once Unity reports the scene loaded, its objects carrying an id sent into `objects` before it
@@ -167,6 +187,12 @@ declare global {
       // every public key at once, with the revision a later space-state event is newer than
       SpaceStateGetAll(): Promise<{ revision?: number; public: Record<string, unknown> }>;
       SpaceStateDelete(path: string): Promise<void>;
+      // shared by the public instance and its overflows, app only: every call rejects while it is unavailable
+      WorldStateGet(path: string): Promise<unknown>;
+      WorldStateSet(path: string, value: unknown, options?: { protected?: boolean }): Promise<void>;
+      WorldStateDelete(path: string, options?: { protected?: boolean }): Promise<void>;
+      // the last values heard, kept while world state is unavailable
+      worldStateJson?: { public: Record<string, unknown>; protected: Record<string, unknown> };
       // takes back a handler given to On, which it must be the same function as
       Off(event: string, handler: (event: never) => void): void;
       GetRoleToken(nonce?: string): Promise<RoleToken>;
@@ -189,12 +215,12 @@ declare global {
       SetActive(active: boolean): Promise<void>;
       Destroy(): Promise<void>;
       SetPosition(position: Vector3): Promise<void>;
-      SetRotation(rotation: Quaternion): void;
-      SetLocalPosition(position: Vector3): void;
-      SetLocalRotation(rotation: Quaternion): void;
-      WatchTransform(properties: PropertyName[], handler: (transform: TransformValue) => void): void;
+      SetRotation(rotation: Quaternion): Promise<void>;
+      SetLocalPosition(position: Vector3): Promise<void>;
+      SetLocalRotation(rotation: Quaternion): Promise<void>;
+      WatchTransform(properties: PropertyName[], handler: (transform: TransformValue) => void): Promise<void>;
       AddComponent<T extends Component>(component: T): Promise<T>;
-      SetLocalScale(scale: Vector3): void;
+      SetLocalScale(scale: Vector3): Promise<void>;
       // with `worldPositionStays` false the object keeps its local pose, now measured from the new parent
       SetParent(parent: GameObject, worldPositionStays: boolean): Promise<void>;
       GetComponent(type: ComponentTypes["AudioSource"]): AudioSource | null;
@@ -330,13 +356,14 @@ declare global {
 
     class UIElement {
       style: UIStyles;
-      AddClass(name: string): void;
       SetStyles(styles: UIStyles): void;
       Destroy(): void;
     }
 
     class UIVisualElement extends UIElement {
       constructor(panel: UIPanel, parent?: UIElement);
+      // on each concrete element, not on their UIElement base
+      AddClass(name: string): void;
       OnClick(handler: () => void): void;
     }
 

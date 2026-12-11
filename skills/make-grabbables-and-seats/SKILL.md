@@ -3,8 +3,8 @@ name: make-grabbables-and-seats
 description: "Use when adding objects players pick up and throw, seats they sit in, or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph and the page's rider lock and controls."
 metadata:
   category: "interaction"
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-10"
+  sdk-checked: "4.0.45"
+  sdk-checked-on: "2026-12-11"
 ---
 
 # Make grabbables and seats
@@ -182,13 +182,17 @@ const { rider, riderName, mine, asking } = mounts.view(ponyShown);
 - Intents go to the rider's graph only when they change, each at a capped rate with the latest value landing last.
 - While riding, the page blocks the app's own use of the controls the rider's scheme takes over (pass the same
   `scheme` to `wireMounts` as to `watchControls`): the move stick, the right A (jump) and B (teleport), the right stick
-  for `twin-stick` and the left trigger (held objects, grapple) for `throttle`. Getting off lifts them, and so does the
-  page's next load. An app lacking a block gets the rest and one warning; `blockWhileRiding: false` turns them off
+  for `twin-stick` and the left trigger (held objects, grapple) for `throttle`, and a stick click a rebinding uses (the
+  left one runs, the right one recentres a seated player). Getting off lifts them, and so does the page's next load. An app lacking a block gets the rest and one warning; `blockWhileRiding: false` turns them off
   ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md)).
 - `watchControls` turns the app's controller and keyboard events into the same intents. Schemes: `steer` (the
   default: one stick drives and turns, W/S and A/D on desktop), `twin-stick` (one stick moves, the other turns) and
   `throttle` (the left trigger drives, the right one acts). Change a binding with `rebindControls`, by the names on
-  the SDK's enums page ([enums](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/enums.md)). The
+  the SDK's enums page ([enums](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/enums.md)). Bind
+  what every rider needs to buttons every device sends (the hands' grab and trigger actions): a gamepad, a touchscreen
+  and the keyboard each send only some of a controller's own buttons
+  ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), Which
+  device sends what). The
   default keys stay off the ones the app keeps (G and H grab, 1 and 3 trigger), but `action` also comes from
   `TRIGGER_ACTION`, which 1 and 3 send on desktop, so those keys act as well as doing the app's trigger.
 

@@ -3,8 +3,8 @@ name: port-udon-behaviour
 description: "Use when moving Udon, UdonSharp or other existing Unity behaviour to Altspace: preserve authored values, choose supported Creator SDK equivalents, and verify events, ownership and late joins separately."
 metadata:
   category: "interaction"
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  sdk-checked: "4.0.45"
+  sdk-checked-on: "2026-12-11"
 ---
 
 # Port Udon behaviour
@@ -30,6 +30,11 @@ intact until the replacement passes the intended tests.
   [Visual Scripting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md) for
   supported scene events and nodes, or the page API when it actually supports the feature. Leave unsupported parts
   disabled or manual and say what's missing, rather than inventing a matching API.
+- Map each Udon event to the nearest event node by what starts it
+  ([Triggering Things](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/triggers.md)): a
+  network event for something that happens becomes a one-shot, a synced variable for something that is becomes space
+  state, so a late joiner gets it. The node reference lists nodes that sit in the finder and do nothing; never port
+  onto one.
 - For a custom event, verify both sides: target, event name, argument count, order and types. Check that variables
   are declared in the right scope and initialized before the event. A guard inside the receiver does not prove a
   caller's arguments are valid.
@@ -60,6 +65,7 @@ this order and report checks separately:
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
 
 - [visual-scripting/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md)
+- [visual-scripting/triggers.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/triggers.md)
 - [building-in-unity/builder.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/builder.md)
 - [javascript-api/scene-api.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-api.md)
 - [multiplayer/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md)

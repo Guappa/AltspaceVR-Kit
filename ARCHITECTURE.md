@@ -91,8 +91,8 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   registered screen updates: 250 ms beat, 100 ms change request, three changed faces per frame, immediate forced
   writes. Its clock is injectable. The Transform bridge reads world corners, including parent scale; a click
   refreshes them across map moves. Add sheet machinery here, board DOM under `ui/pageBoards/`.
-  `joinNotices.ts` shows the app's native toast and a chime when another player arrives: the world gives the words, a
-  scene graph (On JS Return Value into BS Add Toast Message) and a 2D chime source; the arrivals the app reports at page
+  `joinNotices.ts` shows the app's native toast and a chime when another player arrives: the world gives the words and a 2D chime
+  source, and for an app without `ShowToast` a scene graph (On JS Return Value into BS Add Toast Message); the arrivals the app reports at page
   load and quick reconnects stay quiet.
   `serverLink.ts` is a page's link to its world's own server (`template/score-server/`): a nonce, a role token made for
   it and the request on every call, a fresh token once for a refusal one fixes, each failure warned once.
@@ -133,7 +133,9 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   that ships may use). `sdk-watch.mjs` and `sdk-watch.yml` (a thin caller of the reusable `.github/workflows/sdk-watch.yml`) compare a world's pinned creator
   SDK with the registry's newest: every SDK name the kit and the world use must survive, the docs' changes are listed,
   and each entry of `sdk-workarounds.json` (a gap the SDK leaves and how the kit or a world covers it, with search
-  terms) whose terms the new docs mention is flagged as possibly solved natively.
+  terms) whose terms the new docs mention is flagged as possibly solved natively. `sdk-assumptions.json` lists each
+  documented value the kit relies on with its page and words, which `scripts/sdk-shape.mjs` checks, with `bs.ts`'s
+  shapes, against the SDK the skills are checked against.
 
 ## Rules every area keeps
 

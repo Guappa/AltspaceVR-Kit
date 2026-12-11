@@ -139,6 +139,16 @@ describe("the other schemes", () => {
     assert.deepEqual(takenControls(CONTROL_SCHEMES["twin-stick"]).sort(), [...steer, "RightThumbstick"].sort());
     assert.deepEqual(takenControls(CONTROL_SCHEMES.throttle).sort(), ["LeftTrigger", ...steer].sort());
   });
+
+  it("takes a stick click a rebinding uses on its hand, or both with no hand named, since the app runs and recentres on them", () => {
+    const steer = CONTROL_SCHEMES.steer;
+    const onLeft = rebindControls(steer, { buttons: { exit: [{ button: "THUMBSTICKCLICK", hand: "LEFT" }] } });
+    const onEither = rebindControls(steer, { buttons: { exit: [{ button: "THUMBSTICKCLICK" }] } });
+    assert.ok(takenControls(onLeft).includes("LeftThumbstickClick"));
+    assert.ok(!takenControls(onLeft).includes("RightThumbstickClick"));
+    assert.ok(takenControls(onEither).includes("LeftThumbstickClick"));
+    assert.ok(takenControls(onEither).includes("RightThumbstickClick"));
+  });
 });
 
 describe("rebinding", () => {

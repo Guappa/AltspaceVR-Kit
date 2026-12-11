@@ -61,6 +61,7 @@
     "check:skills": "node scripts/index-skills.mjs --check",
     "check:facts": "node scripts/skill-facts.mjs",
     "check:sdk-docs": "node scripts/check-sdk-docs.mjs",
+    "check:sdk-shape": "node scripts/sdk-shape.mjs",
     "check": "npm run lint && npm run typecheck && npm run build && npm run check:boot && npm run knip && npm run dupes && npm run test && npm run audit && npm run check:private && npm run check:skills && npm run check:facts && npm run check:overlap",
     "check:overlap": "node scripts/skill-overlap.mjs"
   },

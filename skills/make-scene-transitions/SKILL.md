@@ -3,8 +3,8 @@ name: make-scene-transitions
 description: "Use when players travel between areas or worlds: fades to black, loading covers and indicators, travel effects and walk-through portals."
 metadata:
   category: "interaction"
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  sdk-checked: "4.0.45"
+  sdk-checked-on: "2026-12-11"
 ---
 
 # Make scene transitions

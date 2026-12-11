@@ -3,8 +3,8 @@ name: add-fire-v-player
 description: "Use when a world wants a shared YouTube player, a playlist players vote on, or karaoke: getting Fire-V-Player, the community player many worlds use, and setting it up from its own guide; keeping any YouTube screen playing on Quest (retries, a fallback) and what an always-on browser costs."
 metadata:
   category: "interaction"
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-10"
+  sdk-checked: "4.0.45"
+  sdk-checked-on: "2026-12-11"
 ---
 
 # Add Fire-V-Player
@@ -65,7 +65,9 @@ Browser.
 - **Fall back to something that plays.** When the tries run out, the screen shows a video the world holds itself
   through the SDK's own video player
   ([Media & Content](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/media.md), VideoPlayer), or a
-  still with a line saying the video can't play here, never a black screen.
+  still with a line saying the video can't play here, never a black screen. That player says itself why a video
+  stopped for good ([Media & Content](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/media.md),
+  When a video fails): on that, the page tries its next source once, then shows the still, and logs the reason.
 - **An always-on browser costs every Quest player.** Each BS Browser is a whole browser whose page is copied into a
   texture every frame, on Quest too, watched or not
   ([performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md), Browsers). Keep one

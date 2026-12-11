@@ -3,8 +3,8 @@ name: configure-world-settings
 description: "Use when a world needs settings that live on altvr.app rather than in Unity or the page: zones, player physics, whether scripts may move players, and anti-cheat for signed changes."
 metadata:
   category: "world"
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-10"
+  sdk-checked: "4.0.45"
+  sdk-checked-on: "2026-12-11"
 ---
 
 # Configure world settings
@@ -30,6 +30,14 @@ them. Read Settings before building something a setting already does.
   needs Scripts may change physics set to Any script, and logs why when the app refuses it.
 - **Scripts may move players** must be on for any page that calls `TeleportTo` (a lift's carry included); the
   anti-cheat page recommends turning it off when nothing needs it.
+- **Settings from the page:** change one with `SetSomeSettings`, which leaves the rest alone, rather than a second
+  `SetSettings`, which sends every setting again at its default
+  ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), One
+  Setting, the Spawn Point, the Sky). Portals from the menu and developer tools for everyone are altvr.app settings
+  only; the page's fields of those names do nothing.
+- **Developer tools for everyone** stay off in a published world: anyone could run their own code in its page. The
+  owner and moderators can open them anyway, so test with those accounts
+  ([Every Setting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/settings/all-settings.md)).
 - **Signed changes:** with Scripts may change physics set to signed, only your own server can change a player's
   physics, by a change it signs and the page carries.
 - Migrating: the Migrating page maps the old page-side settings calls to where each now lives.

@@ -111,11 +111,13 @@ export type AppControl =
   | "RightPrimary"
   | "RightSecondary"
   | "LeftTrigger"
-  | "RightTrigger";
+  | "RightTrigger"
+  | "LeftThumbstickClick"
+  | "RightThumbstickClick";
 
 const SIDES = { LEFT: "Left", RIGHT: "Right" } as const;
 
-// The app's controls a scheme's sticks, triggers and A or B buttons also drive; the left A and B do nothing in the app on a VR controller.
+// The app's controls a scheme's sticks, stick clicks, triggers and A or B buttons also drive; the left A and B do nothing in the app on a VR controller, either stick click does (running, recentring a seated player).
 export function takenControls(scheme: ControlScheme): AppControl[] {
   const taken = new Set<AppControl>();
   for (const axis of CONTROL_AXES) {
@@ -126,6 +128,10 @@ export function takenControls(scheme: ControlScheme): AppControl[] {
   }
   for (const intent of CONTROL_BUTTONS) {
     for (const { button, hand } of scheme.buttons[intent]) {
+      if (button === "THUMBSTICKCLICK") {
+        if (hand !== "RIGHT") taken.add("LeftThumbstickClick");
+        if (hand !== "LEFT") taken.add("RightThumbstickClick");
+      }
       if (hand === "LEFT") continue;
       if (button === "PRIMARY") taken.add("RightPrimary");
       if (button === "SECONDARY") taken.add("RightSecondary");
