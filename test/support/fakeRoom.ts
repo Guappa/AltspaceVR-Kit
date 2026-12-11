@@ -267,6 +267,8 @@ export class Network {
   reachedHost = new Set<string>();
   resets = 0;
   roundOn = false;
+  // the world's owner, whose one-shots the app marks fromAdmin
+  owner: string | null = null;
   constructor(liveBuild: BuildStamp) {
     this.liveBuild = liveBuild;
     globalThis.fetch = (async () => new Response(`${buildBanner(this.liveBuild)}\n(function () {})();\n`)) as typeof fetch;
@@ -344,7 +346,7 @@ export class Network {
       const data = JSON.stringify(message);
       this.deliver(to, this.latency + this.delays(delivery), () => {
         if (to.game.isHost() && message.tag === REQUEST_TAG) this.reachedHost.add(String(message.plot));
-        to.scene.emit("one-shot", { data, fromId: from.sessionId, fromAdmin: false });
+        to.scene.emit("one-shot", { data, fromId: from.sessionId, fromAdmin: from.uid === this.owner });
       });
     }
   }

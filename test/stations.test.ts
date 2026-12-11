@@ -122,6 +122,15 @@ describe("an arcade machine", () => {
     assert.ok(machines[1]!.view(0).state!.tick > tick + 60);
   });
 
+  it("puts back no record once the host's page disposes its machines", async () => {
+    const { network, pages, machines } = await arcade(2);
+    await act(pages[0]!, () => machines[0]!.dispose());
+    const written = { phase: "idle", run: 7 };
+    await act(pages[1]!, () => pages[1]!.scene.SpaceStateSet("arcade.machines.0", written));
+    await advance(1000);
+    assert.deepEqual(network.valueAt("arcade.machines.0"), written);
+  });
+
   it("lets the player leave, and every page drops its copy of the run", async () => {
     const { pages, machines } = await arcade(2);
     await act(pages[1]!, () => machines[1]!.claim(0));

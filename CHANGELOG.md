@@ -23,6 +23,16 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   `SetSomeSettings` and developer tools for everyone (`configure-world-settings`), the glossary and graphs-first
   creators (`onboard-a-new-creator`).
 
+- `wireEnvironment` in `altspacevr-kit/features`: a world's look as named presets over a base (fog, ambient, the sun,
+  global shader floats and colours, the sky, particles, fade seconds) and one-shot effects, switched through the host
+  and kept in one record, so a late joiner lands on the blend everyone sees and a quick second switch turns round from
+  it. Who may switch: the world's owner as the app vouches for it, named uids, players the owner grants in play, and a
+  schedule by hours and days the host applies; refusals explain themselves.
+- `EnvironmentGraph` in the Unity package builds the stock environment graph from allowed nodes: it fades fog, ambient,
+  the sun, global shader values, the skybox (swapped at the midpoint) and particles over a look the page sends, then
+  stops. The page and the graph share one payload layout, held by a test.
+- Skill `switch-the-world-look`: presets, the record, who may switch, the graph, and what a look reaches and costs.
+
 ### Changed
 
 - Skills checked against SDK 4.0.45.
@@ -34,8 +44,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ### Fixed
 
 - `GameObject.SetRotation`, `SetLocalPosition`, `SetLocalRotation`, `SetLocalScale` and `WatchTransform` are declared
-  to return the Promise the SDK returns, and `AddClass` sits on `UIVisualElement`, where the SDK defines it, not on
-  `UIElement`.
+  to return the Promise the SDK returns, and `AddClass` sits on each widget the SDK defines it on.
 - The SDK watch's name list now includes members `bs.ts` declares optional (`ShowToast?`).
 
 ## [0.55.0] - 2026-12-10

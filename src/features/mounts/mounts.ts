@@ -362,6 +362,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
       clearInterval(checkTimer);
       clearInterval(beatTimer);
       link.dispose();
+      owned.dispose();
       app.Off("one-shot", hearBeat);
       app.Off("player-teleported", movedOff);
     },

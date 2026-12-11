@@ -17,7 +17,7 @@ Each area imports only the ones below it, and Biome fails the lint on an import 
 | `altspacevr-kit/sdk` | With `ui`, the only code that touches `BS.*`: the app's type declarations, the space-state store and its key limits, which player this page is, settings kept on the device, presence in a trigger zone, one-shot parsing, whether the local player owns the world, what the app has of the undocumented component bridge (renderer colours, particle stop and play), pools of scene-built effects and sounds, areas that change how the player moves, and the reader of the objects Unity's scene export marks. | `math` |
 | `altspacevr-kit/ui` | Everything a world draws on a panel or the radial menu, in one theme: panels, cards, titles, read-outs, buttons, toggles, sliders, offer cards, menus of them, boards and radial options; and the world's words in the player's language. | `math`, `sdk` |
 | `altspacevr-kit/net` | Host election over the newest build in the room, silence takeover, the alive stamp and the empty-room reset, updates while people play, the snapshot link and its phase beat, a schema that packs, reads and checks what a snapshot carries, requests that resend until answered, are capped per sender and say whether the world's owner sent them, the host's guard over the keys it owns, and deterministic sessions: one page plays, the rest replay its inputs. | `math`, `sdk` |
-| `altspacevr-kit/features` | Features many worlds share: version boards, HTML screens on the world's browser texture, the score server link, play credits and dealt secrets on it, arcade stations, the drop-and-merge template, tables of seated players taking turns with hands sealed by their host, mounts one player rides at a time, controller and keyboard input as named intents, shows and rides played from one shared start, and each player's own comfort choices. | `math`, `sdk`, `ui`, `net` |
+| `altspacevr-kit/features` | Features many worlds share: version boards, HTML screens on the world's browser texture, the score server link, play credits and dealt secrets on it, arcade stations, the drop-and-merge template, tables of seated players taking turns with hands sealed by their host, mounts one player rides at a time, the room's look switched between presets and faded by a graph, controller and keyboard input as named intents, shows and rides played from one shared start, and each player's own comfort choices. | `math`, `sdk`, `ui`, `net` |
 | `altspacevr-kit/checks/*` | The shared Biome config, the style rules, the boot check, the jscpd base and a CI template. | |
 
 Nothing in the kit names a world or a world's things; the world passes in what is its own. A lantern garden, say:
@@ -536,6 +536,52 @@ const { held, broken } = await checkShowdown(view.state.sealed, shownOpenings, T
 way the world likes (an action, a request), since one that doesn't match its seat's commitment, repeats another seat's
 item or names one the pile never held breaks that seat in `checkShowdown`. The dealer still reads every hand; where
 nobody may, the score server deals them (`serverDeals`).
+
+## The room's look
+
+A world's look (fog, ambient, the sun, global shader values, the sky, particles) switches between named presets the page
+holds as data, and the scene's environment graph (built by the Unity package's `EnvironmentGraph`) fades it, as
+`skills/switch-the-world-look` lays out.
+
+```ts
+import { wireEnvironment } from "altspacevr-kit/features";
+
+const look = await wireEnvironment(scene, store, garden, {
+  path: "garden.look", tag: "garden-look", graph: "environment",
+  skies: ["clear", "stars"], particles: ["snowfall"], effects: ["fireworks"],
+  base: { fog: { colour: "#9fb4c8", density: 0.012 }, sky: "clear", shaderFloats: { _Frost: 0 }, particles: { snowfall: false } },
+  presets: { day: {}, night: { fog: { colour: "#0b1020" }, sky: "stars" }, winter: { shaderFloats: { _Frost: 1 }, particles: { snowfall: true } } },
+  initial: "day",
+  switchers: { ownerGrants: true },
+  schedule: { entries: [{ preset: "night", hours: ["20:00", "06:00"] }], otherwise: "day" },
+});
+const answer = look.switchTo("winter"); // { sent: false, refusal, explanation } when this player may not
+look.fire("fireworks");
+const { preset, previous, progress, switchers, mayAsk } = look.view();
+```
+
+The host keeps one record at `path`: `serial` and `change` (counts of writes and switches), `preset`, `previous`,
+`from` (the look players saw when the switch landed, four numbers a channel in `compileLooks`' order), `fadeStartedAt`
+(the host's clock) and `fadeSeconds`, `scheduled` (the schedule entry last applied, -1 for `otherwise`), `effect`
+(the count of effects fired), `effectsServed` (each player's own count of effects the host served them, the last 64
+players kept), and `grants` and `switchers`. Requests travel as `${tag}:ask`, each naming the count it follows (an
+effect names the asker's own count, so two players firing at once are both served), so a repeat is stale; a page sends one request of each kind at a time, the next once the record shows the
+last answered, so presses made together never name the same count. Every page sends its graph `${graph}:look` with `lookPayload`'s text: the
+blend at this moment, the seconds left and where in them skies and particles switch, so a late joiner lands where
+everyone else is and a switch mid-fade turns round from the blend on show. The host announces each effect it serves, and each
+change to `switchers`, as a one-shot on `${tag}:host`; a page fires `${graph}:effect` (the effect's index) and
+`onEffect` only for an effect whose sender is the host the room knows, never from a record anyone could write. The
+host decides from the switchers it served or heard so announced, never from the record's list, so a record written
+over the handover can't grant anyone; each announcement carries the whole list and its `grants` number, and a page that
+never heard the number the record shows hosts with no granted switchers, so a missed revoke never comes back. The host serves a switch
+or an effect from the owner (`fromAdmin`, or `ownsWorld` on its own page) unless `switchers.owner` is false, a uid in
+`switchers.uids`, or one the owner granted with `grant` where `switchers.ownerGrants` is set; `grant` and `revoke` are
+the owner's alone. With a `schedule`, the host switches at each boundary (`scheduledEntry`: the first entry whose `hours`
+and `days` hold on the host's clock moved by `utcOffsetMinutes`), and a switch by hand holds until the next. A switch
+asked while one is still unanswered waits and goes once it is, the latest kept; effects, grants and revokes wait their
+turn and all go. Bad options throw with every problem
+named; refusals and turn-downs read from `TEXT.environments`. `LOOK_CHANNEL_KINDS` and `LOOK_PAYLOAD` are the layout
+`unity/Editor/EnvironmentGraph.cs` parses, and a test holds the two to it.
 
 ## Mounts and controls
 

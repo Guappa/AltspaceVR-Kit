@@ -14,17 +14,12 @@ import {
   type Network,
   runAs,
 } from "./support/fakeRoom.ts";
+import { type GraphMessage, recordGraphMessages } from "./support/graphMessages.ts";
 
 const TIMING = { beatSeconds: 2, silentReleaseAfterSeconds: 8, homeAfterSeconds: 30 };
 const GRAPHS = ["mount-a", "mount-b"];
 
 afterEach(closeRooms);
-
-interface GraphMessage {
-  id: string;
-  data: unknown;
-  at: number;
-}
 
 interface Stable {
   network: Network;
@@ -61,10 +56,7 @@ function wire(world: Stable, page: FakePage, options: Partial<MountOptions> = {}
     },
   ]);
   Object.assign(page.scene, {
-    SendToVisualScripting: (id: string, data: unknown) => {
-      world.graph.get(page.uid)!.push({ id, data, at: elapsed() });
-      return Promise.resolve();
-    },
+    SendToVisualScripting: recordGraphMessages(world.graph.get(page.uid)!),
     ...Object.fromEntries(setters),
   });
   for (const setter of lacking) Reflect.deleteProperty(page.scene, setter);
@@ -364,6 +356,17 @@ describe("a mount's rider lock through trouble", () => {
     await advance(8000);
     assert.equal(mounts[1]!.riding(), null);
     assert.equal(mounts[0]!.view(0).rider, null);
+  });
+
+  it("puts back no record once the host's page disposes its mounts", async () => {
+    const world = await stable(2);
+    const { network, pages, mounts } = world;
+    await advance(5000);
+    await act(pages[0]!, () => mounts[0]!.dispose());
+    const written = { ride: 7, rider: pages[1]!.uid };
+    await act(pages[1]!, () => pages[1]!.scene.SpaceStateSet("stable.mounts.0", written));
+    await advance(1000);
+    assert.deepEqual(network.valueAt("stable.mounts.0"), written);
   });
 
   it("keeps the rider on through a free record any player writes, once the host puts its own back", async () => {

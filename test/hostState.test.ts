@@ -119,6 +119,22 @@ describe("keys the host owns", () => {
     assert.ok(network.livePages().every((page) => page.garden.gold === goldAfterPresses));
     assert.equal(linesSince(from, "changed by someone other").length, 1);
   });
+
+  it("are no longer put back, nor written, once the guard is disposed", async () => {
+    const { network, host, pages } = await roomWith([GUEST]);
+    const guest = pages[0]!;
+    const key = { path: PATHS.plots, feature: "Plots", current: () => ({ rose: 1 }) };
+    const owned = guardOwned(host.store, host.game, [key]);
+    await runAs(host, () => owned.write(key, { rose: 1 }));
+    await advance(500);
+    owned.dispose();
+    await runAs(guest, () => guest.scene.SpaceStateSet(PATHS.plots, { tulip: 2 }));
+    await advance(500);
+    assert.deepEqual(network.valueAt(PATHS.plots), { tulip: 2 });
+    await runAs(host, () => owned.write(key, { rose: 3 }));
+    await advance(500);
+    assert.deepEqual(network.valueAt(PATHS.plots), { tulip: 2 });
+  });
 });
 
 describe("the snapshot link", () => {
