@@ -294,6 +294,8 @@ export async function wireStations<State, Input>(
       const state = session.state();
       const local = locals[station]!;
       if (!session.mine || !state || !runEnded(options.game, state) || local.reportedOver || record.phase !== "playing") return;
+      // the record can name the next run before the host's word opens its session, and the old session's end isn't that run's
+      if (local.opened !== `${record.run} ${record.player} ${record.seed}`) return;
       local.reportedOver = true;
       if (!options.game.over(state)) console.log(TEXT.stations.capped(station, record.run, options.game.mostTicks));
       const score = options.game.score(state);

@@ -426,6 +426,21 @@ describe("an arcade machine", () => {
     assert.equal(machines[1]!.view(1).record.phase, "idle");
   });
 
+  it("plays again when the record of the next run arrives before the host's word on it", async () => {
+    const { network, pages, machines } = await arcade(3);
+    const player = pages[2]!;
+    await act(player, () => machines[2]!.claim(1));
+    await playToTheEnd(player, machines[2]!, 1);
+    await advance(1000);
+    network.delays = ({ message }) => (message.tag === "arcade:host" ? 1500 : 0);
+    await act(player, () => machines[2]!.again(1));
+    await advance(3000);
+    for (const [index, machine] of machines.entries()) {
+      const view = machine.view(1);
+      assert.deepEqual([view.record.phase, view.record.run], ["playing", 2], `${pages[index]!.label}`);
+    }
+  });
+
   it("plays the first of two quick presses of claim or again, and sends no leave", async () => {
     const { network, pages, machines } = await arcade(3);
     const player = pages[1]!;
