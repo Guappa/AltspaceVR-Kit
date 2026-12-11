@@ -10,13 +10,19 @@ export interface DeclaredMember {
 }
 
 export interface Declarations {
-  classes: Map<string, { members: Map<string, DeclaredMember>; events: { event: string; fields: string[] }[] }>;
+  classes: Map<
+    string,
+    { members: Map<string, DeclaredMember>; events: { event: string; fields: string[] }[]; base: string | null }
+  >;
   values: Map<string, { kind: "value" | "function"; members: string[] | null }>;
 }
 
 export interface SdkShape {
   resolve(path: string): { kind: string; values?: Map<string, number | string> } | null;
-  memberOf(classPath: string, member: string): { kind: string; params?: number; async?: boolean; static?: boolean } | null;
+  memberOf(
+    classPath: string,
+    member: string,
+  ): { kind: string; params?: number; required?: number; async?: boolean; static?: boolean } | null;
   hasEvent(event: string): boolean;
   eventNear(event: string, field: string): boolean;
   documentedEnum(name: string): Map<string, number>;

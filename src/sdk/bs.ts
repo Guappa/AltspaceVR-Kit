@@ -369,6 +369,7 @@ declare global {
 
     class UIKitText extends UIElement {
       constructor(panel: UIPanel, parent?: UIElement);
+      AddClass(name: string): void;
       text: string;
       variant: string;
       wrap: boolean;
@@ -376,6 +377,7 @@ declare global {
 
     class UIKitButton extends UIElement {
       constructor(panel: UIPanel, parent?: UIElement);
+      AddClass(name: string): void;
       text: string;
       variant: string;
       size: string;
@@ -389,6 +391,7 @@ declare global {
 
     class UIKitToggle extends UIElement {
       constructor(panel: UIPanel, parent?: UIElement);
+      AddClass(name: string): void;
       checked: boolean;
       label: string;
       OnChange(handler: (event: UIChange) => void): void;
@@ -396,6 +399,7 @@ declare global {
 
     class UIKitSlider extends UIElement {
       constructor(panel: UIPanel, parent?: UIElement);
+      AddClass(name: string): void;
       value: number;
       minValue: number;
       maxValue: number;
@@ -409,6 +413,7 @@ declare global {
 
     class UIKitProgressBar extends UIElement {
       constructor(panel: UIPanel, parent?: UIElement);
+      AddClass(name: string): void;
       value: number;
       tone: string;
       size: string;
@@ -416,6 +421,7 @@ declare global {
 
     class UIKitCard extends UIElement {
       constructor(panel: UIPanel, parent?: UIElement);
+      AddClass(name: string): void;
       image: string;
       title: string;
       subtitle: string;

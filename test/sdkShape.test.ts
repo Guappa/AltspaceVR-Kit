@@ -54,18 +54,34 @@ export {};
 `;
 
 // a package's minified page script, laid out as webpack lays out the SDK's
-const script = ({ findParams = "t", right = 1, joined = "user-joined", toast = true, asyncActive = false } = {}): string =>
+const UI_CLASSES = ["UIVisualElement", "UIKitText", "UIKitButton", "UIKitToggle", "UIKitSlider", "UIKitProgressBar", "UIKitCard"];
+
+const script = ({
+  findParams = "t",
+  toastParams = "t,e",
+  right = 1,
+  joined = "user-joined",
+  toast = true,
+  asyncActive = false,
+  activeAccessor = false,
+  usersMethod = false,
+} = {}): string =>
   [
-    "var i={};(()=>{s.r(i),s.d(i,{Scene:()=>jn,GameObject:()=>xs,HandSide:()=>h,Unity:()=>n});",
+    `var i={};(()=>{s.r(i),s.d(i,{Scene:()=>jn,GameObject:()=>xs,HandSide:()=>h,Unity:()=>n,UIElement:()=>ue,${UI_CLASSES.map((name, index) => `${name}:()=>u${index}`).join(",")}});`,
     "var n={};s.r(n),s.d(n,{Renderer:()=>Rr});",
     "class v{On(t,e,s=0){this.listeners=new Map}Off(t,e){}}",
     `class jn extends v{constructor(){super(),this.users={}}static GetInstance(){return jn.instance}`,
+    usersMethod ? "users(){return[]}" : "",
     `Find(${findParams}){return bn(this,void 0,void 0,(function*(){return "}{"}))}`,
-    toast ? "ShowToast(t,e){var s;return bn(this,void 0,void 0,(function*(){}))}" : "",
+    toast ? `ShowToast(${toastParams}){var s;return bn(this,void 0,void 0,(function*(){}))}` : "",
     `Fire(){this.dispatch(new CustomEvent("${joined}",{detail:{uid:1,name:2}}));this.dispatch("user-left",{uid:1,name:2})}}`,
     asyncActive
       ? "class xs{SetActive(t){return bn(this,void 0,void 0,(function*(){}))}}"
-      : "class xs{SetActive(t){this.active=t}}",
+      : activeAccessor
+        ? "class xs{get SetActive(){return this.active}set SetActive(t){this.active=t}}"
+        : "class xs{SetActive(t){this.active=t}}",
+    "class ue{SetStyles(t){}Destroy(){}OnClick(t){}OnChange(t){}}",
+    ...[...UI_CLASSES.keys()].map((index) => `class u${index} extends ue{constructor(t,e){super()}AddClass(t){}}`),
     'class Rr{SetColor(){return Zl(this,1,"",arguments)}}',
     'const du=["GetAsync"];for(const t of du)xs.prototype[t]=function(...e){};',
     `var h;!function(t){t[t.LEFT=0]="LEFT",t[t.RIGHT=${right}]="RIGHT"}(h||(h={}));})();`,
@@ -144,9 +160,59 @@ describe("reading a package's script", () => {
     assert.ok(mismatches.some((line) => line.includes("HandSide.RIGHT") && line.includes("says 1")));
   });
 
+  it("names a method the SDK turned into an accessor, and a field it turned into a method", () => {
+    const { mismatches } = compareWithSdk(declared, sdkShapeOf(files({ activeAccessor: true, usersMethod: true })));
+    assert.ok(mismatches.some((line) => line.includes("GameObject#SetActive") && line.includes("getter and setter")));
+    assert.ok(mismatches.some((line) => line.includes("Scene#users") && line.includes("gives a function")));
+  });
+
+  it("names an argument bs.ts keeps optional that the SDK requires", () => {
+    const { mismatches } = compareWithSdk(declared, sdkShapeOf(files({ toastParams: "t,e,s=0" })));
+    assert.ok(mismatches.some((line) => line.includes("Scene#ShowToast") && line.includes("requires 2")));
+    assert.deepEqual(compareWithSdk(declared, sdkShapeOf(files({ toastParams: "t,e=0,s=0" }))).mismatches, []);
+  });
+
+  it("names a method the SDK defines on each subclass that bs.ts declares on one and leaves off another", () => {
+    const narrowed = declarationsOf(
+      DECLARED.replace(
+        "    const HandSide",
+        [
+          "    class UIElement { Destroy(): void; OnClick(handler: () => void): void; }",
+          "    class UIVisualElement extends UIElement { AddClass(name: string): void; OnClick(handler: () => void): void; }",
+          "    class UIKitText extends UIElement { text: string; }",
+          "    const HandSide",
+        ].join("\n"),
+      ),
+    );
+    const { mismatches } = compareWithSdk(narrowed, sdkShapeOf(files()));
+    assert.deepEqual(
+      mismatches.filter((line) => line.startsWith("BS.UI")),
+      [
+        "BS.UIKitText#AddClass: the SDK has it here as on BS.UIVisualElement; bs.ts doesn't declare it, so a world's call to it doesn't typecheck.",
+      ],
+    );
+  });
+
+  it("declares every method the SDK defines on each of the kit's UI elements", () => {
+    const { classes } = kitExpectations().declared;
+    const ui = {
+      classes: new Map([...classes].filter(([name]) => name === "UIElement" || UI_CLASSES.includes(name))),
+      values: new Map(),
+    };
+    assert.deepEqual(compareWithSdk(ui, sdkShapeOf(files())).mismatches, []);
+  });
+
   it("lists what changed between two packages for every declared member and value", () => {
     const changes = shapeChanges(declared, sdkShapeOf(files()), sdkShapeOf(files({ right: 2, toast: false })));
-    assert.deepEqual(changes, ["BS.HandSide.RIGHT: 1 -> 2", "BS.Scene#ShowToast: async method (2 params) -> missing"]);
+    assert.deepEqual(changes, [
+      "BS.HandSide.RIGHT: 1 -> 2",
+      "BS.Scene#ShowToast: async method (2 params, 2 required) -> missing",
+    ]);
+  });
+
+  it("lists a removed default as a change in the required arguments", () => {
+    const changes = shapeChanges(declared, sdkShapeOf(files({ findParams: "t,e=0" })), sdkShapeOf(files({ findParams: "t,e" })));
+    assert.deepEqual(changes, ["BS.Scene#Find: async method (2 params, 1 required) -> async method (2 params, 2 required)"]);
   });
 });
 

@@ -22,9 +22,11 @@ function statementsOf(source) {
   let depth = 0;
   for (const char of code) {
     const scope =
-      depth === 0 && char === "{" && /^(?:declare\s+)?(namespace|class|interface|global)\s*([\w$]*)/.exec(current.trim());
+      depth === 0 &&
+      char === "{" &&
+      /^(?:declare\s+)?(namespace|class|interface|global)\s*([\w$]*)(?:\s+extends\s+([\w$.]+))?/.exec(current.trim());
     if (scope) {
-      scopes.push({ kind: scope[1], name: scope[2] });
+      scopes.push({ kind: scope[1], name: scope[2], base: scope[3] });
       if (scope[1] === "class") statements.push({ scopes: [...scopes], text: "{" });
       current = "";
       continue;
@@ -111,7 +113,7 @@ export function declarationsOf(source) {
     const owner = scopes.at(-1);
     if (owner?.kind === "class") {
       const path = `${prefix}${owner.name}`;
-      if (!classes.has(path)) classes.set(path, { members: new Map(), events: [] });
+      if (!classes.has(path)) classes.set(path, { members: new Map(), events: [], base: owner.base ?? null });
       if (text === "{") continue;
       const entry = classes.get(path);
       const method = /^(static\s+)?([\w$]+)(\?)?\s*(?:<[^(]*>)?\(/.exec(text);
@@ -418,8 +420,45 @@ function documentedEnum(page, name) {
 
 const describe = (member) =>
   member
-    ? `${member.static ? "static " : ""}${member.async ? "async " : ""}${member.kind} (${member.params ?? "?"} params${member.variadic ? ", any number" : ""})`
+    ? `${member.static ? "static " : ""}${member.async ? "async " : ""}${member.kind} (${member.params ?? "?"} params, ${member.required ?? "?"} required${member.variadic ? ", any number" : ""})`
     : "missing";
+
+const ACCESSORS = { get: "a getter", set: "a setter", accessor: "a getter and setter" };
+
+// a method the SDK defines on each subclass rather than their base, declared by bs.ts on one subclass and left off another
+function undeclaredOnSiblings(declared, shape) {
+  const baseOf = (classPath) => {
+    const base = declared.classes.get(classPath)?.base;
+    if (!base) return null;
+    const scoped = `${classPath.slice(0, classPath.lastIndexOf(".") + 1)}${base}`;
+    return declared.classes.has(scoped) ? scoped : base;
+  };
+  const declares = (classPath, name) => {
+    for (let owner = classPath, depth = 0; owner && depth < BASE_DEPTH; owner = baseOf(owner), depth++)
+      if (declared.classes.get(owner)?.members.has(name)) return true;
+    return false;
+  };
+  const problems = new Map();
+  for (const classPath of declared.classes.keys()) {
+    const base = baseOf(classPath);
+    if (!base) continue;
+    for (const [sibling, { members }] of declared.classes) {
+      if (sibling === classPath || baseOf(sibling) !== base) continue;
+      for (const [name, member] of members) {
+        const label = `BS.${classPath}${member.static ? "." : "#"}${name}`;
+        if (member.kind !== "method" || name === "constructor" || problems.has(label) || declares(classPath, name)) continue;
+        if (shape.memberOf(base, name)) continue;
+        const found = shape.memberOf(classPath, name);
+        if (found?.kind === "method" && Boolean(found.static) === member.static)
+          problems.set(
+            label,
+            `${label}: the SDK has it here as on BS.${sibling}; bs.ts doesn't declare it, so a world's call to it doesn't typecheck.`,
+          );
+      }
+    }
+  }
+  return [...problems.values()];
+}
 
 // Where bs.ts disagrees with a package: `mismatches` fail the check, `unconfirmed` only a run in the app can prove.
 export function compareWithSdk(declared, shape, required = []) {
@@ -436,6 +475,8 @@ export function compareWithSdk(declared, shape, required = []) {
       const label = `BS.${classPath}${member.static ? "." : "#"}${name}`;
       if (member.kind === "field") {
         if (!found) unconfirmed.push(`${label}: a field the script never sets inside the class; set from outside, or gone.`);
+        else if (found.kind === "method")
+          mismatches.push(`${label}: bs.ts declares a field; the SDK has a ${describe(found)}, so reading it gives a function.`);
         continue;
       }
       if (!found) {
@@ -445,12 +486,21 @@ export function compareWithSdk(declared, shape, required = []) {
         continue;
       }
       if (found.kind === "field") continue;
+      if (found.kind !== "method") {
+        mismatches.push(`${label}: bs.ts declares a method; the SDK has ${ACCESSORS[found.kind]}, so calling it throws.`);
+        continue;
+      }
       if (Boolean(found.static) !== member.static)
         mismatches.push(
           `${label}: bs.ts declares it ${member.static ? "static" : "on instances"}; the SDK has a ${describe(found)}.`,
         );
       if (!found.variadic && member.params > found.params)
         mismatches.push(`${label}: bs.ts passes up to ${member.params} arguments; the SDK takes ${found.params}.`);
+      // a script parameter without a default is only known to be required once a later one has a default or is a rest
+      if (found.required < found.params && member.required < found.required)
+        mismatches.push(
+          `${label}: bs.ts lets a caller pass ${member.required} arguments; the SDK requires ${found.required}, with no default for the rest.`,
+        );
       if (!member.promise && found.async && name !== "constructor")
         mismatches.push(`${label}: the SDK returns a Promise; bs.ts declares no Promise, so a caller won't wait for it.`);
       if (member.promise && !found.async)
@@ -465,6 +515,7 @@ export function compareWithSdk(declared, shape, required = []) {
       if (unseen.length > 0) unconfirmed.push(`BS.${classPath} event "${event}": ${unseen.join(", ")} not seen beside it.`);
     }
   }
+  mismatches.push(...undeclaredOnSiblings(declared, shape));
   for (const [valuePath, { kind, members }] of declared.values) {
     const definition = shape.resolve(valuePath);
     if (!definition) {
