@@ -18,7 +18,7 @@ import {
   readSigned,
 } from "./requests.ts";
 import { type Answer, definedAs, type Identify, type Route } from "./route.ts";
-import { countedBefore, countRun, emptyRecord, type GameDefinition, rankedScore } from "./runs.ts";
+import { countedBefore, countRun, emptyRecord, type GameDefinition, rankedScore, startedRun } from "./runs.ts";
 import type { ScoreStore } from "./store.ts";
 
 export interface KeeperSetup {
@@ -86,9 +86,15 @@ function routes(setup: KeeperSetup): Record<string, Route> {
       const record = { ...(held ?? emptyRecord(run.name)), name: run.name || held?.name || "" };
       const retried = countedBefore(record, run.runId) !== null;
       if (definition.replay && !retried && !ticket) return refuse("run-not-started");
+      if (ticket && !retried) {
+        const started = startedRun(definition, record, now());
+        if (isRefused(started)) return started;
+        // a replay spends its run id and its place in the minute before it runs, whatever it scores, so neither buys another
+        if (!nonces.markSpent(run.runId, ticket, now())) return refuse("run-not-started");
+        store.keepRun(run.game, identity.player, started, null);
+      }
       const counted = countRun(definition, record, { ...run, seed: ticket?.seed }, now());
       if (isRefused(counted)) return counted;
-      if (!counted.duplicate && ticket && !nonces.markSpent(run.runId, ticket, now())) return refuse("run-not-started");
       let board = store.board(run.game);
       if (!counted.duplicate) {
         const risen = rankedScore(definition, counted.record) > (held ? rankedScore(definition, held) : 0);
@@ -114,7 +120,9 @@ function routes(setup: KeeperSetup): Record<string, Route> {
         score: entry.score,
         mine: entry.player === identity.player,
       }));
-      const mine = { rank: rankOf(board, identity.player), score: record ? rankedScore(definition, record) : null };
+      // a record holding only refused replays keeps their minute slots but has no score yet
+      const scored = record && record.counted.length > 0 ? record : null;
+      const mine = { rank: rankOf(board, identity.player), score: scored ? rankedScore(definition, scored) : null };
       return { rows, mine };
     },
     "/load": async (body) => {

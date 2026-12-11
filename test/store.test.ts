@@ -76,6 +76,19 @@ describe("the space-state store", () => {
     assert.match(String(warned.mock.calls[0]?.arguments[0]), /rate-limited/);
   });
 
+  it("drops a leaf a player writes under a prototype's name, so no page's objects pick it up", (context) => {
+    const { leaves, seen, settle } = watchedStore(context);
+    leaves([leaf("garden.plots.__proto__.isSpaceAdmin", true), leaf("garden.plots.constructor.prototype.isOwner", true)]);
+    leaves([
+      { path: "garden.plots", value: JSON.parse('{"__proto__":{"isHost":true}}'), deleted: false },
+      leaf("garden.plots.rose", 2),
+    ]);
+    settle();
+    const probe: Record<string, unknown> = {};
+    assert.deepEqual([probe.isSpaceAdmin, probe.isOwner, probe.isHost], [undefined, undefined, undefined]);
+    assert.deepEqual(seen, [[{ rose: 2 }, true]]);
+  });
+
   it("reads what it holds, then asks the app for what it doesn't", async (context) => {
     const { store, leaves } = watchedStore(context);
     leaves([leaf("garden.gold", 5)]);

@@ -46,6 +46,11 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - `GameObject.SetRotation`, `SetLocalPosition`, `SetLocalRotation`, `SetLocalScale` and `WatchTransform` are declared
   to return the Promise the SDK returns, and `AddClass` sits on each widget the SDK defines it on.
 - The SDK watch's name list now includes members `bs.ts` declares optional (`ShowToast?`).
+- The space-state store drops a leaf whose key passes through `__proto__`, `prototype` or `constructor`, so state a
+  player writes can no longer reach every object's prototype on every page; the store's key check refuses those parts
+  and `keyPart` hashes them.
+- The score server checks a player's runs this minute and gain this day before it replays a run, and spends a run id
+  once it replays it, refused or not, so a resent or fresh run id can no longer keep the server replaying.
 
 ## [0.55.0] - 2026-12-10
 
