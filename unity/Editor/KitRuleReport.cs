@@ -130,7 +130,7 @@ namespace AltspaceVRKit.SceneChecks
             if (meshes.Count > WalkableMeshColliders)
             {
                 var ground = meshes.OrderByDescending(collider => collider.bounds.size.x * collider.bounds.size.z).First();
-                foreach (var stray in ColliderRoles.StrayMeshColliders(meshes, ground.sharedMesh))
+                foreach (var stray in ColliderRoles.StrayMeshColliders(meshes, ground))
                     section.Findings.Add($"{stray}: {meshes.Count} walkable mesh colliders where the kit keeps {WalkableMeshColliders} (an outdoor map's coarse ground, " +
                                          $"taken here to be the widest, {ColliderRoles.PathOf(ground.transform)}). A mesh catches feet on its steps and the app raycasts " +
                                          "against it constantly; floors, stairs and terraces walk on flat boxes or a slope plane. Skills: generate-geometry, " +
@@ -155,16 +155,21 @@ namespace AltspaceVRKit.SceneChecks
             var section = new Section
             {
                 Rule = "Realtime lights per object on Quest",
-                Note = "A light counts when its position is within its range of an object's bounds (a spot's cone is not narrowed); renderers whose shaders are all unlit are skipped.",
+                Note = "A point or spot light counts when its position is within its range of an object's bounds (a spot's cone is not narrowed), and every " +
+                       "directional light but the main one counts on every object; renderers whose shaders are all unlit are skipped.",
             };
-            var live = Shipped<Light>(scene)
-                .Where(light => light.enabled && (light.type == LightType.Point || light.type == LightType.Spot) &&
-                                (light.lightmapBakeType != LightmapBakeType.Baked || NeedsBake(light)))
+            var live = Shipped<Light>(scene).Where(ShipsOnQuest)
+                .Where(light => light.enabled && (light.lightmapBakeType != LightmapBakeType.Baked || NeedsBake(light)))
                 .ToList();
-            foreach (var renderer in Shipped<Renderer>(scene).Where(renderer => renderer.enabled && IsLit(renderer)))
+            var directional = live.Where(light => light.type == LightType.Directional).ToList();
+            // URP's main light: the scene's sun when it is live, otherwise the brightest directional light
+            var main = directional.Contains(RenderSettings.sun) ? RenderSettings.sun : directional.OrderByDescending(light => light.intensity).FirstOrDefault();
+            var additional = live.Where(light => light.type == LightType.Point || light.type == LightType.Spot || (light.type == LightType.Directional && light != main)).ToList();
+            foreach (var renderer in Shipped<Renderer>(scene).Where(ShipsOnQuest).Where(renderer => renderer.enabled && IsLit(renderer)))
             {
-                var reaching = live.Where(light => (light.cullingMask & (1 << renderer.gameObject.layer)) != 0 &&
-                                                   renderer.bounds.SqrDistance(light.transform.position) < light.range * light.range).ToList();
+                var reaching = additional.Where(light => (light.cullingMask & (1 << renderer.gameObject.layer)) != 0 &&
+                                                         (light.type == LightType.Directional ||
+                                                          renderer.bounds.SqrDistance(light.transform.position) < light.range * light.range)).ToList();
                 if (reaching.Count <= QuestLightsPerObject) continue;
                 section.Findings.Add($"{ColliderRoles.PathOf(renderer.transform)}: reached by {reaching.Count} realtime lights ({string.Join(", ", reaching.Take(6).Select(light => light.name))}), " +
                                      $"over Quest's {QuestLightsPerObject} per object, so Quest leaves some out and its light jumps as the chosen few change. Split it so " +
@@ -180,12 +185,15 @@ namespace AltspaceVRKit.SceneChecks
         static Section TextureSizes(Scene scene)
         {
             var section = new Section { Rule = "Texture sizes on Quest" };
-            var users = new Dictionary<Texture, Renderer>();
-            foreach (var renderer in Shipped<Renderer>(scene))
+            var users = new Dictionary<Texture, string>();
+            foreach (var renderer in Shipped<Renderer>(scene).Where(ShipsOnQuest))
                 foreach (var material in renderer.sharedMaterials.Where(material => material != null))
                     foreach (var texture in material.GetTexturePropertyNameIDs().Select(material.GetTexture).Where(texture => texture != null))
-                        if (!users.ContainsKey(texture)) users[texture] = renderer;
-            var oversized = new List<(string path, int size, Renderer user)>();
+                        if (!users.ContainsKey(texture)) users[texture] = $"on {ColliderRoles.PathOf(renderer.transform)}";
+            foreach (var lightmap in LightmapSettings.lightmaps)
+                foreach (var texture in new Texture[] { lightmap.lightmapColor, lightmap.lightmapDir, lightmap.shadowMask }.Where(texture => texture != null))
+                    if (!users.ContainsKey(texture)) users[texture] = "a baked lightmap of the scene";
+            var oversized = new List<(string path, int size, string user)>();
             foreach (var pair in users)
             {
                 var path = AssetDatabase.GetAssetPath(pair.Key);
@@ -196,7 +204,7 @@ namespace AltspaceVRKit.SceneChecks
                 if (size > QuestTextureSize) oversized.Add((path, size, pair.Value));
             }
             foreach (var (path, size, user) in oversized.OrderByDescending(entry => entry.size))
-                section.Findings.Add($"{path} (on {ColliderRoles.PathOf(user.transform)}): {size} px on Quest, over the {QuestTextureSize} px the Builder's Android " +
+                section.Findings.Add($"{path} ({user}): {size} px on Quest, over the {QuestTextureSize} px the Builder's Android " +
                                      $"textures check warns about, so it takes memory and download the headset can't spare. Set its importer's Android Max Size to " +
                                      $"{QuestTextureSize} or less; {PlentyTextureSize} is plenty for most world textures. Skills: optimize-meshes-and-materials, build-for-each-device.");
             return section;
@@ -210,6 +218,10 @@ namespace AltspaceVRKit.SceneChecks
             scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<T>(true))
                 .Where(component => component.gameObject.activeInHierarchy &&
                                     !component.GetComponentsInParent<Transform>(true).Any(step => step.CompareTag(EditorOnlyTag)));
+
+        // a Platform Filter without mobile anywhere above leaves the object out of the Quest bundle
+        static bool ShipsOnQuest(Component component) =>
+            component.GetComponentsInParent<BS.BSPlatformFilter>(true).All(filter => filter.includeOnMobile);
 
         static IEnumerable<Vector3> TopCorners(Bounds bounds) => new[]
         {
