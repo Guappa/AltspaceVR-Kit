@@ -129,6 +129,21 @@ declare global {
       color?: Vector4;
     }
 
+    // an app service's push to the page: `command` names the service, `evt` what happened
+    interface HostExtensionEvent {
+      command: string;
+      evt: string;
+      data: unknown;
+    }
+
+    // a host extension's answer: `ok` false with an `error` code on a refusal or a timeout, the service's fields beside it
+    interface HostExtensionReply {
+      ok: boolean;
+      error?: string;
+      message?: string;
+      [field: string]: unknown;
+    }
+
     interface RoleToken {
       token: string;
       role: "owner" | "moderator" | "staff" | "visitor";
@@ -156,6 +171,7 @@ declare global {
       On(event: "trigger-axis-update", handler: (event: CustomEvent<TriggerDetail>) => void): void;
       // the local player moved by a teleport of any kind: a script's, a portal's, a seat's, a respawn
       On(event: "player-teleported", handler: (event: CustomEvent<TeleportDetail>) => void): void;
+      On(event: "host-ext", handler: (event: CustomEvent<HostExtensionEvent>) => void): void;
       // each stops the app using that control, while the page still hears it; a block stays until lifted
       SetBlockLeftThumbstick(blocked: boolean): Promise<void>;
       SetBlockRightThumbstick(blocked: boolean): Promise<void>;
@@ -197,6 +213,8 @@ declare global {
       Off(event: string, handler: (event: never) => void): void;
       GetRoleToken(nonce?: string): Promise<RoleToken>;
       SetSpawnPoint(east: number, up: number, north: number, yaw: number): Promise<void>;
+      // asks an app service (`xp`, `instances`, `match`); it resolves with `ok` false rather than rejecting
+      HostExtension?(extension: string, command: string, data: object): Promise<HostExtensionReply>;
       // which room this is and its world: `world` is null outside a SideQuest world, `ok` false when the app can't answer
       GetRoomInfo?(): Promise<{ ok: boolean; error?: string; world?: { isOwner: boolean } | null }>;
       // reaches a graph's On BullSchript Callback Received with this return id, on any object, with no object id needed
@@ -277,6 +295,11 @@ declare global {
       class Renderer {
         SetMaterialColor(name: string, colour: Colour): Promise<void>;
         ClearMaterialProperties(): Promise<void>;
+      }
+
+      // sends any event key through the scene's Grant XP component; its Minimum Seconds counts every key together
+      class GrantXP {
+        GrantKey(key: string): Promise<void>;
       }
 
       // Stop ends the emission and lets the pieces already out live out their life

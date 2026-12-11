@@ -30,3 +30,6 @@ export * from "./environments/host.ts";
 export * from "./environments/look.ts";
 export * from "./environments/record.ts";
 export * from "./environments/schedule.ts";
+export * from "./xpRewards/heldHere.ts";
+export * from "./xpRewards/rewards.ts";
+export * from "./xpRewards/status.ts";

@@ -15,6 +15,8 @@ export const CAPABILITIES = {
   spawnPoint: ["Scene#SetSpawnPoint"],
   graphMessages: ["Scene#SendToVisualScripting"],
   toasts: ["Scene#ShowToast"],
+  xpGrants: ["Unity.GrantXP#GrantKey"],
+  xpStatus: ["Scene#HostExtension"],
   inputNames: ["KeyCode.Space", "ButtonType.PRIMARY", "HandSide.LEFT"],
   inputBlocking: [
     "Scene#SetBlockLeftThumbstick",

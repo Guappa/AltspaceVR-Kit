@@ -222,6 +222,8 @@ export const TEXT = {
       graphMessages: "the page can't hand work to the scene's graphs, so it does that work itself, call by call.",
       toasts:
         "the page's notices (a player arriving) go through the scene's toast graph, or don't show where the world has none.",
+      xpGrants: "the world's XP rewards are never sent, so players earn no XP here.",
+      xpStatus: "the page can't read what a player can still earn, so no reward reads as earnable, while grants still go out.",
       inputNames:
         "the page can't read the app's numbers for those keys, buttons or hands, so control bindings that name them do nothing and a rider steers with the rest.",
       inputBlocking:
@@ -400,5 +402,23 @@ export const TEXT = {
       `Environment: the schedule has reached ${preset}, so the host switches the room to it until the next boundary.`,
     newsMissed: (reason: string): string =>
       `Environment: the other players missed an effect or a change to who may switch (${reason}). A missed effect is gone; a missed grant or revoke still holds while this host runs the room, but a page that missed it hosts next with no granted switchers, and the owner grants them again.`,
+  },
+  xp: {
+    noKeys:
+      "XP: the world named no event keys, so no XP reward was wired. List every key the world grants, as its rules on altvr.app name them.",
+    badKey: (key: string): string =>
+      `XP: "${key}" isn't an event key the app accepts (1 to 64 characters of lowercase letters, digits, _ . and -), so no XP reward was wired. Rename it here and in its rule on altvr.app.`,
+    tooManyKeys: (count: number, most: number): string =>
+      `XP: the world names ${count} event keys and the app takes at most ${most}, so no XP reward was wired. Fold near-identical rewards into fewer keys.`,
+    unnamedKey: (key: string, named: readonly string[]): string =>
+      `XP: "${key}" isn't one of the world's keys (${named.join(", ")}), so it wasn't sent. Add it to the list the rewards were wired with, or fix the name.`,
+    holderPurpose:
+      "the Grant XP component every XP reward goes through; add it in Unity with Tools > AltspaceVR-Kit > Add the XP rewards holder, so no XP reward is sent",
+    noComponent: (holder: string): string =>
+      `XP: "${holder}" carries no Grant XP component the page can reach, so no XP reward is sent. Run Tools > AltspaceVR-Kit > Add the XP rewards holder in Unity, which adds it with a BS Object Id, and upload the scene.`,
+    statusRefused: (error: string): string =>
+      `XP: the app didn't say what this player can earn (${error}), so every reward reads as not earnable until it sends a status. SDK Play mode never loads one; in the app, rejoin if it stays.`,
+    grantFailed: (key: string, reason: string): string =>
+      `XP: the grant of "${key}" didn't reach the scene's Grant XP component (${reason}), so it paid nothing. Check the holder still carries its BS Object Id, then rejoin.`,
   },
 } as const;

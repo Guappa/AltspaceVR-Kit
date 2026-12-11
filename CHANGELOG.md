@@ -6,6 +6,19 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- `wireXpRewards` (`altspacevr-kit/features`): XP rewards through the scene's one Grant XP component. It names the
+  world's keys to the app, checked against the app's key rule and limit, keeps the newest status (a status event
+  outranks the first reply), and gives `grant`, `canEarn`, `status`, `onStatus` and a one-time weekly-limit hook; a
+  watch-only page sends nothing, and each key is throttled apart from its own last grant. `roundsHeldHere` counts the
+  rounds a page saw finish in the current game, so a reward for the whole game pays only those present for a share.
+- Unity: `Tools/AltspaceVR-Kit/Add the XP rewards holder` (`XpRewardsHolder.Add()` for MCP) adds the holder with a
+  BS Object Id and a Grant XP whose Minimum Seconds is 0.
+- SDK types: `Unity.GrantXP#GrantKey`, `Scene.HostExtension` (optional) and the `host-ext` event; capabilities
+  `xpGrants` and `xpStatus`; the XP page's key rule, key limit and status order in `checks/sdk-assumptions.json`.
+- Skill: XP rewards in `share-state-and-sessions` (the feature, few clear keys, the shared cooldown).
+
 ## [0.56.0] - 2026-12-11
 
 ### Added

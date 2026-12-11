@@ -70,5 +70,35 @@
     "page": "settings/all-settings.md",
     "text": "physics_move_speed",
     "where": "kit src/sdk/surfaces.ts, src/sdk/bs.ts MovementChanges"
+  },
+  {
+    "id": "xp-key-pattern",
+    "page": "javascript-api/xp.md",
+    "text": "Keys are 1 to 64 characters long and may contain lowercase letters, digits and `_ . -`",
+    "where": "kit src/features/xpRewards/rewards.ts XP_KEY_PATTERN"
+  },
+  {
+    "id": "xp-named-keys",
+    "page": "javascript-api/xp.md",
+    "text": "A world can name up to 64 keys.",
+    "where": "kit src/features/xpRewards/rewards.ts MOST_XP_KEYS"
+  },
+  {
+    "id": "xp-listen-first",
+    "page": "javascript-api/xp.md",
+    "text": "Start listening first, so you don't miss a change that arrives while you wait for the reply",
+    "where": "kit src/features/xpRewards/rewards.ts (host-ext before the status ask)"
+  },
+  {
+    "id": "xp-reply-yields-to-event",
+    "page": "javascript-api/xp.md",
+    "text": "if (reply.ok && !xpStatus?.loaded) {",
+    "where": "kit src/features/xpRewards/rewards.ts (a loaded status event outranks the first reply)"
+  },
+  {
+    "id": "xp-sender-earns",
+    "page": "javascript-api/xp.md",
+    "text": "XP goes to the player whose client sends it.",
+    "where": "kit src/features/xpRewards/rewards.ts (every page present sends a shared reward)"
   }
 ]
