@@ -25,6 +25,13 @@ export const doorwayTravel = <Area extends string>(record: TravelRecord<Area>, o
   doorwayOpen: open,
 });
 
+// a word past its repeat window, or from a tenure a returning host has yet to outrank, places players but carries nobody
+export const stateOnly = <Area extends string>(record: TravelRecord<Area>): TravelRecord<Area> => ({
+  ...record,
+  carry: false,
+  resetAt: 0,
+});
+
 // A decision is its host's session, as the app vouches for the sender, and that host's own count within it; a record read from space state names no host.
 export interface Decided {
   host: string | null;

@@ -18,6 +18,8 @@ const TAG = "plaza-area";
 const RESET_LEEWAY_MS = 60_000;
 const REPEAT_EVERY_MS = 2000;
 const REPEAT_FOR_MS = 10_000;
+const HEARTBEAT_MS = 3000;
+const PREDECESSOR_WRITE_MS = 3000;
 const LOOK = { tint: { r: 0, g: 0, b: 0 }, glow: { r: 1, g: 1, b: 1 } };
 
 // the page only reads a teleport's position back, so a plain point stands in for the app's vector
@@ -132,14 +134,26 @@ async function board(page: FakePage, extra: Partial<AreaTravelOptions<AreaName>>
   };
 }
 
-async function plaza(count: number): Promise<{ network: Network; travellers: Traveller[] }> {
+async function plaza(
+  count: number,
+  prepare?: (network: Network) => void,
+): Promise<{ network: Network; travellers: Traveller[] }> {
   const network = await arcadeRoom(count);
+  prepare?.(network);
   const travellers: Traveller[] = [];
   for (let index = 0; index < count; index++) travellers.push(await board(network.page(playerOf(index).uid)));
   for (const traveller of travellers) traveller.stand("hall");
   await advance(ROOM_SETTLE_MS + 1000);
   return { network, travellers };
 }
+
+// a page that hears none of the host's words, so it has only records to go on
+const deafen =
+  (index: number) =>
+  (network: Network): void => {
+    const deaf = playerOf(index).uid;
+    network.drops = ({ to, message }) => to.uid === deaf && message.tag === `${TAG}:host`;
+  };
 
 const decide = (traveller: Traveller, area: AreaName, how?: Parameters<AreaTravel<AreaName>["decide"]>[1]): Promise<boolean> =>
   runAs(traveller.page, () => traveller.travel.decide(area, how));
@@ -153,6 +167,23 @@ async function afterOldReset(): Promise<{ network: Network; host: Traveller }> {
   return { network, host };
 }
 
+// the host leaves and the play waits until its heir holds the role
+async function passOn(network: Network, leaving: Traveller, heir: Traveller): Promise<void> {
+  await leave(network, leaving.page.uid);
+  while (!heir.page.game.isHost()) await advance(100);
+}
+
+// the second page hosts and carries the guest to the roof, then hands the role back to the first
+async function roofThenBack(first: Traveller, second: Traveller, guest: Traveller): Promise<void> {
+  await runAs(first.page, () => first.page.handover.handOver());
+  while (!second.page.game.isHost()) await advance(100);
+  await decide(second, "roof", { carry: true });
+  await advance(500);
+  guest.stand("roof");
+  await runAs(second.page, () => second.page.handover.handOver());
+  while (!first.page.game.isHost()) await advance(100);
+}
+
 // a guest is carried by the old host's decision, then the heir makes its first; returns the guest's moves
 async function carriedByOldThenHeir(prepare: (network: Network, heir: Traveller) => void): Promise<AreaName[]> {
   const { network, travellers } = await plaza(3);
@@ -162,8 +193,7 @@ async function carriedByOldThenHeir(prepare: (network: Network, heir: Traveller)
   await advance(500);
   assert.deepEqual(guest.moves, ["yard"]);
   guest.stand("yard");
-  await leave(network, old.page.uid);
-  while (!heir.page.game.isHost()) await advance(100);
+  await passOn(network, old, heir);
   await decide(heir, "roof", { carry: true });
   await advance(500);
   return guest.moves;
@@ -214,16 +244,38 @@ describe("area travel", () => {
     assert.deepEqual(guest.moves, ["yard"], "repeats of one decision carry once");
   });
 
-  it("stops repeating once the window has passed", async () => {
+  it("repeats a carry only within the window, then says its state without one", async () => {
     const { network, travellers } = await plaza(2);
     const [host, guest] = travellers as [Traveller, Traveller];
     const decidedAt = elapsed();
-    network.drops = ({ to }) => to === guest.page && elapsed() - decidedAt <= REPEAT_FOR_MS;
+    const toldAfter: Record<string, unknown>[] = [];
+    network.drops = ({ to, message }) => {
+      if (to !== guest.page) return false;
+      if (elapsed() - decidedAt <= REPEAT_FOR_MS) return true;
+      if (message.tag === `${TAG}:host`) toldAfter.push(message);
+      return false;
+    };
     await decide(host, "yard", { carry: true });
     await advance(REPEAT_FOR_MS * 2);
-    const toldAfter = network.oneShots.filter(({ tag, at }) => tag === `${TAG}:host` && at > decidedAt + REPEAT_FOR_MS);
-    assert.deepEqual(toldAfter, []);
+    assert.ok(toldAfter.length > 0);
+    assert.ok(toldAfter.every(({ carry, resetAt }) => carry === false && resetAt === 0));
     assert.deepEqual(guest.moves, []);
+    assert.equal(guest.travel.view().area, "yard");
+  });
+
+  it("catches up from the host's heartbeat after missing every repeat of a change", async () => {
+    const { network, travellers } = await plaza(2);
+    const [host, guest] = travellers as [Traveller, Traveller];
+    await decide(host, "roof");
+    await advance(500);
+    assert.equal(guest.travel.view().area, "roof");
+    const decidedAt = elapsed();
+    network.drops = ({ to, message }) =>
+      to === guest.page && message.tag === `${TAG}:host` && elapsed() - decidedAt <= REPEAT_FOR_MS;
+    await decide(host, "yard");
+    await advance(REPEAT_FOR_MS + HEARTBEAT_MS + 500);
+    assert.equal(guest.travel.view().area, "yard");
+    assert.equal(guest.spawns.at(-1), "yard");
   });
 
   it("drops a host word that arrives after a newer one, so neither the area nor a carry rolls back", async () => {
@@ -284,7 +336,7 @@ describe("area travel", () => {
   });
 
   it("decides and opens the doorway after adopting a record whose serial is the highest count", async () => {
-    const { network, travellers } = await plaza(4);
+    const { network, travellers } = await plaza(4, deafen(1));
     const [old, heir, forger, guest] = travellers as [Traveller, Traveller, Traveller, Traveller];
     await leave(network, old.page.uid);
     while (!heir.page.game.isHost()) await advance(100);
@@ -331,35 +383,76 @@ describe("area travel", () => {
     await advance(REPEAT_EVERY_MS + 500);
     assert.deepEqual(guest.moves, ["yard"], "the repeat carries while the first word is held back");
     guest.stand("yard");
-    await runAs(first.page, () => first.page.handover.handOver());
-    while (!second.page.game.isHost()) await advance(100);
-    await decide(second, "roof", { carry: true });
-    await advance(500);
-    guest.stand("roof");
-    await runAs(second.page, () => second.page.handover.handOver());
-    while (!first.page.game.isHost()) await advance(100);
+    await roofThenBack(first, second, guest);
     assert.ok(elapsed() < decidedAt + 40_000, "the first page hosts again before its held word lands");
     await advance(decidedAt + 41_000 - elapsed());
     assert.deepEqual(guest.moves, ["yard", "roof"]);
     assert.equal(guest.travel.view().area, "roof");
   });
 
-  it("carries on each decision when a page hosts again, and never repeats its old word", async () => {
+  it("carries nobody on an earlier tenure's held-back word, though it was never heard, once its page hosts again", async () => {
     const { network, travellers } = await plaza(3);
+    const [first, second, guest] = travellers as [Traveller, Traveller, Traveller];
+    let hostingAgain = false;
+    network.delays = ({ from, to, message }) =>
+      from === first.page && to === guest.page && message.tag === `${TAG}:host` && !hostingAgain ? 30_000 : 0;
+    await decide(first, "yard", { carry: true });
+    await advance(500);
+    await roofThenBack(first, second, guest);
+    assert.deepEqual(guest.moves, ["roof"]);
+    hostingAgain = true;
+    // the returning host's own words stay away until the held ones land, so only the tenure floor stands between them and a carry
+    network.drops = ({ from, to, message }) => from === first.page && to === guest.page && message.tag === `${TAG}:host`;
+    await advance(30_000);
+    assert.deepEqual(guest.moves, ["roof"]);
+    network.drops = () => false;
+    await advance(HEARTBEAT_MS + 500);
+    assert.equal(guest.travel.view().area, "roof");
+    assert.deepEqual(guest.moves, ["roof"]);
+  });
+
+  it("carries on a host's word once its tenure proves current after the guest misread a handover", async () => {
+    const { travellers } = await plaza(3);
+    const [first, second, guest] = travellers as [Traveller, Traveller, Traveller];
+    guest.page.game.host = second.page.uid;
+    await advance(1500);
+    guest.page.game.host = first.page.uid;
+    await advance(HEARTBEAT_MS * 3 + 500);
+    await decide(first, "yard", { carry: true });
+    await advance(500);
+    assert.deepEqual(guest.moves, ["yard"]);
+  });
+
+  it("carries on each decision when a page hosts again, and never repeats its old word", async () => {
+    const { travellers } = await plaza(3);
     const [first, second, guest] = travellers as [Traveller, Traveller, Traveller];
     await decide(first, "yard", { carry: true });
     await advance(500);
-    await runAs(first.page, () => first.page.handover.handOver());
-    while (!second.page.game.isHost()) await advance(100);
-    await decide(second, "roof", { carry: true });
-    await advance(500);
-    guest.stand("roof");
-    await runAs(second.page, () => second.page.handover.handOver());
-    while (!first.page.game.isHost()) await advance(100);
+    await roofThenBack(first, second, guest);
     await decide(first, "hall", { carry: true });
     await advance(REPEAT_FOR_MS);
     assert.deepEqual(guest.moves, ["yard", "roof", "hall"]);
     assert.equal(guest.travel.view().area, "hall");
+  });
+
+  it("adopts a later predecessor's record over an earlier host's when it never heard a host word", async () => {
+    const { network, travellers } = await plaza(4, deafen(2));
+    const [first, second, heir, guest] = travellers as [Traveller, Traveller, Traveller, Traveller];
+    await decide(first, "roof");
+    await decide(first, "hall");
+    await decide(first, "roof");
+    await advance(500);
+    assert.equal(heir.travel.view().area, "roof");
+    await passOn(network, first, second);
+    const heldFrom = elapsed();
+    network.stateDelays = (page, path) => (page === heir.page && path === PATH ? 1500 : 0);
+    await decide(second, "yard");
+    await passOn(network, second, heir);
+    assert.ok(elapsed() < heldFrom + 1500, "the heir hosts before the second host's record lands");
+    await advance(PREDECESSOR_WRITE_MS);
+    assert.equal(heir.travel.view().area, "yard");
+    assert.equal((network.valueAt(PATH) as { area: string }).area, "yard");
+    assert.equal(guest.travel.view().area, "yard");
   });
 
   it("resets players on a successor's reset though its clock runs behind its predecessor's", async () => {
@@ -383,7 +476,7 @@ describe("area travel", () => {
   });
 
   it("republishes none of an adopted stranger's carry when the new host opens the doorway", async () => {
-    const { network, travellers } = await plaza(4);
+    const { network, travellers } = await plaza(4, deafen(1));
     const [, heir, stranger, guest] = travellers as [Traveller, Traveller, Traveller, Traveller];
     await leave(network, travellers[0]!.page.uid);
     while (!heir.page.game.isHost()) await advance(100);

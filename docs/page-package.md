@@ -662,7 +662,11 @@ a page that stops hosting stops repeating its word. A joiner is weighed once whe
 carried if it stands in another area. A player in no zone is between areas and is never carried. The doorway carries a
 player on each entry while the record holds it open, unless they already stand in the current area. A carry plays
 behind `veil` where both it and the area's `veil` look are given; a failed one warns with Respawn and rejoining to try.
-The host repeats its latest word every 2 s for 10 s after each change, so a page that missed one is still carried, once.
+The host repeats its latest word every 2 s for 10 s after each change, so a page that missed one is still carried, once,
+and says its current state every 3 s, never with a carry past those 10 s, so a page that missed every repeat still follows the area and doorway.
+A word names its page's tenure (the times it has become host in its session) and revision: a guest takes only a word outranking all
+it heard from that session, and a page hosting again carries nobody until it is heard in a tenure above the last one its guests knew.
+A new host that heard no host word since joining takes a record landing just after the handover; otherwise it starts from the last word it took.
 Without the app's `teleport` or `spawnPoint` capability nothing moves, said once at wiring. A watch-only page carries
 nobody and decides nothing. Bad options throw with every problem named; the lines read from `TEXT.areaTravel`.
 
