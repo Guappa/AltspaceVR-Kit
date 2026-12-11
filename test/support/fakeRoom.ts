@@ -54,6 +54,7 @@ const cancel = (timer: unknown): void => {
 };
 
 Date.now = () => clock.now + (clock.current?.skew ?? 0);
+performance.now = () => clock.now - START;
 globalThis.setTimeout = ((callback: () => void, ms?: number) => addTimer(callback, ms, false)) as unknown as typeof setTimeout;
 globalThis.setInterval = ((callback: () => void, ms?: number) => addTimer(callback, ms, true)) as unknown as typeof setInterval;
 globalThis.clearTimeout = cancel as typeof clearTimeout;

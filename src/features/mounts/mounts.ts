@@ -1,4 +1,4 @@
-import { guardOwned, type OwnedKey, PREDECESSOR_WRITE_MS } from "../../net/owned.ts";
+import { guardOwned, hostTenure, type OwnedKey } from "../../net/owned.ts";
 import { wireRequests } from "../../net/requests.ts";
 import type { HostedRoom } from "../../net/room.ts";
 import { readTagged, senderOf } from "../../sdk/oneShots.ts";
@@ -99,7 +99,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   let doubtedAt: number | null = null;
   // the ride this page got off once the room's record moved on, which the host putting it back gets the rider on again
   let dropped: { mount: number; ride: number } | null = null;
-  let hostSince: number | null = null;
+  const tenure = hostTenure(room);
   let blockWarned = false;
   let disposed = false;
 
@@ -120,16 +120,9 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     for (const setter of blockers) void app[setter]?.(blocked);
   };
 
-  // read on every check, so a role taken counts from at most one check late
-  const tookHostAt = (): number | null => {
-    if (!room.isHost()) hostSince = null;
-    else hostSince ??= Date.now();
-    return hostSince;
-  };
   // the outgoing host's grant can land after the handover, and putting the older record back would throw its rider off
   const fromPredecessor = (mount: number, value: unknown): boolean => {
-    const since = tookHostAt();
-    if (since === null || Date.now() - since > PREDECESSOR_WRITE_MS) return false;
+    if (!tenure.justTookOver()) return false;
     const record = readMountRecord(value);
     return record !== null && record.ride > records[mount]!.ride;
   };
@@ -312,7 +305,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
 
   const checkTimer = setInterval(() => {
     const now = Date.now();
-    tookHostAt();
+    tenure.mark();
     settleDoubt(now);
     if (room.isHost()) tend(now);
   }, CHECK_MS);

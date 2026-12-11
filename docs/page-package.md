@@ -629,6 +629,47 @@ as colours whose alpha is how much applies. They live in `unity/Shaders/KitCoat.
 world's own shaders include; a test holds the skill's table to the include. Snowfall that follows each player is a
 particle system the Unity package's `PlayerSnowfall` attaches to the local player, named in `particles` like any other.
 
+## Travel between areas
+
+A world with several areas follows one current area the host decides, as `skills/make-scene-transitions` lays out.
+
+```ts
+import { travelVeil, wireAreaTravel } from "altspacevr-kit/features";
+
+const veil = await travelVeil(veilShell, { sounds: veilShell.GetComponent(BS.CT.AudioSource) });
+const travel = await wireAreaTravel(scene, store, garden, {
+  path: "garden.area", tag: "garden-area", initial: "hall",
+  areas: {
+    hall: { arrival: { point: vec(0, 0, 0), yaw: 0 }, zone: hallZone },
+    yard: { arrival: { point: vec(40, 0, 12), yaw: 90 }, zone: yardZone, veil: { tint: dusk, glow: amber } },
+  },
+  doorway: yardDoorway, veil,
+});
+travel.decide("yard", { carry: true }); // on the host; false and nothing changes on any other page
+travel.openDoorway(true);
+const { area, standing, doorwayOpen, decision } = travel.view();
+```
+
+The host keeps one record at `path`, `guardOwned` putting it back over anyone else's: `serial` (a count of writes),
+`decision` (the deciding host page's own count of its decisions in its session), `area`, `carry`, `resetAt` (the host's clock when the decision was a `decide(area, { reset: true })`,
+0 when not) and `doorwayOpen`. Every page moves its spawn point to the record's area's arrival whenever the area changes. A
+carry happens only on the host's own one-shot on `${tag}:host`, believed from the host the room knows, never from a
+record anyone could write: once per decision, known by the sender's session as the app reports it and its `decision`, and only for a player standing in an area's zone (`watchLocalPresence`)
+other than the decided one, when the decision says `carry`. A reset carries everyone standing in an area to the
+arrival once, like any other decision; a joiner takes one only when it was not in the record read on loading
+and is newer than its join, less a minute for clocks that disagree. No record or other host feeds a page's count, and
+a page that stops hosting stops repeating its word. A joiner is weighed once when the room has settled (`ROOM_SETTLE_MS`, or `settleMs`) against the record then:
+carried if it stands in another area. A player in no zone is between areas and is never carried. The doorway carries a
+player on each entry while the record holds it open, unless they already stand in the current area. A carry plays
+behind `veil` where both it and the area's `veil` look are given; a failed one warns with Respawn and rejoining to try.
+The host repeats its latest word every 2 s for 10 s after each change, so a page that missed one is still carried, once,
+and says its current state every 3 s, never with a carry past those 10 s, so a page that missed every repeat still follows the area and doorway.
+A word names its page's tenure (the times it has become host in its session) and revision: a guest takes only a word outranking all
+it heard from that session, and a page hosting again carries nobody until it is heard in a tenure above the last one its guests knew.
+A new host that heard no host word since joining takes a record landing just after the handover; otherwise it starts from the last word it took.
+Without the app's `teleport` or `spawnPoint` capability nothing moves, said once at wiring. A watch-only page carries
+nobody and decides nothing. Bad options throw with every problem named; the lines read from `TEXT.areaTravel`.
+
 ## Mounts and controls
 
 A mount (a horse, a cart, a boat) is scene-built: a synced physics body with an SDK seat on it and a drive graph that

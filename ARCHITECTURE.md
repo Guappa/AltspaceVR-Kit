@@ -135,6 +135,10 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   `travelVeil.ts` pins a world's shell round the page's own player's head and plays one 0-to-1 timeline in `_Tint`'s
   alpha (`_Glow` the swirl's colour): shut at `VEIL_SHUT_AT`, the jump, the rush to `VEIL_OPEN_FROM`, then open; a failed
   jump still opens. The world's shader draws every beat from that value.
+  `areaTravel/` follows the room's current area: `record.ts` the record and its reader, `host.ts` the records a host
+  decision or doorway change leads to and the pure rule for when a page carries its player, `areaTravel.ts` the wiring
+  (the record as a key the host owns, carries only on the host's one-shot, once per decision and once for a joiner
+  after the room settles, the spawn point following the area, the doorway, `travelVeil` round each carry).
 - `src/text.ts` holds every sentence the kit writes, to a player or the console, but the maths', which
   `src/math/messages.ts` holds so math imports nothing outside math. Words a player reads that belong to a world come
   in as parameters.
