@@ -343,4 +343,56 @@ export const TEXT = {
     sentHome: (mount: number, seconds: number): string =>
       `Mount ${mount}: nobody has ridden it for ${seconds} s, so its graph takes it back to its home marker.`,
   },
+  environments: {
+    badLooks: (problems: readonly string[]): string =>
+      `Environment: the options can't be shown by the graph, so nothing was wired. ${problems.join(" ")}`,
+    badNumber: (where: string, field: string, value: unknown): string =>
+      `${where}: ${field} is ${JSON.stringify(value)}, which isn't a finite number (a rotation is three of them).`,
+    badColour: (where: string, field: string, value: unknown): string =>
+      `${where}: ${field} is ${JSON.stringify(value)}, which isn't a colour; write it as "#rrggbb" or "#rrggbbaa".`,
+    badShaderName: (where: string, name: string): string =>
+      `${where}: "${name}" isn't a shader property name (letters, digits and _, not starting with a digit), so no graph could set it.`,
+    badSwitch: (where: string, name: string, value: unknown): string =>
+      `${where}: particles "${name}" is ${JSON.stringify(value)}; give true to play it or false to stop it.`,
+    badFade: (where: string, value: unknown): string =>
+      `${where}: fadeSeconds is ${JSON.stringify(value)}; give 0 or more seconds.`,
+    unknownName: (where: string, what: string, name: string, known: readonly string[]): string =>
+      `${where}: no ${what} named "${name}" (the world has ${known.length > 0 ? known.join(", ") : "none"}). Add it to the options' list in the graph's order, or fix the name.`,
+    notInBase: (preset: string, channel: string): string =>
+      `${preset}: sets ${channel}, which the base look doesn't, so a page wouldn't know what to fade it back to. Give it a starting value in base.`,
+    noPresets: "Environment: there are no presets, so there is nothing to switch to. Add at least one under presets.",
+    badHours: (where: string, hours: readonly string[]): string =>
+      `${where}: hours ${JSON.stringify(hours)} must be two "HH:MM" times from 00:00 to 24:00.`,
+    emptyHours: (where: string, hours: readonly string[]): string =>
+      `${where}: hours ${JSON.stringify(hours)} start and end at the same minute, so the entry never holds. Leave hours out for the whole day.`,
+    badDays: (where: string, days: readonly string[]): string =>
+      `${where}: days ${JSON.stringify(days)} must be two "MM-DD" dates of the year.`,
+    openEntry: (where: string): string =>
+      `${where}: has neither hours nor days, so it would hold at every moment and hide every entry after it. Use otherwise for that.`,
+    refusals: {
+      unknownPreset: "the preset isn't one this build knows",
+      unknownEffect: "the effect isn't one this build knows",
+      showing: "the room already shows that preset",
+      notAllowed: "the player isn't the world's owner, a named switcher or one the owner granted",
+      ownerOnly: "only the world's owner may change who switches",
+      noGrants: "the world doesn't let its owner grant switching in play (switchers.ownerGrants)",
+      tooMany: "the owner has already granted the most players a record holds",
+      stale: "the request names a change the room has moved past (another switch landed first)",
+    },
+    turnedDown: (want: string, name: string, reason: string): string =>
+      `Environment: the host turned down ${name}'s ${want}, as ${reason}.`,
+    unknownPreset: (preset: string, known: readonly string[]): string =>
+      `Environment: there is no preset "${preset}", so nothing was sent. The world has ${known.join(", ")}.`,
+    unknownEffect: (effect: string, known: readonly string[]): string =>
+      `Environment: there is no effect "${effect}", so nothing was sent. The world has ${known.length > 0 ? known.join(", ") : "none"}.`,
+    showing: (preset: string): string => `Environment: the room already shows ${preset}, so there is nothing to switch.`,
+    notAllowed:
+      "Environment: this player may not switch the look, so nothing was sent. The world's owner can switch it, and can let others in the world's switchers options or, where the world allows it, grant them in play.",
+    ownerOnly:
+      "Environment: only the world's owner may change who switches the look, and the app doesn't report this player as the owner (SDK Play mode never does). Ask the owner, in the published world.",
+    noGrants:
+      "Environment: this world doesn't let its owner grant switching in play. Set switchers.ownerGrants in the world's environment options, or name the players in switchers.uids.",
+    scheduled: (preset: string): string =>
+      `Environment: the schedule has reached ${preset}, so the host switches the room to it until the next boundary.`,
+  },
 } as const;

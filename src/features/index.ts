@@ -25,3 +25,8 @@ export * from "./mounts/host.ts";
 export * from "./mounts/intentLink.ts";
 export * from "./mounts/mounts.ts";
 export * from "./mounts/record.ts";
+export * from "./environments/environments.ts";
+export * from "./environments/host.ts";
+export * from "./environments/look.ts";
+export * from "./environments/record.ts";
+export * from "./environments/schedule.ts";

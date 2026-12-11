@@ -118,6 +118,11 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   host serves and when it frees a mount or sends it home, `intentLink.ts` the intents to the mount's graph on change at
   a capped rate, `mounts.ts` the wiring (claim through the host, the rider's beat, getting on and off through the
   graph, blocking the app's own use of the controls while riding). The mount moves in its own graph, never the page.
+  `environments/` is the room's one look: `look.ts` presets as data over a base, the blend and the text the scene's
+  environment graph reads (the layout `unity/Editor/EnvironmentGraph.cs` shares), `schedule.ts` presets by hours and
+  days, `record.ts` the record and the requests for it, `host.ts` who may switch and what the host serves, and
+  `environments.ts` the wiring (requests through the host, the record as a key it owns, each page sending its graph the
+  blend at this moment and the seconds left, effects fired once per event, the schedule applied on the host).
   `shows.ts` plays a timeline from its shared start: the cue a late joiner lands in with the seconds into it, every
   later cue on time, every cue a late timer slept through. `comfortSettings.ts` keeps each player's own comfort
   choices (turning, reduced flashing, reduced motion) through `savedChoices` for whatever the world turns, flashes or

@@ -14,17 +14,12 @@ import {
   type Network,
   runAs,
 } from "./support/fakeRoom.ts";
+import { type GraphMessage, recordGraphMessages } from "./support/graphMessages.ts";
 
 const TIMING = { beatSeconds: 2, silentReleaseAfterSeconds: 8, homeAfterSeconds: 30 };
 const GRAPHS = ["mount-a", "mount-b"];
 
 afterEach(closeRooms);
-
-interface GraphMessage {
-  id: string;
-  data: unknown;
-  at: number;
-}
 
 interface Stable {
   network: Network;
@@ -61,10 +56,7 @@ function wire(world: Stable, page: FakePage, options: Partial<MountOptions> = {}
     },
   ]);
   Object.assign(page.scene, {
-    SendToVisualScripting: (id: string, data: unknown) => {
-      world.graph.get(page.uid)!.push({ id, data, at: elapsed() });
-      return Promise.resolve();
-    },
+    SendToVisualScripting: recordGraphMessages(world.graph.get(page.uid)!),
     ...Object.fromEntries(setters),
   });
   for (const setter of lacking) Reflect.deleteProperty(page.scene, setter);
