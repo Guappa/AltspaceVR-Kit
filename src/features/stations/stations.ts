@@ -306,10 +306,24 @@ export async function wireStations<State, Input>(
     requests.send({ station, want: "leave", run: records[station]!.run });
   };
 
+  // a new host may have missed the last host's words, so each run it inherits gets a session and a full silence window first
+  const takeOver = (now: number): void => {
+    for (const station of stations) {
+      if (records[station]!.phase !== "playing") continue;
+      locals[station]!.phaseSeenAt = now;
+      announce(station, false);
+      sync(station, false);
+    }
+  };
+
+  let hosting = false;
   const playTimer = setInterval(playOn, options.tickMs);
   const checkTimer = setInterval(() => {
     const now = Date.now();
-    if (room.isHost()) {
+    const host = room.isHost();
+    if (host && !hosting) takeOver(now);
+    hosting = host;
+    if (host) {
       freeIdleMachines(now);
       announceAll(now);
     }

@@ -330,4 +330,12 @@ describe("the Node host's front door", () => {
     assert.equal(addressKey("::ffff:198.51.100.2"), "198.51.100.2");
     assert.equal(addressKey("198.51.100.2"), "198.51.100.2");
   });
+
+  it("counts an IPv4-mapped IPv6 caller by its IPv4 address, in any spelling", () => {
+    assert.equal(addressKey("::ffff:c633:6402"), "198.51.100.2");
+    assert.equal(addressKey("::FFFF:C633:6403"), "198.51.100.3");
+    assert.equal(addressKey("0:0:0:0:0:ffff:198.51.100.4"), "198.51.100.4");
+    assert.equal(addressKey("::ffff:0:c633:6402"), "0:0:0:0::/64");
+    assert.equal(addressKey("2001:db8::198.51.100.2"), "2001:db8:0:0::/64");
+  });
 });

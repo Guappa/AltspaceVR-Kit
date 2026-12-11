@@ -415,6 +415,25 @@ describe("an arcade machine", () => {
     assert.equal(machines[1]!.view(0).record.phase, "idle");
   });
 
+  it("keeps a run going through a handover to a host that missed the last host's words on it", async () => {
+    const { network, pages, machines } = await arcade(3);
+    const [first, next, player] = pages as [FakePage, FakePage, FakePage];
+    network.drops = ({ to, message }) => to === next && message.tag === "arcade:host";
+    await act(player, () => machines[2]!.claim(0));
+    await advance((FREEING.silentFreeAfterSeconds + 2) * 1000);
+    assert.equal(machines[1]!.view(0).state, null, `${next.label} has no session for the run`);
+    network.drops = () => false;
+    crash(network, first.uid);
+    await advance(12_000);
+    assert.equal(next.game.host, next.uid);
+    await advance((FREEING.silentFreeAfterSeconds + 2) * 1000);
+    for (const index of [1, 2]) {
+      const view = machines[index]!.view(0);
+      assert.deepEqual([view.record.phase, view.record.player], ["playing", player.uid], `${pages[index]!.label}`);
+    }
+    assert.ok(machines[1]!.view(0).state !== null, `${next.label} watches the run`);
+  });
+
   it("lets go for a player who walked away from the machine", async () => {
     const { pages, machines, near } = await arcade(2);
     await act(pages[1]!, () => machines[1]!.claim(0));
