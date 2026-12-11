@@ -9,6 +9,7 @@ Shader "AltspaceVR-Kit/Coat Lit"
         [MainColor] _BaseColor ("Base Color", Color) = (1, 1, 1, 1)
         [ToggleUI] _AlphaClip ("Alpha Clipping", Float) = 0
         _Cutoff ("Alpha Cutoff", Range(0, 1)) = 0.5
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Render Face", Float) = 2
         [NoScaleOffset] _MaskMap ("Mask Map (R Metallic, G Occlusion, A Smoothness)", 2D) = "white" {}
         _Metallic ("Metallic", Range(0, 1)) = 0
         _Smoothness ("Smoothness", Range(0, 1)) = 0.5
@@ -89,6 +90,7 @@ Shader "AltspaceVR-Kit/Coat Lit"
         {
             Name "ForwardLit"
             Tags { "LightMode" = "UniversalForward" }
+            Cull [_Cull]
 
             HLSLPROGRAM
             #pragma target 2.0
@@ -287,6 +289,7 @@ Shader "AltspaceVR-Kit/Coat Lit"
         {
             Name "ShadowCaster"
             Tags { "LightMode" = "ShadowCaster" }
+            Cull [_Cull]
 
             ZWrite On
             ZTest LEqual
@@ -307,6 +310,7 @@ Shader "AltspaceVR-Kit/Coat Lit"
         {
             Name "DepthOnly"
             Tags { "LightMode" = "DepthOnly" }
+            Cull [_Cull]
 
             ZWrite On
             ColorMask R
@@ -325,6 +329,7 @@ Shader "AltspaceVR-Kit/Coat Lit"
         {
             Name "DepthNormals"
             Tags { "LightMode" = "DepthNormals" }
+            Cull [_Cull]
 
             ZWrite On
 
