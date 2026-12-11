@@ -358,6 +358,17 @@ describe("a mount's rider lock through trouble", () => {
     assert.equal(mounts[0]!.view(0).rider, null);
   });
 
+  it("puts back no record once the host's page disposes its mounts", async () => {
+    const world = await stable(2);
+    const { network, pages, mounts } = world;
+    await advance(5000);
+    await act(pages[0]!, () => mounts[0]!.dispose());
+    const written = { ride: 7, rider: pages[1]!.uid };
+    await act(pages[1]!, () => pages[1]!.scene.SpaceStateSet("stable.mounts.0", written));
+    await advance(1000);
+    assert.deepEqual(network.valueAt("stable.mounts.0"), written);
+  });
+
   it("keeps the rider on through a free record any player writes, once the host puts its own back", async () => {
     const world = await mounted(3, 1);
     const { pages, mounts } = world;

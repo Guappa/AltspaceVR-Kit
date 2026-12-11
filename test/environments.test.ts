@@ -542,4 +542,55 @@ describe("the room's look", () => {
     await advance(2000);
     for (const page of world.pages) assert.deepEqual(effectsSent(world, page), []);
   });
+
+  it("leaves nothing guarding the record once the host's page disposes it and wires the room's look again", async () => {
+    const world = await plaza(2);
+    await advance(5000);
+    const host = world.pages[0]!;
+    await act(host, () => world.looks[0]!.dispose());
+    world.looks[0] = await wire(world, host, {});
+    const from = elapsed();
+    await act(world.pages[OWNER]!, () => world.looks[OWNER]!.switchTo("night"));
+    await advance(3000);
+    assert.deepEqual(presets(world), ["night", "night"]);
+    assert.equal((world.network.valueAt("plaza.look") as { preset: string }).preset, "night");
+    assert.equal(linesSince(from, "changed by someone other").length, 0);
+  });
+
+  it("converges every page on the host's resting look when the room has no record and their clocks disagree", async () => {
+    const minute = 60_000;
+    const startsAt = Math.ceil((Date.now() + 5 * minute) / minute) * minute;
+    const clockTime = (milliseconds: number): string => new Date(milliseconds).toISOString().slice(11, 16);
+    const schedule: EnvironmentSchedule = {
+      entries: [{ preset: "winter", hours: [clockTime(startsAt), clockTime(startsAt + 30 * minute)] }],
+      otherwise: "day",
+    };
+    const network = await arcadeRoom(2);
+    network.owner = playerOf(OWNER).uid;
+    const pages = [0, 1].map((index) => network.page(playerOf(index).uid));
+    pages[1]!.skew = 10 * minute;
+    const world: Plaza = { network, pages, looks: [], graph: new Map(), effectsHeard: new Map() };
+    for (const page of pages) world.looks.push(await wire(world, page, { schedule }));
+    assert.deepEqual(presets(world), ["day", "winter"], "each page starts from its own clock");
+    await advance(2000);
+    assert.deepEqual(presets(world), ["day", "day"]);
+    assert.equal((network.valueAt("plaza.look") as { preset: string }).preset, "day");
+    assert.deepEqual(channelOf(lastLook(world, pages[1]!), "particles").to, [0, 0, 0, 0]);
+  });
+
+  it("plays two effects in the order pressed when the page holding them becomes host", async () => {
+    const world = await plaza(3);
+    const [host, owner] = [world.pages[0]!, world.pages[OWNER]!];
+    world.network.drops = ({ from, to }) => from === owner && to === host;
+    await act(owner, () => {
+      world.looks[OWNER]!.fire("fireworks");
+      world.looks[OWNER]!.fire("lanterns");
+    });
+    await advance(500);
+    await leave(world.network, host.uid);
+    world.network.drops = () => false;
+    await advance(5000);
+    assert.equal(owner.game.isHost(), true);
+    for (const page of world.pages.slice(1)) assert.deepEqual(world.effectsHeard.get(page.uid), ["fireworks", "lanterns"]);
+  });
 });

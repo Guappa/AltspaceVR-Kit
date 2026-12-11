@@ -146,6 +146,8 @@ export async function wireEnvironment(
   // who the owner lets switch, as this page last served it or heard it from the host the room knows; anyone may write a record
   let heard: EnvironmentAuthority = { grants: 0, switchers: [] };
   let hostSince: number | null = null;
+  // a resting record differs with each page's clock, so until one is stored the host stores its own for every page to follow
+  let stored = false;
   let disposed = false;
   const me = (): string => room.me() ?? "";
 
@@ -193,12 +195,26 @@ export async function wireEnvironment(
     draining = false;
   };
 
+  // a press served on this page goes out in full before the next waiting one is sent, so effects play in the order pressed
+  const delivering = (work: () => void): void => {
+    const insideDrain = draining;
+    draining = true;
+    work();
+    draining = insideDrain;
+    if (!insideDrain) drain();
+  };
+
   const follow = (next: EnvironmentRecord, live: boolean, first = false): void => {
     if (disposed) return;
     const previous = record;
     record = next;
     const now = Date.now();
-    if (first || next.change !== previous.change || next.fadeStartedAt !== previous.fadeStartedAt) {
+    if (
+      first ||
+      next.change !== previous.change ||
+      next.fadeStartedAt !== previous.fadeStartedAt ||
+      next.preset !== previous.preset
+    ) {
       startedAt = timelineStartedAt({ stampedAt: next.fadeStartedAt, leadSeconds: 0 }, live, now);
       show(now);
     }
@@ -238,6 +254,7 @@ export async function wireEnvironment(
   // the record goes out before this page acts on it, so a press served on the way can't be overtaken by an older record
   const apply = (next: EnvironmentRecord): void => {
     const served = withAuthority(next);
+    stored = true;
     void owned.write(key, storedEnvironment(served));
     follow(served, true);
   };
@@ -248,11 +265,15 @@ export async function wireEnvironment(
       .catch((error: unknown) => console.warn(TEXT.environments.newsMissed(errorCode(error))));
   };
 
-  follow(readEnvironmentRecord(await store.read(options.path, FEATURE), names) ?? record, false, true);
+  const initial = readEnvironmentRecord(await store.read(options.path, FEATURE), names);
+  stored = initial !== null;
+  follow(initial ?? record, false, true);
   store.watch(options.path, (value, live) => {
     // the host's own record is the newest, and a predecessor's it takes on is adopted before this
     if (disposed || room.isHost()) return;
-    follow(readEnvironmentRecord(value, names) ?? restingAt(Date.now()), live);
+    const heardRecord = readEnvironmentRecord(value, names);
+    stored ||= heardRecord !== null;
+    follow(heardRecord ?? restingAt(Date.now()), live);
   });
 
   // a record can't say who wrote it, so effects and grants are believed only from the host the room knows
@@ -277,12 +298,14 @@ export async function wireEnvironment(
       return;
     }
     if ("uid" in request) heard = { grants: outcome.grants, switchers: outcome.switchers };
-    apply(outcome);
-    if ("uid" in request) tell(heard);
-    if (request.want === "effect") {
-      fire(request.effect);
-      tell({ effect: request.effect, id: outcome.effect });
-    }
+    delivering(() => {
+      apply(outcome);
+      if ("uid" in request) tell(heard);
+      if (request.want === "effect") {
+        fire(request.effect);
+        tell({ effect: request.effect, id: outcome.effect });
+      }
+    });
   });
 
   const followSchedule = (now: number): void => {
@@ -300,9 +323,15 @@ export async function wireEnvironment(
     apply({ ...record, serial: record.serial + 1 });
   };
 
+  const publishResting = (): void => {
+    if (stored || !room.isHost() || room.watchOnly) return;
+    apply(record);
+  };
+
   const checkTimer = setInterval(() => {
     const now = Date.now();
     tookHostAt();
+    publishResting();
     restoreAuthority();
     for (const lane of Object.values(lanes)) if (lane.asked && now - lane.asked.at >= ASK_LAPSES_MS) lane.asked = null;
     drain();
@@ -358,6 +387,7 @@ export async function wireEnvironment(
       }
       app.Off("one-shot", hear);
       clearInterval(checkTimer);
+      owned.dispose();
     },
   };
 }

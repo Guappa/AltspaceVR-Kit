@@ -287,6 +287,7 @@ export async function wireStations<State, Input>(
       clearInterval(playTimer);
       clearInterval(checkTimer);
       sessions.dispose();
+      owned.dispose();
     },
   };
 }

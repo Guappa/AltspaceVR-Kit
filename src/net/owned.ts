@@ -13,6 +13,8 @@ export interface OwnedKey {
 
 export interface OwnedWrites {
   write(key: OwnedKey, value: unknown): Promise<void>;
+  // the store keeps its screens, so a disposed guard stands aside rather than put back a record its feature no longer runs
+  dispose(): void;
 }
 
 // the host's own writes come back within this, any of them possibly behind a newer one it has made since
@@ -30,7 +32,8 @@ export function guardOwned(store: Store, game: HostedRoom, owned: readonly Owned
   const leftToHost = new Set<string>();
   let episode = game.claimEpisode;
   const restored = new Set<string>();
-  const mayWrite = (): boolean => game.isHost() && !game.watchOnly;
+  let disposed = false;
+  const mayWrite = (): boolean => !disposed && game.isHost() && !game.watchOnly;
   const write = (key: OwnedKey, value: unknown): Promise<void> => {
     // a page that can't follow the room's build never writes state newer code reads
     if (game.watchOnly) {
@@ -38,7 +41,7 @@ export function guardOwned(store: Store, game: HostedRoom, owned: readonly Owned
       leftToHost.add(key.path);
       return Promise.resolve();
     }
-    if (!game.isHost()) return Promise.resolve();
+    if (!mayWrite()) return Promise.resolve();
     const now = Date.now();
     const entry = { value, at: now };
     written.set(key.path, [...recentWrites(key.path, now), entry]);
@@ -75,5 +78,10 @@ export function guardOwned(store: Store, game: HostedRoom, owned: readonly Owned
       return false;
     });
   }
-  return { write };
+  return {
+    write,
+    dispose() {
+      disposed = true;
+    },
+  };
 }
