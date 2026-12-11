@@ -59,6 +59,8 @@ export const TEXT = {
   },
   stateKeys: {
     emptyPart: "a dotted part is empty, from a doubled or trailing dot or an empty name",
+    prototypePart: (part: string): string =>
+      `the part "${part}" names a JavaScript object's prototype, which every page would read back as part of every object; pass a player-chosen name through keyPart`,
     partTooLong: (part: string, limit: number): string =>
       `the part "${part}" has ${part.length} characters, over the ${limit} a part may hold`,
     encodedPartTooLong: (part: string, bytes: number, limit: number): string =>

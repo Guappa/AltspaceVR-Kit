@@ -24,11 +24,20 @@ import {
 } from "./support/scoreServerRig.ts";
 
 const BOUNDS = { maxScorePerRun: 50, maxRunsPerMinute: 10, maxGainPerDay: 500 };
+const replays = { tight: 0 };
 const GAMES: Record<string, GameDefinition> = {
   // scored by the server alone: one point per input that names the run's seed
   stack: { bounds: BOUNDS, ranking: "best", replay: (seed, inputs) => inputs.filter((input) => input === seed).length },
   sprint: { bounds: BOUNDS, ranking: "total" },
   "drop-and-merge": TEMPLATE_GAMES["drop-and-merge"]!,
+  tight: {
+    bounds: { maxScorePerRun: 1, maxRunsPerMinute: 2, maxGainPerDay: 1 },
+    ranking: "best",
+    replay: (seed, inputs) => {
+      replays.tight += 1;
+      return inputs.filter((input) => input === seed).length;
+    },
+  },
 };
 
 describe("the Node score server, over real HTTP", () => {
@@ -114,6 +123,31 @@ describe("the Node score server, over real HTTP", () => {
     assert.deepEqual([borrowed.status, borrowed.body.refused], [422, "run-not-started"]);
     const retried = await post("/run", { token: await tokenFor("account-ben"), game: "stack", runId, inputs: [seed] });
     assert.deepEqual([retried.body.score, retried.body.duplicate], [1, true]);
+  });
+
+  it("replays a run id once even when it is refused, and replays nothing for a player past the minute's runs or the day's gain", async () => {
+    const tight = async (subject: string, runId: string, inputs: string[]): Promise<Posted> =>
+      post("/run", { token: await tokenFor(subject), game: "tight", runId, inputs });
+    const outOfBounds = await startRun();
+    const refusedOnce = await tight("account-eve", outOfBounds.runId, [outOfBounds.seed, outOfBounds.seed]);
+    assert.deepEqual([refusedOnce.status, refusedOnce.body.refused], [422, "score-out-of-bounds"]);
+    for (let again = 0; again < 3; again++) {
+      const resent = await tight("account-eve", outOfBounds.runId, [outOfBounds.seed, outOfBounds.seed]);
+      assert.deepEqual([resent.status, resent.body.refused], [422, "run-not-started"]);
+    }
+    assert.equal(replays.tight, 1);
+    const second = await startRun();
+    assert.equal((await tight("account-eve", second.runId, [second.seed, second.seed])).body.refused, "score-out-of-bounds");
+    const third = await startRun();
+    assert.deepEqual((await tight("account-eve", third.runId, [third.seed])).body.refused, "too-many-runs");
+    assert.equal(replays.tight, 2);
+    const eveBoard = await post("/board", { token: await tokenFor("account-eve"), game: "tight" });
+    assert.deepEqual(eveBoard.body, { rows: [], mine: { rank: null, score: null } });
+    const scored = await startRun();
+    assert.equal((await tight("account-finn", scored.runId, [scored.seed])).body.score, 1);
+    const pastTheDay = await startRun();
+    assert.deepEqual((await tight("account-finn", pastTheDay.runId, [pastTheDay.seed])).body.refused, "daily-gain-exceeded");
+    assert.equal(replays.tight, 3);
   });
 
   it("answers an inherited name as no such game, and a body naming a refusal as the request it is", async () => {

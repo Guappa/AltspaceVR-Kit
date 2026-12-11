@@ -1,6 +1,6 @@
 import { TEXT } from "../text.ts";
 import { errorCode } from "./errors.ts";
-import { type Branch, isPlainObject, stateWriteProblem } from "./stateKeys.ts";
+import { type Branch, isPlainObject, reachesPrototype, stateWriteProblem } from "./stateKeys.ts";
 import { queueStateWrites } from "./stateWrites.ts";
 
 // a write arrives one leaf per event, old leaves deleted first, so watchers wait for the burst to end
@@ -71,7 +71,8 @@ export function createStore(scene: StateScene): Store {
 
   const setLeaves = (path: string, value: unknown): void => {
     if (!isPlainObject(value)) {
-      leaves.set(path, value);
+      // any player may write any key, and the kit's own writes never hold these parts
+      if (!reachesPrototype(path.split("."))) leaves.set(path, value);
       return;
     }
     for (const [key, member] of Object.entries(value)) setLeaves(`${path}.${key}`, member);
@@ -88,7 +89,7 @@ export function createStore(scene: StateScene): Store {
       built ??= {};
       let node = built;
       for (const key of keys) {
-        const next = node[key];
+        const next = Object.hasOwn(node, key) ? node[key] : undefined;
         if (!isPlainObject(next)) node[key] = {};
         node = node[key] as Branch;
       }

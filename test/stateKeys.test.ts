@@ -14,6 +14,10 @@ it("accepts a key whose every part fits and names what breaks the limits", () =>
   assert.match(stateKeyProblem(`garden.requests.${SPELLED_OUT}`)!, /95 characters, over the 64/);
   assert.match(stateKeyProblem("garden..plots")!, /empty/);
   assert.match(stateKeyProblem("garden.plots.")!, /empty/);
+  for (const part of ["__proto__", "prototype", "constructor"]) {
+    assert.match(stateKeyProblem(`garden.${part}.rose`)!, /prototype/);
+    assert.notEqual(keyPart(part), part);
+  }
   assert.match(
     stateKeyProblem(
       Array(STATE_KEY_LIMITS.parts + 1)
