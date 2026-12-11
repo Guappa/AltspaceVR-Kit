@@ -6,6 +6,11 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Changed
+
+- Skill `share-state-and-sessions`: XP keys pay nothing until the platform's admins link XP hooks to the world and write
+  a rule for each key, said up front with how to check.
+
 ## [0.57.0] - 2026-12-11
 
 ### Added

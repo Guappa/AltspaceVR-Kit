@@ -44,6 +44,11 @@ A world sends only an event key, and a rule on altvr.app decides what it pays
 loads a status. The altvr.app admin page offers, per key, the XP, the period, the payouts and the title of the toast
 players see when it pays, so the page shows no toast of its own.
 
+**Wiring the keys in the world is only half of it.** A key pays nothing until an admin on the platform's side links XP
+hooks to the world and writes a rule for that key; until then its status `state` is `"none"` and `canEarn(key)` stays
+false. Send the platform team the world and its key list, and check every key reads other than `"none"` in the app
+before relying on it.
+
 - The page uses `wireXpRewards(scene, room, keys, { onWeeklyLimitReached })` (`altspacevr-kit/features`) with every key
   the world grants. It names them all to the app, keeps the newest status (a status event outranks the first reply),
   and gives `grant(key)`, `canEarn(key)`, `status()` and `onStatus`. A page that only watches sends nothing.
