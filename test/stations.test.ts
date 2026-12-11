@@ -13,7 +13,19 @@ import { replayRun } from "../src/net/index.ts";
 import { countRun, emptyRecord, type GameDefinition } from "../template/score-server/src/core/runs.ts";
 import { GAME, stateAt, TICK_MS } from "./support/arcade.ts";
 import { arcadeRoom, BUILD, playerOf } from "./support/arcadeRoom.ts";
-import { advance, closeRooms, crash, elapsed, type FakePage, join, linesSince, type Network, runAs } from "./support/fakeRoom.ts";
+import {
+  advance,
+  closeRooms,
+  crash,
+  cutOff,
+  elapsed,
+  type FakePage,
+  join,
+  linesSince,
+  type Network,
+  reconnect,
+  runAs,
+} from "./support/fakeRoom.ts";
 
 type Machines = Stations<DropAndMergeState, number>;
 const FREEING = { overFreeAfterSeconds: 5, silentFreeAfterSeconds: 6, awayFreeAfterSeconds: 4, idleFreeAfterSeconds: null };
@@ -297,6 +309,32 @@ describe("an arcade machine", () => {
       const view = machines[index]!.view(0);
       assert.deepEqual([view.record.phase, view.state], ["idle", null], `${pages[index]!.label} drops the run`);
     }
+  });
+
+  it("follows a host that hosts again after another did, though it heard that host's lower count", async () => {
+    const { network, pages, machines } = await arcade(3);
+    const [first, next, player] = pages as [FakePage, FakePage, FakePage];
+    network.drops = ({ to, message }) => to === next && message.tag === "arcade:host";
+    for (const step of [() => machines[2]!.claim(0), () => machines[2]!.leave(0), () => machines[2]!.claim(0)]) {
+      await act(player, step);
+      await advance(2000);
+    }
+    await act(player, () => machines[2]!.leave(0));
+    await advance(2000);
+    network.drops = ({ to, from, message }) => to === player && from === next && message.tag === "arcade:host";
+    cutOff(first);
+    await advance(8000);
+    reconnect(network, first);
+    await advance(10_000);
+    assert.equal(first.game.host, next.uid, `${next.label} hosts and ${first.label} hears its words`);
+    crash(network, next.uid);
+    await advance(12_000);
+    assert.equal(first.game.host, first.uid, `${first.label} hosts again`);
+    await act(player, () => machines[2]!.claim(0));
+    await advance(3000);
+    assert.equal(machines[0]!.view(0).record.player, player.uid);
+    assert.equal(machines[2]!.view(0).mine, true, `${player.label} plays the run`);
+    assert.ok(machines[2]!.view(0).state !== null, `${player.label} has a session`);
   });
 
   it("shows the game over with the run's score on every page, plays again, then frees after the over time", async () => {

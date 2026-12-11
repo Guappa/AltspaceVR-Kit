@@ -80,9 +80,11 @@ interface Local<State, Input> {
   started: { run: number; seed: string; runId: string | null } | null;
   // the run as the host last said it; anyone can write a record naming any player or seed, so only this word opens a session
   heard: StationRun | null;
-  // the host page whose word `heard` is and that word's revision; on the host, the revision of its own last word
+  // the host page whose word `heard` is, and that word's revision
   heardFrom: { uid: string; instance: string } | null;
   revision: number;
+  // this page's own words as host count on from here alone, so a word heard while another hosted never lowers them
+  sent: number;
   phaseKey: string;
   phaseSeenAt: number;
   awaySince: number | null;
@@ -106,6 +108,7 @@ export async function wireStations<State, Input>(
     heard: null,
     heardFrom: null,
     revision: 0,
+    sent: 0,
     phaseKey: "",
     phaseSeenAt: Date.now(),
     awaySince: null,
@@ -174,7 +177,7 @@ export async function wireStations<State, Input>(
     const me = room.me();
     local.heardFrom = me ? { uid: me, instance } : null;
     scene
-      .OneShot({ tag: hostTag, station, ...run, start, revision: local.revision, instance })
+      .OneShot({ tag: hostTag, station, ...run, start, revision: local.sent, instance })
       .catch((error: unknown) => console.warn(TEXT.stations.unannounced(station, errorCode(error))));
   };
   let announcedAt = Number.NEGATIVE_INFINITY;
@@ -216,7 +219,7 @@ export async function wireStations<State, Input>(
   const apply = (station: number, next: StationRecord): void => {
     const start = next.phase === "playing" && next.run !== records[station]!.run;
     records[station] = next;
-    locals[station]!.revision += 1;
+    locals[station]!.sent += 1;
     announce(station, start);
     sync(station, start);
     void owned.write(keys[station]!, next);
