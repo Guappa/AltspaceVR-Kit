@@ -34,6 +34,33 @@ describe("the coat's global shader values", () => {
   });
 });
 
+// the property names on the SDK's Docs/shaders/pbr.md page, Properties, as an interface check only
+const PBR_PROPERTIES = [
+  "_BaseMap",
+  "_BaseColor",
+  "_Cutoff",
+  "_MaskMap",
+  "_Metallic",
+  "_Smoothness",
+  "_OcclusionStrength",
+  "_SpecularHighlights",
+  "_EnvironmentReflections",
+  "_BumpMap",
+  "_BumpScale",
+  "_EmissionMap",
+  "_EmissionColor",
+];
+
+describe("Coat Lit", () => {
+  const shader = read("unity/Shaders/CoatLit.shader");
+  const properties = /Properties\s*\{([\s\S]*?)\n {4}\}/.exec(shader)?.[1] ?? "";
+  const declared = new Set([...properties.matchAll(/^\s*(?:\[[^\]]*\]\s*)*(_\w+)\s*\(/gm)].map((match) => match[1]!));
+
+  it("declares every BS/Mobile/PBR property, so a material keeps its values moving between the two", () => {
+    for (const name of PBR_PROPERTIES) assert.ok(declared.has(name), `Coat Lit doesn't declare ${name}`);
+  });
+});
+
 describe("the snowfall's Quest budget", () => {
   const builder = read("unity/Editor/PlayerSnowfall.cs");
   const skill = read("skills/switch-the-world-look/SKILL.md");

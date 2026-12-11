@@ -178,10 +178,17 @@ presets: {
 },
 ```
 
-- **Coat Lit** takes URP Lit's property names (Base Map, Base Color, Smoothness, Metallic, Emission), so switching a
-  Lit material to it keeps its look. It adds Weather Reach (0 under a roof: no snow or wet there, still tint, glow and
-  night) and an optional Snow Noise map, sampled once in world space. It has no normal map; a material that needs one
-  takes the include in a shader of its own.
+- **Coat Lit** is a URP shader, so it reads lightmaps, which as of SDK 4.0.45 the BS/Mobile shaders don't
+  ([shaders/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md), Lighting; check
+  that page for the SDK you have). It takes BS/Mobile/PBR's property names and meanings
+  ([shaders/pbr.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/pbr.md)): a material keeps its
+  values moving between the two, which keeps a world's scenery and its moving props on one set of maps, and lets
+  scenery move to BS/Mobile/PBR if a later SDK gives it lightmaps. Its keywords
+  follow its values as BS/Mobile's do, so a map left empty costs nothing. It adds Weather Reach (0 under a roof: no
+  snow or wet there, still tint, glow and night) and an optional Snow Noise map, sampled once in world space. Snow
+  settles by the mesh's slope, not the normal map's. Switching to BS/Mobile/PBR in the Inspector runs the SDK's
+  conversion, which takes a mask map only from a URP metallic map, so set Mask Map and Occlusion Strength again after
+  it; setting the material's shader from a script keeps every value.
 - **A hand-written shader** includes
   `Packages/com.altspacevr-kit.creator-tools/Shaders/KitCoat.hlsl` and, before lighting, calls
   `KitApplyCoat(normalWS, noise01, weather, albedo, smoothness, metallic, emission)` with the world normal, 0.5 when it
@@ -195,11 +202,23 @@ presets: {
   subgraph: a `.shadersubgraph` is Shader Graph's own serialized file, tied to its version, while the node reads the
   include directly ([Unity's Custom Function node](https://docs.unity3d.com/Packages/com.unity.shadergraph@17.0/manual/Custom-Function-Node.html)).
 - The coat is arithmetic only, no branches, and reads no texture but the optional noise.
-- **Fallback, per material:** an object whose shader can't take the coat (a BS/Mobile shader, which comes with the app,
-  or a third-party one) gets a snowed copy of its material. A world that is always winter swaps them at edit time
-  ([show-the-outdoors-through-windows](../show-the-outdoors-through-windows/SKILL.md), the seasonal coat); one that
-  switches keeps the few such objects in two versions and has the page show the one `view().preset` calls for.
-  Per object that crosses the app's bridge, so keep it to a handful.
+
+### What takes the coat, and what can't
+
+Which shaders moving things and scenery use is [build-for-each-device](../build-for-each-device/SKILL.md), Shaders;
+the coat follows from it.
+
+- **Takes the coat and the night tint:** a world's static, light-mapped scenery on Coat Lit, or on a creator's own URP
+  shader or Shader Graph with the include, as above.
+- **Can't:** anything on a BS/Mobile shader, so moving props, every Safe version and avatars. Those shaders come with
+  the app and read no kit global, and as of SDK 4.0.45 they don't read baked lightmaps either
+  ([shaders/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md), Lighting; check
+  that page for the SDK you have). A third-party shader is the same. Players' own objects and avatars stay as they are.
+- **Fallback, per material, for the world's own few:** a tint or a night glow sets the material's `_BaseColor` or
+  `_EmissionColor` when the look changes; snow swaps in a snowed variant of the material. A world that is always
+  winter swaps them at edit time ([show-the-outdoors-through-windows](../show-the-outdoors-through-windows/SKILL.md),
+  the seasonal coat); one that switches keeps the variants and has the page apply the one `view().preset` calls for.
+  Each is a write per object across the app's bridge, so keep it to a handful.
 
 ## Night for baked worlds
 
@@ -218,9 +237,8 @@ A world baked for day can't rebake for night in play. A night preset tints the b
 
 - Bake the base look, as the scene is saved; Coat Lit's bake pass sees each surface uncoated, so the bake is the
   same whatever preset the editor shows.
-- URP's own Lit and the BS/Mobile shaders never read the tint (the BS/Mobile ones read no lightmaps at all:
-  [shaders/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md), Lighting). Baked
-  scenery on them stays day-lit, so switch the lightmapped materials to Coat Lit.
+- URP's own Lit never reads the tint, so baked scenery on it stays day-lit: switch the lightmapped materials to Coat
+  Lit. What can't take the tint, and its fallback, is [What takes the coat](#what-takes-the-coat-and-what-cant).
 - Light probes keep the bake's light, which no preset changes, and avatars and players' objects are lit by them; at
   night they stay lit as baked, apart from the realtime sun and fog. Keep night presets dusky rather than black, or
   bake the probes at the dimmer light a night needs and accept a duller day.
@@ -278,8 +296,8 @@ graph's Particles list, name it in the page's `particles`, and switch it on in t
 - Fog and the realtime sun reach everything rendered, players' own objects and avatars included, and so does each
   player's own snowfall; ambient reaches what baked probes don't light. Global shader values reach only shaders that
   read them, the world's own, so snow, wetness, tint, glow and the night tint coat the world's surfaces and never
-  avatars or what players bring. The per-material swap above is the fallback for the world's own objects whose shader
-  can't take the coat.
+  avatars or what players bring. The per-material fallback in
+  [What takes the coat](#what-takes-the-coat-and-what-cant) covers the world's own objects whose shader can't.
 - On Quest the cost is mostly coated pixels and snow overdraw. Starting budgets for the Quest version, to measure
   against ([measure-performance](../measure-performance/SKILL.md),
   [build-for-each-device](../build-for-each-device/SKILL.md)):
@@ -315,6 +333,7 @@ The SDK's own pages are the source of truth for component fields, limits and API
 - [browser/space-browser.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/browser/space-browser.md)
 - [components/rendering.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md)
 - [shaders/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md)
+- [shaders/pbr.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/pbr.md)
 - [shaders/particles-alpha-blended.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/particles-alpha-blended.md)
 - [components/vr-interaction.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/vr-interaction.md)
 - [javascript-api/user-multiplayer.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/user-multiplayer.md)

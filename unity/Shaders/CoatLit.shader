@@ -1,16 +1,26 @@
-// A lit surface for a world's own scenery that takes the environment coat: snow, wetness, tint, glow and the baked-light
-// tint a night preset sets. URP's Lit property names, so a Lit material switched to it keeps its map, colours and values.
+// A lit surface for a world's own light-mapped scenery that takes the environment coat: snow, wetness, tint, glow and
+// the baked-light tint a night preset sets. BS/Mobile/PBR's property names and meanings, so a material keeps its values
+// moving between the two.
 Shader "AltspaceVR-Kit/Coat Lit"
 {
     Properties
     {
         [MainTexture] _BaseMap ("Base Map", 2D) = "white" {}
         [MainColor] _BaseColor ("Base Color", Color) = (1, 1, 1, 1)
-        _Smoothness ("Smoothness", Range(0, 1)) = 0.3
+        [ToggleUI] _AlphaClip ("Alpha Clipping", Float) = 0
+        _Cutoff ("Alpha Cutoff", Range(0, 1)) = 0.5
+        [NoScaleOffset] _MaskMap ("Mask Map (R Metallic, G Occlusion, A Smoothness)", 2D) = "white" {}
         _Metallic ("Metallic", Range(0, 1)) = 0
-        [HDR] _EmissionColor ("Emission", Color) = (0, 0, 0, 1)
+        _Smoothness ("Smoothness", Range(0, 1)) = 0.5
+        _OcclusionStrength ("Occlusion Strength", Range(0, 1)) = 1
+        [ToggleUI] _SpecularHighlights ("Specular Highlights", Float) = 1
+        [ToggleUI] _EnvironmentReflections ("Environment Reflections", Float) = 1
+        [Normal][NoScaleOffset] _BumpMap ("Normal Map", 2D) = "bump" {}
+        _BumpScale ("Normal Scale", Float) = 1
+        [NoScaleOffset] _EmissionMap ("Emission Map", 2D) = "white" {}
+        [HDR] _EmissionColor ("Emission Color", Color) = (0, 0, 0, 1)
         _CoatWeather ("Weather Reach (0 under a roof)", Range(0, 1)) = 1
-        [Toggle(_COAT_NOISE)] _CoatNoise ("Snow Noise", Float) = 0
+        [ToggleUI] _CoatNoise ("Snow Noise", Float) = 0
         [NoScaleOffset] _CoatNoiseMap ("Snow Noise Map (R)", 2D) = "gray" {}
         _CoatNoiseScale ("Snow Noise Tiles per Metre", Float) = 0.25
     }
@@ -28,19 +38,51 @@ Shader "AltspaceVR-Kit/Coat Lit"
 
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/SurfaceInput.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
             half4 _BaseColor;
-            half _Smoothness;
+            half _Cutoff;
             half _Metallic;
+            half _Smoothness;
+            half _OcclusionStrength;
+            half _BumpScale;
             half4 _EmissionColor;
             half _CoatWeather;
             float _CoatNoiseScale;
         CBUFFER_END
 
-        TEXTURE2D(_BaseMap);
-        SAMPLER(sampler_BaseMap);
+        TEXTURE2D(_MaskMap);
+        SAMPLER(sampler_MaskMap);
+
+        struct CoatLitMaterial
+        {
+            half3 albedo;
+            half metallic;
+            half smoothness;
+            half occlusion;
+            half3 emission;
+        };
+
+        // as BS/Mobile/PBR reads its maps: the mask scales Metallic, Smoothness and occlusion, and is white when unset
+        CoatLitMaterial CoatLitSampleMaterial(float2 uv)
+        {
+            half4 base = SampleAlbedoAlpha(uv, TEXTURE2D_ARGS(_BaseMap, sampler_BaseMap)) * _BaseColor;
+            AlphaDiscard(base.a, _Cutoff);
+        #if defined(_MASKMAP)
+            half4 mask = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, uv);
+        #else
+            half4 mask = half4(1, 1, 1, 1);
+        #endif
+            CoatLitMaterial material;
+            material.albedo = base.rgb;
+            material.metallic = _Metallic * mask.r;
+            material.smoothness = _Smoothness * mask.a;
+            material.occlusion = lerp(half(1), mask.g, _OcclusionStrength);
+            material.emission = SampleEmission(uv, _EmissionColor.rgb, TEXTURE2D_ARGS(_EmissionMap, sampler_EmissionMap));
+            return material;
+        }
         ENDHLSL
 
         Pass
@@ -53,6 +95,12 @@ Shader "AltspaceVR-Kit/Coat Lit"
             #pragma vertex CoatLitVertex
             #pragma fragment CoatLitFragment
 
+            #pragma shader_feature_local _NORMALMAP
+            #pragma shader_feature_local_fragment _MASKMAP
+            #pragma shader_feature_local_fragment _EMISSION
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
+            #pragma shader_feature_local_fragment _SPECULARHIGHLIGHTS_OFF
+            #pragma shader_feature_local_fragment _ENVIRONMENTREFLECTIONS_OFF
             #pragma shader_feature_local_fragment _COAT_NOISE
 
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
@@ -86,6 +134,9 @@ Shader "AltspaceVR-Kit/Coat Lit"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
+            #if defined(_NORMALMAP)
+                float4 tangentOS : TANGENT;
+            #endif
                 float2 texcoord : TEXCOORD0;
                 float2 staticLightmapUV : TEXCOORD1;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -108,6 +159,9 @@ Shader "AltspaceVR-Kit/Coat Lit"
             #ifdef USE_APV_PROBE_OCCLUSION
                 float4 probeOcclusion : TEXCOORD6;
             #endif
+            #if defined(_NORMALMAP)
+                half4 tangentWS : TEXCOORD7;
+            #endif
                 float4 positionCS : SV_POSITION;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
@@ -121,7 +175,12 @@ Shader "AltspaceVR-Kit/Coat Lit"
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
 
                 VertexPositionInputs vertexInput = GetVertexPositionInputs(input.positionOS.xyz);
+            #if defined(_NORMALMAP)
+                VertexNormalInputs normalInput = GetVertexNormalInputs(input.normalOS, input.tangentOS);
+                output.tangentWS = half4(normalInput.tangentWS, input.tangentOS.w * GetOddNegativeScale());
+            #else
                 VertexNormalInputs normalInput = GetVertexNormalInputs(input.normalOS);
+            #endif
                 half fogFactor = 0;
                 #if !defined(_FOG_FRAGMENT)
                     fogFactor = ComputeFogFactor(vertexInput.positionCS.z);
@@ -142,6 +201,18 @@ Shader "AltspaceVR-Kit/Coat Lit"
             #endif
                 output.positionCS = vertexInput.positionCS;
                 return output;
+            }
+
+            float3 CoatLitShadingNormal(Varyings input, float3 vertexNormalWS)
+            {
+            #if defined(_NORMALMAP)
+                half3 normalTS = SampleNormal(input.uv, TEXTURE2D_ARGS(_BumpMap, sampler_BumpMap), _BumpScale);
+                float3 bitangentWS = input.tangentWS.w * cross(input.normalWS, input.tangentWS.xyz);
+                half3x3 tangentToWorld = half3x3(input.tangentWS.xyz, bitangentWS, input.normalWS);
+                return NormalizeNormalPerPixel(TransformTangentToWorld(normalTS, tangentToWorld));
+            #else
+                return vertexNormalWS;
+            #endif
             }
 
             InputData CoatInputData(Varyings input, float3 normalWS)
@@ -180,18 +251,19 @@ Shader "AltspaceVR-Kit/Coat Lit"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
-                float3 normalWS = NormalizeNormalPerPixel(input.normalWS);
-                half4 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) * _BaseColor;
+                CoatLitMaterial material = CoatLitSampleMaterial(input.uv);
+                float3 vertexNormalWS = NormalizeNormalPerPixel(input.normalWS);
             #if defined(_COAT_NOISE)
                 float noise = SAMPLE_TEXTURE2D(_CoatNoiseMap, sampler_CoatNoiseMap, input.positionWS.xz * _CoatNoiseScale).r;
             #else
                 float noise = 0.5;
             #endif
-                float3 albedo = base.rgb;
-                float smoothness = _Smoothness;
-                float metallic = _Metallic;
-                float3 emission = _EmissionColor.rgb;
-                KitApplyCoat(normalWS, noise, _CoatWeather, albedo, smoothness, metallic, emission);
+                float3 albedo = material.albedo;
+                float smoothness = material.smoothness;
+                float metallic = material.metallic;
+                float3 emission = material.emission;
+                // snow settles by the mesh's slope, so a normal map's fine detail doesn't speckle its edge
+                KitApplyCoat(vertexNormalWS, noise, _CoatWeather, albedo, smoothness, metallic, emission);
 
                 SurfaceData surface = (SurfaceData)0;
                 surface.albedo = albedo;
@@ -199,10 +271,10 @@ Shader "AltspaceVR-Kit/Coat Lit"
                 surface.smoothness = smoothness;
                 surface.normalTS = half3(0, 0, 1);
                 surface.emission = emission;
-                surface.occlusion = 1;
+                surface.occlusion = material.occlusion;
                 surface.alpha = 1;
 
-                InputData inputData = CoatInputData(input, normalWS);
+                InputData inputData = CoatInputData(input, CoatLitShadingNormal(input, vertexNormalWS));
                 half4 colour = UniversalFragmentPBR(inputData, surface);
                 colour.rgb = MixFog(colour.rgb, inputData.fogCoord);
                 colour.a = 1;
@@ -224,6 +296,7 @@ Shader "AltspaceVR-Kit/Coat Lit"
             #pragma target 2.0
             #pragma vertex ShadowPassVertex
             #pragma fragment ShadowPassFragment
+            #pragma shader_feature_local _ALPHATEST_ON
             #pragma multi_compile_instancing
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #include "Packages/com.unity.render-pipelines.universal/Shaders/ShadowCasterPass.hlsl"
@@ -242,6 +315,7 @@ Shader "AltspaceVR-Kit/Coat Lit"
             #pragma target 2.0
             #pragma vertex DepthOnlyVertex
             #pragma fragment DepthOnlyFragment
+            #pragma shader_feature_local _ALPHATEST_ON
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
             ENDHLSL
@@ -258,6 +332,7 @@ Shader "AltspaceVR-Kit/Coat Lit"
             #pragma target 2.0
             #pragma vertex DepthNormalsVertex
             #pragma fragment DepthNormalsFragment
+            #pragma shader_feature_local _ALPHATEST_ON
             #pragma multi_compile_instancing
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthNormalsPass.hlsl"
@@ -276,19 +351,23 @@ Shader "AltspaceVR-Kit/Coat Lit"
             #pragma target 2.0
             #pragma vertex UniversalVertexMeta
             #pragma fragment CoatMetaFragment
+            #pragma shader_feature_local_fragment _MASKMAP
+            #pragma shader_feature_local_fragment _EMISSION
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma shader_feature EDITOR_VISUALIZATION
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/UniversalMetaPass.hlsl"
 
             // bounced light as URP Lit's meta pass gives it, so metal bounces its reflectance rather than its colour as diffuse
             half4 CoatMetaFragment(Varyings input) : SV_Target
             {
+                CoatLitMaterial material = CoatLitSampleMaterial(input.uv);
                 half alpha = 1;
                 BRDFData brdfData;
-                InitializeBRDFData((SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) * _BaseColor).rgb, _Metallic, half3(0, 0, 0), _Smoothness, alpha, brdfData);
+                InitializeBRDFData(material.albedo, material.metallic, half3(0, 0, 0), material.smoothness, alpha, brdfData);
 
                 MetaInput metaInput = (MetaInput)0;
                 metaInput.Albedo = brdfData.diffuse + brdfData.specular * brdfData.roughness * 0.5;
-                metaInput.Emission = _EmissionColor.rgb;
+                metaInput.Emission = material.emission;
                 return UniversalFragmentMeta(input, metaInput);
             }
             ENDHLSL
@@ -296,4 +375,5 @@ Shader "AltspaceVR-Kit/Coat Lit"
     }
 
     FallBack "Hidden/Universal Render Pipeline/FallbackError"
+    CustomEditor "AltspaceVRKit.Environments.CoatLitShaderGUI"
 }
