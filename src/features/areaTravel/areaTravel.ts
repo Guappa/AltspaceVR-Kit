@@ -122,8 +122,10 @@ export async function wireAreaTravel<Area extends string>(
   // a reset in the record read on loading is history, not a call to move
   let loaded = current();
   let weighed: Decided | null = null;
+  // the page's monotonic clock seeds its counters, so a rewiring on the same page orders above everything the earlier one said
+  const counterBase = Math.floor(performance.now());
   // only this page counts its own decisions, so no record or other host can move or exhaust the count
-  let decisions = 0;
+  let decisions = counterBase;
   let settled = false;
   let joined = false;
   const tenure = hostTenure(room);
@@ -187,9 +189,9 @@ export async function wireAreaTravel<Area extends string>(
   // the host repeats its own word, never the record, which can be a stranger's write adopted just after a handover
   let told: TravelWord<Area> | null = null;
   // numbers this page's words and the serials of its writes across all its tenures, only ever upward
-  let revision = 0;
+  let revision = counterBase;
   // the times this page has become host in its session, only ever upward
-  let tenures = 0;
+  let tenures = counterBase;
   let hosting = false;
   // a page's word belongs to its tenure, so a later one never republishes it
   const endTenure = (): void => {

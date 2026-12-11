@@ -199,6 +199,30 @@ async function carriedByOldThenHeir(prepare: (network: Network, heir: Traveller)
   return guest.moves;
 }
 
+// the host carries the guest through `before`, then disposes and rewires area travel on its page and carries the guest to the hall
+async function carriedAfterRewire(before: AreaName[]): Promise<void> {
+  const { network, travellers } = await plaza(2);
+  const [host, guest] = travellers as [Traveller, Traveller];
+  for (const area of before) {
+    await decide(host, area, { carry: true });
+    await advance(500);
+  }
+  assert.deepEqual(guest.moves, before);
+  const last = before.at(-1)!;
+  guest.stand(last);
+  await runAs(host.page, () => host.travel.dispose());
+  // the guest misses the rewired host's opening state, so only the decision's own count can tell it apart
+  network.drops = ({ to, message }) => to === guest.page && message.tag === `${TAG}:host`;
+  const rewired = await board(host.page);
+  rewired.stand(last);
+  await advance(ROOM_SETTLE_MS + 1000);
+  network.drops = () => false;
+  assert.equal(await decide(rewired, "hall", { carry: true }), true);
+  await advance(500);
+  assert.deepEqual(guest.moves, [...before, "hall"]);
+  assert.equal(guest.travel.view().area, "hall");
+}
+
 describe("area travel", () => {
   it("moves the spawn with every decision and carries a player standing elsewhere once per decision", async () => {
     const { network, travellers } = await plaza(2);
@@ -433,6 +457,14 @@ describe("area travel", () => {
     await advance(REPEAT_FOR_MS);
     assert.deepEqual(guest.moves, ["yard", "roof", "hall"]);
     assert.equal(guest.travel.view().area, "hall");
+  });
+
+  it("carries on a decision from area travel rewired on the host's page after one decision", async () => {
+    await carriedAfterRewire(["yard"]);
+  });
+
+  it("carries on a decision from area travel rewired on the host's page, above the words of the one it replaced", async () => {
+    await carriedAfterRewire(["yard", "roof"]);
   });
 
   it("adopts a later predecessor's record over an earlier host's when it never heard a host word", async () => {
