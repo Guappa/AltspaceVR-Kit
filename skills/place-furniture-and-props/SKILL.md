@@ -110,6 +110,7 @@ metadata:
   teleports into a wall or onto a table). Floors, ground, roads, terraces and stairs stay on a walkable layer so
   teleport lands there; hands pass through those unless they move to UserLayer8, which only after it's shown that the
   hand's grab scan never takes hold of a plain floor on it.
+- Scene report check for colliders off their role's layer: [test-in-play-mode](../test-in-play-mode/SKILL.md).
 - A surface nobody should end up on (palisade and watchtower tops, rock tops, ground beyond the bounds, and roofs unless
   the world lets players onto them) goes on the same blocking layer
   ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)): the teleport line

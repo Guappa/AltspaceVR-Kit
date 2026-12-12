@@ -8,6 +8,16 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- Unity tool `Tools/AltspaceVR-Kit/Check this scene against the kit's rules` (`KitRuleReport.Report()` for MCP): an
+  opt-in console report of scenery past the scene's far clipping plane, Baked lights still needing a bake, walkable
+  mesh colliders and role colliders off their layer, objects reached by more realtime lights than Quest's per-object
+  limit, and textures over the Builder's Android size. Each finding names the object, the measured number against the
+  kit's, and the skill to read, ten lines per rule at most, in one console message. A finding marked intentional with
+  `KitRuleReport.Accept(ruleId, acceptId, reason)` (the accept id that ends its line, or the object itself) moves into
+  its rule's Accepted count for that scene and object, kept in `ProjectSettings/AltspaceVRKitAcceptedFindings.json`,
+  the only file the tool writes. It blocks no build, Play mode or CI. Skill `test-in-play-mode` teaches it;
+  `build-a-low-poly-landscape`, `light-a-world`, `generate-geometry`, `place-furniture-and-props`,
+  `optimize-meshes-and-materials` and `build-for-each-device` point at it.
 - `wireVisibility` in `altspacevr-kit/features`: each listed object (a scene object, its hierarchy path, or an `apply`
   function for anything `SetActive` doesn't cover) shows only to whom its rule names (the world's owner, the room's
   admins, everyone) and in the instances it names (public, private, event, any), read from `GetRoomInfo` and the app's

@@ -17,7 +17,7 @@
 | `checks/` | The checks and CI a world runs: Biome base, style rules, boot check, jscpd, SDK watch, the world CI workflow. |
 | `skills/<name>/SKILL.md` | One skill per thing a creator wants to do, in the Agent Skills format. |
 | `template/` | A new world's `AGENTS.md`, `CLAUDE.md` and `.gitignore`, and `score-server/`, the server a world copies for leaderboards and saves players can't fake. |
-| `unity/` | A Unity package of editor tools, as source (`AltspaceVRKit.*`): collider roles, walkable reach, the placement and flicker scans, a build guard against unbaked lights, page screens, the scene export of marked objects to the page, the environment graph that fades a world's look, snowfall that follows each player, the XP rewards holder; shaders (`Shaders/`): the environment coat include and a lit shader that uses it; a Bakery sample for static shadow casters. |
+| `unity/` | A Unity package of editor tools, as source (`AltspaceVRKit.*`): collider roles, walkable reach, the placement and flicker scans, a build guard against unbaked lights, an opt-in scene report against the kit's rules, page screens, the scene export of marked objects to the page, the environment graph that fades a world's look, snowfall that follows each player, the XP rewards holder; shaders (`Shaders/`): the environment coat include and a lit shader that uses it; a Bakery sample for static shadow casters. |
 | `tools/` | Creation tools a world runs (`sound.py`: ElevenLabs effects and voices, levelled for Unity). |
 | `llms.txt` | A flat index of the kit for any agent. |
 
@@ -121,7 +121,7 @@
 | Skill | Read it when |
 | --- | --- |
 | [publish-a-world](skills/publish-a-world/SKILL.md) | Use before building or uploading a world: Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the right target world, and the pre-release gate a release passes first. |
-| [test-in-play-mode](skills/test-in-play-mode/SKILL.md) | Use when testing a world in the Unity editor's Play mode: the page running in the editor, Visual Scripting graphs, scene checks and what Play mode can't show. For the real app see test-in-the-app; for several players see test-multiplayer-locally. |
+| [test-in-play-mode](skills/test-in-play-mode/SKILL.md) | Use when testing a world in the Unity editor's Play mode: the page running in the editor, Visual Scripting graphs, scene checks (the kit's scene report, a kit rules check, accepting a finding) and what Play mode can't show. For the real app see test-in-the-app; for several players see test-multiplayer-locally. |
 | [test-in-the-app](skills/test-in-the-app/SKILL.md) | Use when a world must be tested where Play mode can't reach it: in the real Windows or Quest app, driven by an agent through the app's own MCP server (move, look, click, grab, read state and snapshots), with QA hooks in the page and the app's log. |
 | [test-multiplayer-locally](skills/test-multiplayer-locally/SKILL.md) | Use when testing what players share (synced objects and ownership, one-shots, space and user state, seats and attachments, late joiners) with up to four players on one computer in the Unity editor, before publishing: a test matrix of who acts when, and testing under lag and packet loss. |
 
