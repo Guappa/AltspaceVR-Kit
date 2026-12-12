@@ -230,6 +230,46 @@ describe("visibility by who and where", () => {
     assert.deepEqual(world.visibility.current().allowed, { resetEnabled: true });
   });
 
+  it("retries a failed switch on the next room update, never straight away", async () => {
+    let enabled: boolean | null = null;
+    let failHide = false;
+    const calls: boolean[] = [];
+    const apply = async (allowed: boolean): Promise<void> => {
+      calls.push(allowed);
+      if (failHide && !allowed) throw new Error("bridge_busy");
+      enabled = allowed;
+    };
+    const world = await fakeWorld(() => [{ name: "ownerPanel", who: "owner", apply }]);
+    await world.reply({ ok: true, ...OWNER("public") });
+    failHide = true;
+    await world.roomEvent(VISITOR("public"));
+    assert.deepEqual(calls, [false, true, false], "a failed hide is not retried in a loop");
+    assert.equal(enabled, true);
+    assert.equal(warned.length, 1);
+    failHide = false;
+    await world.roomEvent(VISITOR("public"));
+    assert.equal(enabled, false, "the next room update hides the panel the failed switch left showing");
+    await world.roomEvent(VISITOR("public"));
+    assert.equal(calls.length, 4, "a switch that took is not repeated");
+  });
+
+  it("drops a switch queued behind a pending one when disposed", async () => {
+    let finishFirst = (): void => {};
+    const calls: boolean[] = [];
+    const apply = (allowed: boolean): Promise<void> => {
+      calls.push(allowed);
+      return new Promise<void>((resolve) => {
+        finishFirst = resolve;
+      });
+    };
+    const world = await fakeWorld(() => [{ name: "resetEnabled", who: "owner", apply }]);
+    await world.reply({ ok: true, ...OWNER("public") });
+    world.visibility.dispose();
+    finishFirst();
+    await settle();
+    assert.deepEqual(calls, [false], "no show runs after dispose");
+  });
+
   it("hides each object as soon as it has it, without waiting on another rule's slow path lookup", async () => {
     let found: (object: unknown) => void = () => {};
     let held: ReturnType<typeof fakeObjects> | undefined;

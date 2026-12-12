@@ -104,26 +104,40 @@ async function resolveObject(scene: BS.Scene, path: string, canFindPaths: boolea
 }
 
 // One change at a time per rule, so a slow change finishing late never overwrites a newer answer.
-function serialSwitch(name: string, change: (allowed: boolean) => void | Promise<void>): (allowed: boolean) => void {
+interface Switch {
+  set(allowed: boolean): void;
+  stop(): void;
+}
+
+function serialSwitch(name: string, change: (allowed: boolean) => void | Promise<void>): Switch {
   let wanted = false;
   let applied: boolean | null = null;
   let running = false;
+  let stopped = false;
   const run = async (): Promise<void> => {
     running = true;
-    while (applied !== wanted) {
+    while (!stopped && applied !== wanted) {
       const next = wanted;
       try {
         await change(next);
+        applied = next;
       } catch (error: unknown) {
         console.warn(TEXT.visibility.switchFailed(name, next, errorCode(error)));
+        applied = null;
+        // the same answer waits for the next room update; only a newer one is tried now
+        if (wanted === next) break;
       }
-      applied = next;
     }
     running = false;
   };
-  return (allowed) => {
-    wanted = allowed;
-    if (!running) void run();
+  return {
+    set(allowed) {
+      wanted = allowed;
+      if (!running && !stopped) void run();
+    },
+    stop() {
+      stopped = true;
+    },
   };
 }
 
@@ -141,11 +155,11 @@ export async function wireVisibility(
   let room: VisibilityRoom = { kind: "unknown" };
   let heardEvent = false;
   let view: VisibilityView = { room, allowed: Object.fromEntries(rules.map((rule) => [rule.name, false])) };
-  const switches = new Map<string, (allowed: boolean) => void>();
+  const switches = new Map<string, Switch>();
   const attach = (name: string, change: (allowed: boolean) => void | Promise<void>): void => {
     const toggle = serialSwitch(name, change);
     switches.set(name, toggle);
-    toggle(view.allowed[name] === true);
+    toggle.set(view.allowed[name] === true);
   };
   // each target is switched as soon as it is in hand, so one slow path lookup leaves no other control showing
   await Promise.all(
@@ -161,8 +175,9 @@ export async function wireVisibility(
   const evaluate = (): void => {
     const allowed = Object.fromEntries(rules.map((rule) => [rule.name, allows(rule, room, playMode)]));
     const next = { room, allowed };
+    // every switch hears each update, so one left unknown by a failure is tried again
+    for (const [name, toggle] of switches) toggle.set(allowed[name] === true);
     if (sameView(view, next)) return;
-    for (const [name, change] of switches) if (view.allowed[name] !== allowed[name]) change(allowed[name] === true);
     view = next;
     for (const watcher of watchers) watcher(next);
   };
@@ -201,6 +216,7 @@ export async function wireVisibility(
     },
     dispose() {
       disposed = true;
+      for (const toggle of switches.values()) toggle.stop();
       watchers.clear();
       scene.Off("host-ext", hear);
     },
