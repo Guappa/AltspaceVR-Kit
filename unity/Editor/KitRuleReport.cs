@@ -85,11 +85,13 @@ namespace AltspaceVRKit.SceneChecks
                 report.Append("\nCheck in the Builder (the report can't measure these from their import settings, so they are not counted as found):\n");
                 foreach (var section in toCheck)
                 {
-                    report.Append($"{section.Rule}:\n");
+                    var unfound = section.Findings.Count == 0;
+                    report.Append($"{section.Rule} ({section.Id}): incomplete, {section.CheckInBuilder.Count} to check in the Builder." +
+                                  $"{(unfound && section.Note != null ? " " + section.Note : "")}{(unfound && section.Accepted > 0 ? $" Accepted: {section.Accepted}." : "")}\n");
                     AppendCapped(report, section.CheckInBuilder);
                 }
             }
-            var passed = sections.Where(section => section.Findings.Count == 0 && section.Unchecked == null).ToList();
+            var passed = sections.Where(section => section.Findings.Count == 0 && section.CheckInBuilder.Count == 0 && section.Unchecked == null).ToList();
             if (passed.Count > 0)
             {
                 report.Append("\nPassed:\n");
@@ -339,15 +341,14 @@ namespace AltspaceVRKit.SceneChecks
                 Id = TextureSizesId,
                 Rule = "Texture sizes on Quest",
                 Note = "Textures are every asset the Quest bundle's objects reference, inactive objects included, followed through materials, terrain " +
-                       "data, prefab assets referenced outright (without their parts a Platform Filter keeps off Android) and other assets, plus the skybox and the lightmaps those objects use; objects under EditorOnly or a Platform Filter without " +
+                       "data, prefab assets referenced outright (whole, as a Platform Filter strips only the scene's own objects) and other assets, plus the skybox and the lightmaps those objects use; objects under EditorOnly or a Platform Filter without " +
                        "Android are left out. Sizes are the Android import's: Unity's own when Android is the active build target, otherwise the source " +
                        "through the importer's Non-Power of 2 scaling, cubemap face layout and Android Max Size.",
             };
             var questComponents = ShippedToQuestBundle(scene).ToList();
             var assetUsers = new Dictionary<UnityEngine.Object, string>();
-            var walkedPrefabs = new HashSet<GameObject>();
             foreach (var component in questComponents)
-                CollectReferencedAssets(component, $"on {ColliderRoles.PathOf(component.transform)}", assetUsers, walkedPrefabs);
+                CollectReferencedAssets(component, $"on {ColliderRoles.PathOf(component.transform)}", assetUsers);
             if (RenderSettings.skybox != null && !assetUsers.ContainsKey(RenderSettings.skybox)) assetUsers[RenderSettings.skybox] = "the scene's skybox";
             foreach (var texture in UsedLightmaps(questComponents))
                 if (!assetUsers.ContainsKey(texture)) assetUsers[texture] = "a baked lightmap of the scene";
@@ -446,7 +447,7 @@ namespace AltspaceVRKit.SceneChecks
         static readonly HashSet<string> SkippedReferences = new HashSet<string> { "m_Script", "m_CorrespondingSourceObject", "m_PrefabInstance", "m_PrefabAsset" };
 
         // a scene object or a prefab's bookkeeping would walk into objects the bundle leaves out, while a prefab asset referenced outright ships whole
-        static void CollectReferencedAssets(Component component, string user, Dictionary<UnityEngine.Object, string> assetUsers, HashSet<GameObject> walkedPrefabs)
+        static void CollectReferencedAssets(Component component, string user, Dictionary<UnityEngine.Object, string> assetUsers)
         {
             using var serialized = new SerializedObject(component);
             var property = serialized.GetIterator();
@@ -456,16 +457,9 @@ namespace AltspaceVRKit.SceneChecks
                 var asset = property.objectReferenceValue;
                 if (asset == null || !EditorUtility.IsPersistent(asset)) continue;
                 var prefabPart = asset is GameObject gameObject ? gameObject : (asset as Component)?.gameObject;
-                if (prefabPart == null)
-                {
-                    if (!assetUsers.ContainsKey(asset)) assetUsers[asset] = user;
-                    continue;
-                }
-                var prefab = prefabPart.transform.root.gameObject;
-                if (!walkedPrefabs.Add(prefab)) continue;
-                var prefabUser = $"{user}, through the prefab {AssetDatabase.GetAssetPath(prefab)}";
-                foreach (var part in prefab.GetComponentsInChildren<Component>(true).Where(part => part != null && ShipsInBuild(part, true)))
-                    CollectReferencedAssets(part, prefabUser, assetUsers, walkedPrefabs);
+                var shipped = prefabPart == null ? asset : prefabPart.transform.root.gameObject;
+                if (assetUsers.ContainsKey(shipped)) continue;
+                assetUsers[shipped] = prefabPart == null ? user : $"{user}, through the prefab {AssetDatabase.GetAssetPath(shipped)}";
             }
         }
 
