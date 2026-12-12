@@ -128,13 +128,18 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   `shows.ts` plays a timeline from its shared start: the cue a late joiner lands in with the seconds into it, every
   later cue on time, every cue a late timer slept through. `comfortSettings.ts` keeps each player's own comfort
   choices (turning, reduced flashing, reduced motion) through `savedChoices` for whatever the world turns, flashes or
-  shakes. `xpRewards/` is XP rewards: `status.ts` reads the app's status as the page may rely on it, `rewards.ts` names
+  shakes. `visibility.ts` shows or hides objects by who the local player is in this room (the world's owner, a room
+  admin, anyone) and which instance it is, from the room the app reports, hidden until it does. `xpRewards/` is XP rewards: `status.ts` reads the app's status as the page may rely on it, `rewards.ts` names
   the world's keys to the app, keeps the newest status (an event outranks the first reply) and grants through the
   scene's one Grant XP with each key throttled apart, nothing from a watch-only page, and `heldHere.ts` counts the
   rounds this page saw finish in the current game. `pageScreens.ts`'s `wireScreenAim` follows the laser on a screen in sheet pixels through the aim filter.
   `travelVeil.ts` pins a world's shell round the page's own player's head and plays one 0-to-1 timeline in `_Tint`'s
   alpha (`_Glow` the swirl's colour): shut at `VEIL_SHUT_AT`, the jump, the rush to `VEIL_OPEN_FROM`, then open; a failed
   jump still opens. The world's shader draws every beat from that value.
+  `areaTravel/` follows the room's current area: `record.ts` the record and its reader, `host.ts` the records a host
+  decision or doorway change leads to and the pure rule for when a page carries its player, `areaTravel.ts` the wiring
+  (the record as a key the host owns, carries only on the host's one-shot, once per decision and once for a joiner
+  after the room settles, the spawn point following the area, the doorway, `travelVeil` round each carry).
 - `src/text.ts` holds every sentence the kit writes, to a player or the console, but the maths', which
   `src/math/messages.ts` holds so math imports nothing outside math. Words a player reads that belong to a world come
   in as parameters.

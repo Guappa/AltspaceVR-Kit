@@ -13,6 +13,46 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Changed
 
+- Skill `capture-photos-and-recordings` points a wall of players' photos at the SDK's Photo Wall.
+- Skill `add-fire-v-player` names what trips an agent up with the player (placing it by its settings rather than its
+  GameObject, one per world, its script-tag examples against the snippet, second screens, a room that keeps its
+  playlist, links beyond YouTube, driving its volume from the page), leaves its own YouTube fallback alone, and reads
+  its shared log, with a white Linux picture traced to Proton's decoder.
+
+### Added
+
+- Unity tool `Tools/AltspaceVR-Kit/Check this scene against the kit's rules` (`KitRuleReport.Report()` for MCP): an
+  opt-in console report of scenery past the scene's far clipping plane, Baked lights still needing a bake, walkable
+  mesh colliders and role colliders off their layer, objects reached by more realtime lights than Quest's per-object
+  limit, and textures over the Builder's Android size. Each finding names the object, the measured number against the
+  kit's, and the skill to read, ten lines per rule at most, in one console message. A finding marked intentional with
+  `KitRuleReport.Accept(ruleId, acceptId, reason)` (the accept id that ends its line, or the object itself) moves into
+  its rule's Accepted count for that scene and object, kept in `ProjectSettings/AltspaceVRKitAcceptedFindings.json`,
+  the only file the tool writes. It blocks no build, Play mode or CI. Skill `test-in-play-mode` teaches it;
+  `build-a-low-poly-landscape`, `light-a-world`, `generate-geometry`, `place-furniture-and-props`,
+  `optimize-meshes-and-materials` and `build-for-each-device` point at it.
+- `wireVisibility` in `altspacevr-kit/features`: each listed object (a scene object, its hierarchy path, or an `apply`
+  function for anything `SetActive` doesn't cover) shows only to whom its rule names (the world's owner, the room's
+  admins, everyone) and in the instances it names (public, private, event, any), read from `GetRoomInfo` and the app's
+  room event on every join and reconnect. A private instance's creator is a room admin there but never the world's
+  owner, so owner-only tools stay hidden from them. Everything is hidden until the room is known and in SDK Play mode
+  (`playMode: "shown"` for testing in the editor), with `current()` and `onChange`. `BS.Scene#GetRoomInfo` is typed
+  with every documented field (`BS.RoomInfo`, `BS.WorldInfo`), and the boot report gains a `roomInfo` capability.
+  Skill `share-state-and-sessions` teaches it, under Owner-only and room-admin tools.
+
+## [0.59.0] - 2026-12-12
+
+### Added
+
+- `wireAreaTravel` in `altspacevr-kit/features`: areas named by the world, each with an arrival point, a yaw and a
+  presence zone, follow one current area the host decides. Every page moves its spawn point with it; a player standing
+  in another area is carried once per decision when the decision asks for it, a joiner once after the room settles,
+  and everyone in an area on an owner reset newer than their join. An optional doorway carries on entry while open, and
+  an optional `travelVeil` plays round each carry. Without the app's teleport or spawn-point capability nothing moves,
+  and the page says so once. Skill `make-scene-transitions` points at it.
+
+### Changed
+
 - **Breaking:** `altspacevr-kit-skills --check` accepts only a kit release tag as the world's Unity package ref
   (`https://github.com/<account>/AltspaceVR-Kit.git?path=/unity#v<version>`). A world whose ref is a local `file:` path,
   a branch, a commit or an untagged version fails the check, which names the ref it found and the form it expects.

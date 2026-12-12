@@ -36,6 +36,8 @@ export async function travelVeil(shell: BS.GameObject, options: VeilOptions = {}
   const renderers = await shell.GetComponentsInChildrenAsync(BS.Unity.Renderer, true);
   await shell.SetActive(false);
   let busy = false;
+  // a carry made while the veil shuts moves at once, so the shutting carry's own move is stale by the time it runs
+  let generation = 0;
   const paint = (look: VeilLook, progress: number): Promise<unknown> =>
     Promise.all(
       renderers.flatMap((renderer) => [
@@ -52,6 +54,8 @@ export async function travelVeil(shell: BS.GameObject, options: VeilOptions = {}
   };
   return {
     async carry(look, move) {
+      generation += 1;
+      const mine = generation;
       if (busy) return move();
       busy = true;
       let reached = 0;
@@ -61,7 +65,7 @@ export async function travelVeil(shell: BS.GameObject, options: VeilOptions = {}
         options.sounds?.PlayOneShot(0);
         await run(look, 0, VEIL_SHUT_AT, timing.closeMs);
         reached = VEIL_SHUT_AT;
-        await move();
+        if (mine === generation) await move();
         await run(look, VEIL_SHUT_AT, VEIL_OPEN_FROM, timing.holdMs);
         reached = VEIL_OPEN_FROM;
       } finally {

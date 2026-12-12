@@ -28,6 +28,7 @@ version is an extra the creator chooses, made from the same scene:
    larger max size or a sharper lightmap for Windows. The asset stays one file.
 4. **Check both halves.** Play mode, the build checklist and the budget run for Quest; a PC tier gets its own pass
    on Windows. Platform-filtered pairs are checked so neither half shows a gap or both pieces at once.
+5. Scene report check for Quest texture and light budgets: [test-in-play-mode](../test-in-play-mode/SKILL.md).
 
 ## On every device
 

@@ -217,6 +217,8 @@ export const TEXT = {
       userState: "the page can't publish or read players' own values, so no dealer can seal a hand to anyone.",
       oneShots: "players' presses never reach the host, so only the host's own presses act.",
       roleToken: "nobody is taken as the world's owner, so owner controls stay hidden.",
+      roomInfo:
+        "the page can't tell which room this is or who runs it, so objects shown only to some players or rooms stay hidden.",
       teleport: "the page can't move a player, so a player stays where they stand.",
       spawnPoint: "the page can't move the spawn point, so arrivals land where the world's altvr.app settings put them.",
       graphMessages: "the page can't hand work to the scene's graphs, so it does that work itself, call by call.",
@@ -404,6 +406,60 @@ export const TEXT = {
       `Environment: the schedule has reached ${preset}, so the host switches the room to it until the next boundary.`,
     newsMissed: (reason: string): string =>
       `Environment: the other players missed an effect or a change to who may switch (${reason}). A missed effect is gone; a missed grant or revoke still holds while this host runs the room, but a page that missed it hosts next with no granted switchers, and the owner grants them again.`,
+  },
+  areaTravel: {
+    badOptions: (problems: readonly string[]): string =>
+      `Area travel: the options have ${problems.length === 1 ? "a problem" : `${problems.length} problems`}, so nothing was wired: ${problems.join(" ")}`,
+    problems: {
+      noPath: "path is empty; name the space-state key the room's current area is kept under.",
+      noTag: "tag is empty; name the one-shot tag the host's decisions travel under.",
+      noAreas: "areas is empty; name each area with its arrival point, yaw and presence zone.",
+      unknownInitial: (initial: string, areas: readonly string[]): string =>
+        `initial is "${initial}", which isn't one of the areas (${areas.join(", ")}); name the area whose arrival the world's spawn matches.`,
+      badArrival: (area: string): string =>
+        `${area}'s arrival point or yaw isn't a finite number; give its point in metres and its yaw in degrees.`,
+      noZone: (area: string): string =>
+        `${area} has no presence zone; find the trigger zone covering it in the scene and pass it as zone.`,
+      badSettle: (value: unknown): string =>
+        `settleMs is ${String(value)}, and it must be a finite number of milliseconds, 0 or more; leave it out for the room's own settle time.`,
+    },
+    cannotMove: (members: readonly string[]): string =>
+      `Area travel: this app's page API has no ${members.join(", ")}, so the page neither moves the spawn point nor carries this player between areas; players walk or respawn on their own. An app or SDK update changed it; check the world's SDK watch report.`,
+    spawnFailed: (area: string, reason: string): string =>
+      `Area travel: the spawn point didn't move to ${area} (${reason}), so a respawn lands at the last arrival point that took. Rejoin; if it stays, read the app's log for the error.`,
+    moveFailed: (area: string, reason: string): string =>
+      `Area travel: carrying this player to ${area} failed (${reason}), so they stay where they stand. Press Respawn to land at ${area}'s arrival point, or rejoin the world; if it keeps failing, turn on "Scripts may move players" in the world's altvr.app settings.`,
+    newsMissed: (area: string, reason: string): string =>
+      `Area travel: the other players didn't hear the move to ${area} (${reason}), so players standing elsewhere aren't carried there; their spawn point still follows the record. Decide again to resend it.`,
+  },
+  visibility: {
+    badOptions: (problems: readonly string[]): string =>
+      `Visibility: the rules have ${problems.length === 1 ? "a problem" : `${problems.length} problems`}, so nothing was wired: ${problems.join(" ")}`,
+    problems: {
+      noRules: "rules is empty; list each object with who sees it and where.",
+      noName: "a rule has no name; give each rule a name, which current() and warnings use.",
+      sameName: (name: string): string => `two rules are named "${name}"; give each rule its own name.`,
+      badWho: (name: string, who: string): string => `${name}'s who is "${who}"; use "owner", "roomAdmins" or "everyone".`,
+      badWhere: (name: string, where: string): string =>
+        `${name}'s where holds "${where}"; use "any", or "public", "private" and "event", alone or as a list.`,
+      noPlaces: (name: string): string =>
+        `${name}'s where is an empty list, so it would never show; list the instances it shows in, or use "any".`,
+      oneTarget: (name: string): string =>
+        `${name} needs exactly one of object (a scene object or its hierarchy path) and apply (a function given true or false).`,
+      emptyPath: (name: string): string =>
+        `${name}'s object is an empty path; give the object's full path, such as "Admin/Panel".`,
+      badPlayMode: (value: string): string => `playMode is "${value}"; use "hidden" or "shown", or leave it out for "hidden".`,
+    },
+    missingObject: (name: string, path: string): string =>
+      `Visibility: no object at "${path}" for ${name}, so nothing is switched for it. Check the path from the scene's top object down, and that each object on it carries a BS Object Id.`,
+    switchFailed: (name: string, allowed: boolean, reason: string): string =>
+      `Visibility: ${allowed ? "showing" : "hiding"} ${name} failed (${reason}), so it stays as it was until the room changes. Check the object still carries its BS Object Id; rejoin if it stays.`,
+    noRoomInfo:
+      "Visibility: this app's page API has no GetRoomInfo, so the page never learns which room this is or who runs it, and every rule stays hidden. Update the app; the room event alone still shows rules if the app raises it.",
+    roomRefused: (error: string): string =>
+      `Visibility: the app didn't say which room this is (${error}), so every rule stays hidden until the app's room event says. Rejoin if it stays.`,
+    playMode: (playMode: string): string =>
+      `Visibility: SDK Play mode has no room, so every rule is ${playMode === "shown" ? 'shown, as playMode "shown" asks; an app too old for room info answers the same, so drop it before publishing' : 'hidden; pass playMode "shown" while testing in the editor'}.`,
   },
   xp: {
     noKeys:

@@ -97,6 +97,7 @@ metadata:
 - A world sets its own clipping planes with the SDK's Scene Settings in the scene (`clippingPlane`), the far plane at the
   farthest anything stands from where a player can be. The SDK's default far plane is 1,500 m; a far plane set too short slices distant scenery flat, and it pops as a player turns their head (a flat cut shows more at the edges of the view than ahead). Clipping popping out of view as the head turns is the far plane, never
   occlusion, which depends only on where the player stands.
+- Scene report check for scenery past the far plane: [test-in-play-mode](../test-in-play-mode/SKILL.md).
 - Never leave Unity's default skybox in a scene; Meta names it computationally expensive on standalone headsets
   ([mobile performance](https://developers.meta.com/horizon/documentation/unity/unity-mobile-performance-intro/)). We
   recommend a sky dome of about a hundred vertices with an unlit material drawn after the opaques as the default,

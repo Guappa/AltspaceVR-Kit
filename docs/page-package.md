@@ -17,7 +17,7 @@ Each area imports only the ones below it, and Biome fails the lint on an import 
 | `altspacevr-kit/sdk` | With `ui`, the only code that touches `BS.*`: the app's type declarations, the space-state store and its key limits, which player this page is, settings kept on the device, presence in a trigger zone, one-shot parsing, whether the local player owns the world, what the app has of the undocumented component bridge (renderer colours, particle stop and play), pools of scene-built effects and sounds, areas that change how the player moves, and the reader of the objects Unity's scene export marks. | `math` |
 | `altspacevr-kit/ui` | Everything a world draws on a panel or the radial menu, in one theme: panels, cards, titles, read-outs, buttons, toggles, sliders, offer cards, menus of them, boards and radial options; and the world's words in the player's language. | `math`, `sdk` |
 | `altspacevr-kit/net` | Host election over the newest build in the room, silence takeover, the alive stamp and the empty-room reset, updates while people play, the snapshot link and its phase beat, a schema that packs, reads and checks what a snapshot carries, requests that resend until answered, are capped per sender and say whether the world's owner sent them, the host's guard over the keys it owns, and deterministic sessions: one page plays, the rest replay its inputs. | `math`, `sdk` |
-| `altspacevr-kit/features` | Features many worlds share: version boards, HTML screens on the world's browser texture, the score server link, play credits and dealt secrets on it, arcade stations, the drop-and-merge template, tables of seated players taking turns with hands sealed by their host, mounts one player rides at a time, the room's look switched between presets and faded by a graph, controller and keyboard input as named intents, shows and rides played from one shared start, each player's own comfort choices, and XP rewards. | `math`, `sdk`, `ui`, `net` |
+| `altspacevr-kit/features` | Features many worlds share: version boards, HTML screens on the world's browser texture, the score server link, play credits and dealt secrets on it, arcade stations, the drop-and-merge template, tables of seated players taking turns with hands sealed by their host, mounts one player rides at a time, the room's look switched between presets and faded by a graph, controller and keyboard input as named intents, shows and rides played from one shared start, each player's own comfort choices, XP rewards, and objects shown only to the world's owner or a room's admins, or only in some instances. | `math`, `sdk`, `ui`, `net` |
 | `altspacevr-kit/checks/*` | The shared Biome config, the style rules, the boot check, the jscpd base and a CI template. | |
 
 Nothing in the kit names a world or a world's things; the world passes in what is its own. A lantern garden, say:
@@ -400,6 +400,44 @@ returns what the device kept, unchecked, for the caller to read as it reads anyt
 `crypto.getRandomValues` with rejection sampling, so no number is favoured; `shuffled` takes a seeded `below` where
 every page must shuffle alike.
 
+## Owner-only and room-admin objects
+
+An owner's tools (a reset panel, a settings board) belong to the world's owner, while a room's tools (a kick or a
+start button) may belong to whoever runs the room. In a private instance its creator is the room's admin (`isAdmin`,
+`isSpaceAdmin`) but not the world's owner, so a panel shown by `isSpaceAdmin` reaches them too. `wireVisibility` reads
+the difference from the room:
+
+```ts
+import { wireVisibility } from "altspacevr-kit/features";
+
+const visibility = await wireVisibility(scene, [
+  { name: "ownerPanel", object: "Admin/OwnerPanel", who: "owner" },
+  { name: "startButton", object: startButton, who: "roomAdmins", where: "private" },
+  { name: "lobbySign", object: lobbySign, who: "everyone", where: ["public", "event"] },
+  { name: "resetLever", who: "owner", apply: (allowed) => lever.setEnabled(allowed) },
+]);
+visibility.onChange(({ room, allowed }) => showNote(allowed.ownerPanel ? words.ownerTools : ""));
+```
+
+Each rule names one `object` (a scene object, or its hierarchy path, found in the scene's table first and by
+`FindByPath` after), switched with `SetActive`, or an `apply` given true or false for anything else (a button's
+interactivity, a collider). `who` is `"owner"` (`world.isOwner`), `"roomAdmins"` (`isAdmin`: the owner and moderators
+in every room, and a private instance's creator inside it) or `"everyone"`; `where` is `"any"` (the default),
+`"public"`, `"private"`, `"event"` or a list of them. Everything is hidden at wiring and stays hidden until the app
+names the room (`roomKind` empty means not joined yet); the rules are read again on every `instances`/`room` event, which
+the app raises after each join and reconnect, and that event outranks the reply to the first `GetRoomInfo`. Each object
+is switched only when its answer changes; `current()` is `{ room, allowed }` and `onChange` hears each change.
+SDK Play mode has no room (`app_unavailable`), so every rule is hidden there; `playMode: "shown"` shows them all for
+testing in the editor, and since an app too old for room info answers the same, a world drops it before publishing.
+Without the app's `roomInfo` capability every rule stays hidden, said once. Bad rules throw with every problem named;
+the lines read from `TEXT.visibility`. `dispose()` stops listening and leaves each object as it was.
+
+These flags come from the player's own app: right for what a page shows, never proof. A modified app can show itself
+any object, so anything that changes shared or server state checks the player again where it lands: the host carries
+out an owner's request only with the one-shot's `fromAdmin` (`wireRequests`), and the world's server only with a
+verified role token ([World Roles](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/world-roles.md),
+Verifying on your server).
+
 ## XP rewards
 
 A world grants XP by event keys, each paid by a rule set on altvr.app
@@ -628,6 +666,47 @@ The coat the Unity package's shaders lay over a world's own surfaces reads named
 as colours whose alpha is how much applies. They live in `unity/Shaders/KitCoat.hlsl`, which `Coat Lit` uses and a
 world's own shaders include; a test holds the skill's table to the include. Snowfall that follows each player is a
 particle system the Unity package's `PlayerSnowfall` attaches to the local player, named in `particles` like any other.
+
+## Travel between areas
+
+A world with several areas follows one current area the host decides, as `skills/make-scene-transitions` lays out.
+
+```ts
+import { travelVeil, wireAreaTravel } from "altspacevr-kit/features";
+
+const veil = await travelVeil(veilShell, { sounds: veilShell.GetComponent(BS.CT.AudioSource) });
+const travel = await wireAreaTravel(scene, store, garden, {
+  path: "garden.area", tag: "garden-area", initial: "hall",
+  areas: {
+    hall: { arrival: { point: vec(0, 0, 0), yaw: 0 }, zone: hallZone },
+    yard: { arrival: { point: vec(40, 0, 12), yaw: 90 }, zone: yardZone, veil: { tint: dusk, glow: amber } },
+  },
+  doorway: yardDoorway, veil,
+});
+travel.decide("yard", { carry: true }); // on the host; false and nothing changes on any other page
+travel.openDoorway(true);
+const { area, standing, doorwayOpen, decision } = travel.view();
+```
+
+The host keeps one record at `path`, `guardOwned` putting it back over anyone else's: `serial` (a count of writes),
+`decision` (the deciding host page's own count of its decisions in its session), `area`, `carry`, `resetAt` (the host's clock when the decision was a `decide(area, { reset: true })`,
+0 when not) and `doorwayOpen`. Every page moves its spawn point to the record's area's arrival whenever the area changes. A
+carry happens only on the host's own one-shot on `${tag}:host`, believed from the host the room knows, never from a
+record anyone could write: once per decision, known by the sender's session as the app reports it and its `decision`, and only for a player standing in an area's zone (`watchLocalPresence`)
+other than the decided one, when the decision says `carry`. A reset carries everyone standing in an area to the
+arrival once, like any other decision; a joiner takes one only when it was not in the record read on loading
+and is newer than its join, less a minute for clocks that disagree. No record or other host feeds a page's count, and
+a page that stops hosting stops repeating its word. A joiner is weighed once when the room has settled (`ROOM_SETTLE_MS`, or `settleMs`) against the record then:
+carried if it stands in another area. A player in no zone is between areas and is never carried. The doorway carries a
+player on each entry while the record holds it open, unless they already stand in the current area. A carry plays
+behind `veil` where both it and the area's `veil` look are given; a failed one warns with Respawn and rejoining to try.
+The host repeats its latest word every 2 s for 10 s after each change, so a page that missed one is still carried, once,
+and says its current state every 3 s, never with a carry past those 10 s, so a page that missed every repeat still follows the area and doorway.
+A word names its page's tenure (the times it has become host in its session) and revision: a guest takes only a word outranking all
+it heard from that session, and a page hosting again carries nobody until it is heard in a tenure above the last one its guests knew.
+A new host that heard no host word since joining takes a record landing just after the handover; otherwise it starts from the last word it took.
+Without the app's `teleport` or `spawnPoint` capability nothing moves, said once at wiring. A watch-only page carries
+nobody and decides nothing. Bad options throw with every problem named; the lines read from `TEXT.areaTravel`.
 
 ## Mounts and controls
 

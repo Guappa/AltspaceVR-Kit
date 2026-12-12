@@ -1,9 +1,8 @@
 import { timelineStartedAt } from "../../math/timeline.ts";
-import { guardOwned, type OwnedKey, PREDECESSOR_WRITE_MS } from "../../net/owned.ts";
+import { fromRoomHost, guardOwned, hostTenure, type OwnedKey } from "../../net/owned.ts";
 import { CONFIRM_WITHIN_SECONDS, RESENDS_TO_SAME_HOST, wireRequests } from "../../net/requests.ts";
 import type { HostedRoom } from "../../net/room.ts";
 import { errorCode } from "../../sdk/errors.ts";
-import { readTagged, senderOf } from "../../sdk/oneShots.ts";
 import { ownsWorld } from "../../sdk/roles.ts";
 import { type Store, sameStoredValue } from "../../sdk/store.ts";
 import { TEXT } from "../../text.ts";
@@ -145,7 +144,7 @@ export async function wireEnvironment(
   let draining = false;
   // who the owner lets switch, as this page last served it or heard it from the host the room knows; anyone may write a record
   let heard: EnvironmentAuthority = { grants: 0, switchers: [] };
-  let hostSince: number | null = null;
+  const tenure = hostTenure(room);
   // a resting record differs with each page's clock, so until one is stored the host stores its own for every page to follow
   let stored = false;
   let disposed = false;
@@ -221,15 +220,9 @@ export async function wireEnvironment(
     drain();
   };
 
-  const tookHostAt = (): number | null => {
-    if (!room.isHost()) hostSince = null;
-    else hostSince ??= Date.now();
-    return hostSince;
-  };
   // the outgoing host's last record can land after the handover, but so can anyone's, so only its look is taken on
   const adoptsPredecessor = (value: unknown): boolean => {
-    const since = tookHostAt();
-    if (since === null || Date.now() - since > PREDECESSOR_WRITE_MS) return false;
+    if (!tenure.justTookOver()) return false;
     const stored = readEnvironmentRecord(value, names);
     if (stored === null || stored.serial <= record.serial) return false;
     const look = withAuthority(stored);
@@ -278,10 +271,9 @@ export async function wireEnvironment(
 
   // a record can't say who wrote it, so effects and grants are believed only from the host the room knows
   const hear = (event: CustomEvent<BS.OneShotDetail>): void => {
-    const message = readTagged(event.detail.data, hostTag);
-    const sender = senderOf(scene, event.detail.fromId);
-    if (disposed || !message || !sender || sender.uid !== room.host || room.isHost()) return;
-    const news = readHostNews(message, names);
+    const word = fromRoomHost(scene, room, event.detail, hostTag);
+    if (disposed || !word) return;
+    const news = readHostNews(word.message, names);
     if (news === null) return;
     if ("effect" in news) fire(news.effect);
     else if (news.grants >= heard.grants) heard = news;
@@ -330,7 +322,7 @@ export async function wireEnvironment(
 
   const checkTimer = setInterval(() => {
     const now = Date.now();
-    tookHostAt();
+    tenure.mark();
     publishResting();
     restoreAuthority();
     for (const lane of Object.values(lanes)) if (lane.asked && now - lane.asked.at >= ASK_LAPSES_MS) lane.asked = null;

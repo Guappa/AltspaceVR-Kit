@@ -1,11 +1,10 @@
-import { guardOwned, type OwnedKey } from "../../net/owned.ts";
+import { fromRoomHost, guardOwned, type OwnedKey } from "../../net/owned.ts";
 import { PRESS_KEPT_MS, wireRequests } from "../../net/requests.ts";
 import type { HostedRoom } from "../../net/room.ts";
 import { type DeterministicGame, runEnded } from "../../net/session/game.ts";
 import { type GameSession, type SessionOptions, wireSessions } from "../../net/session/sessions.ts";
 import { errorCode } from "../../sdk/errors.ts";
 import { localPlayer } from "../../sdk/localPlayer.ts";
-import { readTagged, senderOf } from "../../sdk/oneShots.ts";
 import type { Store } from "../../sdk/store.ts";
 import { TEXT } from "../../text.ts";
 import type { RunCounted, ScoreServer } from "../scoreServer.ts";
@@ -229,9 +228,9 @@ export async function wireStations<State, Input>(
     }
   };
   const hearHost = (event: CustomEvent<BS.OneShotDetail>): void => {
-    const message = readTagged(event.detail.data, hostTag);
-    const sender = senderOf(scene, event.detail.fromId);
-    if (!message || !sender || sender.uid !== room.host || room.isHost()) return;
+    const fromHost = fromRoomHost(scene, room, event.detail, hostTag);
+    if (!fromHost) return;
+    const { message, sender } = fromHost;
     const word = readStationRun(message, options.count);
     if (!word) return;
     const local = locals[word.station]!;
