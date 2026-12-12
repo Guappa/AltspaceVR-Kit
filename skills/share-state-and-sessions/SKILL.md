@@ -68,6 +68,8 @@ the list is read again on each join and reconnect.
 
 - **Play mode:** there is no room there, so every rule stays hidden. Pass `{ playMode: "shown" }` to see them while
   testing in the editor; an app too old for room info answers like Play mode, so drop it before publishing.
+- **Admin objects start active.** One saved inactive never reaches the page, by path or directly, so it can't be
+  shown; expect a brief flash before it's hidden.
 - **Showing is not permission.** A modified app can show itself any object. The host carries out an owner's request
   only when its one-shot's `fromAdmin` holds (it is the owner's alone), and the world's server only with a verified
   role token. A private instance's creator has no such proof, so a room-admin tool only does what the room would let

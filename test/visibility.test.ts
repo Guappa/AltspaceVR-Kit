@@ -51,7 +51,15 @@ const OWNER = (kind: BS.RoomKind) => room(kind, true, true);
 const CREATOR = room("private", true, false);
 const VISITOR = (kind: BS.RoomKind) => room(kind, false, false);
 
-async function fakeWorld(rules: (objects: ReturnType<typeof fakeObjects>) => VisibilityRule[], options?: VisibilityOptions) {
+const settle = async (): Promise<void> => {
+  for (let turn = 0; turn < 5; turn++) await Promise.resolve();
+};
+
+async function fakeWorld(
+  rules: (objects: ReturnType<typeof fakeObjects>) => VisibilityRule[],
+  options?: VisibilityOptions,
+  findByPath: () => Promise<unknown> = async () => undefined,
+) {
   const objects = fakeObjects();
   let answer: (reply: BS.RoomInfoReply) => void = () => {};
   const listeners = new Set<(event: CustomEvent<BS.HostExtensionEvent>) => void>();
@@ -67,12 +75,9 @@ async function fakeWorld(rules: (objects: ReturnType<typeof fakeObjects>) => Vis
       new Promise<BS.RoomInfoReply>((resolve) => {
         answer = resolve;
       }),
-    FindByPath: async (): Promise<undefined> => undefined,
+    FindByPath: findByPath,
   } as unknown as BS.Scene;
   const visibility = await wireVisibility(scene, rules(objects), options);
-  const settle = async (): Promise<void> => {
-    for (let turn = 0; turn < 5; turn++) await Promise.resolve();
-  };
   return {
     objects,
     visibility,
@@ -199,6 +204,54 @@ describe("visibility by who and where", () => {
     await world.reply({ ok: true, ...OWNER("event") });
     assert.deepEqual(calls, [false, true]);
     assert.deepEqual(world.visibility.current().allowed, { resetEnabled: true });
+  });
+
+  it("applies a rule's changes one at a time, so the latest answer is the one left", async () => {
+    let enabled: boolean | null = null;
+    let finishFirst = (): void => {};
+    const calls: boolean[] = [];
+    const apply = (allowed: boolean): Promise<void> => {
+      calls.push(allowed);
+      return new Promise<void>((resolve) => {
+        const finish = (): void => {
+          enabled = allowed;
+          resolve();
+        };
+        if (calls.length === 1) finishFirst = finish;
+        else finish();
+      });
+    };
+    const world = await fakeWorld(() => [{ name: "resetEnabled", who: "owner", apply }]);
+    await world.reply({ ok: true, ...OWNER("public") });
+    finishFirst();
+    await settle();
+    assert.deepEqual(calls, [false, true]);
+    assert.equal(enabled, true, "a slow hide finishing late doesn't undo the show after it");
+    assert.deepEqual(world.visibility.current().allowed, { resetEnabled: true });
+  });
+
+  it("hides each object as soon as it has it, without waiting on another rule's slow path lookup", async () => {
+    let found: (object: unknown) => void = () => {};
+    let held: ReturnType<typeof fakeObjects> | undefined;
+    const wiring = fakeWorld(
+      (objects) => {
+        held = objects;
+        return [
+          { name: "late", object: "Far/Away", who: "owner" },
+          { name: "kickButton", object: objects.kickButton as unknown as BS.GameObject, who: "roomAdmins" },
+        ];
+      },
+      undefined,
+      () =>
+        new Promise((resolve) => {
+          found = resolve;
+        }),
+    );
+    await settle();
+    assert.equal(held?.kickButton.active, false, "hidden while the path is still being looked up");
+    found(held?.eventStage);
+    const world = await wiring;
+    assert.equal(world.objects.eventStage.active, false);
   });
 
   it("stops listening once disposed", async () => {

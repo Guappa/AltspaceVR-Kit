@@ -103,6 +103,30 @@ async function resolveObject(scene: BS.Scene, path: string, canFindPaths: boolea
   return canFindPaths ? ((await scene.FindByPath(path)) ?? null) : null;
 }
 
+// One change at a time per rule, so a slow change finishing late never overwrites a newer answer.
+function serialSwitch(name: string, change: (allowed: boolean) => void | Promise<void>): (allowed: boolean) => void {
+  let wanted = false;
+  let applied: boolean | null = null;
+  let running = false;
+  const run = async (): Promise<void> => {
+    running = true;
+    while (applied !== wanted) {
+      const next = wanted;
+      try {
+        await change(next);
+      } catch (error: unknown) {
+        console.warn(TEXT.visibility.switchFailed(name, next, errorCode(error)));
+      }
+      applied = next;
+    }
+    running = false;
+  };
+  return (allowed) => {
+    wanted = allowed;
+    if (!running) void run();
+  };
+}
+
 // Shows each rule's objects only to the players and in the rooms it names, from the room the player's own app reports; denied until the room is known.
 export async function wireVisibility(
   scene: BS.Scene,
@@ -113,25 +137,26 @@ export async function wireVisibility(
   if (problems.length > 0) throw new Error(TEXT.visibility.badOptions(problems));
   const capabilities = readCapabilities();
   const canFindPaths = hasCapability(capabilities, "objectPaths");
-  const switches = new Map<string, (allowed: boolean) => void>();
-  for (const rule of rules) {
-    const { name, object, apply } = rule;
-    const target = typeof object === "string" ? await resolveObject(scene, object, canFindPaths) : object;
-    if (typeof object === "string" && !target) console.warn(TEXT.visibility.missingObject(name, object));
-    const change = apply ?? (target ? (allowed: boolean) => target.SetActive(allowed) : null);
-    if (!change) continue;
-    switches.set(name, (allowed) => {
-      void Promise.resolve()
-        .then(() => change(allowed))
-        .catch((error: unknown) => console.warn(TEXT.visibility.switchFailed(name, allowed, errorCode(error))));
-    });
-  }
-
   let disposed = false;
   let room: VisibilityRoom = { kind: "unknown" };
   let heardEvent = false;
   let view: VisibilityView = { room, allowed: Object.fromEntries(rules.map((rule) => [rule.name, false])) };
-  for (const change of switches.values()) change(false);
+  const switches = new Map<string, (allowed: boolean) => void>();
+  const attach = (name: string, change: (allowed: boolean) => void | Promise<void>): void => {
+    const toggle = serialSwitch(name, change);
+    switches.set(name, toggle);
+    toggle(view.allowed[name] === true);
+  };
+  // each target is switched as soon as it is in hand, so one slow path lookup leaves no other control showing
+  await Promise.all(
+    rules.map(async ({ name, object, apply }) => {
+      if (apply) return attach(name, apply);
+      if (typeof object !== "string") return object && attach(name, (allowed) => object.SetActive(allowed));
+      const target = await resolveObject(scene, object, canFindPaths);
+      if (!target) return console.warn(TEXT.visibility.missingObject(name, object));
+      attach(name, (allowed) => target.SetActive(allowed));
+    }),
+  );
   const watchers = new Set<(view: VisibilityView) => void>();
   const evaluate = (): void => {
     const allowed = Object.fromEntries(rules.map((rule) => [rule.name, allows(rule, room, playMode)]));
