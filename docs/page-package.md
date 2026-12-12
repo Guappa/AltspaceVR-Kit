@@ -17,7 +17,7 @@ Each area imports only the ones below it, and Biome fails the lint on an import 
 | `altspacevr-kit/sdk` | With `ui`, the only code that touches `BS.*`: the app's type declarations, the space-state store and its key limits, which player this page is, settings kept on the device, presence in a trigger zone, one-shot parsing, whether the local player owns the world, what the app has of the undocumented component bridge (renderer colours, particle stop and play), pools of scene-built effects and sounds, areas that change how the player moves, and the reader of the objects Unity's scene export marks. | `math` |
 | `altspacevr-kit/ui` | Everything a world draws on a panel or the radial menu, in one theme: panels, cards, titles, read-outs, buttons, toggles, sliders, offer cards, menus of them, boards and radial options; and the world's words in the player's language. | `math`, `sdk` |
 | `altspacevr-kit/net` | Host election over the newest build in the room, silence takeover, the alive stamp and the empty-room reset, updates while people play, the snapshot link and its phase beat, a schema that packs, reads and checks what a snapshot carries, requests that resend until answered, are capped per sender and say whether the world's owner sent them, the host's guard over the keys it owns, and deterministic sessions: one page plays, the rest replay its inputs. | `math`, `sdk` |
-| `altspacevr-kit/features` | Features many worlds share: version boards, HTML screens on the world's browser texture, the score server link, play credits and dealt secrets on it, arcade stations, the drop-and-merge template, tables of seated players taking turns with hands sealed by their host, mounts one player rides at a time, the room's look switched between presets and faded by a graph, controller and keyboard input as named intents, shows and rides played from one shared start, each player's own comfort choices, and XP rewards. | `math`, `sdk`, `ui`, `net` |
+| `altspacevr-kit/features` | Features many worlds share: version boards, HTML screens on the world's browser texture, the score server link, play credits and dealt secrets on it, arcade stations, the drop-and-merge template, tables of seated players taking turns with hands sealed by their host, mounts one player rides at a time, the room's look switched between presets and faded by a graph, controller and keyboard input as named intents, shows and rides played from one shared start, each player's own comfort choices, XP rewards, and objects shown only to the world's owner or a room's admins, or only in some instances. | `math`, `sdk`, `ui`, `net` |
 | `altspacevr-kit/checks/*` | The shared Biome config, the style rules, the boot check, the jscpd base and a CI template. | |
 
 Nothing in the kit names a world or a world's things; the world passes in what is its own. A lantern garden, say:
@@ -399,6 +399,44 @@ returns what the device kept, unchecked, for the caller to read as it reads anyt
 `dailySeed(ms, salt)` is the same for everyone on one UTC day. `fairRandomInt(bound)` and `shuffled(items)` draw from
 `crypto.getRandomValues` with rejection sampling, so no number is favoured; `shuffled` takes a seeded `below` where
 every page must shuffle alike.
+
+## Owner-only and room-admin objects
+
+An owner's tools (a reset panel, a settings board) belong to the world's owner, while a room's tools (a kick or a
+start button) may belong to whoever runs the room. In a private instance its creator is the room's admin (`isAdmin`,
+`isSpaceAdmin`) but not the world's owner, so a panel shown by `isSpaceAdmin` reaches them too. `wireVisibility` reads
+the difference from the room:
+
+```ts
+import { wireVisibility } from "altspacevr-kit/features";
+
+const visibility = await wireVisibility(scene, [
+  { name: "ownerPanel", object: "Admin/OwnerPanel", who: "owner" },
+  { name: "startButton", object: startButton, who: "roomAdmins", where: "private" },
+  { name: "lobbySign", object: lobbySign, who: "everyone", where: ["public", "event"] },
+  { name: "resetLever", who: "owner", apply: (allowed) => lever.setEnabled(allowed) },
+]);
+visibility.onChange(({ room, allowed }) => showNote(allowed.ownerPanel ? words.ownerTools : ""));
+```
+
+Each rule names one `object` (a scene object, or its hierarchy path, found in the scene's table first and by
+`FindByPath` after), switched with `SetActive`, or an `apply` given true or false for anything else (a button's
+interactivity, a collider). `who` is `"owner"` (`world.isOwner`), `"roomAdmins"` (`isAdmin`: the owner and moderators
+in every room, and a private instance's creator inside it) or `"everyone"`; `where` is `"any"` (the default),
+`"public"`, `"private"`, `"event"` or a list of them. Everything is hidden at wiring and stays hidden until the app
+names the room (`roomKind` empty means not joined yet); the rules are read again on every `instances`/`room` event, which
+the app raises after each join and reconnect, and that event outranks the reply to the first `GetRoomInfo`. Each object
+is switched only when its answer changes; `current()` is `{ room, allowed }` and `onChange` hears each change.
+SDK Play mode has no room (`app_unavailable`), so every rule is hidden there; `playMode: "shown"` shows them all for
+testing in the editor, and since an app too old for room info answers the same, a world drops it before publishing.
+Without the app's `roomInfo` capability every rule stays hidden, said once. Bad rules throw with every problem named;
+the lines read from `TEXT.visibility`. `dispose()` stops listening and leaves each object as it was.
+
+These flags come from the player's own app: right for what a page shows, never proof. A modified app can show itself
+any object, so anything that changes shared or server state checks the player again where it lands: the host carries
+out an owner's request only with the one-shot's `fromAdmin` (`wireRequests`), and the world's server only with a
+verified role token ([World Roles](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/world-roles.md),
+Verifying on your server).
 
 ## XP rewards
 

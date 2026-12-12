@@ -18,6 +18,14 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   the only file the tool writes. It blocks no build, Play mode or CI. Skill `test-in-play-mode` teaches it;
   `build-a-low-poly-landscape`, `light-a-world`, `generate-geometry`, `place-furniture-and-props`,
   `optimize-meshes-and-materials` and `build-for-each-device` point at it.
+- `wireVisibility` in `altspacevr-kit/features`: each listed object (a scene object, its hierarchy path, or an `apply`
+  function for anything `SetActive` doesn't cover) shows only to whom its rule names (the world's owner, the room's
+  admins, everyone) and in the instances it names (public, private, event, any), read from `GetRoomInfo` and the app's
+  room event on every join and reconnect. A private instance's creator is a room admin there but never the world's
+  owner, so owner-only tools stay hidden from them. Everything is hidden until the room is known and in SDK Play mode
+  (`playMode: "shown"` for testing in the editor), with `current()` and `onChange`. `BS.Scene#GetRoomInfo` is typed
+  with every documented field (`BS.RoomInfo`, `BS.WorldInfo`), and the boot report gains a `roomInfo` capability.
+  Skill `share-state-and-sessions` teaches it, under Owner-only and room-admin tools.
 
 ## [0.59.0] - 2026-12-12
 

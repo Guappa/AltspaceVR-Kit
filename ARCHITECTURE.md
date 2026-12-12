@@ -128,7 +128,8 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   `shows.ts` plays a timeline from its shared start: the cue a late joiner lands in with the seconds into it, every
   later cue on time, every cue a late timer slept through. `comfortSettings.ts` keeps each player's own comfort
   choices (turning, reduced flashing, reduced motion) through `savedChoices` for whatever the world turns, flashes or
-  shakes. `xpRewards/` is XP rewards: `status.ts` reads the app's status as the page may rely on it, `rewards.ts` names
+  shakes. `visibility.ts` shows or hides objects by who the local player is in this room (the world's owner, a room
+  admin, anyone) and which instance it is, from the room the app reports, hidden until it does. `xpRewards/` is XP rewards: `status.ts` reads the app's status as the page may rely on it, `rewards.ts` names
   the world's keys to the app, keeps the newest status (an event outranks the first reply) and grants through the
   scene's one Grant XP with each key throttled apart, nothing from a watch-only page, and `heldHere.ts` counts the
   rounds this page saw finish in the current game. `pageScreens.ts`'s `wireScreenAim` follows the laser on a screen in sheet pixels through the aim filter.
