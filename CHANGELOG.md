@@ -6,6 +6,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Changed
+
+- Skill `capture-photos-and-recordings` points a wall of players' photos at the SDK's Photo Wall.
+
 ### Added
 
 - Unity tool `Tools/AltspaceVR-Kit/Check this scene against the kit's rules` (`KitRuleReport.Report()` for MCP): an
