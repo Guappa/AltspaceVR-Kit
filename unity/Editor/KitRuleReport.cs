@@ -40,7 +40,7 @@ namespace AltspaceVRKit.SceneChecks
 
         sealed class Finding
         {
-            public string Path;
+            public string Id;
             public string Text;
         }
 
@@ -54,7 +54,7 @@ namespace AltspaceVRKit.SceneChecks
             public string Note;
             public string Unchecked;
 
-            public void Add(string path, string detail) => Findings.Add(new Finding { Path = path, Text = $"{path}: {detail}" });
+            public void Add(UnityEngine.Object target, string path, string detail) => Findings.Add(new Finding { Id = IdOf(target), Text = $"{path}: {detail}" });
         }
 
         [MenuItem(MenuRoot + "Check this scene against the kit's rules")]
@@ -64,14 +64,19 @@ namespace AltspaceVRKit.SceneChecks
         {
             var scene = SceneManager.GetActiveScene();
             var sections = new[] { FarScenery(scene), UnbakedLights(scene), WalkableColliders(scene), LightsPerObject(scene), TextureSizes(scene) };
-            var accepted = AcceptedFindings.Load();
-            foreach (var section in sections) section.Accepted = section.Findings.RemoveAll(finding => accepted.Contains((section.Id, finding.Path)));
-            var report = new StringBuilder($"Kit rule report for {(string.IsNullOrEmpty(scene.path) ? scene.name : scene.path)}: " +
+            var sceneGuid = SceneGuid(scene);
+            var saved = !string.IsNullOrEmpty(sceneGuid);
+            if (saved)
+            {
+                var accepted = AcceptedFindings.Load(sceneGuid);
+                foreach (var section in sections) section.Accepted = section.Findings.RemoveAll(finding => accepted.Contains((section.Id, finding.Id)));
+            }
+            var report = new StringBuilder($"Kit rule report for {(saved ? scene.path : scene.name)}: " +
                                            "a check you chose to run. It reads the active scene only and changes nothing.\n");
             foreach (var section in sections.Where(section => section.Findings.Count > 0))
             {
                 report.Append($"\n{section.Rule} ({section.Id}): {section.Findings.Count} found.{(section.Note == null ? "" : " " + section.Note)}\n");
-                AppendCapped(report, section.Findings.Select(finding => finding.Text).ToList());
+                AppendCapped(report, section.Findings.Select(finding => saved ? $"{finding.Text} Accept id: {finding.Id}" : finding.Text).ToList());
                 if (section.Accepted > 0) report.Append($"- Accepted: {section.Accepted}\n");
             }
             var toCheck = sections.Where(section => section.CheckInBuilder.Count > 0).ToList();
@@ -97,22 +102,56 @@ namespace AltspaceVRKit.SceneChecks
                 report.Append("\nNot checked:\n");
                 foreach (var section in skipped) report.Append($"- {section.Rule}: {section.Unchecked}\n");
             }
-            report.Append($"\nTo mark a finding as intentional, call KitRuleReport.Accept(\"<rule id>\", \"<object or asset path>\", \"<reason>\") through MCP, " +
-                          $"with the id in the rule's heading and the path that starts the finding; it then counts under that rule's Accepted, kept in " +
-                          $"{AcceptedFindings.FilePath} for the world to commit.\n");
+            report.Append(saved
+                ? $"\nTo mark a finding as intentional, call KitRuleReport.Accept(\"<rule id>\", \"<accept id>\", \"<reason>\") through MCP, with the id " +
+                  "in the rule's heading and the accept id that ends the finding (or pass the object or asset itself); it then counts under that " +
+                  $"rule's Accepted in this scene, kept in {AcceptedFindings.FilePath} for the world to commit.\n"
+                : $"\n{UnsavedSceneAccept}\n");
             return report.ToString();
         }
 
+        const string UnsavedSceneAccept = "Accepting a finding as intentional needs a saved scene, as an accepted finding is kept under the scene's asset. " +
+                                          "Save the scene, then run the report again for the accept ids.";
+
         // the one write the report makes: a finding marked intentional, kept in the world's accepted list
-        public static void Accept(string ruleId, string objectPath, string reason)
+        public static void Accept(string ruleId, UnityEngine.Object target, string reason)
+        {
+            var sceneGuid = AcceptingScene(ruleId);
+            if (target == null)
+                throw new ArgumentException("No object given. Pass the object or asset the finding names, or the accept id that ends its line in the report.", nameof(target));
+            Record(ruleId, sceneGuid, target is Component component ? component.gameObject : target, reason);
+        }
+
+        public static void Accept(string ruleId, string acceptId, string reason)
+        {
+            var sceneGuid = AcceptingScene(ruleId);
+            if (!GlobalObjectId.TryParse(acceptId, out var id))
+                throw new ArgumentException($"\"{acceptId}\" is not an accept id. Copy the id after \"Accept id:\" at the end of the finding's line in the report.", nameof(acceptId));
+            var target = GlobalObjectId.GlobalObjectIdentifierToObjectSlow(id);
+            if (target == null)
+                throw new ArgumentException($"\"{acceptId}\" names no object loaded in the editor, probably as the object was deleted or its scene is not open. " +
+                                            "Open the scene, run the report again and copy the id from it.", nameof(acceptId));
+            Record(ruleId, sceneGuid, target, reason);
+        }
+
+        static string AcceptingScene(string ruleId)
         {
             if (!RuleIds.Contains(ruleId))
                 throw new ArgumentException($"\"{ruleId}\" is not a rule id of the kit's rule report ({string.Join(", ", RuleIds)}). " +
                                             "Copy the id in parentheses from the rule's heading in the report.", nameof(ruleId));
-            if (string.IsNullOrWhiteSpace(objectPath))
-                throw new ArgumentException("The object path is empty. Copy the object or asset path that starts the finding's line in the report.", nameof(objectPath));
-            AcceptedFindings.Add(ruleId, objectPath, reason);
+            var sceneGuid = SceneGuid(SceneManager.GetActiveScene());
+            if (string.IsNullOrEmpty(sceneGuid)) throw new InvalidOperationException(UnsavedSceneAccept);
+            return sceneGuid;
         }
+
+        static void Record(string ruleId, string sceneGuid, UnityEngine.Object target, string reason) =>
+            AcceptedFindings.Add(ruleId, sceneGuid, IdOf(target),
+                                 target is GameObject gameObject ? ColliderRoles.PathOf(gameObject.transform) : AssetDatabase.GetAssetPath(target), reason);
+
+        static string SceneGuid(Scene scene) => AssetDatabase.AssetPathToGUID(scene.path);
+
+        // stable across sessions for a saved scene's objects and for assets, unlike a hierarchy path
+        static string IdOf(UnityEngine.Object target) => GlobalObjectId.GetGlobalObjectIdSlow(target).ToString();
 
         static void AppendCapped(StringBuilder report, IReadOnlyList<string> lines)
         {
@@ -135,13 +174,17 @@ namespace AltspaceVRKit.SceneChecks
             }
             section.Note = $"The far plane is {farPlane:F0} m, {farSource}. Where a player can be is approximated as the tops of " +
                            $"{walkable.Count} walkable colliders' bounds and {spawns.Count} spawns with their radius, so ground behind a fence " +
-                           "counts as reachable, and each object is measured to the farthest corner of its bounds box.";
-            var farthest = Shipped<Renderer>(scene).Where(renderer => renderer.enabled && (renderer is MeshRenderer || renderer is SkinnedMeshRenderer))
-                .Select(renderer => (renderer, distance: Corners(renderer.bounds).Max(corner => reachable.Max(point => Vector3.Distance(point, corner)))))
+                           "counts as reachable, and each object is measured to the farthest corner of its bounds box (a terrain's is its size from its position).";
+            var renderers = Shipped<Renderer>(scene).Where(renderer => renderer.enabled && (renderer is MeshRenderer || renderer is SkinnedMeshRenderer))
+                .Select(renderer => (scenery: (Component)renderer, bounds: renderer.bounds));
+            var terrains = Shipped<Terrain>(scene).Where(terrain => terrain.enabled && terrain.terrainData != null)
+                .Select(terrain => (scenery: (Component)terrain, bounds: TerrainBounds(terrain)));
+            var farthest = renderers.Concat(terrains)
+                .Select(entry => (entry.scenery, distance: Corners(entry.bounds).Max(corner => reachable.Max(point => Vector3.Distance(point, corner)))))
                 .Where(entry => entry.distance > farPlane)
                 .OrderByDescending(entry => entry.distance);
-            foreach (var (renderer, distance) in farthest)
-                section.Add(ColliderRoles.PathOf(renderer.transform), $"reaches {distance:F0} m from where a player can be, past the {farPlane:F0} m far plane, " +
+            foreach (var (scenery, distance) in farthest)
+                section.Add(scenery.gameObject, ColliderRoles.PathOf(scenery.transform), $"reaches {distance:F0} m from where a player can be, past the {farPlane:F0} m far plane, " +
                                      "so it is sliced flat and pops as a player turns their head. Set the far value (y) of Scene Settings' clippingPlane " +
                                      $"to at least {Mathf.Ceil(distance):F0} m, or bring the object closer. Skill: build-a-low-poly-landscape.");
             return section;
@@ -170,7 +213,7 @@ namespace AltspaceVRKit.SceneChecks
         {
             var section = new Section { Id = UnbakedLightsId, Rule = "Baked lights still needing a bake" };
             foreach (var light in Shipped<Light>(scene).Where(NeedsBake))
-                section.Add(ColliderRoles.PathOf(light.transform), "a Baked light with no bake (it was added or rebuilt since the last one), so the editor draws it " +
+                section.Add(light.gameObject, ColliderRoles.PathOf(light.transform), "a Baked light with no bake (it was added or rebuilt since the last one), so the editor draws it " +
                                      "live with its shadows and the build guard ships it switched off, its light missing. Bake the scene, then run the report again. " +
                                      "Skill: light-a-world.");
             return section;
@@ -201,7 +244,7 @@ namespace AltspaceVRKit.SceneChecks
             foreach (var pair in strays)
                 section.Findings.Add(new Finding
                 {
-                    Path = ColliderRoles.PathOf(pair.Key.transform),
+                    Id = IdOf(pair.Key.gameObject),
                     Text = $"{pair.Value.text}: one of {string.Join(" and ", pair.Value.builds)} walkable mesh colliders, where the kit keeps {WalkableMeshColliders} " +
                            "per build (an outdoor map's coarse ground). A mesh catches feet on its steps and the app raycasts against it constantly; floors, " +
                            "stairs and terraces walk on flat boxes or a slope plane. Skills: generate-geometry, optimize-meshes-and-materials.",
@@ -213,7 +256,7 @@ namespace AltspaceVRKit.SceneChecks
                 var expected = ColliderRoles.LayerOf(role);
                 if (layer == expected) continue;
                 var standing = ColliderRoles.Standable(layer) ? "players can stand and teleport onto it" : "nobody can stand or teleport onto it";
-                section.Add(ColliderRoles.PathOf(collider.transform), $"a {role} collider on layer {layer} ({LayerMask.LayerToName(layer)}) where the {role} role's " +
+                section.Add(collider.gameObject, ColliderRoles.PathOf(collider.transform), $"a {role} collider on layer {layer} ({LayerMask.LayerToName(layer)}) where the {role} role's " +
                                      $"layer is {expected} ({LayerMask.LayerToName(expected)}), so {standing} and hands and bodies meet it as another role. Move it to " +
                                      $"layer {expected}, or rename it after the role it plays. Skill: place-furniture-and-props.");
             }
@@ -243,7 +286,7 @@ namespace AltspaceVRKit.SceneChecks
                     .OrderByDescending(entry => entry.reaching.Count)
                     .FirstOrDefault();
                 if (reaching == null || reaching.Count <= QuestLightsPerObject) continue;
-                section.Add(ColliderRoles.PathOf(renderer.transform), $"on {device}, reached by {reaching.Count} realtime lights ({string.Join(", ", reaching.Take(6).Select(light => light.name))}), " +
+                section.Add(renderer.gameObject, ColliderRoles.PathOf(renderer.transform), $"on {device}, reached by {reaching.Count} realtime lights ({string.Join(", ", reaching.Take(6).Select(light => light.name))}), " +
                                      $"over Quest's {QuestLightsPerObject} per object, so Quest leaves some out and its light jumps as the chosen few change. Split it so " +
                                      $"no piece's bounds meets more than {QuestLightsPerObject}, shorten the lights' ranges, or bake them. Skill: light-a-world.");
             }
@@ -289,7 +332,7 @@ namespace AltspaceVRKit.SceneChecks
             foreach (var pair in assetUsers)
                 foreach (var texture in EditorUtility.CollectDependencies(new[] { pair.Key }).OfType<Texture>())
                     if (!users.ContainsKey(texture)) users[texture] = pair.Value;
-            var oversized = new List<(string path, int size, string user)>();
+            var oversized = new List<(Texture texture, string path, int size, string user)>();
             foreach (var pair in users)
             {
                 var path = AssetDatabase.GetAssetPath(pair.Key);
@@ -298,10 +341,10 @@ namespace AltspaceVRKit.SceneChecks
                 if (size == null)
                     section.CheckInBuilder.Add($"{path} ({pair.Value}): a {importer.textureShape} texture whose Quest size the report " +
                                                "can't work out from its import settings; the Builder's Android textures check measures it.");
-                else if (size > QuestTextureSize) oversized.Add((path, size.Value, pair.Value));
+                else if (size > QuestTextureSize) oversized.Add((pair.Key, path, size.Value, pair.Value));
             }
-            foreach (var (path, size, user) in oversized.OrderByDescending(entry => entry.size))
-                section.Add(path, $"{size} px on Quest ({user}), over the {QuestTextureSize} px the Builder's Android " +
+            foreach (var (texture, path, size, user) in oversized.OrderByDescending(entry => entry.size))
+                section.Add(texture, path, $"{size} px on Quest ({user}), over the {QuestTextureSize} px the Builder's Android " +
                                   $"textures check warns about, so it takes memory and download the headset can't spare. Set its importer's Android Max Size to " +
                                   $"{QuestTextureSize} or less; {PlentyTextureSize} is plenty for most world textures. Skills: optimize-meshes-and-materials, build-for-each-device.");
             return section;
@@ -376,17 +419,27 @@ namespace AltspaceVRKit.SceneChecks
             scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Component>(true))
                 .Where(component => component != null && !UnderEditorOnly(component) && ShipsInBuild(component, true));
 
-        // assets only: a reference to a scene object would walk the hierarchy into objects the bundle leaves out
+        static readonly HashSet<string> SkippedReferences = new HashSet<string> { "m_Script", "m_CorrespondingSourceObject", "m_PrefabInstance", "m_PrefabAsset" };
+
+        // assets like materials and meshes only: a scene object, a prefab's bookkeeping or a prefab asset would walk into objects the bundle leaves out
         static IEnumerable<UnityEngine.Object> ReferencedAssets(Component component)
         {
             using var serialized = new SerializedObject(component);
             var property = serialized.GetIterator();
             var assets = new List<UnityEngine.Object>();
             while (property.Next(true))
-                if (property.propertyType == SerializedPropertyType.ObjectReference && property.name != "m_Script" &&
-                    property.objectReferenceValue != null && EditorUtility.IsPersistent(property.objectReferenceValue))
-                    assets.Add(property.objectReferenceValue);
+            {
+                if (property.propertyType != SerializedPropertyType.ObjectReference || SkippedReferences.Contains(property.name)) continue;
+                var asset = property.objectReferenceValue;
+                if (asset != null && !(asset is GameObject) && !(asset is Component) && EditorUtility.IsPersistent(asset)) assets.Add(asset);
+            }
             return assets;
+        }
+
+        static Bounds TerrainBounds(Terrain terrain)
+        {
+            var size = terrain.terrainData.size;
+            return new Bounds(terrain.GetPosition() + size / 2f, size);
         }
 
         // a Platform Filter whose platform half leaves a platform out keeps the object out of that platform's bundle

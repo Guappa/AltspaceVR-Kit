@@ -13,9 +13,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   mesh colliders and role colliders off their layer, objects reached by more realtime lights than Quest's per-object
   limit, and textures over the Builder's Android size. Each finding names the object, the measured number against the
   kit's, and the skill to read, ten lines per rule at most, in one console message. A finding marked intentional with
-  `KitRuleReport.Accept(ruleId, objectPath, reason)` moves into its rule's Accepted count, kept in
-  `ProjectSettings/AltspaceVRKitAcceptedFindings.json`, the only file the tool writes. It blocks no build, Play mode or
-  CI. Skills `build-a-low-poly-landscape`, `light-a-world`, `generate-geometry`, `place-furniture-and-props`,
+  `KitRuleReport.Accept(ruleId, acceptId, reason)` (the accept id that ends its line, or the object itself) moves into
+  its rule's Accepted count for that scene and object, kept in `ProjectSettings/AltspaceVRKitAcceptedFindings.json`,
+  the only file the tool writes. It blocks no build, Play mode or CI. Skill `test-in-play-mode` teaches it;
+  `build-a-low-poly-landscape`, `light-a-world`, `generate-geometry`, `place-furniture-and-props`,
   `optimize-meshes-and-materials` and `build-for-each-device` point at it.
 
 ## [0.59.0] - 2026-12-12

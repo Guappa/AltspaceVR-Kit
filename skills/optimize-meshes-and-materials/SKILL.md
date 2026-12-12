@@ -166,7 +166,7 @@ receives what: a probe-lit prop costs no lightmap space.
 ## Textures and memory
 
 - ASTC, starting at 6x6 (3.56 bits a pixel; 4x4 is 8, 8x8 is 2) and bigger blocks for small or far textures; 1024 px is plenty for most world textures (measured on SDK 4.0.37); the SDK's [performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page gives the texture limits the Builder warns about. Crunch only shrinks the download, not memory.
-- Optional: `KitRuleReport.Report()` (the kit's Tools menu) lists oversized Quest textures.
+- Scene report check for oversized Quest textures: [test-in-play-mode](../test-in-play-mode/SKILL.md).
 - We recommend 4x4 or 5x5 blocks for normal maps and textures that carry text, because block artefacts show most in fine
   detail and surface direction, and 6x6 for the rest (Unity calls 5x5 or 6x6 a good starting point,
   [texture compression](https://learn.unity.com/tutorial/texture-size-color-space-and-compression-6266)). Set it in an

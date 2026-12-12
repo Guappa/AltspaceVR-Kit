@@ -1,6 +1,6 @@
 ---
 name: test-in-play-mode
-description: "Use when testing a world in the Unity editor's Play mode: the page running in the editor, Visual Scripting graphs, scene checks and what Play mode can't show. For the real app see test-in-the-app; for several players see test-multiplayer-locally."
+description: "Use when testing a world in the Unity editor's Play mode: the page running in the editor, Visual Scripting graphs, scene checks (the kit's scene report, a kit rules check, accepting a finding) and what Play mode can't show. For the real app see test-in-the-app; for several players see test-multiplayer-locally."
 metadata:
   category: "testing"
   sdk-checked: "4.0.45"
@@ -110,6 +110,24 @@ metadata:
 - A hook-up that throws partway leaves its rebuilt objects in the open scene, and the next hook-up that saves keeps them
   beside whatever still points at the old ones. After a hook-up error, fix the cause and rerun that hook-up before any
   other. A hook-up builds what references its rebuilt objects (switch graphs, variable lists) before any file write.
+
+## The kit's scene report
+
+- `Tools/AltspaceVR-Kit/Check this scene against the kit's rules`, or `KitRuleReport.Report()` through MCP (it returns
+  the text), reads the active scene against the kit's rules: scenery past the far plane, Baked lights still needing a
+  bake, walkable mesh colliders and colliders off their role's layer, objects past Quest's per-object light limit, and
+  textures over the Builder's Android size. It is a check a creator or agent chooses to run: it changes nothing, and no
+  build, Play mode or CI waits on it.
+- Everything comes in one console message grouped by rule. Each rule's heading carries its id in parentheses; each
+  finding names the object or asset, the measured number against the kit's, and the skill to read, ten per rule with
+  the rest counted. Then come what to check in the Builder, the rules passed, and the rules it could not check and why.
+- A finding that is intentional is accepted with `KitRuleReport.Accept("<rule id>", "<accept id>", "<reason>")`, the
+  accept id being the one that ends the finding's line, or with the object or asset itself in its place. An acceptance
+  holds for that rule, that scene and that object only, so a same-named object elsewhere is still reported; it needs a
+  saved scene. Accepted findings are counted under their rule's Accepted from then on.
+- Accepted findings live in `ProjectSettings/AltspaceVRKitAcceptedFindings.json`, the only file the report writes, with
+  each object's hierarchy or asset path beside its id for a person reading it. The world commits the file so every
+  checkout agrees.
 
 ## SDK docs
 

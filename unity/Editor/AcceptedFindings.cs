@@ -15,6 +15,8 @@ namespace AltspaceVRKit.SceneChecks
         sealed class Entry
         {
             public string rule;
+            public string scene;
+            public string id;
             public string path;
             public string reason;
         }
@@ -25,14 +27,15 @@ namespace AltspaceVRKit.SceneChecks
             public List<Entry> accepted = new List<Entry>();
         }
 
-        public static HashSet<(string rule, string path)> Load() =>
-            new HashSet<(string rule, string path)>(Read().accepted.Select(entry => (entry.rule, entry.path)));
+        public static HashSet<(string rule, string id)> Load(string sceneGuid) =>
+            new HashSet<(string rule, string id)>(Read().accepted.Where(entry => entry.scene == sceneGuid).Select(entry => (entry.rule, entry.id)));
 
-        public static void Add(string rule, string path, string reason)
+        // the path only helps a person reading the file; the scene and object ids are what match a finding
+        public static void Add(string rule, string sceneGuid, string id, string path, string reason)
         {
             var store = Read();
-            store.accepted.RemoveAll(entry => entry.rule == rule && entry.path == path);
-            store.accepted.Add(new Entry { rule = rule, path = path, reason = reason ?? "" });
+            store.accepted.RemoveAll(entry => entry.rule == rule && entry.scene == sceneGuid && entry.id == id);
+            store.accepted.Add(new Entry { rule = rule, scene = sceneGuid, id = id, path = path, reason = reason ?? "" });
             File.WriteAllText(FilePath, JsonUtility.ToJson(store, true).Replace("\r\n", "\n") + "\n");
         }
 
