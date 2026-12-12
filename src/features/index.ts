@@ -34,3 +34,4 @@ export * from "./environments/schedule.ts";
 export * from "./xpRewards/heldHere.ts";
 export * from "./xpRewards/rewards.ts";
 export * from "./xpRewards/status.ts";
+export * from "./visibility.ts";
