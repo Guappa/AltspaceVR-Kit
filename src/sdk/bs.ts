@@ -144,6 +144,46 @@ declare global {
       [field: string]: unknown;
     }
 
+    // "" until the room is joined
+    type RoomKind = "public" | "private" | "event" | "";
+
+    type InstanceAccess = "private" | "friends" | "friends_plus";
+
+    // the same in a world's public instance and in every private or event instance of it
+    interface WorldInfo {
+      id: string;
+      name: string;
+      description: string;
+      imageUrl: string | null;
+      bannerUrl: string | null;
+      // 1000 is public, anything lower restricted
+      accessLevel: number;
+      // the creator of a private instance is its admin, not the world's owner
+      isOwner: boolean;
+    }
+
+    // also the `data` of the host-ext event `instances`/`room`, raised each time the player has joined a room
+    interface RoomInfo {
+      roomKind: RoomKind;
+      isPrivateInstance: boolean;
+      isEventInstance: boolean;
+      // null in the public instance; names the instance and is no secret
+      key: string | null;
+      // 0 outside an event's instance
+      eventsV2Id: number;
+      access: InstanceAccess | null;
+      // 0 when the app doesn't know
+      maxOccupancy: number;
+      canOverflow: boolean;
+      canCreate: boolean;
+      // a private instance's creator while inside it, and the world's owner and moderators everywhere: isSpaceAdmin
+      isAdmin: boolean;
+      // null outside a SideQuest world
+      world: WorldInfo | null;
+    }
+
+    type RoomInfoReply = ({ ok: true } & RoomInfo) | { ok: false; error: string; message?: string };
+
     interface RoleToken {
       token: string;
       role: "owner" | "moderator" | "staff" | "visitor";
@@ -215,8 +255,8 @@ declare global {
       SetSpawnPoint(east: number, up: number, north: number, yaw: number): Promise<void>;
       // asks an app service (`xp`, `instances`, `match`); it resolves with `ok` false rather than rejecting
       HostExtension?(extension: string, command: string, data: object): Promise<HostExtensionReply>;
-      // which room this is and its world: `world` is null outside a SideQuest world, `ok` false when the app can't answer
-      GetRoomInfo?(): Promise<{ ok: boolean; error?: string; world?: { isOwner: boolean } | null }>;
+      // which room this is and its world; `ok` false with `app_unavailable` in SDK Play mode
+      GetRoomInfo?(): Promise<RoomInfoReply>;
       // reaches a graph's On BullSchript Callback Received with this return id, on any object, with no object id needed
       SendToVisualScripting(returnId: string, data: unknown): Promise<void>;
       // moves the local player, turned to `yaw` degrees, their own movement stopped when `stop` holds

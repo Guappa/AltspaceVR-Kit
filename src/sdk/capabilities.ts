@@ -11,6 +11,7 @@ export const CAPABILITIES = {
   userState: ["Scene#UserStateSet", "Scene#UserStateGet"],
   oneShots: ["Scene#OneShot"],
   roleToken: ["Scene#GetRoleToken"],
+  roomInfo: ["Scene#GetRoomInfo"],
   teleport: ["Scene#TeleportTo"],
   spawnPoint: ["Scene#SetSpawnPoint"],
   graphMessages: ["Scene#SendToVisualScripting"],

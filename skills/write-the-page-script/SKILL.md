@@ -307,11 +307,12 @@ metadata:
   degrees of finger swing and a 20-degree lean do.
 - Judge a scare in Play mode, capturing frames at set times from where the player stands at its trigger: sampling clips
   in the editor misreported skinned bone scale, while Play mode shows what players see.
-- An owner's control (a reset) is a `BS.WorldOption` button on the radial menu, shown by the page only once
-  `scene.localUser.isSpaceAdmin` holds. That flag only decides what a page shows: the host carries out a press only from
-  a player whose World Roles token verifies ([share-state-and-sessions](../share-state-and-sessions/SKILL.md)). The flag
-  can arrive after the join, and a repeat `user-joined` updates the user in place without firing the event, so check it
-  on an interval. A reset writes each feature's resting value through the
+- An owner's control (a reset) is a `BS.WorldOption` button on the radial menu, shown by the page only to the player
+  its tool is for: `isSpaceAdmin` also holds for a private instance's creator, so an owner-only tool reads the room
+  instead ([share-state-and-sessions](../share-state-and-sessions/SKILL.md), Owner-only and room-admin tools). Showing
+  only decides what a page shows: the host carries out a press only from a player whose World Roles token verifies. A
+  flag read from `scene.localUser` can arrive after the join, and a repeat `user-joined` updates the user in place
+  without firing the event, so check it on an interval. A reset writes each feature's resting value through the
   state its watchers already follow, so every watcher must also handle a value that ends something running (a scare
   stops). In Play mode the player is no admin: set the local `UserData.isSpaceAdmin` and re-announce it with
   `link.OnUserJoined`, then press with `BSWorldOption.Press()`. A role-token check gets no token in SDK Play mode at

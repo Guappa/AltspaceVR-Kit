@@ -1,10 +1,10 @@
 ---
 name: share-state-and-sessions
-description: "Use when a world shares more than a simple game: keys only the owner may write, server-run matches, private instances and room info, world state every instance shares, XP rewards, files a world saves, leaderboards and saves players can't fake (a score server of the world's own), play credits with stakes and payouts, secrets the server deals each player, a clock every player agrees on, verifying who hosts, keeping bots out, or limiting how fast each player's requests are served."
+description: "Use when a world shares more than a simple game: keys only the owner may write, an owner-only admin panel or room-admin tools to hide from players (and from a private instance's creator), server-run matches, private instances and room info, world state every instance shares, XP rewards, files a world saves, leaderboards and saves players can't fake (a score server of the world's own), play credits with stakes and payouts, secrets the server deals each player, a clock every player agrees on, verifying who hosts, keeping bots out, or limiting how fast each player's requests are served."
 metadata:
   category: "page"
   sdk-checked: "4.0.45"
-  sdk-checked-on: "2026-12-11"
+  sdk-checked-on: "2026-12-12"
 ---
 
 # Share state and sessions
@@ -16,7 +16,8 @@ The SDK covers much of what a shared game needs; reach for these before building
 - **Matches:** a server-chosen host and roster for a round; a world that runs rounds can use them instead of electing
   its own host from space state.
 - **Private instances and `GetRoomInfo`:** a separate room for a party, and which room this is, whether this player
-  owns the world (`world.isOwner`) and how many it holds. The kit's `ownsWorld` reads `GetRoomInfo` first.
+  owns the world (`world.isOwner`) and how many it holds. The kit's `ownsWorld` reads `GetRoomInfo` first; who sees
+  an admin panel in which room is under Owner-only and room-admin tools, below.
 - **World state:** values every instance of the world agrees on, the public one and its overflows (an event's title,
   whether the stage is open), where space state is one room's. A game's own state stays in space state; world state is
   app only, so a page reads `worldStateJson` or the `world-state` event while it is unavailable rather than retrying,
@@ -36,6 +37,43 @@ The SDK covers much of what a shared game needs; reach for these before building
   nothing; the host's limit is what holds.
 - **Agents in the app:** an app started with `-mcp` plays as an agent; check the AI Agents page for how worlds and
   spaces treat one before testing with it.
+
+## Owner-only and room-admin tools
+
+A private instance's creator is that room's admin (`isAdmin`, `isSpaceAdmin`) but not the world's owner
+([Private Instances](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/private-instances.md),
+Which room am I in?). A panel shown on `isSpaceAdmin` therefore appears for any player who creates a private instance.
+Decide per tool whose it is:
+
+- **The world's owner** (`who: "owner"`, from `world.isOwner`): the world's settings, a reset of what every visitor
+  shares, anything a party's creator must never reach. The owner sees it in every instance.
+- **The room's admins** (`who: "roomAdmins"`, from `isAdmin`): running this room's round, a start or kick button,
+  whatever a party's creator may do in their own room. The owner and moderators count everywhere, a creator only inside
+  their instance.
+- **A server-checked role** ([World Roles](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/world-roles.md)):
+  whatever must hold against a modified app (a save, a licence, credits). Showing the tool is still the page's job.
+
+The page wires one list with `wireVisibility` (`altspacevr-kit/features`), each object with who sees it and where:
+
+```ts
+const visibility = await wireVisibility(scene, [
+  { name: "ownerPanel", object: "Admin/OwnerPanel", who: "owner" },
+  { name: "startRound", object: startRoundButton, who: "roomAdmins", where: "private" },
+]);
+```
+
+A private instance's creator then sees the start button in their room and never the owner's panel; the owner sees
+both in a private instance and the panel in the public one. Everything stays hidden until the app names the room, and
+the list is read again on each join and reconnect.
+
+- **Play mode:** there is no room there, so every rule stays hidden. Pass `{ playMode: "shown" }` to see them while
+  testing in the editor; an app too old for room info answers like Play mode, so drop it before publishing.
+- **Admin objects start active.** One saved inactive never reaches the page, by path or directly, so it can't be
+  shown; expect a brief flash before it's hidden.
+- **Showing is not permission.** A modified app can show itself any object. The host carries out an owner's request
+  only when its one-shot's `fromAdmin` holds (it is the owner's alone), and the world's server only with a verified
+  role token. A private instance's creator has no such proof, so a room-admin tool only does what the room would let
+  any player there do.
 
 ## XP rewards
 
