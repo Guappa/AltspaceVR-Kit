@@ -167,9 +167,7 @@ namespace AltspaceVRKit.SceneChecks
             var spawns = Shipped<BS.BSSpawn>(scene).Where(spawn => spawn.enabled).ToList();
             var renderers = Shipped<Renderer>(scene).Where(renderer => renderer.enabled && (renderer is MeshRenderer || renderer is SkinnedMeshRenderer))
                 .Select(renderer => (scenery: (Component)renderer, bounds: renderer.bounds));
-            var terrains = Shipped<Terrain>(scene).Where(terrain => terrain.enabled && terrain.terrainData != null)
-                .Select(terrain => (scenery: (Component)terrain, bounds: TerrainBounds(terrain)));
-            var scenery = renderers.Concat(terrains).ToList();
+            var scenery = renderers.Concat(ShippedTerrains(scene)).ToList();
             var measured = new List<string>();
             var unmeasured = new List<string>();
             var past = new Dictionary<Component, (float farthest, List<string> builds)>();
@@ -234,7 +232,7 @@ namespace AltspaceVRKit.SceneChecks
         static Section UnbakedLights(Scene scene)
         {
             var section = new Section { Id = UnbakedLightsId, Rule = "Baked lights still needing a bake" };
-            foreach (var light in Shipped<Light>(scene).Where(NeedsBake))
+            foreach (var light in Bundled<Light>(scene).Where(NeedsBake))
                 section.Add(light.gameObject, ColliderRoles.PathOf(light.transform), "a Baked light with no bake (it was added or rebuilt since the last one), so the editor draws it " +
                                      "live with its shadows and the build guard ships it switched off, its light missing. Bake the scene, then run the report again. " +
                                      "Skill: light-a-world.");
@@ -294,21 +292,24 @@ namespace AltspaceVRKit.SceneChecks
                 Note = $"Each Quest headset ({string.Join(" and ", QuestDevices.Select(device => device.name))}, a Platform Filter's low and high end) is " +
                        "counted on its own, with only the lights and objects that ship to it, and the worse one is named. A point or spot light counts when " +
                        "its position is within its range of an object's bounds (a spot's cone is not narrowed), and every directional light but that " +
-                       "headset's main one counts on every object; renderers whose shaders are all unlit are skipped.",
+                       "headset's main one counts on every object; renderers whose shaders are all unlit are skipped, and a terrain's bounds are its size from its position.",
             };
             var live = Shipped<Light>(scene)
                 .Where(light => light.enabled && (light.lightmapBakeType != LightmapBakeType.Baked || NeedsBake(light)))
                 .ToList();
             var devices = QuestDevices.Select(device => (device.name, device.lowEnd,
                                                          additional: AdditionalLights(live.Where(light => ShipsOnDevice(light, device.lowEnd)).ToList()))).ToList();
-            foreach (var renderer in Shipped<Renderer>(scene).Where(renderer => renderer.enabled && IsLit(renderer)))
+            var lit = Shipped<Renderer>(scene).Where(renderer => renderer.enabled && IsLit(renderer))
+                .Select(renderer => (scenery: (Component)renderer, bounds: renderer.bounds))
+                .Concat(ShippedTerrains(scene));
+            foreach (var (item, bounds) in lit)
             {
-                var (device, reaching) = devices.Where(entry => ShipsOnDevice(renderer, entry.lowEnd))
-                    .Select(entry => (entry.name, reaching: entry.additional.Where(light => Reaches(light, renderer)).ToList()))
+                var (device, reaching) = devices.Where(entry => ShipsOnDevice(item, entry.lowEnd))
+                    .Select(entry => (entry.name, reaching: entry.additional.Where(light => Reaches(light, item, bounds)).ToList()))
                     .OrderByDescending(entry => entry.reaching.Count)
                     .FirstOrDefault();
                 if (reaching == null || reaching.Count <= QuestLightsPerObject) continue;
-                section.Add(renderer.gameObject, ColliderRoles.PathOf(renderer.transform), $"on {device}, reached by {reaching.Count} realtime lights ({string.Join(", ", reaching.Take(6).Select(light => light.name))}), " +
+                section.Add(item.gameObject, ColliderRoles.PathOf(item.transform), $"on {device}, reached by {reaching.Count} realtime lights ({string.Join(", ", reaching.Take(6).Select(light => light.name))}), " +
                                      $"over Quest's {QuestLightsPerObject} per object, so Quest leaves some out and its light jumps as the chosen few change. Split it so " +
                                      $"no piece's bounds meets more than {QuestLightsPerObject}, shorten the lights' ranges, or bake them. Skill: light-a-world.");
             }
@@ -323,9 +324,9 @@ namespace AltspaceVRKit.SceneChecks
             return live.Where(light => light.type == LightType.Point || light.type == LightType.Spot || (light.type == LightType.Directional && light != main)).ToList();
         }
 
-        static bool Reaches(Light light, Renderer renderer) =>
-            (light.cullingMask & (1 << renderer.gameObject.layer)) != 0 &&
-            (light.type == LightType.Directional || renderer.bounds.SqrDistance(light.transform.position) < light.range * light.range);
+        static bool Reaches(Light light, Component item, Bounds bounds) =>
+            (light.cullingMask & (1 << item.gameObject.layer)) != 0 &&
+            (light.type == LightType.Directional || bounds.SqrDistance(light.transform.position) < light.range * light.range);
 
         static bool IsLit(Renderer renderer) =>
             renderer.sharedMaterials.Any(material => material != null && material.shader != null &&
@@ -431,15 +432,16 @@ namespace AltspaceVRKit.SceneChecks
 
         // what the world ships: active, and not under an EditorOnly object, which the Builder leaves out
         static IEnumerable<T> Shipped<T>(Scene scene) where T : Component =>
+            Bundled<T>(scene).Where(component => component.gameObject.activeInHierarchy);
+
+        // the bundle holds inactive objects too, as a page or graph can switch them on
+        static IEnumerable<T> Bundled<T>(Scene scene) where T : Component =>
             scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<T>(true))
-                .Where(component => component.gameObject.activeInHierarchy && !UnderEditorOnly(component));
+                .Where(component => component != null && !UnderEditorOnly(component));
 
         static bool UnderEditorOnly(Component component) => component.GetComponentsInParent<Transform>(true).Any(step => step.CompareTag(EditorOnlyTag));
 
-        // the Quest bundle holds inactive objects too, as a page or graph can switch them on
-        static IEnumerable<Component> ShippedToQuestBundle(Scene scene) =>
-            scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Component>(true))
-                .Where(component => component != null && !UnderEditorOnly(component) && ShipsInBuild(component, true));
+        static IEnumerable<Component> ShippedToQuestBundle(Scene scene) => Bundled<Component>(scene).Where(component => ShipsInBuild(component, true));
 
         static readonly HashSet<string> SkippedReferences = new HashSet<string> { "m_Script", "m_CorrespondingSourceObject", "m_PrefabInstance", "m_PrefabAsset" };
 
@@ -466,6 +468,10 @@ namespace AltspaceVRKit.SceneChecks
                     CollectReferencedAssets(part, prefabUser, assetUsers, walkedPrefabs);
             }
         }
+
+        static IEnumerable<(Component scenery, Bounds bounds)> ShippedTerrains(Scene scene) =>
+            Shipped<Terrain>(scene).Where(terrain => terrain.enabled && terrain.terrainData != null)
+                .Select(terrain => (scenery: (Component)terrain, bounds: TerrainBounds(terrain)));
 
         static Bounds TerrainBounds(Terrain terrain)
         {
