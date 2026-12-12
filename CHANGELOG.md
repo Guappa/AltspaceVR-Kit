@@ -9,6 +9,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ### Changed
 
 - Skill `capture-photos-and-recordings` points a wall of players' photos at the SDK's Photo Wall.
+- Skill `add-fire-v-player` names what trips an agent up with the player (placing it by its settings rather than its
+  GameObject, one per world, its script-tag examples against the snippet, second screens, a room that keeps its
+  playlist, links beyond YouTube, driving its volume from the page), leaves its own YouTube fallback alone, and reads
+  its shared log, with a white Linux picture traced to Proton's decoder.
 
 ### Added
 
