@@ -162,38 +162,60 @@ namespace AltspaceVRKit.SceneChecks
         static Section FarScenery(Scene scene)
         {
             var section = new Section { Id = FarSceneryId, Rule = "Scenery past the far clipping plane" };
-            var (farPlane, farSource) = FarPlane(scene);
+            var settings = Shipped<BS.BSSettings>(scene).Where(component => component.enabled).ToList();
             var walkable = Shipped<Collider>(scene).Where(IsWalkable).ToList();
             var spawns = Shipped<BS.BSSpawn>(scene).Where(spawn => spawn.enabled).ToList();
-            var reachable = walkable.SelectMany(collider => TopCorners(collider.bounds)).Concat(spawns.SelectMany(SpawnPoints)).ToList();
-            if (reachable.Count == 0)
-            {
-                section.Unchecked = "the scene has no active spawn and no walkable collider, so there is no player-reachable area to measure from. " +
-                                    "Add a Spawn Point (the SDK's Easy Prefabs) or the walkable colliders, then run the report again.";
-                return section;
-            }
-            section.Note = $"The far plane is {farPlane:F0} m, {farSource}. Where a player can be is approximated as the tops of " +
-                           $"{walkable.Count} walkable colliders' bounds and {spawns.Count} spawns with their radius, so ground behind a fence " +
-                           "counts as reachable, and each object is measured to the farthest corner of its bounds box (a terrain's is its size from its position).";
             var renderers = Shipped<Renderer>(scene).Where(renderer => renderer.enabled && (renderer is MeshRenderer || renderer is SkinnedMeshRenderer))
                 .Select(renderer => (scenery: (Component)renderer, bounds: renderer.bounds));
             var terrains = Shipped<Terrain>(scene).Where(terrain => terrain.enabled && terrain.terrainData != null)
                 .Select(terrain => (scenery: (Component)terrain, bounds: TerrainBounds(terrain)));
-            var farthest = renderers.Concat(terrains)
-                .Select(entry => (entry.scenery, distance: Corners(entry.bounds).Max(corner => reachable.Max(point => Vector3.Distance(point, corner)))))
-                .Where(entry => entry.distance > farPlane)
-                .OrderByDescending(entry => entry.distance);
-            foreach (var (scenery, distance) in farthest)
-                section.Add(scenery.gameObject, ColliderRoles.PathOf(scenery.transform), $"reaches {distance:F0} m from where a player can be, past the {farPlane:F0} m far plane, " +
-                                     "so it is sliced flat and pops as a player turns their head. Set the far value (y) of Scene Settings' clippingPlane " +
-                                     $"to at least {Mathf.Ceil(distance):F0} m, or bring the object closer. Skill: build-a-low-poly-landscape.");
+            var scenery = renderers.Concat(terrains).ToList();
+            var measured = new List<string>();
+            var unmeasured = new List<string>();
+            var past = new Dictionary<Component, (float farthest, List<string> builds)>();
+            foreach (var (build, android) in Builds)
+            {
+                var (farPlane, farSource) = FarPlane(settings.FirstOrDefault(component => ShipsInBuild(component, android)));
+                var buildWalkable = walkable.Where(collider => ShipsInBuild(collider, android)).ToList();
+                var buildSpawns = spawns.Where(spawn => ShipsInBuild(spawn, android)).ToList();
+                var reachable = buildWalkable.SelectMany(collider => TopCorners(collider.bounds)).Concat(buildSpawns.SelectMany(SpawnPoints)).ToList();
+                if (reachable.Count == 0)
+                {
+                    unmeasured.Add(build);
+                    continue;
+                }
+                measured.Add($"the {build} build's far plane is {farPlane:F0} m, {farSource}, measured from {buildWalkable.Count} walkable colliders and {buildSpawns.Count} spawns");
+                foreach (var (item, bounds) in scenery.Where(entry => ShipsInBuild(entry.scenery, android)))
+                {
+                    var distance = Corners(bounds).Max(corner => reachable.Max(point => Vector3.Distance(point, corner)));
+                    if (distance <= farPlane) continue;
+                    var entry = past.TryGetValue(item, out var found) ? found : (farthest: 0f, builds: new List<string>());
+                    entry.builds.Add($"in the {build} build it reaches {distance:F0} m from where a player can be, past that build's {farPlane:F0} m far plane " +
+                                     $"(raise it to at least {Mathf.Ceil(distance):F0} m)");
+                    past[item] = (Mathf.Max(entry.farthest, distance), entry.builds);
+                }
+            }
+            if (measured.Count == 0)
+            {
+                section.Unchecked = "no build ships an active spawn or a walkable collider, so there is no player-reachable area to measure from. " +
+                                    "Add a Spawn Point (the SDK's Easy Prefabs) or the walkable colliders, then run the report again.";
+                return section;
+            }
+            section.Note = $"Each build ({string.Join(" and ", Builds.Select(build => build.name))}) is measured on its own, with only the Scene Settings, " +
+                           $"walkable colliders, spawns and scenery a Platform Filter ships to it: {string.Join("; ", measured)}. Where a player can be is " +
+                           "approximated as the tops of walkable colliders' bounds and spawns with their radius, so ground behind a fence counts as reachable, " +
+                           "and each object is measured to the farthest corner of its bounds box (a terrain's is its size from its position)." +
+                           (unmeasured.Count == 0 ? "" : $" Not measured: the {string.Join(" and ", unmeasured)} build, which ships no active spawn and no walkable collider.");
+            foreach (var pair in past.OrderByDescending(pair => pair.Value.farthest))
+                section.Add(pair.Key.gameObject, ColliderRoles.PathOf(pair.Key.transform), $"{string.Join("; ", pair.Value.builds)}, so it is sliced flat and pops " +
+                                     "as a player turns their head. Set the far value (y) of clippingPlane on the Scene Settings that ship to that build, " +
+                                     "or bring the object closer. Skill: build-a-low-poly-landscape.");
             return section;
         }
 
-        static (float farPlane, string source) FarPlane(Scene scene)
+        static (float farPlane, string source) FarPlane(BS.BSSettings settings)
         {
-            var settings = Shipped<BS.BSSettings>(scene).FirstOrDefault(component => component.enabled);
-            if (settings == null) return (DefaultFarPlane, "the SDK's default, as the scene has no active Scene Settings");
+            if (settings == null) return (DefaultFarPlane, "the SDK's default, as no active Scene Settings ships to it");
             using var serialized = new SerializedObject(settings);
             return (serialized.FindProperty("clippingPlane").vector2Value.y, $"set by Scene Settings on {ColliderRoles.PathOf(settings.transform)}");
         }
@@ -316,15 +338,15 @@ namespace AltspaceVRKit.SceneChecks
                 Id = TextureSizesId,
                 Rule = "Texture sizes on Quest",
                 Note = "Textures are every asset the Quest bundle's objects reference, inactive objects included, followed through materials, terrain " +
-                       "data and other assets, plus the skybox and the lightmaps those objects use; objects under EditorOnly or a Platform Filter without " +
+                       "data, prefab assets referenced outright (without their parts a Platform Filter keeps off Android) and other assets, plus the skybox and the lightmaps those objects use; objects under EditorOnly or a Platform Filter without " +
                        "Android are left out. Sizes are the Android import's: Unity's own when Android is the active build target, otherwise the source " +
                        "through the importer's Non-Power of 2 scaling, cubemap face layout and Android Max Size.",
             };
             var questComponents = ShippedToQuestBundle(scene).ToList();
             var assetUsers = new Dictionary<UnityEngine.Object, string>();
+            var walkedPrefabs = new HashSet<GameObject>();
             foreach (var component in questComponents)
-                foreach (var asset in ReferencedAssets(component))
-                    if (!assetUsers.ContainsKey(asset)) assetUsers[asset] = $"on {ColliderRoles.PathOf(component.transform)}";
+                CollectReferencedAssets(component, $"on {ColliderRoles.PathOf(component.transform)}", assetUsers, walkedPrefabs);
             if (RenderSettings.skybox != null && !assetUsers.ContainsKey(RenderSettings.skybox)) assetUsers[RenderSettings.skybox] = "the scene's skybox";
             foreach (var texture in UsedLightmaps(questComponents))
                 if (!assetUsers.ContainsKey(texture)) assetUsers[texture] = "a baked lightmap of the scene";
@@ -421,19 +443,28 @@ namespace AltspaceVRKit.SceneChecks
 
         static readonly HashSet<string> SkippedReferences = new HashSet<string> { "m_Script", "m_CorrespondingSourceObject", "m_PrefabInstance", "m_PrefabAsset" };
 
-        // assets like materials and meshes only: a scene object, a prefab's bookkeeping or a prefab asset would walk into objects the bundle leaves out
-        static IEnumerable<UnityEngine.Object> ReferencedAssets(Component component)
+        // a scene object or a prefab's bookkeeping would walk into objects the bundle leaves out, while a prefab asset referenced outright ships whole
+        static void CollectReferencedAssets(Component component, string user, Dictionary<UnityEngine.Object, string> assetUsers, HashSet<GameObject> walkedPrefabs)
         {
             using var serialized = new SerializedObject(component);
             var property = serialized.GetIterator();
-            var assets = new List<UnityEngine.Object>();
             while (property.Next(true))
             {
                 if (property.propertyType != SerializedPropertyType.ObjectReference || SkippedReferences.Contains(property.name)) continue;
                 var asset = property.objectReferenceValue;
-                if (asset != null && !(asset is GameObject) && !(asset is Component) && EditorUtility.IsPersistent(asset)) assets.Add(asset);
+                if (asset == null || !EditorUtility.IsPersistent(asset)) continue;
+                var prefabPart = asset is GameObject gameObject ? gameObject : (asset as Component)?.gameObject;
+                if (prefabPart == null)
+                {
+                    if (!assetUsers.ContainsKey(asset)) assetUsers[asset] = user;
+                    continue;
+                }
+                var prefab = prefabPart.transform.root.gameObject;
+                if (!walkedPrefabs.Add(prefab)) continue;
+                var prefabUser = $"{user}, through the prefab {AssetDatabase.GetAssetPath(prefab)}";
+                foreach (var part in prefab.GetComponentsInChildren<Component>(true).Where(part => part != null && ShipsInBuild(part, true)))
+                    CollectReferencedAssets(part, prefabUser, assetUsers, walkedPrefabs);
             }
-            return assets;
         }
 
         static Bounds TerrainBounds(Terrain terrain)
