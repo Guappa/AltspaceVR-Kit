@@ -51,11 +51,10 @@ a copy ([installation](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/g
 - **Quest budget**: the SDK's [performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page states the triangle, texture, audio and
   light limits for a world and what Quest draws differently. Bake lighting and probes; mirrors and BS Browsers are
   expensive. See [measure-performance](../measure-performance/SKILL.md) for frame budgets.
-- **About 5,000 BS Object Ids per scene.** Past roughly that many page-visible objects (on at load, with an id), the
-  page's `scene.Find` silently comes back empty for the rest, by id order: whole families of buildings, enemies and the
-  gate vanish with no error (measured on SDK 4.0.37). This is a measured budget, not a documented SDK limit: read the
-  installed SDK's [BSObjectId docs](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md#bsobjectid)
-  for any published limit. Keep a scene well under the measured budget (4,500 leaves room); add IDs only where the page
+- **BS Object Ids per scene are limited.** Past the limit, the page's `scene.Find` silently comes back empty for the
+  rest, by id order: whole families of buildings, enemies and the gate vanish with no error. Read the current limit
+  from the installed SDK's [BSObjectId docs](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md#bsobjectid)
+  and its build checklist warnings, and keep the scene well under it; add IDs only where the page
   or an SDK component needs them, and reach a model's parts through its root rather than an id on each part.
   Bounds guards and their count check follow [keep-players-in-bounds](../keep-players-in-bounds/SKILL.md).
 - The Builder's checklist is the source of truth before any build; how and when to run it, from code too, is in
