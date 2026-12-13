@@ -11,6 +11,7 @@ metadata:
 
 ## Low-poly landscapes
 
+- Derive the playable boundary and its guards with [keep-players-in-bounds](../keep-players-in-bounds/SKILL.md).
 - We recommend generated mesh ground over Unity Terrain, because a mesh keeps the big faces, palette colours, lightmaps
   and merging this skill builds on, and creators report Terrain heavy on standalone headsets (on forums; we know of no
   Meta or Unity page that measures it); alternative: Terrain, which the app includes

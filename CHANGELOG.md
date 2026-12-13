@@ -6,6 +6,12 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Fixed
+
+- Bounds guards use a large-slab shell first and greedily merged rectangles for the remaining outdoor band, keeping
+  guard object IDs to a few dozen per map as a target. The after-check reports guard and scene object ID counts, keeps
+  the SDK's documented limits separate from the kit's measured budget, and preserves walkable clearance and coverage.
+
 ### Changed
 
 - Skill `capture-photos-and-recordings` points a wall of players' photos at the SDK's Photo Wall.

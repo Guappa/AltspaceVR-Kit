@@ -53,8 +53,11 @@ a copy ([installation](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/g
   expensive. See [measure-performance](../measure-performance/SKILL.md) for frame budgets.
 - **About 5,000 BS Object Ids per scene.** Past roughly that many page-visible objects (on at load, with an id), the
   page's `scene.Find` silently comes back empty for the rest, by id order: whole families of buildings, enemies and the
-  gate vanish with no error (measured on SDK 4.0.37), and the docs don't state it. Keep a scene well under it (4,500 leaves room); give an id only
-  to what the page drives, and reach a model's parts through its root rather than an id on each part.
+  gate vanish with no error (measured on SDK 4.0.37). This is a measured budget, not a documented SDK limit: read the
+  installed SDK's [BSObjectId docs](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md#bsobjectid)
+  for any published limit. Keep a scene well under the measured budget (4,500 leaves room); add IDs only where the page
+  or an SDK component needs them, and reach a model's parts through its root rather than an id on each part.
+  Bounds guards and their count check follow [keep-players-in-bounds](../keep-players-in-bounds/SKILL.md).
 - The Builder's checklist is the source of truth before any build; how and when to run it, from code too, is in
   [publish-a-world](../publish-a-world/SKILL.md).
 
@@ -66,3 +69,4 @@ The SDK's own pages are the source of truth for component fields, limits and API
 - [building-in-unity/layers.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)
 - [reference/performance.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)
 - [building-in-unity/publishing.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/publishing.md)
+- [multiplayer/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md)
