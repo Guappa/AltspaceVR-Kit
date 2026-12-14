@@ -41,6 +41,7 @@ export const CAPABILITIES = {
     "PN.position",
     "PN.rotation",
   ],
+  grabRelease: ["GameObject#ReleaseGrab"],
   objectComponents: ["GameObject#AddComponent", "GameObject#GetComponent", "CT.AudioSource", "CT.Rigidbody"],
   lights: ["CT.Light"],
   objectEvents: ["GameObject#On"],

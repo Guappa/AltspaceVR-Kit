@@ -245,6 +245,8 @@ export const TEXT = {
       inputBlocking:
         "the page blocks only the controls it can, so a rider's stick, buttons, stick clicks or trigger may also do the app's own moving, turning, running, jumping, teleporting, recentring or grappling.",
       objectPlacement: "the page can't move, turn, show or hide anything in the scene.",
+      grabRelease:
+        "the page can't make a player let go of a held object, so someone who grabs a mount's steering wheel without riding it keeps hold of their own copy; it still steers nothing.",
       objectComponents: "the page can't reach sounds and bodies or add its own parts, so they stay silent or missing.",
       lights: "scene lights keep their built colour and brightness, so a player's light settings don't change them.",
       objectEvents: "zones, clicks and world options never reach the page.",
@@ -390,6 +392,18 @@ export const TEXT = {
       `Mounts: sendsPerSecond is ${value}, and it must be a positive finite number of intent sends a second. Leave it out for the default of 10, or pass something like 10.`,
     sentHome: (mount: number, seconds: number): string =>
       `Mount ${mount}: nobody has ridden it for ${seconds} s, so its graph takes it back to its home marker.`,
+  },
+  wheels: {
+    badShape: (problems: readonly string[]): string =>
+      `Steering wheels: the shape can't map a wheel's angle to steering, so nothing was wired. ${problems.join(" ")}`,
+    badRange: (value: number): string =>
+      `rangeDegrees is ${value}; it must be above 0 and under 180, the hinge's limit each way (135 for a wheel that turns three eighths of a turn each way).`,
+    badDeadZone: (value: number): string =>
+      `deadZoneDegrees is ${value}; it must be 0 or more and less than rangeDegrees (5 keeps a resting hand from steering).`,
+    badSteps: (value: number): string =>
+      `stepsPerUnit is ${value}; it must be a whole number above 0 (10, as the control schemes use, sends steering in tenths).`,
+    notRider: (mount: number): string =>
+      `Mount ${mount}: this player grabbed its steering wheel without riding it, so the page let go of it. Ride the mount first, then take the wheel.`,
   },
   environments: {
     badLooks: (problems: readonly string[]): string =>

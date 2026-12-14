@@ -6,6 +6,15 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- Steering wheels: `wireSteeringWheels` (`altspacevr-kit/features`) steers a mount from a wheel its rider grabs and
+  turns on a hinge, reading the wheel's angle against a frame fixed to the mount on the rider's page alone and
+  sending it to the mount's drive graph as the `turn` intent, through `mounts.steer` with the controls' throttle and
+  buttons; a grab from anyone not riding is let go. The mapping is pure: `wheelAngle`, `wheelSteer` (dead zone,
+  range, steps), `withWheel` and `wheelShapeProblems`, with `conjugate` and `twistDegrees` in `altspacevr-kit/math`.
+  The make-grabbables-and-seats skill has a Steering wheel section for the prefab, the hinge and testing.
+
 ## [0.62.0] - 2026-12-14
 
 ### Added

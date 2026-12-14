@@ -107,3 +107,13 @@ export function lookRotation(direction: Vec3): Quat {
     z: denominator / 4,
   };
 }
+
+// a unit rotation's inverse
+export const conjugate = (rotation: Quat): Quat => ({ x: -rotation.x, y: -rotation.y, z: -rotation.z, w: rotation.w });
+
+// How far `rotation` turns about `axis`, from -180 to 180 degrees, its tilt off that axis left out (the twist of a swing-twist split).
+export function twistDegrees(rotation: Quat, axis: Vec3): number {
+  const degrees = (2 * Math.atan2(dot(rotation, normalise(axis)), rotation.w) * 180) / Math.PI;
+  if (degrees > 180) return degrees - 360;
+  return degrees <= -180 ? degrees + 360 : degrees;
+}

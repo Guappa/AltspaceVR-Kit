@@ -857,6 +857,25 @@ the entries named. `APP_DESKTOP_KEYS` names the app's own desktop keys and what 
 on a scheme binding one (`appKeyBindings(scheme)` lists them), naming each key, its intent and the app's use. The mapper underneath (`createIntentMapper`) is pure, so anything else a player steers
 can take the same intents.
 
+```ts
+import { watchControls, wireSteeringWheels } from "altspacevr-kit/features";
+
+const wheels = wireSteeringWheels({ mounts, wheels: [{ mount: 0, wheel: cartWheel, frame: cartColumn }] });
+watchControls(scene, { scheme: "throttle", onChange: (intents) => wheels.steer(intents) });
+```
+
+`wireSteeringWheels({ mounts, wheels, shape })` steers a mount from a wheel its rider grabs and turns. Each wheel names
+its `mount`, the grabbable `wheel` on its hinge and a `frame` fixed to the mount at the wheel's centred rotation, and
+optionally the hinge's `axis` in the frame's space (default +Z, pointing away from the rider). While this page's
+player rides that mount and holds the wheel (either hand, or both), the page watches both rotations, reads the
+wheel's twist about the axis (`wheelAngle`) and maps it to a `turn` from -1 to 1 (`wheelSteer`): nothing inside
+`deadZoneDegrees` (5), full at `rangeDegrees` (135, under 180, the hinge's limit), in steps of one over
+`stepsPerUnit` (10), clockwise as the rider sees it to the right. `steer(intents)` takes the controls' intents and
+hands them to `mounts.steer` with the wheel's turn in place of theirs (`withWheel`), so throttle and buttons stay
+the scheme's and the mounts' rate cap still applies; once the rider lets go the controls steer again. A grab from a
+player not riding that mount is let go at once (`ReleaseGrab`) and steers nothing, and a rider who gets off holding
+the wheel lets go of it. `turn()` gives the wheel's current turn, or null while nobody on this page holds it.
+
 The kit ships as built JavaScript with type declarations (`prepare` runs `tsc` on install, since Node won't strip types
 inside `node_modules`). A world pins a tag, so a kit change reaches it only when the world moves its pin. Use the newest tag
 (`git ls-remote --tags --sort=-v:refname <kit repo> | head -1`, or the repository's Tags page):
