@@ -1,6 +1,6 @@
 ---
 name: use-the-blender-pipeline
-description: "Use when modelling in Blender for a world: running Blender from scripts, modelling to the kit's rules (real-world forms, welded built-ins, triangle budgets), checking a model, weighted normals on hard surfaces, and exporting FBX to Unity at the right scale."
+description: "Use when modelling in Blender for a world: running Blender from scripts, modelling to the kit's rules (real-world forms, welded built-ins, triangle budgets), checking a model, weighted normals on hard surfaces, and exporting FBX to Unity at the right scale. Asked as: model a detailed prop in Blender, the FBX comes in at the wrong scale."
 metadata:
   category: "models"
   sdk-checked: "4.0.44"

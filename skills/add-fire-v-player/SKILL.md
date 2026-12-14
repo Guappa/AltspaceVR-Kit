@@ -1,6 +1,6 @@
 ---
 name: add-fire-v-player
-description: "Use when a world wants a shared YouTube player, a playlist players vote on, or karaoke: getting Fire-V-Player, the community player many worlds use, and setting it up from its own guide; what trips an agent up with it (placing it by its settings, not its GameObject, one per world, script-tag examples versus the snippet, second screens, a room that keeps its playlist, its log); keeping any YouTube screen playing on Quest (retries, a fallback) and what an always-on browser costs."
+description: "Use when a world wants a shared YouTube player everyone watches together (videos, a movie night), a playlist players vote on, or a karaoke night: getting Fire-V-Player, the community player many worlds use, and setting it up from its own guide; what trips an agent up with it (placing it by its settings, not its GameObject, one per world, script-tag examples versus the snippet, second screens, a room that keeps its playlist, its log); keeping any YouTube screen playing on Quest (retries, a fallback) and what an always-on browser costs."
 metadata:
   category: "interaction"
   sdk-checked: "4.0.45"

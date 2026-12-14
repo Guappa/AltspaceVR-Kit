@@ -130,6 +130,29 @@ describe("syncing the kit's skills into a world", () => {
     }
   });
 
+  it("adds each agent's entry file from the template where the world has none, pointing at the rules", () => {
+    const root = world();
+    assert.equal(sync(root).status, 0);
+    for (const name of ["AGENTS.md", "CLAUDE.md", "GEMINI.md"])
+      assert.equal(
+        fs.readFileSync(path.join(root, name), "utf8"),
+        fs.readFileSync(path.join(kitRoot, "template", name), "utf8"),
+        name,
+      );
+    assert.match(fs.readFileSync(path.join(root, "AGENTS.md"), "utf8"), /\.agents\/altspacevr-kit\/RULES\.md/);
+  });
+
+  it("leaves a world's own entry files as they are and names one that points nowhere", () => {
+    const own = "# Our world\n\nBuild carefully.\n";
+    const root = world({ "AGENTS.md": own, "CLAUDE.md": "@AGENTS.md\n" });
+    const run = spawnSync(process.execPath, [script, "--to", root], { encoding: "utf8" });
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(fs.readFileSync(path.join(root, "AGENTS.md"), "utf8"), own);
+    assert.equal(fs.readFileSync(path.join(root, "CLAUDE.md"), "utf8"), "@AGENTS.md\n");
+    assert.ok(fs.existsSync(path.join(root, "GEMINI.md")));
+    assert.match(run.stdout, /^AGENTS\.md: no mention of \.agents\/altspacevr-kit\/RULES\.md/m);
+  });
+
   it("copies every skill into each home with its manifest and ignore file", () => {
     const root = world();
     assert.equal(sync(root).status, 0);

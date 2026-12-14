@@ -1,6 +1,6 @@
 ---
 name: publish-a-world
-description: "Use before building or uploading a world: Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the right target world, and the pre-release gate a release passes first."
+description: "Use before building or uploading a world (is it ready to upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the right target world, and the pre-release gate a release passes first. Also a board in the world showing what's new in this version (patch notes), and telling players in the room a new version is up."
 metadata:
   category: "testing"
   sdk-checked: "4.0.45"

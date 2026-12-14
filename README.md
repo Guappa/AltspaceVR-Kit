@@ -1,5 +1,28 @@
 # AltspaceVR-Kit
 
+<!-- agent-steps -->
+## If you are an agent given this link
+
+Do these in order, whichever agent you are. Every step is reading files, plus commands where you can run them.
+
+1. Find the world. If the folder you work in already holds one (a Unity project with a `page/` folder), use it and
+   merge the kit into its own agent instructions rather than replacing them
+   ([onboard-a-new-creator](skills/onboard-a-new-creator/SKILL.md), Already have a world?). Otherwise start one by
+   following [onboard-a-new-creator](skills/onboard-a-new-creator/SKILL.md) from the top.
+2. Install the kit in the world's `page/` at the newest release tag of this repository, and use the same tag for the
+   Unity tools: `npm install altspacevr-kit@git+https://github.com/<account>/AltspaceVR-Kit.git#vX.Y.Z`, with the
+   account and tag from the link you were given.
+3. In `page/`, run `npx --no altspacevr-kit-skills` (again after every pin move). It copies the skills into
+   `.agents/skills/` and `.claude/skills/`, the world rules and skill index into `.agents/altspacevr-kit/RULES.md`, and
+   adds an `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` that point at those rules where the world has none.
+4. Read `.agents/altspacevr-kit/RULES.md` whole. From then on, before every task, open each skill whose index line or
+   Asked for row matches it (the index links each skill's file), and say which skill and kit feature you are using,
+   or that none fits and why.
+5. No shell, only this link (a chat, a project that reads the repository)? Read [rules/WORLD.md](rules/WORLD.md) and
+   [rules/SKILL-INDEX.md](rules/SKILL-INDEX.md) here, open each matching `skills/<name>/SKILL.md` straight from this
+   repository, and give the creator steps 2 and 3 to run.
+<!-- /agent-steps -->
+
 Build worlds for the relaunched Altspace (SideQuest's Creator SDK) by talking to a coding agent. The kit gives the
 agent what it needs to do the work well: how-to skills for Unity, Blender and the SDK, a tested foundation for the
 world's page script, editor tools, and the checks every world runs.
@@ -29,7 +52,7 @@ world's own folder, its Unity tools are editor-only, and nothing calls home.
 | Page package | TypeScript the world's page script imports: the SDK layer, shared state and hosting, UI panels and boards, shared features, maths. | `src/` ([tour](docs/page-package.md), [map](ARCHITECTURE.md)) |
 | Skills | One skill per thing a creator wants to do: lighting, doors, seats, performance on Quest, testing in the app, publishing and more. | `skills/` ([index](AGENTS.md#skills)) |
 | Unity tools | An editor package, as source: collider roles, placement and flicker scans, walkable reach, an unbaked-light build guard, page screens, the scene export of marked objects to the page. | `unity/` |
-| World template | A new world's `AGENTS.md`, `CLAUDE.md` and `.gitignore`. | `template/` |
+| World template | A new world's `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` and `.gitignore`. | `template/` |
 | Checks | Lint, style, boot and duplicate checks and the CI a world copies, plus a daily SDK watch. | `checks/` |
 | Tools | `sound.py`: sound effects and voices from ElevenLabs, levelled for Unity. | `tools/` |
 

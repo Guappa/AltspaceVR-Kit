@@ -19,6 +19,22 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - `deviceClockTiming` and `deviceClockReport` in `checks/style-rules`: an optional report a world's test may log,
   naming lines that share or schedule a time read off the device's clock, pointing to the shared-event helpers and to
   Sync Loop for loops. The kit's own `src` has none.
+- Asked for, look here: `rules/SKILL-INDEX.md`, which every world syncs, ends in a table from creators' asks ("show a
+  menu only to the owner", "a door that opens", "save progress") to the skill that owns each and the kit feature that
+  does it. The asks live in `skills/asks.json`, at least two per skill and one for every area of
+  `altspacevr-kit/features`, `net` and `ui`; a test fails unless each ask's words rank its own skill first.
+- World rule: before writing a page feature, an agent names the skill and kit feature that does it, or says none fits
+  and why, and uses the kit's feature when one fits.
+- `reimplementsKitFeature` and `kitFeatureReport` in `checks/style-rules`: an optional report a world's test may log
+  beside `deviceClockReport`, naming page code that hand-rolls `wireVisibility` (an owner check beside `SetActive`) or
+  `wireRequests` (a one-shot request loop writing shared state), with the skill to read; `kit-feature-exception: <why>`
+  allows a line.
+- `npx altspacevr-kit-skills` adds `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` from the template to a world that lacks
+  them, each pointing at the synced rules, and names a world's own one that never mentions them, leaving it as it is.
+  The template gains `GEMINI.md`.
+- README, `AGENTS.md` and `llms.txt` open with the steps an agent given only the kit's link follows, for any agent and
+  for one that can't run commands; `AGENTS.md` keeps them and `npm run skills` copies them. `GEMINI.md` and
+  `.github/copilot-instructions.md` point at `AGENTS.md`.
 - Skill `write-the-page-script`, Shared time: loops on Sync Loop or Spline Clock Rider in the scene, one-off events
   send-stamped, the three late-join choices; the door, lift, flicker and scripted-event skills point to it.
 - Unity scene report: rule `click-layers` names each object marked for the page as a button whose colliders, its
@@ -40,6 +56,12 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   drives on the arrow keys only, `twin-stick` moves on I, J, K and L, and every scheme jumps on Return and gets off on
   Backspace (F still acts). To move a world over: replace each app key in its `rebindControls` calls with another
   key, and update any on-screen help that names W, A, S, D, Space or X.
+
+### Changed
+
+- Every skill's description names what creators ask and the symptoms they see, in their words ("the world stutters
+  on Quest", "players see different things", "an admin panel that shows to everyone"), so an agent finds the skill
+  from the ask. The skill checks refuse a name that isn't lowercase words joined by hyphens and a body over 500 lines.
 
 ## [0.61.0] - 2026-12-14
 

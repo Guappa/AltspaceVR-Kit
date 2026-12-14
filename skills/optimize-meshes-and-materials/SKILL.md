@@ -1,6 +1,6 @@
 ---
 name: optimize-meshes-and-materials
-description: "Use when a world adds props or materials, or the Builder warns about its budget: merging, colliders, probes for tiny props, decimation, cheap shaders, vertex channels, texture compression, texel density and Read/Write, and lightmaps."
+description: "Use when a world adds props or materials, or the Builder warns about its budget: merging, colliders, probes for tiny props, decimation, cheap shaders, vertex channels, texture compression, texel density and Read/Write, and lightmaps. Also when there are too many draw calls or textures are too big."
 metadata:
   category: "performance"
   sdk-checked: "4.0.44"

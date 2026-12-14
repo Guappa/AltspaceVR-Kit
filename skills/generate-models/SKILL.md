@@ -1,6 +1,6 @@
 ---
 name: generate-models
-description: "Use when generating 3D models from text or images (Tripo and similar) and preparing them for a world."
+description: "Use when generating 3D models from a text prompt or a picture (Tripo and similar) and preparing them for a world."
 metadata:
   category: "models"
   sdk-checked: "4.0.44"

@@ -6,9 +6,15 @@ A world's own `AGENTS.md` adds what only that world needs.
 ## Skills
 
 The kit's skills sit in `.agents/skills/<name>/SKILL.md` (and a copy in `.claude/skills/`). Each starts with a one-line
-description of when to read it, and the Skill index at the end of this file lists them all by topic. Before any task,
-open every skill whose line in the index matches it.
-They are synced from the pinned kit and git-ignored; this world's own skills sit beside them and are tracked.
+description of when to read it, and the Skill index at the end of this file lists them all by topic, with each
+skill's file. Before any task, open every skill whose line in the index matches it, by reading its file: no agent's
+skill loader is needed. They are synced from the pinned kit and git-ignored; this world's own skills sit beside them
+and are tracked.
+
+Before writing any page feature (anything players see, press, share or are timed by), name the skill and the kit
+feature that does it, from the index's Asked for table or the skill itself, or say that none fits and why. When one
+fits, use the kit's feature: one written again by hand misses what the kit already handles (a room not yet known, a
+host that changes, a clock another player doesn't share).
 
 A skill keeps the method; the SDK's docs keep every fact the SDK owns (versions, limits, sizes, layers, menus, APIs), and
 a world's own skills and notes follow the same rule. Before relying on a component field, limit, layer rule or

@@ -1,6 +1,6 @@
 ---
 name: build-game-props-and-effects
-description: "Use when a game needs aimed props, things players build during play, a transition for every visible change of state (Animator states, particle effects ending, tints), shots and hit effects, or pools of enemies and particles and what they cost."
+description: "Use when a game needs aimed props, things players build during play, a transition for every visible change of state (Animator states, particle effects ending, tints), shots and hit effects, or pools of enemies and particles and what they cost. Asked as: a blaster or bow that shoots, hit effects, waves of enemies."
 metadata:
   category: "interaction"
   sdk-checked: "4.0.46"

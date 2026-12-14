@@ -1,6 +1,6 @@
 ---
 name: onboard-a-new-creator
-description: "Use first, when someone new to Unity or world building wants to make an Altspace world, or a machine has never built one: what to install and at which versions, starting the first world, connecting the services the creator chooses, and the check that it all works."
+description: "Use first, when someone new to Unity or world building wants to make an Altspace world, or a computer has never built one (set up this computer): what to install and at which versions, starting the first world, connecting the services the creator chooses, and the check that it all works."
 metadata:
   category: "start"
   sdk-checked: "4.0.45"
@@ -58,7 +58,7 @@ Before creating the Unity project, read the SDK's installation page and compare 
 Unity Hub lists. If the right one is missing, install it first: a project made on another version may not load in the
 app, and an existing project on another version isn't the place to start a new world.
 
-1. A new git repo with the kit's `template/` files at its root (`AGENTS.md`, `CLAUDE.md`, `.gitignore`), the world's
+1. A new git repo with the kit's `template/` files at its root (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.gitignore`), the world's
    name filled in.
 2. A Unity project there from the Universal 3D (URP) template on the exact editor, with the SDK added as
    [start-a-world](../start-a-world/SKILL.md) says, and the kit's Unity tools from the same tag as the page's pin
@@ -87,7 +87,8 @@ Report each line as passed or failed with what to do:
 - Every tool in the table answers its check in a fresh terminal.
 - With the world open in Unity, the agent reads the intended scene through the chosen editor bridge.
 - The SDK's Builder checklist runs on the saved scene ([publish-a-world](../publish-a-world/SKILL.md)).
-- The kit's skills are in `.agents/skills/`.
+- The kit's skills are in `.agents/skills/` and `.claude/skills/`, and the world's `AGENTS.md`, `CLAUDE.md` and
+  `GEMINI.md` lead to `.agents/altspacevr-kit/RULES.md`.
 - Each chosen service passes its check.
 
 Then suggest a small first goal (a room with a light, a seat and a door) and the skills it will use.

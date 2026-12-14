@@ -1,6 +1,6 @@
 ---
 name: make-sounds
-description: "Use when a world needs sound effects, music, voices or ambience: generating them with ElevenLabs and sending numbered previews, levels and loudness, replacing or importing a sound, import settings and what playback costs on Quest; rolloff curves, a world's own mixer (ducking, snapshots per area), variation pools, voice priority, ambience beds and sounds players can locate."
+description: "Use when a world needs sound effects (footsteps, doors, hits), music, voices or ambience: generating them with ElevenLabs and sending numbered previews, levels and loudness (music too loud), replacing or importing a sound, import settings and what playback costs on Quest; rolloff curves, a world's own mixer (ducking, snapshots per area), variation pools, voice priority, ambience beds and sounds players can locate."
 metadata:
   category: "sound"
   sdk-checked: "4.0.46"

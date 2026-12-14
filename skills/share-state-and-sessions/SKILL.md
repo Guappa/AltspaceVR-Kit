@@ -1,6 +1,6 @@
 ---
 name: share-state-and-sessions
-description: "Use when a world shares more than a simple game: keys only the owner may write, an owner-only admin panel, room-admin tools or tools for players the owner grants, hidden from everyone else (and from a private instance's creator), server-run matches, private instances and room info, world state every instance shares, XP rewards, files a world saves, leaderboards and saves players can't fake (a score server of the world's own), play credits with stakes and payouts, secrets the server deals each player, a clock every player agrees on, verifying who hosts, keeping bots out, or limiting how fast each player's requests are served."
+description: "Use when a world shares more than a simple game: keys only the owner may write, an owner-only admin panel or menu (shown only to the owner, an admin panel that shows to everyone), room-admin tools or tools for players the owner grants, hidden from everyone else (and from a private instance's creator), server-run matches, private instances and room info, world state every instance shares, XP rewards, saved progress, files a world saves, leaderboards and saves players can't fake or cheat (a score server of the world's own), play credits or coins players stake and win, secrets the server deals each player, a clock every player agrees on, verifying who hosts and who takes over when the host leaves, a player's press the host decides on, keeping bots out, or limiting how fast each player's requests are served."
 metadata:
   category: "page"
   sdk-checked: "4.0.45"

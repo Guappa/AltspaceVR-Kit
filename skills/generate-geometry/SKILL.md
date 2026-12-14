@@ -1,6 +1,6 @@
 ---
 name: generate-geometry
-description: "Use when building a world's shell, rooms, stairs or terrain from code, or setting up stair and step colliders players walk: generated meshes, welded built-in forms, a generated skeleton with props as assets, texture families and trim sheets, and depth offset for printed marks."
+description: "Use when building a world's shell, rooms, stairs or terrain from code, or setting up stair and step colliders players walk (players trip on the stairs): generated meshes, welded built-in forms, a generated skeleton with props as assets, texture families and trim sheets, and depth offset for printed marks."
 metadata:
   category: "world"
   sdk-checked: "4.0.46"

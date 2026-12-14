@@ -59,11 +59,13 @@ describe("the kit's own scripts", () => {
     const root = folder({
       "scripts/index-skills.mjs": kitFile("scripts/index-skills.mjs"),
       "scripts/skill-files.mjs": kitFile("scripts/skill-files.mjs"),
+      "scripts/skill-asks.mjs": kitFile("scripts/skill-asks.mjs"),
       "AGENTS.md": crlf(kitFile("AGENTS.md")),
       "llms.txt": crlf(kitFile("llms.txt")),
+      "README.md": crlf(kitFile("README.md")),
       "rules/SKILL-INDEX.md": crlf(kitFile("rules/SKILL-INDEX.md")),
     });
-    fs.cpSync(path.join(kitRoot, "skills"), path.join(root, "skills"), { recursive: true });
+    for (const tree of ["skills", "src"]) fs.cpSync(path.join(kitRoot, tree), path.join(root, tree), { recursive: true });
     fs.symlinkSync(path.join(kitRoot, "node_modules"), path.join(root, "node_modules"), "junction");
 
     const { status, stderr } = run([path.join(root, "scripts", "index-skills.mjs"), "--check"], root);

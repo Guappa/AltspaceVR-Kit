@@ -1,6 +1,6 @@
 ---
 name: show-the-outdoors-through-windows
-description: "Use when an indoor world shows an outside view through windows: skyboxes, backdrops, snow and keeping it cheap."
+description: "Use when an indoor world shows an outside view through windows (what players see out the window): skyboxes, backdrops, snow and keeping it cheap."
 metadata:
   category: "world"
   sdk-checked: "4.0.46"
