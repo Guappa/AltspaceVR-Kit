@@ -186,14 +186,14 @@ describe("the Node score server, over real HTTP", () => {
     try {
       const call = async (route: string, body: Body): Promise<Body> =>
         (await postTo(clocked, route, { ...body, token: await tokenFrom(clocked, signer.sign, "account-gus") })).body;
-      assert.deepEqual(await call("/load", { slot: "progress" }), { data: null, savedAt: null, now: clock });
+      assert.deepEqual(await call("/load", { slot: "journal" }), { data: null, savedAt: null, now: clock });
       const firstSave = clock;
-      assert.deepEqual(await call("/save", { slot: "progress", data: '{"seeds":2}' }), { savedAt: firstSave, boards: {} });
+      assert.deepEqual(await call("/save", { slot: "journal", data: '{"pages":2}' }), { savedAt: firstSave, boards: {} });
       clock += 90_000;
-      assert.deepEqual(await call("/load", { slot: "progress" }), { data: '{"seeds":2}', savedAt: firstSave, now: clock });
-      assert.deepEqual(await call("/save", { slot: "progress", data: '{"seeds":5}' }), { savedAt: clock, boards: {} });
+      assert.deepEqual(await call("/load", { slot: "journal" }), { data: '{"pages":2}', savedAt: firstSave, now: clock });
+      assert.deepEqual(await call("/save", { slot: "journal", data: '{"pages":5}' }), { savedAt: clock, boards: {} });
       clock += 30_000;
-      const loaded = await call("/load", { slot: "progress" });
+      const loaded = await call("/load", { slot: "journal" });
       assert.deepEqual([loaded.savedAt, Number(loaded.now) - Number(loaded.savedAt)], [firstSave + 90_000, 30_000]);
     } finally {
       await clocked.close();

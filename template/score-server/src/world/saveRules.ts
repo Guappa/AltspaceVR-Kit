@@ -40,7 +40,7 @@ const REASONS = {
 
 const isFiniteNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 
-// the value at a dotted path into a save, such as "garden.seeds"
+// the value at a dotted path into a save, such as "stats.coins"
 export const valueAt = (data: unknown, path: string): unknown =>
   path
     .split(".")

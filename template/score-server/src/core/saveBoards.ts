@@ -63,7 +63,14 @@ export function saveBoards(saves: SaveDefinitions, store: Pick<ScoreStore, "slot
     return entry === null || compareEntries(entry, held.entries.at(-1)!) > 0;
   };
 
-  const withSave = (board: string, feed: Feed, held: TopList, player: string, entry: BoardEntry | null, savedAt: number): TopList => {
+  // a score saved again unchanged keeps the time it was reached, so resaving it neither loses a tie nor forces a rebuild
+  const keepingReached = (held: TopList, entry: BoardEntry | null): BoardEntry | null => {
+    const listed = entry && held.entries.find((kept) => kept.player === entry.player);
+    return entry && listed && listed.score === entry.score ? { ...entry, reachedAt: listed.reachedAt } : entry;
+  };
+
+  const withSave = (board: string, feed: Feed, held: TopList, player: string, saved: BoardEntry | null, savedAt: number): TopList => {
+    const entry = keepingReached(held, saved);
     if (fallsPastKnown(held, player, entry)) return rebuilt(board, feed, savedAt);
     const entries = entry ? placeOnBoard(held.entries, entry) : held.entries.filter((kept) => kept.player !== player);
     const placed = { ...held, entries };

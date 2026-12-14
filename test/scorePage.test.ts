@@ -219,21 +219,21 @@ describe("the board and saves", () => {
 
   it("sends the player's name with a save and hands the page its place on each board the save feeds", async (context) => {
     const places: unknown[] = [];
-    const boards = { "garden-harvests": { rank: 3, score: 12 } };
+    const boards = { "progress-level": { rank: 3, score: 12 } };
     const { server, calls } = fake(context, () => Response.json({ savedAt: 1, boards }), undefined, undefined, {
       onSaved: (slot, placed) => void places.push([slot, placed]),
     });
-    server.save("garden", { harvests: 12 });
+    server.save("progress", { level: 12 });
     await server.flushSaves();
     assert.equal(calls.find((call) => call.path === "/save")?.body.name, "Anna");
-    assert.deepEqual(places, [["garden", boards]]);
+    assert.deepEqual(places, [["progress", boards]]);
   });
 
   it("tells the player the world turned a save down, logs the world's reason and doesn't send it again", async (context) => {
-    const reason = "seeds rose past 90, the most the time since the last save allows";
+    const reason = "coins rose past 90, the most the time since the last save allows";
     const outcomes = [Response.json({ refused: "save-implausible", detail: "kept the old save", reason }, { status: 422 })];
     const { server, calls, told, warned } = fake(context, () => outcomes.shift() ?? Response.json({ savedAt: 1 }));
-    server.save("garden", { seeds: 500 });
+    server.save("progress", { coins: 500 });
     await server.flushSaves();
     await server.flushSaves();
     assert.deepEqual(told, [TEXT.scores.saveRefused]);
@@ -245,9 +245,9 @@ describe("the board and saves", () => {
     const rows = [{ rank: 1, name: "Ben", score: 8 }];
     const answers = [Response.json({ rows, refreshedAt: 5 }), Response.json({ rows: [{ rank: 1 }], refreshedAt: 5 })];
     const { server, calls } = fake(context, () => answers.shift() ?? assert.fail());
-    assert.deepEqual(await server.readSaveBoard("garden-harvests", { limit: 3 }), { ok: true, value: { rows, refreshedAt: 5 } });
-    assert.deepEqual(calls, [{ path: "/save-board", body: { board: "garden-harvests", limit: 3 } }]);
-    const unreadable = await server.readSaveBoard("garden-harvests");
+    assert.deepEqual(await server.readSaveBoard("progress-level", { limit: 3 }), { ok: true, value: { rows, refreshedAt: 5 } });
+    assert.deepEqual(calls, [{ path: "/save-board", body: { board: "progress-level", limit: 3 } }]);
+    const unreadable = await server.readSaveBoard("progress-level");
     assert.equal(!unreadable.ok && unreadable.reason, "unreadable-answer");
   });
 

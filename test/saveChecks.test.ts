@@ -14,7 +14,7 @@ import { SAVES } from "../template/score-server/src/world/saves.ts";
 import { type Body, clockedServer, localSigner, type Posted, postTo, type Signer, tokenFrom } from "./support/scoreServerRig.ts";
 
 const HOUR_MS = 60 * 60 * 1000;
-const garden = (seeds: number, harvests: number): string => JSON.stringify({ seeds, harvests });
+const progress = (coins: number, level: number): string => JSON.stringify({ coins, level });
 // one more player than a board shows, so the best is always one past the top list
 const PLAYER_IDS = [...Array(BOARD_SIZE + 1).keys()].map((index) => `player-${index}`);
 
@@ -26,9 +26,9 @@ describe("a world's save checks and the boards its saves feed, over real HTTP", 
   const at = (): RunningServer & { dataDir: string } => server ?? assert.fail("no server started");
 
   const save = async (subject: string, data: string, name = subject): Promise<Posted> =>
-    postTo(at(), "/save", { token: await tokenFrom(at(), sign, subject), slot: "garden", data, name });
+    postTo(at(), "/save", { token: await tokenFrom(at(), sign, subject), slot: "progress", data, name });
   const load = async (subject: string): Promise<Body> =>
-    (await postTo(at(), "/load", { token: await tokenFrom(at(), sign, subject), slot: "garden" })).body;
+    (await postTo(at(), "/load", { token: await tokenFrom(at(), sign, subject), slot: "progress" })).body;
   const top = async (board: string): Promise<Body> => (await postTo(at(), "/save-board", { board })).body;
 
   before(async () => {
@@ -45,57 +45,60 @@ describe("a world's save checks and the boards its saves feed, over real HTTP", 
 
   it("keeps an honest save and refuses a gain past the time since the last save, or a count that fell, keeping the stored save", async () => {
     await fresh();
-    assert.equal((await save("account-ada", garden(10, 1))).status, 200);
+    assert.equal((await save("account-ada", progress(10, 1))).status, 200);
     clock += 60_000;
     // 10 stored and 60 s at one a second make 70 the most
-    const greedy = await save("account-ada", garden(71, 1));
+    const greedy = await save("account-ada", progress(71, 1));
     assert.deepEqual([greedy.status, greedy.body.refused], [422, "save-implausible"]);
-    assert.match(String(greedy.body.reason), /seeds/);
-    assert.equal((await load("account-ada")).data, garden(10, 1));
-    assert.equal((await save("account-ada", garden(70, 1))).status, 200);
-    const rolledBack = await save("account-ada", garden(70, 0));
+    assert.match(String(greedy.body.reason), /coins/);
+    assert.equal((await load("account-ada")).data, progress(10, 1));
+    assert.equal((await save("account-ada", progress(70, 1))).status, 200);
+    const rolledBack = await save("account-ada", progress(70, 0));
     assert.deepEqual([rolledBack.status, rolledBack.body.refused], [422, "save-implausible"]);
-    assert.match(String(rolledBack.body.reason), /harvests/);
-    assert.equal((await load("account-ada")).data, garden(70, 1));
+    assert.match(String(rolledBack.body.reason), /level/);
+    assert.equal((await load("account-ada")).data, progress(70, 1));
   });
 
   it("grants the allowance to a slot's first save only, so saves at one server time can't step a number up", async () => {
     await fresh();
-    assert.equal((await save("account-fay", garden(21, 0))).status, 422);
-    assert.equal((await save("account-fay", garden(20, 0))).status, 200);
-    for (const seeds of [40, 21]) {
-      const again = await save("account-fay", garden(seeds, 0));
+    assert.equal((await save("account-fay", progress(21, 0))).status, 422);
+    assert.equal((await save("account-fay", progress(20, 0))).status, 200);
+    for (const coins of [40, 21]) {
+      const again = await save("account-fay", progress(coins, 0));
       assert.deepEqual([again.status, again.body.refused], [422, "save-implausible"]);
     }
-    assert.equal((await save("account-fay", garden(20, 0))).status, 200);
+    assert.equal((await save("account-fay", progress(20, 0))).status, 200);
     clock += 5_000;
-    assert.equal((await save("account-fay", garden(26, 0))).status, 422);
-    assert.equal((await save("account-fay", garden(25, 0))).status, 200);
-    assert.equal((await load("account-fay")).data, garden(25, 0));
+    assert.equal((await save("account-fay", progress(26, 0))).status, 422);
+    assert.equal((await save("account-fay", progress(25, 0))).status, 200);
+    assert.equal((await load("account-fay")).data, progress(25, 0));
   });
 
   it("ranks a kept save on its boards and answers the player's own place, while a refused save moves nothing", async () => {
     await fresh();
-    const first = await save("account-anna", garden(10, 5), "Anna");
-    assert.deepEqual(first.body.boards, { "garden-harvests": { rank: 1, score: 5 }, "garden-seeds": { rank: 1, score: 10 } });
-    const second = await save("account-ben", garden(4, 8), "Ben");
-    assert.deepEqual(second.body.boards, { "garden-harvests": { rank: 1, score: 8 }, "garden-seeds": { rank: 2, score: 4 } });
+    const first = await save("account-anna", progress(10, 5), "Anna");
+    assert.deepEqual(first.body.boards, { "progress-level": { rank: 1, score: 5 }, "progress-coins": { rank: 1, score: 10 } });
+    const second = await save("account-ben", progress(4, 8), "Ben");
+    assert.deepEqual(second.body.boards, { "progress-level": { rank: 1, score: 8 }, "progress-coins": { rank: 2, score: 4 } });
     const ranked = [
       { rank: 1, name: "Ben", score: 8 },
       { rank: 2, name: "Anna", score: 5 },
     ];
-    assert.deepEqual((await top("garden-harvests")).rows, ranked);
-    assert.equal((await save("account-ben", garden(4, 3), "Ben")).status, 422);
-    assert.deepEqual((await top("garden-harvests")).rows, ranked);
+    assert.deepEqual((await top("progress-level")).rows, ranked);
+    assert.equal((await save("account-ben", progress(4, 3), "Ben")).status, 422);
+    assert.deepEqual((await top("progress-level")).rows, ranked);
   });
 
   it("promotes the next player when a listed leader's score drops past the top list, in the save's answer and on the board", async () => {
     await fresh();
-    for (const [index, player] of PLAYER_IDS.entries()) await save(player, garden(20 - index / 10, 0));
+    for (const [index, player] of PLAYER_IDS.entries()) await save(player, progress(20 - index / 10, 0));
     const [leader] = PLAYER_IDS;
-    const dropped = await save(leader!, garden(0, 0));
-    assert.deepEqual(dropped.body.boards, { "garden-harvests": { rank: 1, score: 0 }, "garden-seeds": { rank: null, score: 0 } });
-    const rows = (await postTo(at(), "/save-board", { board: "garden-seeds", limit: BOARD_SIZE })).body.rows as Array<{
+    const dropped = await save(leader!, progress(0, 0));
+    assert.deepEqual(dropped.body.boards, {
+      "progress-level": { rank: 1, score: 0 },
+      "progress-coins": { rank: null, score: 0 },
+    });
+    const rows = (await postTo(at(), "/save-board", { board: "progress-coins", limit: BOARD_SIZE })).body.rows as Array<{
       name: string;
     }>;
     assert.deepEqual(
@@ -107,9 +110,9 @@ describe("a world's save checks and the boards its saves feed, over real HTTP", 
   it("lets no route set a save board's score: runs and the token board don't know it", async () => {
     await fresh();
     const token = (): Promise<string> => tokenFrom(at(), sign, "account-cat");
-    const run = await postTo(at(), "/run", { token: await token(), game: "garden-harvests", runId: "run-1", score: 999 });
+    const run = await postTo(at(), "/run", { token: await token(), game: "progress-level", runId: "run-1", score: 999 });
     assert.deepEqual([run.status, run.body.refused], [404, "unknown-game"]);
-    const board = await postTo(at(), "/board", { token: await token(), game: "garden-harvests" });
+    const board = await postTo(at(), "/board", { token: await token(), game: "progress-level" });
     assert.deepEqual([board.status, board.body.refused], [404, "unknown-game"]);
     assert.deepEqual((await postTo(at(), "/save-board", { board: "nothing-feeds-this" })).body.refused, "unknown-game");
   });
@@ -117,22 +120,22 @@ describe("a world's save checks and the boards its saves feed, over real HTTP", 
   it("rebuilds a board no more often than its refresh, writes nothing on a read, and projects an absent player's total up to the cap", async () => {
     await fresh();
     const savedAt = clock;
-    await save("account-dev", garden(10, 1), "Dev");
+    await save("account-dev", progress(10, 1), "Dev");
     const database = new DatabaseSync(path.join(at().dataDir, "scores.sqlite"), { readOnly: true });
     const version = (): unknown => database.prepare("PRAGMA data_version").get()?.data_version;
     const unwritten = version();
     clock += 60_000;
-    assert.deepEqual(await top("garden-seeds"), { rows: [{ rank: 1, name: "Dev", score: 10 }], refreshedAt: savedAt });
+    assert.deepEqual(await top("progress-coins"), { rows: [{ rank: 1, name: "Dev", score: 10 }], refreshedAt: savedAt });
     clock += SAVE_BOARD_REFRESH_MS;
-    const refreshed = await top("garden-seeds");
+    const refreshed = await top("progress-coins");
     assert.deepEqual(refreshed, { rows: [{ rank: 1, name: "Dev", score: 10 + (clock - savedAt) / 1000 }], refreshedAt: clock });
     clock += 9 * HOUR_MS;
-    assert.deepEqual((await top("garden-seeds")).rows, [{ rank: 1, name: "Dev", score: 10 + (8 * HOUR_MS) / 1000 }]);
+    assert.deepEqual((await top("progress-coins")).rows, [{ rank: 1, name: "Dev", score: 10 + (8 * HOUR_MS) / 1000 }]);
     assert.equal(version(), unwritten);
     clock = Date.now();
-    await save("account-eve", garden(1, 0), "Eve");
+    await save("account-eve", progress(1, 0), "Eve");
     assert.notEqual(version(), unwritten);
-    assert.equal((await load("account-dev")).data, garden(10, 1));
+    assert.equal((await load("account-dev")).data, progress(10, 1));
     database.close();
   });
 });
@@ -158,15 +161,17 @@ describe("a save board's top list in memory", () => {
   it("reads the store only once while the last listed player's saves keep them at or above the list's end", () => {
     const kept = new Map<string, KeptSave>();
     let reads = 0;
+    let clock = 0;
     const boards = saveBoards(
       { slot: { boards: { board: (save) => numberAt(save, "score") } } },
       { slotSaves: () => (reads++, [...kept.values()]) },
-      () => 0,
+      () => clock,
     );
     const keep = (player: string, score: number): number | null => {
+      clock += 1000;
       const data = JSON.stringify({ score });
-      kept.set(player, { player, name: player, data, savedAt: 0 });
-      return boards.placed("slot", player, player, data, 0).board!.rank;
+      kept.set(player, { player, name: player, data, savedAt: clock });
+      return boards.placed("slot", player, player, data, clock).board!.rank;
     };
     const listed = PLAYER_IDS.slice(0, BOARD_SIZE);
     for (const [index, player] of listed.entries()) keep(player, 2 * (BOARD_SIZE - index));

@@ -63,29 +63,33 @@ stored save. `saveRules.ts` has the common rules: `boundedGain` (a number rises 
 server time since the stored save, capped at `mostAwayMs`; `allowance` is all a slot's first save may start at, and
 later saves get none of it, so saving again and again at one moment gains nothing), `onlyGrows`, `numberWithin`,
 `mostBytes`, and `allOf` to combine them. The template lists no slots, so every slot keeps whatever the page sends, as
-before. An example, for a slot `garden` whose seeds grow while the player is away, starting at 20 at most:
+before. An example, for a slot `progress` whose coins grow while the player is away, starting at 20 at most, and whose
+level rises at most one a minute; every value a board ranks needs a rule like these, or a player picks their score:
 
 ```ts
 import { allOf, boundedGain, numberAt, onlyGrows, projected, type SaveDefinition } from "./saveRules.ts";
 
-const SEEDS_PER_SECOND = 1;
+const COINS_PER_SECOND = 1;
+const LEVELS_PER_SECOND = 1 / 60;
 const MOST_AWAY_MS = 8 * 60 * 60 * 1000;
 
 export const SAVES: Readonly<Record<string, SaveDefinition>> = {
-  garden: {
+  progress: {
     check: allOf(
-      boundedGain("seeds", { perSecond: SEEDS_PER_SECOND, allowance: 20, mostAwayMs: MOST_AWAY_MS }),
-      onlyGrows("harvests"),
+      boundedGain("coins", { perSecond: COINS_PER_SECOND, allowance: 20, mostAwayMs: MOST_AWAY_MS }),
+      boundedGain("level", { perSecond: LEVELS_PER_SECOND, allowance: 10, mostAwayMs: MOST_AWAY_MS }),
+      onlyGrows("level"),
     ),
     boards: {
-      "garden-harvests": (save) => numberAt(save, "harvests"),
-      "garden-seeds": projected("seeds", { perSecond: SEEDS_PER_SECOND, mostAwayMs: MOST_AWAY_MS }),
+      "progress-level": (save) => numberAt(save, "level"),
+      "progress-coins": projected("coins", { perSecond: COINS_PER_SECOND, mostAwayMs: MOST_AWAY_MS }),
     },
   },
 };
 ```
 
-A slot's `boards` rank players by the world's own function of their latest kept save, so a game with no run to replay
+A world whose progress comes only from play leaves out `projected` and scores what the save holds. A slot's `boards`
+rank players by the world's own function of their latest kept save, so a game with no run to replay
 still gets a board no page can post a number to: no route takes a score for one, and `/run` and `/board`
 answer `unknown-game` for its name. A board's function also gets the save's `savedAt` and the time it is scored at, so
 `projected` keeps an absent player's total climbing at the world's rate up to its cap, on the board only; the stored
