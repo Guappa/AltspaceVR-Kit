@@ -3,8 +3,8 @@ name: make-grabbables-and-seats
 description: "Use when adding objects players pick up and throw, seats they sit in, or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph and the page's rider lock and controls."
 metadata:
   category: "interaction"
-  sdk-checked: "4.0.45"
-  sdk-checked-on: "2026-12-11"
+  sdk-checked: "4.0.46"
+  sdk-checked-on: "2026-12-14"
 ---
 
 # Make grabbables and seats

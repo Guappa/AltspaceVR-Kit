@@ -3,8 +3,8 @@ name: configure-world-settings
 description: "Use when a world needs settings that live on altvr.app rather than in Unity or the page: zones, player physics, whether scripts may move players, and anti-cheat for signed changes."
 metadata:
   category: "world"
-  sdk-checked: "4.0.45"
-  sdk-checked-on: "2026-12-11"
+  sdk-checked: "4.0.46"
+  sdk-checked-on: "2026-12-14"
 ---
 
 # Configure world settings
@@ -33,8 +33,11 @@ them. Read Settings before building something a setting already does.
 - **Settings from the page:** change one with `SetSomeSettings`, which leaves the rest alone, rather than a second
   `SetSettings`, which sends every setting again at its default
   ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), One
-  Setting, the Spawn Point, the Sky). Portals from the menu and developer tools for everyone are altvr.app settings
-  only; the page's fields of those names do nothing.
+  Setting, the Spawn Point, the Sky). Developer tools for everyone is an altvr.app setting only; the page's field of
+  that name does nothing. Once a world's settings are saved on altvr.app, its custom avatar switches decide over the
+  page's, locks included, with one exception
+  ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), How
+  settings are applied), so set them in one place.
 - **Developer tools for everyone** stay off in a published world: anyone could run their own code in its page. The
   owner and moderators can open them anyway, so test with those accounts
   ([Every Setting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/settings/all-settings.md)).

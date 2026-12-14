@@ -3,8 +3,8 @@ name: test-in-play-mode
 description: "Use when testing a world in the Unity editor's Play mode: the page running in the editor, Visual Scripting graphs, scene checks (the kit's scene report, a kit rules check, accepting a finding) and what Play mode can't show. For the real app see test-in-the-app; for several players see test-multiplayer-locally."
 metadata:
   category: "testing"
-  sdk-checked: "4.0.45"
-  sdk-checked-on: "2026-12-11"
+  sdk-checked: "4.0.46"
+  sdk-checked-on: "2026-12-14"
 ---
 
 # Test in Play mode

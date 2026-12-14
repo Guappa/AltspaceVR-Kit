@@ -3,8 +3,8 @@ name: build-for-each-device
 description: "Use when a world must look right and fit on every device: a Quest version by default with an optional richer PC version from the same scene, the SDK's BS and Mobile shaders, mirrors, Gaussian splats, the Quest 2 and Quest 3 platform filter, the Builder's checks (leftover APV data, the Bundle Analyzer) and the bundle size limit."
 metadata:
   category: "performance"
-  sdk-checked: "4.0.45"
-  sdk-checked-on: "2026-12-11"
+  sdk-checked: "4.0.46"
+  sdk-checked-on: "2026-12-14"
 ---
 
 # Build for each device
@@ -37,12 +37,14 @@ version is an extra the creator chooses, made from the same scene:
     take the SDK's BS/Mobile set: made for Quest and for things that move, lit by probes, and what Safe players see
     anyway ([Mobile Shaders](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md),
     [Shaders for Safe](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/shaders.md)).
-  - A world's static, light-mapped scenery takes URP's own shaders, or a URP shader of the world's own, because as of
-    SDK 4.0.45 the BS/Mobile shaders don't read baked lightmaps
-    ([Mobile Shaders](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md), Lighting); check
-    that page for the SDK you have, since a later one may add them. The cheapest URP shader for a material is
-    [optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md), Cheaper shaders; the weather coat and
-    night tint, which only URP scenery takes, are [switch-the-world-look](../switch-the-world-look/SKILL.md).
+  - A world's static, light-mapped scenery may take either family. From SDK 4.0.46 the lit BS/Mobile shaders read a
+    baked lightmap, within the bake modes the page names and without what it lists as not read
+    ([Mobile Shaders](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md), Lighting). URP's
+    own shaders, or a URP shader of the world's own, stay for scenery that needs what BS/Mobile leave out, and for the
+    weather coat and night tint, which only URP scenery takes
+    ([switch-the-world-look](../switch-the-world-look/SKILL.md)). Before moving a lightmapped material across, compare
+    the two on a Quest after a bake ([measure-performance](../measure-performance/SKILL.md)); the cheapest URP shader
+    for a material is [optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md), Cheaper shaders.
   - A stereo (3D) photo or video screen takes the Stereo shader, set by hand since no porting picks it
     ([Stereo](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/stereo.md)); shape the screen like one
     eye's picture.

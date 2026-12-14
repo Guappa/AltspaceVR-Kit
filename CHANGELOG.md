@@ -14,6 +14,13 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Changed
 
+- Skills checked against SDK 4.0.46. Its lit BS/Mobile shaders read baked lightmaps, so `build-for-each-device` lets
+  light-mapped scenery take either shader family, and `switch-the-world-look` keeps Coat Lit for scenery that takes the
+  coat or the night tint, which BS/Mobile scenery never does. `build-a-low-poly-landscape` sways trees with the SDK's
+  built-in wind, `generate-geometry` scrolls liquid bubbles with its Scroll Speed, `build-inventory-objects` links
+  objects that find and read each other by a link tag, `configure-world-settings` drops portals from the page-ignored
+  settings and says altvr.app's custom avatar switches decide once a world's settings are saved there, and
+  `design-for-comfort-and-access` leaves the new world-wide teleport speed to each player.
 - Skill `capture-photos-and-recordings` points a wall of players' photos at the SDK's Photo Wall.
 - Skill `add-fire-v-player` names what trips an agent up with the player (placing it by its settings rather than its
   GameObject, one per world, its script-tag examples against the snippet, second screens, a room that keeps its

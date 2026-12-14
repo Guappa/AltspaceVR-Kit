@@ -1,10 +1,10 @@
 ---
 name: build-inventory-objects
-description: "Use when making a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation and see-through bodies."
+description: "Use when making a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation, see-through bodies, and objects that find and read each other (link tags)."
 metadata:
   category: "models"
-  sdk-checked: "4.0.45"
-  sdk-checked-on: "2026-12-11"
+  sdk-checked: "4.0.46"
+  sdk-checked-on: "2026-12-14"
 ---
 
 # Build inventory objects
@@ -50,6 +50,13 @@ prefab each, built and uploaded into the user's inventory. They carry no page, s
   colour toward the silhouette makes soft-edged things (clouds, ghosts) read soft instead of cut out.
 - A mesh used straight from an FBX (as a collider or a MeshFilter) is exported with the axes
   [use-the-blender-pipeline](../use-the-blender-pipeline/SKILL.md) sets, static and rigged alike.
+- Objects that work together (a pet that walks to its bed, a lamp that lights near its switch) share a link tag set in
+  the Builder: one finds the other and reads its pose and synced values, but can never move or change it
+  ([Linked Objects](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/inventory-objects.md#linked-objects)).
+  So each says what the other needs to know in a synced value its own copy owns, and the reader acts on it. Look again
+  on a timer rather than once, since a device may not have loaded the other yet, and check a value or position before
+  trusting it: anyone can give their object the same tag. Linking takes scripts, so it lives in the Balanced and Full
+  Trust versions, and Play mode links nothing: test it in the app.
 - An upload never changes: rebuilding asks Replace mine (frees the old one's storage) or Keep both. Keep `ProjectSettings/BSInventoryObjects.json` (which prefab is which object) in git.
 
 ## SDK docs

@@ -25,7 +25,7 @@ others where they meet.
 ### Models and assets
 
 - [build-characters](../skills/build-characters/SKILL.md): Use when making a character or creature: modelling, rigging, poses, animation, colliders a hand stops at, skinning and animation cost, and checking it against its reference.
-- [build-inventory-objects](../skills/build-inventory-objects/SKILL.md): Use when making a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation and see-through bodies.
+- [build-inventory-objects](../skills/build-inventory-objects/SKILL.md): Use when making a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation, see-through bodies, and objects that find and read each other (link tags).
 - [generate-models](../skills/generate-models/SKILL.md): Use when generating 3D models from text or images (Tripo and similar) and preparing them for a world.
 - [import-assets](../skills/import-assets/SKILL.md): Use when bringing third-party or downloaded models, textures and packs into a world: where they live, what stays out of git, and import settings. Sound files are in make-sounds.
 - [use-the-blender-pipeline](../skills/use-the-blender-pipeline/SKILL.md): Use when modelling in Blender for a world: running Blender from scripts, modelling to the kit's rules (real-world forms, welded built-ins, triangle budgets), checking a model, weighted normals on hard surfaces, and exporting FBX to Unity at the right scale.

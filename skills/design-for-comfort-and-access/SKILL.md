@@ -3,8 +3,8 @@ name: design-for-comfort-and-access
 description: "Use when designing how a world feels and who can use it: comfort and motion sickness (slopes, stair layout, walls, ceilings, rides; stair colliders are in generate-geometry), accessibility (seated players, one-handed play, colour-blind players, text contrast, captions and subtitles, hit targets), spawn and arrival, wayfinding from the arrival point, and safety and moderation by design. Holds the comfort pass a test run checks against."
 metadata:
   category: "world"
-  sdk-checked: "4.0.45"
-  sdk-checked-on: "2026-12-11"
+  sdk-checked: "4.0.46"
+  sdk-checked-on: "2026-12-14"
 ---
 
 # Design for comfort and access
@@ -39,6 +39,10 @@ before any script. Where a mechanism lives in another skill, this one links it.
   spawn; everything the world itself turns, flashes or shakes reads them. They change only what the world does, never
   the app's own turning. A calmer default the world sets later reaches every player who never chose that field
   ([write-the-page-script](../write-the-page-script/SKILL.md), saved settings).
+- Leave the world's teleport speed to each player: a speed set on altvr.app glides everyone, those who chose an
+  instant teleport for comfort included
+  ([Every Setting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/settings/all-settings.md)). A game that
+  must stop teleport hops (a chase, a race) uses the time between teleports instead, which moves nobody.
 - Keep a comfort test scene beside the world: one of each way of moving it uses (a slope, a stair, a ramp, a doorway, a
   tunnel, a low ceiling, a ledge, a ride), as Meta suggests for testing locomotion
   ([virtual environments](https://developers.meta.com/horizon/design/locomotion-virtual-environments/)). Walk it in a
@@ -115,3 +119,4 @@ The SDK's own pages are the source of truth for component fields, limits and API
 - [components/player-setup.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/player-setup.md)
 - [building-in-unity/easy-prefabs.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/easy-prefabs.md)
 - [javascript-api/scene-settings.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md)
+- [settings/all-settings.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/settings/all-settings.md)

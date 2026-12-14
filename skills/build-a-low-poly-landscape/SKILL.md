@@ -3,8 +3,8 @@ name: build-a-low-poly-landscape
 description: "Use when making an outdoor world or landscape: big simple faces, mesas, paths and props for detail, and the sky, fog, far scenery, far clipping plane and shadows outdoors; mesh ground or Terrain, scatter budgets, impostors and wayfinding (landmarks, paths and light that lead the eye)."
 metadata:
   category: "world"
-  sdk-checked: "4.0.45"
-  sdk-checked-on: "2026-12-11"
+  sdk-checked: "4.0.46"
+  sdk-checked-on: "2026-12-14"
 ---
 
 # Build a low-poly landscape
@@ -77,10 +77,16 @@ metadata:
   orientation, or a leaning tube twists its faces.
 - Everything opaque: canopies as solid faceted blobs, grass tufts as a few opaque triangles, water as an opaque faceted
   surface in palette shades, clouds as opaque meshes drifting on a slow Legacy clip, never particles or cards.
-- Wind is a vertex shader, not animation: a copy of URP Simple Lit (a `Sway.shader`) bends each vertex by
-  a share stored in the mesh's second UV channel (0 at the roots, 1 at the crown's top), phased by world position so
-  neighbours sway out of step. Keep the copy's stereo macros (`UNITY_SETUP_INSTANCE_ID`, `UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO`) in the edited vertex function and check it in a headset: a shader that drops them shows in one eye only, which flat Play mode never shows. It needs no script, keeps static batching and costs no draw call, where a transform clip
-  per tree costs a draw each. The channel is free only on probe-lit meshes, so swaying models are never lightmapped.
+- Wind is a vertex shader, not animation: each vertex bends by a share stored in the mesh (0 at the roots, 1 at the
+  crown's top), phased by world position so neighbours sway out of step. From SDK 4.0.46 several BS/Mobile shaders
+  carry it, with a mask that picks the channel holding the share
+  ([Mobile Shaders](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md), Scroll and Wind);
+  keep the sway small against the mesh (the page says why). On URP, a copy of Simple Lit (a `Sway.shader`) reads the
+  share from the second UV channel; keep the copy's stereo macros (`UNITY_SETUP_INSTANCE_ID`,
+  `UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO`) in the edited vertex function and check it in a headset: a shader that drops
+  them shows in one eye only, which flat Play mode never shows. Either needs no script, keeps static batching and costs
+  no draw call, where a transform clip per tree costs a draw each. The second UV channel is free only on probe-lit
+  meshes, so a lightmapped mesh that sways takes a BS/Mobile shader with its share in a vertex colour.
 - Small static dressing (tufts, flowers, bushes, rocks, logs, fences, lanterns) is merged into one mesh per square of
   ground ([optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md) has the merge and the square's
   size) and lightmapped with the map's own models: placed one by one, every tuft is a draw call and hundreds stand in
@@ -149,4 +155,5 @@ The SDK's own pages are the source of truth for component fields, limits and API
 - [components/rendering.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md)
 - [building-in-unity/large-worlds.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/large-worlds.md)
 - [components/player-setup.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/player-setup.md)
+- [shaders/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md)
 - [reference/performance.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)

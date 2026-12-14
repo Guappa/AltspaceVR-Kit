@@ -3,8 +3,8 @@ name: generate-geometry
 description: "Use when building a world's shell, rooms, stairs or terrain from code, or setting up stair and step colliders players walk: generated meshes, welded built-in forms, a generated skeleton with props as assets, texture families and trim sheets, and depth offset for printed marks."
 metadata:
   category: "world"
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  sdk-checked: "4.0.46"
+  sdk-checked-on: "2026-12-14"
 ---
 
 # Generate geometry
@@ -152,7 +152,9 @@ A generated world splits in two: a skeleton a generator builds, and props that a
 - A builder that runs along a wall (a counter, a locker bank) takes a start, a run direction and the way it faces; a run
   that turns the other way starts from its far end, so one local layout covers both.
 - Liquid that should feel alive: bubbles as thin shells inside the liquid carrying a sparse tiling alpha texture (unlit,
-  drawn just before the liquid so the liquid tints them), scrolled upward by a clip on the material's `_BaseMap_ST`; what
+  drawn just before the liquid so the liquid tints them), scrolled upward by BS/Mobile Unlit's Scroll Speed from SDK
+  4.0.46 ([Mobile Shaders](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md), Scroll and
+  Wind), or by a clip on the material's `_BaseMap_ST` on another shader; what
   floats in it as its own part with a slow looping drift (centimetres, a few degrees), each container's loop a different
   length so none move in step. Anything hung from the lid reaches into the lid, so the drift never shows a gap.
 - Foliage is leaf cards cut out of a leaf sheet (alpha clip, both sides drawn). Dense random cards always end up with two
@@ -233,3 +235,4 @@ The SDK's own pages are the source of truth for component fields, limits and API
 
 - [reference/performance.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)
 - [components/rendering.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md)
+- [shaders/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md)
