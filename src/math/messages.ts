@@ -6,6 +6,10 @@ export const MATH_TEXT = {
     `Random: the word source given drew ${draws} words in a row from the top ${unfair} that can't be shared fairly among ${bound} choices, so it never gives a fair pick. Give a source that fills its words with random bits, or leave it out for the platform's own.`,
   noDay: (milliseconds: number): string =>
     `Daily seed: ${milliseconds} isn't a time in milliseconds, so it has no UTC day. Pass Date.now(), or a time read from a shared record that holds a number.`,
+  badRepeat: (everySeconds: number): string =>
+    `Shared event: a repeat every ${everySeconds} seconds has no runs to count, since the period must be a number of seconds above 0. Pass how far apart the runs start, such as 600 for every ten minutes.`,
+  runsOverlap: (lastsSeconds: number, everySeconds: number): string =>
+    `Shared event: a run lasts ${lastsSeconds} seconds but a new one starts every ${everySeconds}, so each run would cut the last one short. Repeat it no more often than it lasts, or shorten its timeline.`,
   notANumber:
     "Big number: the value is NaN, the result of sums such as 0/0 or Infinity - Infinity, so it has no digits to show. Find where the game's number first went NaN; a count read off the wire passes isNumber first.",
   notWholeText: (text: string): string =>

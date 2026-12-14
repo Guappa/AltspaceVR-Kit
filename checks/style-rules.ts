@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { TEXT } from "../src/text.ts";
 
 export type StyleRule = (root: string, files: readonly string[]) => string[];
 
@@ -205,4 +206,40 @@ export function sentences(root: string, files: readonly string[], leastWords = 3
       return [`${where(root, file, text.slice(0, match.index).split("\n").length - 1)} ${literal}`];
     });
   });
+}
+
+const DEVICE_CLOCK = /\b(?:Date\s*\.\s*now|performance\s*\.\s*now)\s*\(|\bnew\s+Date\s*\(/;
+const DEVICE_CLOCK_NAME = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:Date|performance)\s*\.\s*now\s*\(\s*\)\s*;?\s*$/;
+// a time that leaves the page: space state, a one-shot, a store write
+const SHARES_TIME = /\b(?:SpaceStateSet|SetPublicSpaceProps|SetProtectedSpaceProps|OneShot|write)\b/;
+// a time that places every page on one moment of a cycle or a stamped start
+const SCHEDULES = /\b(?:cyclePhase|timelineMoment|scheduledEntry|startsAt|stampedAt|epoch)\b/;
+// the shared-event helpers take this page's own clock on purpose and translate it
+const TRANSLATED = /\b(?:newSharedEvent|onMyClock|clockShift|sentAt|runSharedEvent)\b/;
+const CLOCK_EXCEPTION = /shared-clock-exception:\s*\S/;
+
+// A device clock read where a time is shared or scheduled for every page; `shared-clock-exception: <why>` allows one.
+export const deviceClockTiming: StyleRule = (root, files) =>
+  files.flatMap((file) => {
+    const raw = source(file).split("\n");
+    const lines = codeOnly(raw.join("\n")).split("\n");
+    const heldReads = lines
+      .flatMap((line) => DEVICE_CLOCK_NAME.exec(line)?.[1] ?? [])
+      .map((name) => new RegExp(`(?<![\\w$.])${name.replaceAll("$", "\\$")}(?![\\w$])`));
+    const offends = (line: string): boolean => {
+      if (TRANSLATED.test(line)) return false;
+      if (DEVICE_CLOCK.test(line)) return SHARES_TIME.test(line) || SCHEDULES.test(line);
+      return SHARES_TIME.test(line) && heldReads.some((held) => held.test(line));
+    };
+    return lines.flatMap((line, index) =>
+      offends(line) && !CLOCK_EXCEPTION.test(raw[index] ?? "") && !CLOCK_EXCEPTION.test(raw[index - 1] ?? "")
+        ? [where(root, file, index)]
+        : [],
+    );
+  });
+
+// The optional report a world's test may log: one block naming every line, never a failure.
+export function deviceClockReport(root: string, files: readonly string[]): string {
+  const found = deviceClockTiming(root, files);
+  return found.length === 0 ? "" : TEXT.checks.deviceClockTiming(found);
 }

@@ -154,8 +154,8 @@
   {
     "id": "page-shared-clock",
     "gap": "The page has no documented read of the SDK's corrected shared clock (SyncedClock's server offset); Date.now() is its uncorrected UTC base.",
-    "workaround": "A show's start travels as a stamp and a lead: a start heard live counts from this page's own clock, one read on joining from its stamp, and loops with no start run on Sync Loop or Spline Clock Rider in the scene.",
-    "where": "kit src/math/timeline.ts, src/features/shows.ts",
+    "workaround": "A timed record carries who sent it and when: a live arrival is moved onto the reader's clock by the time since it was sent, an own echo and the joining snapshot are read as they stand, whoever timed an event keeps timing it while present, and loops with no start run on Sync Loop or Spline Clock Rider in the scene.",
+    "where": "kit src/math/timeline.ts, src/math/sharedEvents.ts, src/features/shows.ts, src/features/sharedEvents.ts",
     "recheck": "Search the JavaScript API docs for SyncedClock, NowSeconds or a shared or server time a page can read.",
     "reviewBy": "2027-03-08"
   },

@@ -15,7 +15,7 @@ Doors open for everyone through shared state and start closed. A sliding door mo
 hinged one turns about its local y (`swing`). A door that blocks a walkway when hinged slides along the wall instead. A door's
 spill light is in [light-a-world](../light-a-world/SKILL.md). Whether a door stands open also feeds the room views that decide
 what draws (see [cull-what-cannot-be-seen](../cull-what-cannot-be-seen/SKILL.md)).
-- A door that shuts by itself stores when it opened, on the shared clock, rather than open or shut
+- A door that shuts by itself stores when it opened as a shared event rather than open or shut
   ([write-the-page-script](../write-the-page-script/SKILL.md), Shared time): every player's copy closes it at the same
   moment, and a player loading in later finds it shut without anyone having to reset the state.
 - Where opening a door should be deliberate (a horror world), the door answers only to the button on the control plate
@@ -28,7 +28,7 @@ what draws (see [cull-what-cannot-be-seen](../cull-what-cannot-be-seen/SKILL.md)
 ## Lifts
 
 - A ride is shared as where it left from, where it goes and when it started, never as a position: every player computes
-  the car's height from the shared clock ([write-the-page-script](../write-the-page-script/SKILL.md), Shared time), so
+  the car's height from that shared event ([write-the-page-script](../write-the-page-script/SKILL.md), Shared time), so
   all copies agree and a late joiner finds it where it really is. A call while a ride
   is running is ignored, and a deck that isn't built yet has its button dark and refuses.
 - The phases run gates closing, car moving, gates opening, each with its own sound (a clank as they shut, the motor loop

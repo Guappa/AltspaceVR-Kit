@@ -6,6 +6,20 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- Shared events: a page has no shared clock, so `SharedEventRecord` (`altspacevr-kit/math`) carries an event's start
+  on its sender's clock with who sent it and when. `newSharedEvent` stamps one, `onMyClock` moves a live arrival onto
+  this page's clock (an own echo and the joining snapshot read as they stand), `sharedEventPlan` and `runStartAt` place
+  a page arriving mid-run by the world's `lateJoin` choice (`catch-up`, `wait-for-next`, `from-start`) and count a
+  repeating event's runs from one epoch, and `runSharedEvent` (`altspacevr-kit/features`) plays it run after run.
+  `timesSharedEvent` (`altspacevr-kit/net`) keeps timing with whoever timed the event while present, else the host.
+- `deviceClockTiming` and `deviceClockReport` in `checks/style-rules`: an optional report a world's test may log,
+  naming lines that share or schedule a time read off the device's clock, pointing to the shared-event helpers and to
+  Sync Loop for loops. The kit's own `src` has none.
+- Skill `write-the-page-script`, Shared time: loops on Sync Loop or Spline Clock Rider in the scene, one-off events
+  send-stamped, the three late-join choices; the door, lift, flicker and scripted-event skills point to it.
+
 ## [0.61.0] - 2026-12-14
 
 ### Added

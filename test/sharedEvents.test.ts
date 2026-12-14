@@ -1,0 +1,208 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, it, mock } from "node:test";
+import { deviceClockReport, deviceClockTiming } from "../checks/style-rules.ts";
+import { runSharedEvent } from "../src/features/sharedEvents.ts";
+import {
+  clockShift,
+  newSharedEvent,
+  onMyClock,
+  readSharedEventRecord,
+  runStartAt,
+  sharedEventPlan,
+} from "../src/math/sharedEvents.ts";
+import type { Timeline } from "../src/math/timeline.ts";
+import { timesSharedEvent } from "../src/net/sharedEvents.ts";
+
+const DOOR_OPENING: Timeline<"unlock" | "swing" | "rest"> = {
+  cues: [
+    { name: "unlock", at: 0 },
+    { name: "swing", at: 2 },
+    { name: "rest", at: 6 },
+  ],
+  lastsSeconds: 10,
+};
+
+// each page's device clock, as an offset from a true time no page can read
+const pageClock = (skewMs: number) => (trueMs: number) => trueMs + skewMs;
+
+describe("send-stamped times", () => {
+  const ahead = pageClock(7_000);
+  const behind = pageClock(-3_000);
+
+  it("puts a live start on every page's own clock at the same true moment, whatever each clock's skew", () => {
+    const sentTrue = 1_000_000;
+    const record = newSharedEvent("ahead", ahead(sentTrue), 5);
+    const heardTrue = sentTrue + 40;
+    const onBehind = onMyClock(record, "live", "behind", behind(heardTrue));
+    const trueStartSeenByAhead = record.startsAt - 7_000;
+    const trueStartSeenByBehind = onBehind.startsAt + 3_000;
+    assert.ok(Math.abs(trueStartSeenByAhead - trueStartSeenByBehind) <= 40);
+    assert.equal(onBehind.sentBy, "behind");
+    assert.equal(onBehind.decidedBy, "ahead");
+  });
+
+  it("reads its own echo and the joining snapshot as they stand", () => {
+    const record = newSharedEvent("ahead", 50_000, 2);
+    assert.equal(clockShift(record, "live", "ahead", 99_000), 0);
+    assert.equal(clockShift(record, "snapshot", "behind", 99_000), 0);
+    assert.equal(clockShift(record, "live", "behind", 99_000), 49_000);
+  });
+
+  it("passes a kept record on as fresh: a page reading the restamped copy live lands on the same moment", () => {
+    const kept = onMyClock(newSharedEvent("ahead", 10_000, 30), "live", "host", 2_000);
+    const restamped = onMyClock(kept, "live", "host", 2_500);
+    assert.equal(restamped.startsAt, kept.startsAt);
+    assert.equal(restamped.sentAt, 2_500);
+    const joiner = onMyClock(restamped, "live", "joiner", 900_000);
+    assert.equal(joiner.startsAt - 900_000, restamped.startsAt - 2_500);
+  });
+
+  it("reads only a whole record", () => {
+    const record = newSharedEvent("ahead", 1, 0);
+    assert.deepEqual(readSharedEventRecord(JSON.parse(JSON.stringify(record))), record);
+    assert.equal(readSharedEventRecord({ ...record, startsAt: "soon" }), null);
+    assert.equal(readSharedEventRecord({ ...record, decidedBy: "" }), null);
+    assert.equal(readSharedEventRecord(null), null);
+  });
+});
+
+describe("late joiners", () => {
+  const at = 100_000;
+  const oneOff = { startsAt: at };
+
+  it("plays a start still to come, and one heard a moment late, in step under every choice", () => {
+    for (const lateJoin of ["catch-up", "wait-for-next", "from-start"] as const) {
+      assert.deepEqual(sharedEventPlan(10, oneOff, at - 3_000, lateJoin), { startedAt: at });
+      assert.deepEqual(sharedEventPlan(10, oneOff, at + 1_000, lateJoin), { startedAt: at });
+    }
+  });
+
+  it("catches up mid-event, plays it from the top on its own, or sits a one-off out", () => {
+    assert.deepEqual(sharedEventPlan(10, oneOff, at + 4_000, "catch-up"), { startedAt: at });
+    assert.deepEqual(sharedEventPlan(10, oneOff, at + 4_000, "from-start"), { startedAt: at + 4_000 });
+    assert.equal(sharedEventPlan(10, oneOff, at + 4_000, "wait-for-next"), null);
+  });
+
+  it("skips past a finished one-off under every choice", () => {
+    for (const lateJoin of ["catch-up", "wait-for-next", "from-start"] as const)
+      assert.equal(sharedEventPlan(10, oneOff, at + 10_000, lateJoin), null);
+  });
+});
+
+describe("repeating events", () => {
+  const every = { everySeconds: 60, epoch: 5_000 };
+
+  it("finds the run under way from the clock alone", () => {
+    assert.equal(runStartAt(every, 5_000), 5_000);
+    assert.equal(runStartAt(every, 64_999), 5_000);
+    assert.equal(runStartAt(every, 125_000), 125_000);
+    assert.equal(runStartAt(every, 4_000), -55_000);
+  });
+
+  it("waits for the next run when this one is over or the world sits late joiners out", () => {
+    assert.deepEqual(sharedEventPlan(10, every, 65_000 + 30_000, "catch-up"), { startedAt: 125_000 });
+    assert.deepEqual(sharedEventPlan(10, every, 65_000 + 4_000, "wait-for-next"), { startedAt: 125_000 });
+    assert.deepEqual(sharedEventPlan(10, every, 65_000 + 4_000, "catch-up"), { startedAt: 65_000 });
+  });
+
+  it("turns down a period runs can't fit in", () => {
+    assert.throws(() => sharedEventPlan(10, { everySeconds: 0, epoch: 0 }, 0, "catch-up"), RangeError);
+    assert.throws(() => sharedEventPlan(90, every, 0, "catch-up"), RangeError);
+  });
+});
+
+describe("runSharedEvent", () => {
+  beforeEach(() => mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 }));
+  afterEach(() => mock.timers.reset());
+
+  it("plays run after run of a repeating event, a late joiner catching up mid-run", () => {
+    const heard: string[] = [];
+    mock.timers.setTime(23_000);
+    const event = runSharedEvent(DOOR_OPENING, {
+      schedule: { everySeconds: 20, epoch: 0 },
+      lateJoin: "catch-up",
+      onCue: (cue, secondsInto) => heard.push(`${cue.name}@${secondsInto}`),
+    });
+    assert.deepEqual(heard, ["swing@1"]);
+    mock.timers.tick(3_000);
+    assert.deepEqual(heard, ["swing@1", "rest@0"]);
+    mock.timers.tick(14_000);
+    assert.deepEqual(heard, ["swing@1", "rest@0", "unlock@0"]);
+    event.stop();
+    mock.timers.tick(60_000);
+    assert.equal(heard.length, 3);
+  });
+
+  it("plays from the top for a page that chose it, and nothing for one that sits a one-off out", () => {
+    const heard: string[] = [];
+    mock.timers.setTime(4_000);
+    runSharedEvent(DOOR_OPENING, { schedule: { startsAt: 0 }, lateJoin: "from-start", onCue: (cue) => heard.push(cue.name) });
+    runSharedEvent(DOOR_OPENING, {
+      schedule: { startsAt: 0 },
+      lateJoin: "wait-for-next",
+      onCue: (cue) => heard.push(`x${cue.name}`),
+    });
+    mock.timers.tick(10_000);
+    assert.deepEqual(heard, ["unlock", "swing", "rest"]);
+  });
+});
+
+describe("who times the event", () => {
+  const roomOf = (host: string | null, me: string, present: string[], watchOnly = false) => ({
+    host,
+    watchOnly,
+    me: () => me,
+    room: () => new Set(present),
+  });
+
+  it("stays with the page that timed it while it is here, even as a newcomer first in line arrives", () => {
+    const record = { decidedBy: "m-player" };
+    assert.equal(timesSharedEvent(roomOf("z-host", "m-player", ["z-host", "m-player"]), record), true);
+    assert.equal(timesSharedEvent(roomOf("z-host", "a-newcomer", ["z-host", "m-player", "a-newcomer"]), record), false);
+    assert.equal(timesSharedEvent(roomOf("z-host", "z-host", ["z-host", "m-player", "a-newcomer"]), record), false);
+  });
+
+  it("falls to the host when the page that timed it leaves, or when nothing is timed yet", () => {
+    assert.equal(timesSharedEvent(roomOf("z-host", "z-host", ["z-host"]), { decidedBy: "m-player" }), true);
+    assert.equal(timesSharedEvent(roomOf("z-host", "z-host", ["z-host"]), null), true);
+    assert.equal(timesSharedEvent(roomOf("z-host", "z-host", ["z-host"], true), null), false);
+  });
+});
+
+describe("device clock report", () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "clock-report-"));
+  const write = (name: string, text: string): string => {
+    const file = path.join(folder, name);
+    fs.writeFileSync(file, text);
+    return file;
+  };
+
+  it("names a device time shared or scheduled for every page", () => {
+    const file = write(
+      "page.ts",
+      [
+        'void scene.SpaceStateSet("door", { startsAt: Date.now() + 5000 });',
+        "const opened = Date.now();",
+        'void store.write("door.opened", opened);',
+        "const phase = cyclePhase(performance.now(), 0, 60_000);",
+        "const record = newSharedEvent(me, Date.now(), 5);",
+        "const waited = Date.now() - lastClick;",
+        "// shared-clock-exception: the light's own fade, never shared",
+        "const fade = { startsAt: Date.now() };",
+        'const note = "Date.now() startsAt";',
+      ].join("\n"),
+    );
+    assert.deepEqual(
+      deviceClockTiming(folder, [file]).map((line) => line.replace(/\\/g, "/")),
+      ["page.ts:1", "page.ts:3", "page.ts:4"],
+    );
+    assert.match(deviceClockReport(folder, [file]), /runSharedEvent[\s\S]*Sync Loop[\s\S]*page\.ts:4$/);
+  });
+
+  it("reports nothing for a file with no shared timing", () => {
+    assert.equal(deviceClockReport(folder, [write("quiet.ts", "const tookMs = performance.now() - began;\n")]), "");
+  });
+});

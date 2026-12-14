@@ -6,6 +6,7 @@ import { describe, it } from "node:test";
 import genre from "../checks/world-words.json" with { type: "json" };
 import {
   constructsUi,
+  deviceClockTiming,
   filesUnder,
   importsOutside,
   jsDocBlocks,
@@ -59,6 +60,7 @@ describe("code rules", () => {
 });
 
 describe("sdk rules", () => {
+  it("shares no time read off a device clock", () => assert.deepEqual(deviceClockTiming(kitRoot, under("src", [".ts"])), []));
   it("watches transforms only through watchTransform", () =>
     assert.deepEqual(
       watchesTransformDirectly(

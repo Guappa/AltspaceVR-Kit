@@ -44,8 +44,8 @@ metadata:
 - Keep a simulation every page runs free of the SDK and the clock: pass the time into every call and draw randomness
   from a generator seeded alike on every page, so every copy steps alike and the Node tests and a balance sim run the
   same code the world plays.
-- A draw every player shares for a day (a daily puzzle, the day's route) seeds from the shared clock's date (the kit's
-  `dailySeed`). A draw only the host makes and then shares (a raffle, dealing a deck) comes from the platform's crypto
+- A draw every player shares for a day (a daily puzzle, the day's route) seeds from the UTC date (the kit's
+  `dailySeed`), so a device clock off by minutes disagrees only round midnight. A draw only the host makes and then shares (a raffle, dealing a deck) comes from the platform's crypto
   source without bias (`fairRandomInt`, `shuffled`): `Math.random()` is no crypto source, and a crypto word taken
   `% n` favours the low numbers.
 - The app defines `BS` only after the page's modules have run, so a module that touches `BS` as it loads throws and
@@ -248,8 +248,8 @@ metadata:
 - The page sends changes in intent, such as whether a zone is occupied, rather than timing clip swaps; how the
   controller carries a change (durations, exits, reversals) is in
   [build-game-props-and-effects](../build-game-props-and-effects/SKILL.md), State changes.
-- An ambient animation everyone should see at the same moment (a pet waking) needs no shared state: use a cycle of known
-  length and `Animator.Play` with its normalized phase derived from the shared clock (Shared time, below). Use
+- An ambient animation everyone should see at the same moment (a pet waking) needs no shared state: a Sync Loop in the
+  scene restarts it every cycle on the shared clock (Shared time, below). Use
   `AlwaysAnimate` when its clock and animated properties must advance unseen; `CullCompletely` pauses evaluation off
   screen. A Legacy loop can instead restart with `SetActive` off and on at cycle boundaries, with Animation culling
   Always Animate. Toggling restarts a sound on the same object too, so keep continuous sound on a separate object.
@@ -277,17 +277,32 @@ metadata:
   geometry it runs over (written by the generator), so moving that geometry moves the route. Make it impossible to miss:
   big enough to read from the trigger, under a light, with a sound that moves with it and a light that reacts.
 - A scare's stinger: [make-sounds](../make-sounds/SKILL.md), Placing sounds.
-- **Shared time:** anything every player sees in step (an ambient cycle, a flicker, a ride, a door that shuts itself, a
-  scare's cooldown) runs on the SDK's shared clock (the Sync Loop and the multiplayer overview's shared clock,
-  [share-state-and-sessions](../share-state-and-sessions/SKILL.md)), never on each page's `Date.now()`, which can be
-  minutes off another player's. A stamp from the shared clock is read as it stands. A time stamped by a sender's own
-  clock is read as just now when it arrives live (`space-state` with `full` false), and taken as it stands only from
-  the snapshot read on joining; otherwise a cooldown outlasts its scare and a timed door never opens.
-- A scare is shared and rests between runs: whoever walks into its trigger stores the start time in space state, every
+- **Shared time:** the SDK's shared clock (the multiplayer overview's Shared time) is corrected to the server, but only
+  scene components and graphs read it: a page has no shared clock, and its `Date.now()` can be seconds or minutes off
+  another player's. So:
+  - A loop every player sees in step (an ambient cycle, a flicker, a train) runs in the scene on **Sync Loop** or
+    **Spline Clock Rider**, with nothing sent, never on a phase the page works out from `Date.now()`.
+  - A one-off event (a door that shuts itself, a ride, a scare, a show) is a `SharedEventRecord` from
+    `altspacevr-kit/math`: its start on the sender's clock with who sent it and when (`newSharedEvent`). Every page
+    reads it with `onMyClock(record, arrival, me, Date.now())`, which moves a live arrival onto its own clock by the
+    time since it was sent and takes its own echo and the snapshot read on joining as they stand.
+    `runSharedEvent(timeline, { schedule, lateJoin, onCue })` in `altspacevr-kit/features` then plays it; a repeating
+    event (`{ everySeconds, epoch }`) counts its runs from one stamped epoch, with nothing more stored.
+  - The world chooses what a page arriving mid-event does (`lateJoin`): `"catch-up"` joins it in step (a ride, a
+    door), `"wait-for-next"` sits it out until the next run (a scare, a round), `"from-start"` plays it from the top on
+    its own, out of step (an intro). A finished one-off plays for nobody; a start a moment late plays in step for all.
+  - Whoever timed an event keeps timing it while present (`timesSharedEvent` in `altspacevr-kit/net`, falling to the
+    room's host when they leave), so a player arriving never re-times one under way.
+  - A request from another player is timed from when this page heard it, never from a time inside it.
+  - The snapshot read on joining is on its sender's clock, so a joiner can be that skew off until the next live write;
+    a host that sends joiners a snapshot one-shot closes it by passing the record through `onMyClock` as it sends.
+  - The kit's optional report (`deviceClockReport`, checks/style-rules) names lines that share or schedule a device
+    time.
+- A scare is shared and rests between runs: whoever walks into its trigger asks for it, and its timer stores the start in space state, every
   player's copy plays it, and nobody can set it off again until a cooldown has passed. Several people each get to meet
   it over a visit, but never back to back, and a player loading in mid-cooldown reads the same time and waits it out.
 - Every scare is one row in the page's scripted-event table (its object, triggers, length, cooldown, deck and state
-  path), each with its own state path, so scares never block each other. A room with more than one way in gets a trigger
+  path, its start a shared event as in Shared time, above), each with its own state path, so scares never block each other. A room with more than one way in gets a trigger
   inside each, all setting off the same event. A player standing on another deck skips the scare, since its sounds and
   lights carry through the floor.
 - A creature that changes mid-scare (runs, stops to burst, runs on) plays one clip composed from its stretches, sampled,

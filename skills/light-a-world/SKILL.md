@@ -138,9 +138,9 @@ Look at the result before judging it, in this order:
 - A light that flickers stays out of the bake entirely: a realtime light with no shadows, and its fixture's glowing faces
   exported as their own part with no static flags, so neither the light nor the glow bakes into the walls. One Legacy clip
   drives the light's intensity and the part's `material._EmissionColor`, keyed from the sound's loudness (off in the
-  silences, flashing on the crackles within the flash limit below), and the sound's loop is cut to exactly the clip's length. The page restarts it on
-  every whole cycle of the shared clock ([write-the-page-script](../write-the-page-script/SKILL.md), Shared time), which
-  keeps sound and light locked and every player in step.
+  silences, flashing on the crackles within the flash limit below), and the sound's loop is cut to exactly the clip's length. A Sync Loop in the
+  scene restarts it on every whole cycle of the shared clock ([write-the-page-script](../write-the-page-script/SKILL.md),
+  Shared time), which keeps sound and light locked and every player in step.
 - A flicker or strobe flashes no more than three times a second, counting each bright and dark pair as one flash, above
   all where it lights a large part of the view (a corridor, a whole room): WCAG sets that threshold for photosensitive
   viewers ([three flashes](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html)), and Meta

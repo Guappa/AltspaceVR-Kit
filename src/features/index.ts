@@ -4,6 +4,7 @@ export * from "./versionBoard.ts";
 export * from "./joinNotices.ts";
 export * from "./comfortSettings.ts";
 export * from "./shows.ts";
+export * from "./sharedEvents.ts";
 export * from "./travelVeil.ts";
 export * from "./areaTravel/areaTravel.ts";
 export * from "./scoreServer.ts";

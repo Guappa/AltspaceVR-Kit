@@ -16,7 +16,9 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   page must repeat (`fairRandomInt`, `shuffled`), `fade.ts` eases a value to its target at a capped rate and turns
   round from where it got to, and `cycle.ts` places every page at the same moment of a wall-clock cycle, blends round a
   loop of stops and gives one seed for a UTC day (`dailySeed`). `timeline.ts` is a show's cues at seconds after one
-  shared start, the moment a page or a late joiner stands at and the start a record yields; `aimFilter.ts` smooths a
+  shared start, the moment a page or a late joiner stands at and the start a record yields; `sharedEvents.ts` is a shared event's
+  send-stamped record, moved onto each page's clock as it arrives, and where a page arriving mid-run or a repeating run
+  starts; `aimFilter.ts` smooths a
   shaking laser's aim point, hard while it creeps and lightly while it sweeps. `bigNumbers.ts` names a big number by
   its scale at three significant figures (`12.5M` or `12.5 million`), then in scientific notation. `hash.ts` hashes whole numbers and text alike on every engine and keeps a random
   state a game can save. `circles/` is deterministic 2D physics in whole fine units: `body.ts` the bodies, world and

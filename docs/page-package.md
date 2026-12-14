@@ -395,9 +395,48 @@ const show = runShow(LIGHT_SHOW, {
 A page joining mid-show gets the cue under way with the seconds into it, which an Animator takes as its offset; each
 later cue fires on time, and a page whose timer ran late gets every cue it slept through, each with how late it is.
 `show.stop()` ends it. A start heard live counts from this page's clock and one read on joining from its stamp, since a
-sender's clock may be off this one's; `Date.now()` is the UTC base the SDK's shared clock corrects in Unity, and the
-page has no documented way to read that correction. The SDK's Sync Loop and Spline Clock Rider run on the corrected
-clock for loops that need no start.
+sender's clock may be off this one's; the SDK's shared clock is read only in the scene, never by a page. The SDK's
+Sync Loop and Spline Clock Rider run on that clock for loops that need no start.
+
+### Shared events
+
+A page has no shared clock: the SDK's is read only by scene components and graphs, and each page's `Date.now()` can be
+seconds or minutes off another player's. A one-off or repeating event every player plays in step is a
+`SharedEventRecord`: its start on the sender's clock, who sent it and when, and who timed it. Every page moves it onto
+its own clock as it arrives, and plays it from there:
+
+```ts
+import { runSharedEvent } from "altspacevr-kit/features";
+import { newSharedEvent, onMyClock, readSharedEventRecord } from "altspacevr-kit/math";
+import { timesSharedEvent } from "altspacevr-kit/net";
+
+// the page that times the door opens it two seconds from now
+if (timesSharedEvent(game, current)) void store.write("door.opening", newSharedEvent(game.me()!, Date.now(), 2), FEATURE);
+
+store.watch("door.opening", (value, live) => {
+  const record = readSharedEventRecord(value);
+  if (!record) return;
+  current = onMyClock(record, live ? "live" : "snapshot", game.me()!, Date.now());
+  opening?.stop();
+  opening = runSharedEvent(DOOR_OPENING, { schedule: { startsAt: current.startsAt }, lateJoin: "catch-up", onCue });
+});
+```
+
+- `onMyClock` shifts a live arrival by the time since it was sent, and takes this page's own echo and the snapshot read
+  on joining as they stand. That snapshot is on its sender's clock, so a joiner can be that skew off until the next
+  live write; a host that sends joiners a snapshot one-shot passes the record through `onMyClock` as it sends, which
+  makes it live.
+- `lateJoin` is the world's choice for a page arriving mid-event: `"catch-up"` joins in step, `"wait-for-next"` sits
+  it out until the next run, `"from-start"` plays it from the top on its own. A start no more than
+  `LATE_JOIN_GRACE_SECONDS` back plays in step under every choice, and a finished one-off plays for nobody.
+- `{ everySeconds, epoch }` repeats an event from one stamped epoch, with nothing stored between runs;
+  `sharedEventPlan` and `runStartAt` are the maths under it.
+- `timesSharedEvent(game, record)` is true on the one page that times the event: whoever timed it while they are
+  present, else the room's host, so a newcomer never re-times one under way.
+- A request from another player is timed from when this page heard it.
+- `deviceClockReport(root, files)` in `altspacevr-kit/checks/style-rules` is an optional report a world's test may log:
+  one block naming each line that shares or schedules a device time (`deviceClockTiming` is the rule under it), with
+  `shared-clock-exception: <why>` for a line that is right as it is.
 
 Effects and sounds come from pools the scene holds. `effectPool(effects, lastsMs).burstAt(point)` takes a free member
 (else the one playing longest), moves it, switches it on, which restarts its clips and particles, and off after

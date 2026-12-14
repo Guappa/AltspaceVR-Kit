@@ -1,7 +1,7 @@
 import { hashText } from "./hash.ts";
 import { MATH_TEXT } from "./messages.ts";
 
-// Where a wall-clock cycle stands, 0..1, so every page that shares the epoch and period shows the same moment of it; with no period it stands at its offset.
+// Where a wall-clock cycle stands, 0..1, as far as device clocks agree (a loop held in step runs on Sync Loop); with no period it stands at its offset.
 export function cyclePhase(milliseconds: number, epoch: number, period: number, offset = 0): number {
   const phase = ((period > 0 ? (milliseconds - epoch) / period : 0) + offset) % 1;
   return (phase + 1) % 1;
@@ -18,7 +18,7 @@ export function cycleBlend(stops: readonly (readonly number[])[], phase: number)
   return first.map((channel, component) => channel + (second[component]! - channel) * blend);
 }
 
-// The same seed for everyone on one UTC day, from the shared clock's date; `salt` gives each daily draw (a puzzle, a route) its own.
+// The same seed for everyone on one UTC day, from the device's UTC date (a page has no shared clock); `salt` gives each daily draw (a puzzle, a route) its own.
 export function dailySeed(milliseconds: number, salt = ""): number {
   const day = new Date(milliseconds);
   // NaN, an infinity or a time past what a Date holds has no calendar day

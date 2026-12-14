@@ -71,7 +71,7 @@ export function scheduleProblems(schedule: EnvironmentSchedule, presets: Readonl
   return problems;
 }
 
-// Which entry holds at `milliseconds` on the shared clock, or -1 for `otherwise`.
+// Which entry holds at `milliseconds` on the host's clock, or -1 for `otherwise`.
 export function scheduledEntry(schedule: EnvironmentSchedule, milliseconds: number): number {
   const local = new Date(milliseconds + (schedule.utcOffsetMinutes ?? 0) * MINUTE_MS);
   const minute = local.getUTCHours() * 60 + local.getUTCMinutes();

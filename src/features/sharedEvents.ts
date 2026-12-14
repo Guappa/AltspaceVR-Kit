@@ -1,0 +1,41 @@
+import { type LateJoin, type SharedSchedule, sharedEventPlan } from "../math/sharedEvents.ts";
+import type { Timeline, TimelineCue } from "../math/timeline.ts";
+import { runShow, type Show } from "./shows.ts";
+
+export interface SharedEventOptions<Name extends string> {
+  // on this page's clock: a record's start read through onMyClock, or a repeat's epoch read the same way
+  schedule: SharedSchedule;
+  lateJoin: LateJoin;
+  onCue: (cue: TimelineCue<Name>, secondsInto: number) => void;
+  // after each run; a repeating event then waits for its next
+  onEnd?: () => void;
+  clock?: () => number;
+}
+
+// Plays a shared event from its schedule, a page arriving mid-run doing as `lateJoin` says, and a repeating one run after run.
+export function runSharedEvent<Name extends string>(timeline: Timeline<Name>, options: SharedEventOptions<Name>): Show {
+  const { schedule, lateJoin, onCue, onEnd, clock = Date.now } = options;
+  let show: Show | null = null;
+  let stopped = false;
+  const play = (startedAt: number): void => {
+    show = runShow(timeline, {
+      startedAt,
+      onCue,
+      clock,
+      onEnd: () => {
+        onEnd?.();
+        if (stopped || "startsAt" in schedule) return;
+        const next = sharedEventPlan(timeline.lastsSeconds, schedule, clock(), "catch-up");
+        if (next) play(next.startedAt);
+      },
+    });
+  };
+  const plan = sharedEventPlan(timeline.lastsSeconds, schedule, clock(), lateJoin);
+  if (plan) play(plan.startedAt);
+  return {
+    stop(): void {
+      stopped = true;
+      show?.stop();
+    },
+  };
+}

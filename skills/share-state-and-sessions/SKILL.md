@@ -26,8 +26,9 @@ The SDK covers much of what a shared game needs; reach for these before building
 - **XP rewards:** event keys the page grants, with what each pays set on altvr.app; under XP rewards, below.
 - **World files:** data a world saves beyond space state's lifetime; what they hold and what they can't is under World
   files, below.
-- **A shared clock:** the Sync Loop and the multiplayer overview's shared clock give every player the same time; what
-  runs on it is in [write-the-page-script](../write-the-page-script/SKILL.md), Shared time.
+- **A shared clock:** the Sync Loop and the multiplayer overview's shared clock give scene components and graphs the
+  same time; a page has none, so it times events by send stamps
+  ([write-the-page-script](../write-the-page-script/SKILL.md), Shared time).
 - **Verifying a host or a role:** World Roles' signed tokens are the proof; `isOwner`, `isAdmin` and `isSpaceAdmin` come
   from each player's own app and are fit only for what a page shows.
 - **Rate limits:** the host serves each player only so many requests a second (a small budget per player that refills
