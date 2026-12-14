@@ -6,6 +6,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.60.0] - 2026-12-14
+
 ### Fixed
 
 - Bounds guards use a large-slab shell first and greedily merged rectangles for the remaining outdoor band, keeping
