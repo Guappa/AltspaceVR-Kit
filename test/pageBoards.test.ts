@@ -134,6 +134,11 @@ it("spells a big number out while its row fits, then falls back to short names, 
   ]);
 });
 
+it("takes a shorter name that fits at the smallest readable size over scientific notation that does not", () => {
+  const measure = (text: string, font: string): number => text.length * Number(/ (\d+)px/.exec(font)![1]);
+  assert.equal(fitBigNumber(1e15, { family: "sans-serif", size: 40, minimum: 18, width: 110 }, measure), "1.00Qa");
+});
+
 it("fits a big number within its row and in a world's own words", () => {
   const measure = (text: string, font: string): number => text.length * Number(/ (\d+)px/.exec(font)![1]);
   const style = { family: "sans-serif", size: 20, minimum: 18, width: 350 };

@@ -103,7 +103,7 @@ export interface BigNumberFitOptions extends Omit<BigNumberOptions, "style"> {
   row?: (number: string) => string;
 }
 
-// a big number spelled out while its row fits near the board's size, then shorter names, then scientific notation
+// a big number spelled out while its row fits near the board's size, then shorter names, then scientific notation, then the longest that fits small
 export function fitBigNumber(
   value: BigNumberValue,
   style: PageTextStyle,
@@ -111,11 +111,13 @@ export function fitBigNumber(
   options: BigNumberFitOptions = {},
 ): string {
   const { row = (number: string): string => number, ...formatOptions } = options;
-  const { largest, roomy } = textSizes(style);
+  const { lowest, largest, roomy } = textSizes(style);
   const rows = BIG_NUMBER_STYLES_LONGEST_FIRST.map((bigNumberStyle) =>
     row(formatBigNumber(value, { ...formatOptions, style: bigNumberStyle })),
   );
-  return rows.find((text) => fittingSize(text, largest, roomy, style, measure) !== null) ?? rows[rows.length - 1]!;
+  const longestFitting = (from: number, to: number): string | undefined =>
+    rows.find((text) => fittingSize(text, from, to, style, measure) !== null);
+  return longestFitting(largest, roomy) ?? longestFitting(roomy - 1, lowest) ?? rows[rows.length - 1]!;
 }
 
 export function fittedPageText(
