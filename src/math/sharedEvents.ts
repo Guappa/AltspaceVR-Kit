@@ -77,14 +77,14 @@ export function sharedEventPlan(
   now: number,
   lateJoin: LateJoin,
   graceSeconds = LATE_JOIN_GRACE_SECONDS,
-): { startedAt: number } | null {
+): { startedAt: number; fromTop: boolean } | null {
   const periodMs = "startsAt" in schedule ? null : periodMsOf(schedule);
   if (periodMs !== null && lastsSeconds * 1000 > periodMs)
     throw new RangeError(MATH_TEXT.runsOverlap(lastsSeconds, periodMs / 1000));
   const startedAt = runStartAt(schedule, now);
   const elapsedSeconds = (now - startedAt) / 1000;
-  const next = periodMs === null ? null : { startedAt: startedAt + periodMs };
+  const next = periodMs === null ? null : { startedAt: startedAt + periodMs, fromTop: false };
   if (elapsedSeconds >= lastsSeconds) return next;
-  if (elapsedSeconds < graceSeconds || lateJoin === "catch-up") return { startedAt };
-  return lateJoin === "from-start" ? { startedAt: now } : next;
+  if (elapsedSeconds < graceSeconds || lateJoin === "catch-up") return { startedAt, fromTop: false };
+  return lateJoin === "from-start" ? { startedAt: now, fromTop: true } : next;
 }

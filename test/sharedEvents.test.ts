@@ -107,14 +107,14 @@ describe("late joiners", () => {
 
   it("plays a start still to come, and one heard a moment late, in step under every choice", () => {
     for (const lateJoin of ["catch-up", "wait-for-next", "from-start"] as const) {
-      assert.deepEqual(sharedEventPlan(10, oneOff, at - 3_000, lateJoin), { startedAt: at });
-      assert.deepEqual(sharedEventPlan(10, oneOff, at + 1_000, lateJoin), { startedAt: at });
+      assert.deepEqual(sharedEventPlan(10, oneOff, at - 3_000, lateJoin), { startedAt: at, fromTop: false });
+      assert.deepEqual(sharedEventPlan(10, oneOff, at + 1_000, lateJoin), { startedAt: at, fromTop: false });
     }
   });
 
   it("catches up mid-event, plays it from the top on its own, or sits a one-off out", () => {
-    assert.deepEqual(sharedEventPlan(10, oneOff, at + 4_000, "catch-up"), { startedAt: at });
-    assert.deepEqual(sharedEventPlan(10, oneOff, at + 4_000, "from-start"), { startedAt: at + 4_000 });
+    assert.deepEqual(sharedEventPlan(10, oneOff, at + 4_000, "catch-up"), { startedAt: at, fromTop: false });
+    assert.deepEqual(sharedEventPlan(10, oneOff, at + 4_000, "from-start"), { startedAt: at + 4_000, fromTop: true });
     assert.equal(sharedEventPlan(10, oneOff, at + 4_000, "wait-for-next"), null);
   });
 
@@ -135,9 +135,9 @@ describe("repeating events", () => {
   });
 
   it("waits for the next run when this one is over or the world sits late joiners out", () => {
-    assert.deepEqual(sharedEventPlan(10, every, 65_000 + 30_000, "catch-up"), { startedAt: 125_000 });
-    assert.deepEqual(sharedEventPlan(10, every, 65_000 + 4_000, "wait-for-next"), { startedAt: 125_000 });
-    assert.deepEqual(sharedEventPlan(10, every, 65_000 + 4_000, "catch-up"), { startedAt: 65_000 });
+    assert.deepEqual(sharedEventPlan(10, every, 65_000 + 30_000, "catch-up"), { startedAt: 125_000, fromTop: false });
+    assert.deepEqual(sharedEventPlan(10, every, 65_000 + 4_000, "wait-for-next"), { startedAt: 125_000, fromTop: false });
+    assert.deepEqual(sharedEventPlan(10, every, 65_000 + 4_000, "catch-up"), { startedAt: 65_000, fromTop: false });
   });
 
   it("turns down a period runs can't fit in", () => {
@@ -166,6 +166,22 @@ describe("runSharedEvent", () => {
     event.stop();
     mock.timers.tick(60_000);
     assert.equal(heard.length, 3);
+  });
+
+  it("plays every run of a repeat whose period is a fraction of a millisecond off the grid", () => {
+    const beatSeconds = 60 / 130;
+    const epoch = 1_700_000_000_000;
+    const beats: number[] = [];
+    mock.timers.setTime(epoch + 1_000);
+    const event = runSharedEvent(
+      { cues: [{ name: "beat", at: 0 }], lastsSeconds: beatSeconds },
+      { schedule: { everySeconds: beatSeconds, epoch }, lateJoin: "catch-up", onCue: () => beats.push(Date.now() - epoch) },
+    );
+    for (let tick = 0; tick < 20; tick += 1) mock.timers.tick(100);
+    event.stop();
+    assert.ok(beats.length >= 5, `beats at ${beats.join(", ")}`);
+    for (const [index, at] of beats.slice(1).entries())
+      assert.ok(at - beats[index]! < beatSeconds * 1000 + 101, `gap before ${at}`);
   });
 
   it("stays stopped when a cue of a new run stops it", () => {
