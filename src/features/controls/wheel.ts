@@ -1,4 +1,4 @@
-import { conjugate, multiply, type Quat, twistDegrees, type Vec3 } from "../../math/geometry.ts";
+import { type Quat, twistDegrees, type Vec3 } from "../../math/geometry.ts";
 import { TEXT } from "../../text.ts";
 import type { ControlIntents } from "./schemes.ts";
 
@@ -25,9 +25,9 @@ export function wheelShapeProblems(shape: WheelShape): string[] {
   return problems;
 }
 
-// The wheel's turn from centre in degrees, clockwise as the rider sees it positive when `axis` points away from them.
-export function wheelAngle(frame: Quat, wheel: Quat, axis: Vec3): number {
-  return twistDegrees(multiply(conjugate(frame), wheel), axis);
+// The wheel's turn from centre in degrees, from its rotation in its column's space: positive as the rim's top moves to the rider's right, with `axis` pointing away from them.
+export function wheelAngle(local: Quat, axis: Vec3): number {
+  return -twistDegrees(local, axis);
 }
 
 // A wheel angle as a turn intent from -1 to 1: nothing inside the dead zone, full at the range, stepped like a stick.

@@ -842,7 +842,8 @@ and then left free for `homeAfterSeconds` (90) is sent `${graph}:home` once, fro
 passes `moveX`, `moveY`, `turn`, `jump` and `action` to the ridden mount's graph as `${graph}:<intent>`, each only when
 it changes and at most `sendsPerSecond` (10) times a second, the latest value landing last; a page that rides nothing
 sends nothing. `view(mount)` gives the ride count, the rider and their name, whether this page's player rides it and
-whether it is still asking; `riding()` names the mount this player rides.
+whether it is still asking; `riding()` names the mount this player rides, and
+`onRidingChange(listener)` hears them get on (the mount) and off (null) however it happened, returning its unsubscribe.
 
 `watchControls(scene, { scheme, onChange })` turns the app's `key-press`, `key-release`, `button-pressed`,
 `button-released`, `controller-axis-update` and `trigger-axis-update` events into `ControlIntents`: `moveX`, `moveY` and
@@ -860,21 +861,22 @@ can take the same intents.
 ```ts
 import { watchControls, wireSteeringWheels } from "altspacevr-kit/features";
 
-const wheels = wireSteeringWheels({ mounts, wheels: [{ mount: 0, wheel: cartWheel, frame: cartColumn }] });
+const wheels = wireSteeringWheels({ mounts, wheels: [{ mount: 0, wheel: cartWheel }] });
 watchControls(scene, { scheme: "throttle", onChange: (intents) => wheels.steer(intents) });
 ```
 
 `wireSteeringWheels({ mounts, wheels, shape })` steers a mount from a wheel its rider grabs and turns. Each wheel names
-its `mount`, the grabbable `wheel` on its hinge and a `frame` fixed to the mount at the wheel's centred rotation, and
-optionally the hinge's `axis` in the frame's space (default +Z, pointing away from the rider). While this page's
-player rides that mount and holds the wheel (either hand, or both), the page watches both rotations, reads the
-wheel's twist about the axis (`wheelAngle`) and maps it to a `turn` from -1 to 1 (`wheelSteer`): nothing inside
+its `mount` and the grabbable `wheel` on its hinge, a child of a column fixed to the mount at the wheel's centred
+rotation, and optionally the hinge's `axis` in the column's space (default +Z). The rule: the axis points away from the
+rider, and the rim's top turning to their right steers right. While this page's player rides that mount and holds the
+wheel (either hand, or both), the page watches the wheel's local rotation, which the mount turning leaves alone, reads
+its twist about the axis (`wheelAngle`) and maps it to a `turn` from -1 to 1 (`wheelSteer`): nothing inside
 `deadZoneDegrees` (5), full at `rangeDegrees` (135, under 180, the hinge's limit), in steps of one over
-`stepsPerUnit` (10), clockwise as the rider sees it to the right. `steer(intents)` takes the controls' intents and
+`stepsPerUnit` (10). `steer(intents)` takes the controls' intents and
 hands them to `mounts.steer` with the wheel's turn in place of theirs (`withWheel`), so throttle and buttons stay
 the scheme's and the mounts' rate cap still applies; once the rider lets go the controls steer again. A grab from a
 player not riding that mount is let go at once (`ReleaseGrab`) and steers nothing, and a rider who gets off holding
-the wheel lets go of it. `turn()` gives the wheel's current turn, or null while nobody on this page holds it.
+the wheel lets go of it, by exit, `dismount()` or anything else (`onRidingChange`). `turn()` gives the wheel's current turn, or null while nobody on this page holds it.
 
 The kit ships as built JavaScript with type declarations (`prepare` runs `tsc` on install, since Node won't strip types
 inside `node_modules`). A world pins a tag, so a kit change reaches it only when the world moves its pin. Use the newest tag

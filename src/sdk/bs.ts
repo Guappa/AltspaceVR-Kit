@@ -34,13 +34,19 @@ declare global {
     interface TransformValue {
       position: VectorValue;
       rotation: QuaternionValue;
+      localRotation: QuaternionValue;
     }
 
     interface PropertyName {
       readonly propertyName: unique symbol;
     }
 
-    const PN: { readonly position: PropertyName; readonly rotation: PropertyName; readonly localScale: PropertyName };
+    const PN: {
+      readonly position: PropertyName;
+      readonly rotation: PropertyName;
+      readonly localRotation: PropertyName;
+      readonly localScale: PropertyName;
+    };
 
     interface ComponentTypes {
       readonly AudioSource: { readonly componentType: "AudioSource" };

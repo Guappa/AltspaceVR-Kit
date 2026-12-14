@@ -10,12 +10,15 @@ import {
   wireSteeringWheels,
   withWheel,
 } from "../src/features/index.ts";
-import { axisAngle, multiply, type Quat, twistDegrees, vec } from "../src/math/geometry.ts";
+import { axisAngle, multiply, type Quat, rotate, twistDegrees, vec } from "../src/math/geometry.ts";
 import { TEXT } from "../src/text.ts";
 
 const FORWARD = vec(0, 0, 1);
 const RADIANS_PER_DEGREE = Math.PI / 180;
 const turnedBy = (degrees: number, axis = FORWARD): Quat => axisAngle(axis, degrees * RADIANS_PER_DEGREE);
+// the rim's top moving to the right of a rider who faces the wheel along +Z with +Y up and +X to their right
+const clockwise = (degrees: number): Quat => turnedBy(-degrees);
+const RIM_TOP = vec(0, 1, 0);
 const near = (actual: number, expected: number): void =>
   assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} vs ${expected}`);
 
@@ -35,15 +38,16 @@ describe("the twist of a rotation about an axis", () => {
   });
 });
 
-describe("a wheel's angle against its column", () => {
-  it("is the wheel's own turn whichever way the mount faces", () => {
-    const facing = multiply(turnedBy(70, vec(0, 1, 0)), turnedBy(-15, vec(1, 0, 0)));
-    near(wheelAngle(facing, multiply(facing, turnedBy(90)), FORWARD), 90);
-    near(wheelAngle(facing, facing, FORWARD), 0);
+describe("a wheel's angle in its column", () => {
+  it("is positive as the rim's top moves to the rider's right, the axis pointing away from them", () => {
+    const rim = rotate(clockwise(30), RIM_TOP);
+    assert.ok(rim.x > 0 && rim.y > 0, `the rim's top went to ${JSON.stringify(rim)}`);
+    near(wheelAngle(clockwise(30), FORWARD), 30);
+    near(wheelAngle(clockwise(-30), FORWARD), -30);
   });
 
   it("flips sign with the axis, for a wheel modelled facing the other way", () => {
-    near(wheelAngle(turnedBy(0), turnedBy(40), vec(0, 0, -1)), -40);
+    near(wheelAngle(clockwise(40), vec(0, 0, -1)), -40);
   });
 });
 
@@ -87,27 +91,39 @@ describe("a wheel angle as steering", () => {
   });
 });
 
-type Handler = (event: CustomEvent<{ side: number; rotation?: Quat }>) => void;
+type Handler = (event: CustomEvent<{ side: number }>) => void;
+type Transform = { rotation: Quat; localRotation: Quat };
 
-// a scene object the page hears grab, drop and rotation from, as the SDK's GameObject does
-function fakeObject(name: string, release = true) {
+// a wheel under its column the page hears grab, drop and rotation from, as the SDK's GameObject does
+function fakeWheel(release = true) {
   const handlers = new Map<string, Handler>();
-  let watcher: ((transform: { rotation: Quat }) => void) | null = null;
+  let watcher: ((transform: Transform) => void) | null = null;
+  let column = turnedBy(0);
+  let local = turnedBy(0);
   const released: string[] = [];
+  const report = (): void => watcher?.({ rotation: multiply(column, local), localRotation: local });
   const object = {
-    name,
     On: (event: string, handler: Handler) => handlers.set(event, handler),
     Off: (event: string) => handlers.delete(event),
-    WatchTransform: (_properties: unknown, handler: (transform: { rotation: Quat }) => void) => {
+    WatchTransform: (_properties: unknown, handler: (transform: Transform) => void) => {
       watcher = handler;
+      report();
     },
-    ...(release ? { ReleaseGrab: async () => released.push(name) > 0 } : {}),
+    ...(release ? { ReleaseGrab: async () => released.push("Wheel") > 0 } : {}),
   };
   return {
     object: object as unknown as BS.GameObject,
     released,
     hand: (event: "grab" | "drop", side: number) => handlers.get(event)?.({ detail: { side } } as CustomEvent<{ side: number }>),
-    turn: (rotation: Quat) => watcher?.({ rotation }),
+    turn: (rotation: Quat) => {
+      local = rotation;
+      report();
+    },
+    // the mount carrying the column round, which moves the wheel in the world and not in its column
+    carry: (rotation: Quat) => {
+      column = rotation;
+      report();
+    },
     listening: () => handlers.size,
   };
 }
@@ -117,18 +133,36 @@ describe("wiring a mount's steering wheel", () => {
   let steered: ControlIntents[];
   let logged: string[];
   let warned: string[];
+  let ridingListeners: Set<(mount: number | null) => void>;
   const LEFT = 0;
   const RIGHT = 1;
-  const mounts = { riding: () => riding, steer: (intents: ControlIntents) => steered.push(intents) };
+  // the mounts' own order: an exit press gets the rider off inside steer, and either way off is heard after
+  const getOff = (): void => {
+    riding = null;
+    for (const listener of ridingListeners) listener(null);
+  };
+  const mounts = {
+    riding: () => riding,
+    steer: (intents: ControlIntents) => {
+      steered.push(intents);
+      if (intents.exit && riding !== null) getOff();
+    },
+    dismount: getOff,
+    onRidingChange: (listener: (mount: number | null) => void) => {
+      ridingListeners.add(listener);
+      return () => ridingListeners.delete(listener);
+    },
+  };
 
   beforeEach(() => {
     riding = 0;
+    ridingListeners = new Set();
     steered = [];
     logged = [];
     warned = [];
     mock.method(console, "log", (line: string) => logged.push(line));
     mock.method(console, "warn", (line: string) => warned.push(line));
-    Object.defineProperty(globalThis, "BS", { configurable: true, value: { PN: { rotation: "rotation" } } });
+    Object.defineProperty(globalThis, "BS", { configurable: true, value: { PN: { localRotation: "localRotation" } } });
   });
   afterEach(() => {
     mock.restoreAll();
@@ -136,15 +170,9 @@ describe("wiring a mount's steering wheel", () => {
   });
 
   const wired = (release = true) => {
-    const wheel = fakeObject("Wheel", release);
-    const column = fakeObject("Column");
-    const wheels = wireSteeringWheels({ mounts, wheels: [{ mount: 0, wheel: wheel.object, frame: column.object }] });
-    // the first grab starts the watches, and each reports where its object stands
-    const grab = (side: number): void => {
-      wheel.hand("grab", side);
-      column.turn(turnedBy(0));
-      wheel.turn(turnedBy(0));
-    };
+    const wheel = fakeWheel(release);
+    const wheels = wireSteeringWheels({ mounts, wheels: [{ mount: 0, wheel: wheel.object }] });
+    const grab = (side: number): void => wheel.hand("grab", side);
     return { wheel, wheels, grab };
   };
 
@@ -152,7 +180,7 @@ describe("wiring a mount's steering wheel", () => {
     const { wheel, wheels, grab } = wired();
     wheels.steer({ ...NEUTRAL_INTENTS, moveY: 1, turn: -0.2 });
     grab(LEFT);
-    wheel.turn(turnedBy(70));
+    wheel.turn(clockwise(70));
     assert.deepEqual(steered.at(-1), { ...NEUTRAL_INTENTS, moveY: 1, turn: 0.5 });
     assert.equal(wheels.turn(), 0.5);
     // the controls' throttle still reaches the mount while the wheel steers
@@ -170,8 +198,30 @@ describe("wiring a mount's steering wheel", () => {
     const { wheel, grab } = wired();
     grab(LEFT);
     const before = steered.length;
-    wheel.turn(turnedBy(2));
-    wheel.turn(turnedBy(-3));
+    wheel.turn(clockwise(2));
+    wheel.turn(clockwise(-3));
+    assert.equal(steered.length, before);
+  });
+
+  it("steers right with the rim's top turned to the rider's right, left the other way", () => {
+    const { wheel, wheels, grab } = wired();
+    grab(LEFT);
+    wheel.turn(clockwise(90));
+    assert.ok(rotate(clockwise(90), RIM_TOP).x > 0.99);
+    assert.equal(wheels.turn(), 0.7);
+    wheel.turn(clockwise(-90));
+    assert.equal(wheels.turn(), -0.7);
+  });
+
+  it("steers nothing as the mount turns a tilted column with the wheel centred in it", () => {
+    const { wheel, wheels, grab } = wired();
+    const tilted = turnedBy(45, vec(1, 0, 0));
+    wheel.carry(tilted);
+    grab(LEFT);
+    assert.equal(wheels.turn(), 0);
+    const before = steered.length;
+    wheel.carry(multiply(turnedBy(20, vec(0, 1, 0)), tilted));
+    assert.equal(wheels.turn(), 0);
     assert.equal(steered.length, before);
   });
 
@@ -179,22 +229,32 @@ describe("wiring a mount's steering wheel", () => {
     riding = null;
     const { wheel, wheels } = wired();
     wheel.hand("grab", RIGHT);
-    wheel.turn(turnedBy(90));
+    wheel.turn(clockwise(90));
     assert.deepEqual(wheel.released, ["Wheel"]);
     assert.deepEqual(logged, [TEXT.wheels.notRider(0)]);
     assert.equal(wheels.turn(), null);
     assert.equal(steered.length, 0);
   });
 
-  it("lets go once the rider is off the mount while still holding the wheel", () => {
+  it("lets go once the rider presses exit while still holding the wheel", () => {
     const { wheel, wheels, grab } = wired();
     grab(LEFT);
-    wheel.turn(turnedBy(135));
+    wheel.turn(clockwise(135));
     assert.equal(wheels.turn(), 1);
-    riding = null;
-    wheels.steer(NEUTRAL_INTENTS);
+    wheels.steer({ ...NEUTRAL_INTENTS, exit: true });
+    assert.equal(riding, null);
     assert.deepEqual(wheel.released, ["Wheel"]);
     assert.equal(wheels.turn(), null);
+  });
+
+  it("lets go once the rider is taken off the mount directly while still holding the wheel", () => {
+    const { wheel, wheels, grab } = wired();
+    grab(LEFT);
+    wheel.turn(clockwise(135));
+    mounts.dismount();
+    assert.deepEqual(wheel.released, ["Wheel"]);
+    assert.equal(wheels.turn(), null);
+    wheels.steer(NEUTRAL_INTENTS);
     assert.deepEqual(steered.at(-1), NEUTRAL_INTENTS);
   });
 
@@ -216,5 +276,6 @@ describe("wiring a mount's steering wheel", () => {
     const { wheel, wheels } = wired();
     wheels.dispose();
     assert.equal(wheel.listening(), 0);
+    assert.equal(ridingListeners.size, 0);
   });
 });
