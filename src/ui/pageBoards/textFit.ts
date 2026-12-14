@@ -40,6 +40,14 @@ export function canvasTextMeasure(): MeasurePageText {
   };
 }
 
+// a number of five digits or more read in a glance: 12.5k, 102k, 1.3M
+export function compactNumber(value: number): string {
+  const short = (amount: number, unit: string): string =>
+    `${amount < 100 ? Number(amount.toFixed(1)) : Math.round(amount)}${unit}`;
+  if (value >= 999_500) return short(value / 1_000_000, "M");
+  return value >= 10_000 ? short(value / 1_000, "k") : String(value);
+}
+
 // only whole numbers shorten: digits joined to more by a point, comma, colon or slash are a decimal, time or date
 export const compactNumbers = (text: string): string =>
   text.replace(/(?<![\d.,:/])\d{5,}(?!\d|[.,:/]\d)/g, (digits) => formatBigNumber(digits));

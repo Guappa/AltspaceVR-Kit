@@ -19,7 +19,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ### Changed
 
 - Page boards shorten long numbers through `formatBigNumber`, at 3 significant figures and with scale names past
-  millions (`1.25M`, `1.25B` where `1.3M` and `1250M` were). `compactNumber` is removed; use `formatBigNumber`.
+  millions (`1.25M`, `1.25B` where `1.3M` and `1250M` were). `compactNumber` keeps its output.
 
 ## [0.60.0] - 2026-12-14
 

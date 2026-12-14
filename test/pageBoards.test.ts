@@ -4,6 +4,7 @@ import { clientPoint, sheetMapping, screenArea } from "../src/features/pageScree
 import { screenPacer, type ScreenClock } from "../src/features/pageScreens/pacer.ts";
 import {
   canvasTextMeasure,
+  compactNumber,
   compactNumbers,
   fitBigNumber,
   fitPageText,
@@ -294,4 +295,11 @@ it("gives each footer slot of a shared variant its own action", (context) => {
   footer.press("back");
   assert.deepEqual(pressed, ["Skip", "Back"]);
   assert.deepEqual(Array.from(footer.root.children, (button) => button.textContent).slice(1), ["Back", "Skip"]);
+});
+
+it("keeps compactNumber's output for callers that use it", () => {
+  assert.equal(compactNumber(12_500), "12.5k");
+  assert.equal(compactNumber(1_250_000), "1.3M");
+  assert.equal(compactNumber(999_999), "1M");
+  assert.equal(compactNumber(9_999), "9999");
 });
