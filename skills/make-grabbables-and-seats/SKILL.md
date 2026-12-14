@@ -116,7 +116,8 @@ body was, overshoots and wobbles, and pays a bridge round trip for every force.
   ([multiplayer overview](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md)).
 - The seat is the SDK's, a child of the body, so the rider becomes the body's owner and their own physics drives it.
   Give the seat no click collider of its own: clicking it would seat a player the lock never granted, so the drive
-  graph sits and stands the rider instead. Turn Unseat On Move and Unseat On Jump off (the stick and the jump button
+  graph sits and stands the rider instead. The SDK's build checklist then warns that the seat has nothing to click;
+  for a mount seat that is expected, so leave it. Turn Unseat On Move and Unseat On Jump off (the stick and the jump button
   are the controls now), put the exit point beside the mount clear of its colliders, and keep the view upright unless
   the mount banks ([seats](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/seats.md)).
 - A click target is a child collider on the clickable layer; the page hears its `click` and calls `mounts.ride(i)`.
