@@ -54,6 +54,7 @@ describe("play credits and dealt secrets on the Node score server", () => {
       games: {},
       ledger: RULES,
       deals: DEALS,
+      saves: {},
       verifySignature,
       dataDir,
       port: 0,

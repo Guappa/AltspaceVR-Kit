@@ -1,6 +1,12 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
 import { ROLE_TOKEN_ISSUER, ROLE_TOKEN_TYPE } from "../../template/score-server/src/core/claims.ts";
-import type { NodeServerOptions, RunningServer } from "../../template/score-server/src/node/server.ts";
+import { DEALS } from "../../template/score-server/src/deals.ts";
+import { LEDGER } from "../../template/score-server/src/ledger.ts";
+import { type NodeServerOptions, type RunningServer, startServer } from "../../template/score-server/src/node/server.ts";
+import { EXAMPLE_SAVES } from "./exampleSaves.ts";
 import { signatureVerifier } from "../../template/score-server/src/roleKeys.ts";
 
 export const WORLD_ID = "4242";
@@ -30,6 +36,28 @@ export async function localSigner(): Promise<{ sign: Signer; verifySignature: No
       .setExpirationTime("5m")
       .sign(privateKey);
   return { sign, verifySignature: signatureVerifier(createLocalJWKSet({ keys: [jwk] })) };
+}
+
+// A server on a fresh data folder whose clock the test sets, with the template's ledger and deals and the README's example saves.
+export function clockedServer(
+  verifySignature: NodeServerOptions["verifySignature"],
+  now: () => number,
+): Promise<RunningServer & { dataDir: string }> {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "score-server-clock-"));
+  return startServer({
+    worldId: WORLD_ID,
+    worldOrigin: ORIGIN,
+    games: {},
+    ledger: LEDGER,
+    deals: DEALS,
+    saves: EXAMPLE_SAVES,
+    verifySignature,
+    dataDir,
+    port: 0,
+    nonceSecret: NONCE_SECRET,
+    limits: { burst: 10_000 },
+    now,
+  }).then((running) => ({ ...running, dataDir }));
 }
 
 export async function postTo(server: RunningServer, route: string, body: Body): Promise<Posted> {

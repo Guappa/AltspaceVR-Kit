@@ -14,11 +14,14 @@ import {
   readBoardRequest,
   readLoadRequest,
   readRunRequest,
+  readSaveBoardRequest,
   readSaveRequest,
   readSigned,
 } from "./requests.ts";
 import { type Answer, definedAs, type Identify, type Route } from "./route.ts";
 import { countedBefore, countRun, emptyRecord, type GameDefinition, rankedScore, startedRun } from "./runs.ts";
+import { saveBoards } from "./saveBoards.ts";
+import { refusedSave, type SaveDefinitions, savesProblem } from "./saves.ts";
 import type { ScoreStore } from "./store.ts";
 
 export interface KeeperSetup {
@@ -33,6 +36,8 @@ export interface KeeperSetup {
   // the world's piles the server deals a seat at a time (src/deals.ts)
   deals: Readonly<Record<string, DealDefinition>>;
   dealStore: DealStore;
+  // the world's save slots the server checks, and the boards their saves feed (src/world/saves.ts)
+  saves: SaveDefinitions;
   nonces: NonceBook;
   verifySignature(token: string): Promise<unknown>;
   now?(): number;
@@ -48,15 +53,16 @@ const ISSUED_ID_BYTES = 16;
 // each slot holds up to SAVE_CAP_BYTES, so the slots a player may fill bound what one account can store
 export const MOST_SAVE_SLOTS = 16;
 
-// What's wrong with the world's own ledger or deals, for a host to stop on rather than serve them.
-export const rulesProblem = (setup: Pick<KeeperSetup, "ledger" | "deals">): string | null =>
-  ledgerRulesProblem(setup.ledger) ?? dealsProblem(setup.deals);
+// What's wrong with the world's own ledger, deals or saves, for a host to stop on rather than serve them.
+export const rulesProblem = (setup: Pick<KeeperSetup, "ledger" | "deals" | "saves">): string | null =>
+  ledgerRulesProblem(setup.ledger) ?? dealsProblem(setup.deals) ?? savesProblem(setup.saves);
 
 function routes(setup: KeeperSetup): Record<string, Route> {
   const { games, store, nonces } = setup;
   const now = setup.now ?? Date.now;
   const randomBelow = setup.randomBelow ?? fairRandomInt;
   const newId = setup.newId ?? ((): string => randomHex(ISSUED_ID_BYTES));
+  const boardsFromSaves = saveBoards(setup.saves, store, now);
   const who: Identify = (token) =>
     identify(token, {
       worldId: setup.worldId,
@@ -130,18 +136,31 @@ function routes(setup: KeeperSetup): Record<string, Route> {
       if (isRefused(request)) return request;
       const identity = await who(request.token);
       if (isRefused(identity)) return identity;
-      return { data: store.loadSave(identity.player, request.slot) };
+      const saved = store.loadSave(identity.player, request.slot);
+      // the server's own clock beside savedAt, so a page measures time away without trusting the device's
+      return { data: saved?.data ?? null, savedAt: saved?.savedAt ?? null, now: now() };
     },
     "/save": async (body) => {
       const request = readSaveRequest(body);
       if (isRefused(request)) return request;
       const identity = await who(request.token);
       if (isRefused(identity)) return identity;
-      const newSlot = store.loadSave(identity.player, request.slot) === null;
-      if (newSlot && store.slotCount(identity.player) >= MOST_SAVE_SLOTS) return refuse("too-many-slots");
+      const held = store.loadSave(identity.player, request.slot);
+      if (held === null && store.slotCount(identity.player) >= MOST_SAVE_SLOTS) return refuse("too-many-slots");
       const savedAt = now();
-      store.keepSave(identity.player, request.slot, request.data, savedAt);
-      return { savedAt };
+      const refused = refusedSave(setup.saves, request.slot, held, request.data, savedAt);
+      if (refused) return refused;
+      store.keepSave(identity.player, request.slot, request.data, savedAt, request.name);
+      return { savedAt, boards: boardsFromSaves.placed(request.slot, identity.player, request.name, request.data, savedAt) };
+    },
+    // no token and no nonce: a cached list anyone may read, so a read writes nothing and reads storage only when stale
+    "/save-board": async (body) => {
+      const request = readSaveBoardRequest(body);
+      if (isRefused(request)) return request;
+      const top = boardsFromSaves.top(request.board);
+      if (!top) return refuse("unknown-game");
+      const rows = top.entries.slice(0, request.limit).map((entry, index) => ({ rank: index + 1, name: entry.name, score: entry.score }));
+      return { rows, refreshedAt: top.refreshedAt };
     },
     ...ledgerRoutes({ rules: setup.ledger, store: setup.ledgerStore, randomBelow, newId, now }, who),
     ...dealRoutes({ deals: setup.deals, store: setup.dealStore, randomBelow, newId, now }, who),

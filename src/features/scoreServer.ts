@@ -18,6 +18,27 @@ export interface ScoreServerOptions extends ServerLinkOptions {
   // shows the player one short line, for a save that didn't keep
   tell(message: string): void;
   saveAfterMs?: number;
+  // the player's place on each board the saved slot feeds, by board name, so the page needs no board read for its own
+  onSaved?(slot: string, boards: Readonly<Record<string, SaveBoardPlace>>): void;
+}
+
+export interface SaveBoardPlace {
+  // null past the board's top list
+  rank: number | null;
+  // null when the world's scoring leaves this save off the board
+  score: number | null;
+}
+
+export interface SaveBoardRow {
+  rank: number;
+  name: string;
+  score: number;
+}
+
+export interface SaveBoard {
+  rows: SaveBoardRow[];
+  // when the server last rebuilt the list, by its clock; absent players' totals stand as of then
+  refreshedAt: number;
 }
 
 export interface RunSubmission {
@@ -56,14 +77,23 @@ export interface Board {
   mine: { rank: number | null; score: number | null };
 }
 
+export interface LoadedSave {
+  // the slot's JSON, null when it was never saved
+  data: unknown;
+  // both by the server's clock, in ms since the epoch: savedAt null for a slot never saved; now - savedAt is time away
+  savedAt: number | null;
+  now: number;
+}
+
 export interface ScoreServer {
   // for a game the server replays: a run id and the seed to play, issued by the server
   startRun(): Promise<ServerAnswer<RunStart>>;
   submitRun(run: RunSubmission): Promise<ServerAnswer<RunCounted>>;
   readBoard(game: string, options?: { limit?: number }): Promise<ServerAnswer<Board>>;
-  // null when the slot was never saved
-  loadSave(slot: string): Promise<ServerAnswer<unknown>>;
+  loadSave(slot: string): Promise<ServerAnswer<LoadedSave>>;
   save(slot: string, data: unknown): void;
+  // a board the server scores from players' saves: no token, and the server answers from a list it rebuilds every few minutes
+  readSaveBoard(board: string, options?: { limit?: number }): Promise<ServerAnswer<SaveBoard>>;
   flushSaves(): Promise<void>;
 }
 
@@ -88,6 +118,39 @@ function readBoardAnswer(value: Fields): Board | null {
   return readable ? { rows: rows as unknown as BoardRow[], mine: { rank: mine.rank, score: mine.score } } : null;
 }
 
+const isSaveBoardRow = (row: Fields | null): boolean =>
+  row !== null && isCount(row.rank) && typeof row.name === "string" && isNumber(row.score);
+
+function readSaveBoardAnswer(value: Fields): SaveBoard | null {
+  const { rows, refreshedAt } = value;
+  if (!Array.isArray(rows) || !isNumber(refreshedAt) || !rows.map(fieldsOf).every(isSaveBoardRow)) return null;
+  return { rows: rows as SaveBoardRow[], refreshedAt };
+}
+
+const isBoardPlace = (place: Fields | null): boolean =>
+  place !== null && rankOrNull(place.rank) && (place.score === null || isNumber(place.score));
+
+function readSaveAnswer(value: Fields): Record<string, SaveBoardPlace> | null {
+  const boards = fieldsOf(value.boards ?? {});
+  return boards && Object.values(boards).map(fieldsOf).every(isBoardPlace) ? (boards as Record<string, SaveBoardPlace>) : null;
+}
+
+function parsedSave(slot: string, data: string | null): unknown {
+  if (data === null) return null;
+  try {
+    return JSON.parse(data) as unknown;
+  } catch {
+    console.warn(TEXT.scores.unreadableSave(slot));
+    return null;
+  }
+}
+
+function readLoadedSave(slot: string, value: Fields): LoadedSave | null {
+  const { data, savedAt, now } = value;
+  if (!(data === null || typeof data === "string") || !(savedAt === null || isNumber(savedAt)) || !isNumber(now)) return null;
+  return { data: parsedSave(slot, data), savedAt, now };
+}
+
 // A page's link to its world's own score server: every request proves the player with a fresh single-use role token.
 export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">, options: ScoreServerOptions): ScoreServer {
   const link = serverLink(scene, options);
@@ -100,14 +163,20 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
   let crashLogged = false;
 
   const storeOne = async (slot: string, data: string): Promise<void> => {
-    const answer = await link.read("/save", { slot, data }, (value) => value);
+    const answer = await link.read("/save", { slot, data, name: scene.localUser?.name ?? "" }, readSaveAnswer);
     if (answer.ok) {
       lastTold = null;
+      options.onSaved?.(slot, answer.value);
       return;
     }
     // kept for the next save unless a newer one replaced it meanwhile, which is what the player's message promises
     if (PASSING_SAVE_FAULTS.has(answer.reason) && !pending.has(slot)) pending.set(slot, data);
-    const told = answer.reason === "play-mode" ? TEXT.scores.saveOffInPlayMode : TEXT.scores.saveFailed;
+    const told =
+      answer.reason === "play-mode"
+        ? TEXT.scores.saveOffInPlayMode
+        : answer.reason === "save-implausible"
+          ? TEXT.scores.saveRefused
+          : TEXT.scores.saveFailed;
     if (told !== lastTold) options.tell(told);
     lastTold = told;
   };
@@ -138,19 +207,7 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
     },
     submitRun: (run) => link.read("/run", { ...run, name: scene.localUser?.name ?? "" }, readRunCounted),
     readBoard: (game, { limit } = {}) => link.read("/board", { game, limit }, readBoardAnswer),
-    loadSave: (slot) =>
-      link
-        .read("/load", { slot }, (value): { parsed: unknown } | null => {
-          if (value.data === null) return { parsed: null };
-          if (typeof value.data !== "string") return null;
-          try {
-            return { parsed: JSON.parse(value.data) as unknown };
-          } catch {
-            console.warn(TEXT.scores.unreadableSave(slot));
-            return { parsed: null };
-          }
-        })
-        .then((answer) => (answer.ok ? { ok: true, value: answer.value.parsed } : answer)),
+    loadSave: (slot) => link.read("/load", { slot }, (value) => readLoadedSave(slot, value)),
     save(slot, data) {
       const text: string | undefined = JSON.stringify(data);
       if (text === undefined) {
@@ -162,5 +219,13 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
       timer = setTimeout(() => void flushSaves(), options.saveAfterMs ?? SAVE_AFTER_MS);
     },
     flushSaves,
+    async readSaveBoard(board, { limit } = {}) {
+      const answer = await link.post("/save-board", { board, limit });
+      if (!answer.ok) return link.warnOnce(answer);
+      const read = readSaveBoardAnswer(answer.value);
+      return read
+        ? { ok: true, value: read }
+        : link.warnOnce(failure("unreadable-answer", TEXT.scores.unreadableAnswer("/save-board")));
+    },
   };
 }

@@ -117,7 +117,8 @@ export const TEXT = {
       `Scores: the app gave this page no role token (${reason}; a guest or a space still loading gets none), so the world's server can't tell who this player is and keeps nothing for them. Sign in to SideQuest, or try again once the space has loaded.`,
     unreachable: (url: string, reason: string): string =>
       `Scores: could not reach the world's server at ${url} (${reason}; no connection, the server asleep or down, or its allowed address not this world's). Try again in a moment; if it stays, check the server is running and its WORLD_ORIGIN.`,
-    refused: (code: string, detail: string): string => `Scores: the world's server turned the request down (${code}): ${detail}`,
+    refused: (code: string, detail: string, reason: string | null): string =>
+      `Scores: the world's server turned the request down (${code}): ${detail}${reason ? ` Reason: ${reason}.` : ""}`,
     serverError: (status: number): string =>
       `Scores: the world's server answered HTTP ${status} without saying why (a crash or a proxy in front of it). Try again in a moment; if it stays, read the server's log.`,
     unreadableAnswer: (path: string): string =>
@@ -130,6 +131,7 @@ export const TEXT = {
       `Scores: a save failed on an error in the page (${reason}); later saves still go up. The error follows this line.`,
     saveFailed: "Your progress wasn't saved just now. It saves again the next time it changes, so keep playing.",
     saveOffInPlayMode: "Saving is off in Play mode; publish the world to keep progress.",
+    saveRefused: "The world didn't accept that progress, so your last save stands. Rejoin to carry on from it.",
   },
   room: {
     hostRuns: (who: string, uid: string): string => `Host: ${who} (${uid}) runs the game`,

@@ -6,7 +6,20 @@ import type { PlayerRecord } from "./runs.ts";
 export interface SqlDatabase {
   run(query: string, ...values: Array<string | number>): void;
   rows(query: string, ...values: Array<string | number>): Array<Record<string, unknown>>;
+  // one row at a time off the cursor, for reads too large to hold whole
+  each(query: string, ...values: Array<string | number>): Iterable<Record<string, unknown>>;
   inTransaction(work: () => void): void;
+}
+
+export interface StoredSave {
+  data: string;
+  // the server's clock when the slot was last saved, in ms since the epoch
+  savedAt: number;
+}
+
+export interface KeptSave extends StoredSave {
+  player: string;
+  name: string;
 }
 
 export interface ScoreStore {
@@ -14,15 +27,20 @@ export interface ScoreStore {
   board(game: string): BoardEntry[];
   // the record and the board land together or not at all, so a restart never finds a run counted on one and not the other
   keepRun(game: string, player: string, record: PlayerRecord, board: readonly BoardEntry[] | null): void;
-  loadSave(player: string, slot: string): string | null;
+  loadSave(player: string, slot: string): StoredSave | null;
   slotCount(player: string): number;
-  keepSave(player: string, slot: string, data: string, now: number): void;
+  // the name rides along for the boards the slot feeds
+  keepSave(player: string, slot: string, data: string, now: number, name: string): void;
+  // every player's kept save in one slot, for rebuilding the boards it feeds, read lazily so a full slot never sits in memory
+  slotSaves(slot: string): Iterable<KeptSave>;
 }
 
 const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS players (game TEXT NOT NULL, player TEXT NOT NULL, record TEXT NOT NULL, PRIMARY KEY (game, player))",
   "CREATE TABLE IF NOT EXISTS boards (game TEXT PRIMARY KEY, entries TEXT NOT NULL)",
   "CREATE TABLE IF NOT EXISTS saves (player TEXT NOT NULL, slot TEXT NOT NULL, data TEXT NOT NULL, saved_at INTEGER NOT NULL, PRIMARY KEY (player, slot))",
+  "CREATE TABLE IF NOT EXISTS save_names (player TEXT PRIMARY KEY, name TEXT NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS saves_slot ON saves (slot)",
   "CREATE TABLE IF NOT EXISTS spent_nonces (nonce TEXT PRIMARY KEY, until INTEGER NOT NULL)",
   "CREATE INDEX IF NOT EXISTS spent_nonces_until ON spent_nonces (until)",
   "CREATE TABLE IF NOT EXISTS ledger_accounts (player TEXT PRIMARY KEY, account TEXT NOT NULL)",
@@ -85,19 +103,36 @@ export function sqlStore(database: SqlDatabase): ScoreStore {
       });
     },
     loadSave(player, slot) {
-      return firstText(database.rows("SELECT data FROM saves WHERE player = ? AND slot = ?", player, slot), "data");
+      const [row] = database.rows("SELECT data, saved_at FROM saves WHERE player = ? AND slot = ?", player, slot);
+      return row ? { data: String(row.data), savedAt: Number(row.saved_at) } : null;
     },
     slotCount(player) {
       return Number(database.rows("SELECT COUNT(*) AS slots FROM saves WHERE player = ?", player)[0]?.slots ?? 0);
     },
-    keepSave(player, slot, data, now) {
-      database.run(
-        "INSERT INTO saves (player, slot, data, saved_at) VALUES (?, ?, ?, ?) ON CONFLICT (player, slot) DO UPDATE SET data = excluded.data, saved_at = excluded.saved_at",
-        player,
+    keepSave(player, slot, data, now, name) {
+      database.inTransaction(() => {
+        database.run(
+          "INSERT INTO saves (player, slot, data, saved_at) VALUES (?, ?, ?, ?) ON CONFLICT (player, slot) DO UPDATE SET data = excluded.data, saved_at = excluded.saved_at",
+          player,
+          slot,
+          data,
+          now,
+        );
+        // an unchanged name writes no row
+        database.run(
+          "INSERT INTO save_names (player, name) VALUES (?, ?) ON CONFLICT (player) DO UPDATE SET name = excluded.name WHERE name <> excluded.name",
+          player,
+          name,
+        );
+      });
+    },
+    *slotSaves(slot) {
+      const rows = database.each(
+        "SELECT saves.player, saves.data, saves.saved_at, save_names.name FROM saves LEFT JOIN save_names ON save_names.player = saves.player WHERE saves.slot = ?",
         slot,
-        data,
-        now,
       );
+      for (const row of rows)
+        yield { player: String(row.player), name: String(row.name ?? ""), data: String(row.data), savedAt: Number(row.saved_at) };
     },
   };
 }

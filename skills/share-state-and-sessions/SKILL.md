@@ -170,6 +170,53 @@ the results out:
 - Board names are whatever players call themselves: the server strips control and bidi characters, and the page shows
   them as plain text, never as HTML or rich text.
 
+Saves the server checks, when a world wants it: the page checks what it can, the server decides.
+
+- A slot the world doesn't list keeps whatever the page sends, as before. To have the server judge a slot, list it in
+  the server's `src/world/saves.ts` with a `check`, written by the world or combined from `saveRules.ts`:
+  `onlyGrows` (an older save sent again can't roll a value back), `numberWithin`, `mostBytes`, and `boundedGain`
+  (below). The server refuses an implausible save with the world's reason and keeps the one it had; the page tells the
+  player and goes on from it.
+- `src/world/` is pure and imports nothing outside itself, so the page can keep a byte-for-byte copy and run the same
+  check before it saves; `npm run check:world` in the server fails when the copies drift.
+- `loadSave` answers `savedAt` (when the slot was last kept, null for a new player) and `now`, both from the server's
+  clock, for any rule that needs to know how much time passed; never take that from the device, which a player can
+  wind forward.
+
+Choosing how a board ranks: pick what fits the world, there is no one shape.
+
+| Option | How it works | Pick it when |
+| --- | --- | --- |
+| Runs the server replays | The page submits a run, the server replays it from its seed (`submitRun`, `readBoard`). | A game round is deterministic from a seed and inputs. |
+| Scores from active play | A board's function reads only what the player did while present from their latest kept save. | Progress happens only while playing and the save carries it. |
+| Scores from saves | A slot's `boards` in `src/world/saves.ts` score each player's latest kept save with the world's own function; no page-sent number reaches it. | There is no run to replay, and the save is the record. |
+| Scores from saves, projected | As above, with `projected` adding the rate times time away, to the world's cap, when the list is rebuilt. | Progress keeps growing while a player is away and the board should show it. |
+
+Save boards in any form: reading one (`readSaveBoard`) takes no token and costs no write. The server rebuilds the top
+list from every save at most every five minutes and answers from memory between, with `refreshedAt`. A player's own
+rank and score come back with each save (`onSaved`), so the page never reads the board for itself.
+
+If progress grows while a player is away (optional):
+
+- Nothing runs while the player is gone: no background worker ticks their progress. When they return, the page works
+  out what they earned from `now - savedAt`, capped by the world, and saves straight away, so the same absence isn't
+  paid twice.
+- The slot's `boundedGain` check refuses a save that gains faster than the world's rate times the server time since the
+  last save (capped). Its allowance is only what a first save may start at, so repeated saves at one moment gain
+  nothing.
+
+```ts
+const MOST_AWAY_MS = 8 * 60 * 60 * 1000;
+const loaded = await scores.loadSave("progress");
+if (loaded.ok) {
+  const { data, savedAt, now } = loaded.value;
+  const awayMs = savedAt === null ? 0 : Math.min(now - savedAt, MOST_AWAY_MS);
+  progress.restore(data);
+  progress.grow(awayMs);
+  scores.save("progress", progress.state());
+}
+```
+
 Security on every host, the Worker included:
 
 - HTTPS only, and CORS locked to the world's own address.

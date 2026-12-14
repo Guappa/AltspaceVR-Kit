@@ -5,5 +5,5 @@
     "moduleResolution": "NodeNext",
     "types": ["node"]
   },
-  "include": ["src/core", "src/node", "src/games.ts", "src/roleKeys.ts"]
+  "include": ["src/core", "src/node", "src/games.ts", "src/roleKeys.ts", "scripts"]
 }

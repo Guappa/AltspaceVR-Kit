@@ -13,7 +13,7 @@ Each area imports only the ones below it, and Biome fails the lint on an import 
 
 | Import | Holds | May import |
 | --- | --- | --- |
-| `altspacevr-kit/math` | Plain maths every page computes alike: vector and quaternion maths, readers for numbers off the wire, a seeded random, fades eased at a capped rate, wall-clock cycles that put every page at the same moment, a day's shared seed, timelines of cues from one start, an aim filter for a shaking laser, unbiased crypto picks and shuffles, hashes, and deterministic 2D circle physics in whole numbers. No SDK. | nothing |
+| `altspacevr-kit/math` | Plain maths every page computes alike: vector and quaternion maths, readers for numbers off the wire, a seeded random, fades eased at a capped rate, wall-clock cycles that put every page at the same moment, a day's shared seed, timelines of cues from one start, an aim filter for a shaking laser, big numbers named by scale (12.5M, 1.23e45), unbiased crypto picks and shuffles, hashes, and deterministic 2D circle physics in whole numbers. No SDK. | nothing |
 | `altspacevr-kit/sdk` | With `ui`, the only code that touches `BS.*`: the app's type declarations, the space-state store and its key limits, which player this page is, settings kept on the device, presence in a trigger zone, one-shot parsing, whether the local player owns the world, what the app has of the undocumented component bridge (renderer colours, particle stop and play), pools of scene-built effects and sounds, areas that change how the player moves, and the reader of the objects Unity's scene export marks. | `math` |
 | `altspacevr-kit/ui` | Everything a world draws on a panel or the radial menu, in one theme: panels, cards, titles, read-outs, buttons, toggles, sliders, offer cards, menus of them, boards and radial options; and the world's words in the player's language. | `math`, `sdk` |
 | `altspacevr-kit/net` | Host election over the newest build in the room, silence takeover, the alive stamp and the empty-room reset, updates while people play, the snapshot link and its phase beat, a schema that packs, reads and checks what a snapshot carries, requests that resend until answered, are capped per sender and say whether the world's owner sent them, the host's guard over the keys it owns, and deterministic sessions: one page plays, the rest replay its inputs. | `math`, `sdk` |
@@ -239,6 +239,48 @@ every plural form a language needs and lacks.
 call `request()` after changes and `force()` after a press. `register()` returns an unregister callback; dispose
 the pacer and sheet when removing the UI. Canvas measurements are memoised and invalidated when fonts finish loading.
 
+Any large number reads through `formatBigNumber` in
+`altspacevr-kit/math`: three significant figures with a short-scale name (`1.00k`, `12.5M`, `456B`, on through `Dc`
+for a decillion), then scientific notation (`1.23e45`). Rounding carries into the next name, so 999,950 reads `1.00M`.
+
+```ts
+import { formatBigNumber } from "altspacevr-kit/math";
+
+formatBigNumber(gold); // "12.5M"
+formatBigNumber(gold, { style: "long" }); // "12.5 million"
+formatBigNumber(gold, { style: "scientific" }); // "1.25e7"
+formatBigNumber(10n ** 400n); // "1.00e400": a BigInt or a string of digits passes Number's 1.8e308
+const SCALES: Record<string, readonly string[]> = { sv: [" tn", " mn", " md"] };
+const point = new Intl.NumberFormat(words.language).formatToParts(1.5).find((part) => part.type === "decimal")?.value;
+const shown = formatBigNumber(gold, { suffixes: SCALES[words.language], decimalSeparator: point });
+writeTitle("goldHeld", { gold: shown });
+```
+
+A world in more than one language keeps its scale names per language beside its words and passes the formatted text
+as a string value, which `say` leaves as it is; past a language's last name the number reads in scientific notation.
+Negatives keep their sign, infinities read `∞`, and NaN or a string that isn't whole digits throws, saying why.
+The text fit shortens a board's long numbers with it too.
+
+The `long` style spells the scale out, thousand through decillion (`1.23 quadrillion`), with a language's own words as
+`names`, each written after a space. On a board, `fitBigNumber(value, style, measure, options)` in
+`altspacevr-kit/ui` picks the longest style whose row fits near the board's size, in the order long, short,
+scientific, so the name reads in full while there is room and shortens as the board narrows. `row` builds the line
+the number sits in; the result goes to a `fittedPageText` writer, which still shrinks it to the floor if even scientific
+notation runs wide.
+
+```ts
+const NAMES: Record<string, readonly string[]> = { sv: ["tusen", "miljoner", "miljarder"] };
+const writeGold = fittedPageText(goldElement, skin.title, measure);
+writeGold(
+  fitBigNumber(gold, skin.title, measure, {
+    names: NAMES[words.language],
+    suffixes: SCALES[words.language],
+    decimalSeparator: point,
+    row: (shown) => words.say("goldHeld", { gold: shown }),
+  }),
+); // "Gold: 1.23 quadrillion", or "Gold: 1.23Qa" on a narrow board
+```
+
 The neutral skin uses solid `--board-background`, `--board-title-background`, `--board-card-background`,
 `--board-plaque-background` and `--board-action-background` tokens, with corresponding ink
 tokens, `--board-font`, `--board-card-width` and `--board-gap`. Use opaque colours behind text. Override tokens or
@@ -288,6 +330,10 @@ in Unity.
 A world whose scores or saves must hold against a modified page sends them to a server of its own with
 `scoreServer(scene, { url, tell })` (`altspacevr-kit/features`), which proves the player with a single-use role token on
 every request; the server to copy is `template/score-server/` (`share-state-and-sessions` says when and how).
+`loadSave(slot)` answers `{ data, savedAt, now }`, the last two by the server's clock, so `now - savedAt` is the time
+the player was away without trusting the device's clock. A slot the world lists in the server's `src/world/saves.ts`
+is checked on every save and may feed save boards: `readSaveBoard(board)` reads one with no token, and `onSaved` hands
+the page the player's own place after each save.
 
 Play credits and secrets dealt a seat at a time ride on the same server and the same proof. The server keeps every
 balance and draws every outcome from the world's own tables (`src/ledger.ts`, `src/deals.ts` in the template), and the

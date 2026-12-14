@@ -11,6 +11,7 @@ import { DEALS } from "../deals.ts";
 import { GAMES } from "../games.ts";
 import { LEDGER } from "../ledger.ts";
 import { sideQuestKeys, signatureVerifier } from "../roleKeys.ts";
+import { SAVES } from "../world/saves.ts";
 
 interface Env {
   WORLD_ID: string;
@@ -25,6 +26,7 @@ function durableSql(storage: DurableObjectStorage): SqlDatabase {
   return {
     run: (query, ...values) => void storage.sql.exec(query, ...values),
     rows: (query, ...values) => storage.sql.exec(query, ...values).toArray(),
+    each: (query, ...values) => storage.sql.exec(query, ...values),
     inTransaction: (work) => storage.transactionSync(work),
   };
 }
@@ -49,6 +51,7 @@ export class ScoreKeeper extends DurableObject<Env> {
           ledgerStore: sqlLedger(database),
           deals: DEALS,
           dealStore: sqlDeals(database),
+          saves: SAVES,
           nonces: nonceBook(secret, sqlSpentNonces(database)),
           verifySignature: signatureVerifier(sideQuestKeys()),
         })

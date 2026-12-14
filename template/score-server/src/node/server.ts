@@ -24,7 +24,7 @@ const MOST_HEADERS_MS = 10_000;
 const TIMEOUT_CHECKS_PER_LIMIT = 3;
 
 export interface NodeServerOptions
-  extends Pick<KeeperSetup, "worldId" | "worldOrigin" | "games" | "ledger" | "deals" | "verifySignature" | "randomBelow" | "now"> {
+  extends Pick<KeeperSetup, "worldId" | "worldOrigin" | "games" | "ledger" | "deals" | "saves" | "verifySignature" | "randomBelow" | "now"> {
   // a folder that outlives a restart; the runs, boards and saves live in one SQLite file there
   dataDir: string;
   port: number;
@@ -48,6 +48,7 @@ export function fileSql(database: DatabaseSync): SqlDatabase {
   return {
     run: (query, ...values) => void database.prepare(query).run(...values),
     rows: (query, ...values) => database.prepare(query).all(...values),
+    each: (query, ...values) => database.prepare(query).iterate(...values),
     inTransaction(work) {
       database.exec("BEGIN IMMEDIATE");
       try {
