@@ -34,7 +34,7 @@ function entryFor(feed: Feed, player: string, name: string, save: unknown, saved
 }
 
 // Boards scored by the world's own function from each player's latest kept save, never from a number a page sends.
-export function saveBoards(saves: SaveDefinitions, store: ScoreStore, now: () => number): SaveBoards {
+export function saveBoards(saves: SaveDefinitions, store: Pick<ScoreStore, "slotSaves">, now: () => number): SaveBoards {
   const feeds = new Map<string, Feed>();
   for (const [slot, definition] of Object.entries(saves))
     for (const [board, score] of Object.entries(definition.boards ?? {})) feeds.set(board, { slot, score });
@@ -57,6 +57,21 @@ export function saveBoards(saves: SaveDefinitions, store: ScoreStore, now: () =>
     return held && at - held.refreshedAt < SAVE_BOARD_REFRESH_MS ? held : rebuilt(board, feed, at);
   };
 
+  // a full list knows no one past its end, so a listed player sinking to the end or off it has the store say who follows
+  const fallsPastKnown = (held: TopList, player: string, entry: BoardEntry | null): boolean => {
+    if (held.entries.length < BOARD_SIZE || !held.entries.some((kept) => kept.player === player)) return false;
+    const lastOther = held.entries.filter((kept) => kept.player !== player).at(-1)!;
+    return entry === null || compareEntries(entry, lastOther) > 0;
+  };
+
+  const withSave = (board: string, feed: Feed, held: TopList, player: string, entry: BoardEntry | null, savedAt: number): TopList => {
+    if (fallsPastKnown(held, player, entry)) return rebuilt(board, feed, savedAt);
+    const entries = entry ? placeOnBoard(held.entries, entry) : held.entries.filter((kept) => kept.player !== player);
+    const placed = { ...held, entries };
+    cache.set(board, placed);
+    return placed;
+  };
+
   return {
     top(board) {
       const feed = feeds.get(board);
@@ -66,10 +81,8 @@ export function saveBoards(saves: SaveDefinitions, store: ScoreStore, now: () =>
       const places: Record<string, BoardPlace> = {};
       for (const [board, feed] of feeds) {
         if (feed.slot !== slot) continue;
-        const held = current(board, feed);
         const entry = entryFor(feed, player, name, parsedOrNull(data), savedAt, savedAt);
-        const entries = entry ? placeOnBoard(held.entries, entry) : held.entries.filter((kept) => kept.player !== player);
-        cache.set(board, { ...held, entries });
+        const { entries } = withSave(board, feed, current(board, feed), player, entry, savedAt);
         places[board] = { rank: rankOf(entries, player), score: entry?.score ?? null };
       }
       return places;

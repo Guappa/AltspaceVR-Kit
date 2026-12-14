@@ -177,7 +177,8 @@ Saves and time away: the page checks what it can, the server decides.
   page works out what they earned from the time elapsed, capped by the world, from `loadSave`'s `savedAt` (when the
   slot was last saved, null for a new player) and `now`, both the server's.
 - The world lists its slots in the server's `src/world/saves.ts` with a `check` from `saveRules.ts`: `boundedGain`
-  (no faster than the rate times the server time since the last save, capped, plus a small allowance), `onlyGrows`
+  (no faster than the rate times the server time since the last save, capped; its allowance is only what a first save
+  may start at, so repeated saves at one moment gain nothing), `onlyGrows`
   (so an older save sent again can't roll a one-off reward back), `numberWithin`, `mostBytes`. The server refuses an
   implausible save with the world's reason and keeps the one it had; the page tells the player and goes on from it.
 - `src/world/` is pure and imports nothing outside itself, so the page keeps a byte-for-byte copy and runs the same

@@ -60,9 +60,10 @@ The page checks what it can, and the server decides. A slot listed in `src/world
 every save: given the stored save, its `savedAt`, the server's `now` and the new save, it answers null to keep it or a
 sentence to refuse it, which the server sends back as `save-implausible` with that sentence as `reason`, keeping the
 stored save. `saveRules.ts` has the common rules: `boundedGain` (a number rises no faster than `perSecond` times the
-server time since the stored save, capped at `mostAwayMs`, plus a one-off `allowance`), `onlyGrows`, `numberWithin`,
+server time since the stored save, capped at `mostAwayMs`; `allowance` is all a slot's first save may start at, and
+later saves get none of it, so saving again and again at one moment gains nothing), `onlyGrows`, `numberWithin`,
 `mostBytes`, and `allOf` to combine them. The template lists no slots, so every slot keeps whatever the page sends, as
-before. An example, for a slot `garden` whose seeds grow while the player is away:
+before. An example, for a slot `garden` whose seeds grow while the player is away, starting at 20 at most:
 
 ```ts
 import { allOf, boundedGain, numberAt, onlyGrows, projected, type SaveDefinition } from "./saveRules.ts";

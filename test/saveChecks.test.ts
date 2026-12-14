@@ -4,14 +4,19 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { after, before, describe, it } from "node:test";
-import { SAVE_BOARD_REFRESH_MS } from "../template/score-server/src/core/saveBoards.ts";
+import { BOARD_SIZE } from "../template/score-server/src/core/board.ts";
+import { SAVE_BOARD_REFRESH_MS, saveBoards } from "../template/score-server/src/core/saveBoards.ts";
+import type { KeptSave } from "../template/score-server/src/core/store.ts";
 import type { RunningServer } from "../template/score-server/src/node/server.ts";
 import { worldCopyProblems } from "../template/score-server/scripts/check-world-copy.ts";
+import { numberAt } from "../template/score-server/src/world/saveRules.ts";
 import { SAVES } from "../template/score-server/src/world/saves.ts";
 import { type Body, clockedServer, localSigner, type Posted, postTo, type Signer, tokenFrom } from "./support/scoreServerRig.ts";
 
 const HOUR_MS = 60 * 60 * 1000;
 const garden = (seeds: number, harvests: number): string => JSON.stringify({ seeds, harvests });
+// one more player than a board shows, so the best is always one past the top list
+const PLAYER_IDS = [...Array(BOARD_SIZE + 1).keys()].map((index) => `player-${index}`);
 
 describe("a world's save checks and the boards its saves feed, over real HTTP", () => {
   let sign: Signer;
@@ -42,16 +47,31 @@ describe("a world's save checks and the boards its saves feed, over real HTTP", 
     await fresh();
     assert.equal((await save("account-ada", garden(10, 1))).status, 200);
     clock += 60_000;
-    // 10 stored, 60 s at one a second and the allowance of 20 make 90 the most
-    const greedy = await save("account-ada", garden(91, 1));
+    // 10 stored and 60 s at one a second make 70 the most
+    const greedy = await save("account-ada", garden(71, 1));
     assert.deepEqual([greedy.status, greedy.body.refused], [422, "save-implausible"]);
     assert.match(String(greedy.body.reason), /seeds/);
     assert.equal((await load("account-ada")).data, garden(10, 1));
-    assert.equal((await save("account-ada", garden(90, 1))).status, 200);
-    const rolledBack = await save("account-ada", garden(90, 0));
+    assert.equal((await save("account-ada", garden(70, 1))).status, 200);
+    const rolledBack = await save("account-ada", garden(70, 0));
     assert.deepEqual([rolledBack.status, rolledBack.body.refused], [422, "save-implausible"]);
     assert.match(String(rolledBack.body.reason), /harvests/);
-    assert.equal((await load("account-ada")).data, garden(90, 1));
+    assert.equal((await load("account-ada")).data, garden(70, 1));
+  });
+
+  it("grants the allowance to a slot's first save only, so saves at one server time can't step a number up", async () => {
+    await fresh();
+    assert.equal((await save("account-fay", garden(21, 0))).status, 422);
+    assert.equal((await save("account-fay", garden(20, 0))).status, 200);
+    for (const seeds of [40, 21]) {
+      const again = await save("account-fay", garden(seeds, 0));
+      assert.deepEqual([again.status, again.body.refused], [422, "save-implausible"]);
+    }
+    assert.equal((await save("account-fay", garden(20, 0))).status, 200);
+    clock += 5_000;
+    assert.equal((await save("account-fay", garden(26, 0))).status, 422);
+    assert.equal((await save("account-fay", garden(25, 0))).status, 200);
+    assert.equal((await load("account-fay")).data, garden(25, 0));
   });
 
   it("ranks a kept save on its boards and answers the player's own place, while a refused save moves nothing", async () => {
@@ -67,6 +87,21 @@ describe("a world's save checks and the boards its saves feed, over real HTTP", 
     assert.deepEqual((await top("garden-harvests")).rows, ranked);
     assert.equal((await save("account-ben", garden(4, 3), "Ben")).status, 422);
     assert.deepEqual((await top("garden-harvests")).rows, ranked);
+  });
+
+  it("promotes the next player when a listed leader's score drops past the top list, in the save's answer and on the board", async () => {
+    await fresh();
+    for (const [index, player] of PLAYER_IDS.entries()) await save(player, garden(20 - index / 10, 0));
+    const [leader] = PLAYER_IDS;
+    const dropped = await save(leader!, garden(0, 0));
+    assert.deepEqual(dropped.body.boards, { "garden-harvests": { rank: 1, score: 0 }, "garden-seeds": { rank: null, score: 0 } });
+    const rows = (await postTo(at(), "/save-board", { board: "garden-seeds", limit: BOARD_SIZE })).body.rows as Array<{
+      name: string;
+    }>;
+    assert.deepEqual(
+      [rows.length, rows.at(-1)?.name, rows.some((row) => row.name === leader)],
+      [BOARD_SIZE, PLAYER_IDS.at(-1), false],
+    );
   });
 
   it("lets no route set a save board's score: runs and the token board don't know it", async () => {
@@ -102,6 +137,25 @@ describe("a world's save checks and the boards its saves feed, over real HTTP", 
   });
 });
 
+describe("a save board's top list in memory", () => {
+  it("refills a full list from the store when a listed player's save leaves the board", () => {
+    const kept = new Map<string, KeptSave>();
+    const boards = saveBoards(
+      { slot: { boards: { board: (save) => numberAt(save, "score") } } },
+      { slotSaves: () => [...kept.values()] },
+      () => 0,
+    );
+    const keep = (player: string, data: string): number | null => {
+      kept.set(player, { player, name: player, data, savedAt: 0 });
+      return boards.placed("slot", player, player, data, 0).board!.rank;
+    };
+    for (const [index, player] of PLAYER_IDS.entries()) keep(player, JSON.stringify({ score: PLAYER_IDS.length - index }));
+    assert.equal(keep(PLAYER_IDS[0]!, "{}"), null);
+    const listed = boards.top("board")!.entries.map((entry) => entry.player);
+    assert.deepEqual(listed, PLAYER_IDS.slice(1));
+  });
+});
+
 describe("the world's shared save code, copied between the page and the server", () => {
   const folders = (): [string, string] => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "world-copy-"));
@@ -132,6 +186,44 @@ describe("the world's shared save code, copied between the page and the server",
 
   it("ships the template listing no slots, so a world's saves keep as before until it lists its own", () => {
     assert.deepEqual(SAVES, {});
+  });
+
+  it("names every import or export that leaves the folder, in any form, and passes the ones that stay inside", () => {
+    const [server, page] = folders();
+    const leaving = [
+      'import "../setup.ts";',
+      'import fs from "node:fs";',
+      'import { decodeJwt } from "jose";',
+      'import {\n  type Game,\n  GAMES,\n} from "../games.ts";',
+      'import { from } from "../from.ts";',
+      'import * as games from "../games.ts";',
+      'export * from "../games.ts";',
+      'export { GAMES } from "../games.ts";',
+      'export type { Game } from "../games.ts";',
+      'const later = await import("../later.ts");',
+      `const named = await import(\`./\${"later"}.ts\`);`,
+      "const chosen = (name: string) => import(name);",
+      'import legacy = require("legacy");',
+      'const quote = /"/;\nimport "../after-regex.ts";',
+      `const shown = \`\${await import("../in-template.ts")}\`;`,
+    ];
+    const staying = [
+      'import "./saveRules.ts";',
+      'export * from "./saveRules.ts";',
+      'export { allOf as every } from "./saveRules.ts";',
+      'const rules = import("./saveRules.ts");',
+      '// import "../comment.ts";\n/* export * from "../block.ts"; */',
+      'const words = "import \\"../string.ts\\"";',
+      'const pattern = /import "..\\/regex.ts"/;',
+      "const where = import.meta.url;",
+      'const named = { import: "../key.ts", from: "../key.ts" };',
+      "export const from = 1;",
+    ];
+    const lines = [...leaving, ...staying];
+    for (const [index, line] of lines.entries())
+      for (const folder of [server, page]) fs.writeFileSync(path.join(folder, `form${index}.ts`), `${line}\n`);
+    const flagged = worldCopyProblems(server, page).map((problem) => problem.split(" ")[0]);
+    assert.deepEqual(flagged.sort(), [...leaving.keys()].map((index) => `form${index}.ts`).sort());
   });
 
   it("passes the template's own world folder: it imports nothing outside itself", () => {

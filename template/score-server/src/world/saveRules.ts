@@ -23,7 +23,7 @@ export interface Projection {
 export interface GainBound {
   // the most the field may rise for each second of server time since the stored save
   perSecond: number;
-  // what it may rise on top of that, and all a first save may start at
+  // all a slot's first save may start at; later saves get none of it, so saving again can't step the field up
   allowance: number;
   // the most time away that counts; none for no cap
   mostAwayMs?: number;
@@ -79,8 +79,10 @@ export const boundedGain =
   (previousData, previousSavedAt, nextData, now) => {
     const value = numberAt(nextData, field);
     if (value === null) return REASONS.notNumber(field);
-    const elapsedSeconds = previousSavedAt === null ? 0 : Math.min(Math.max(0, now - previousSavedAt), mostAwayMs) / 1000;
-    const most = (numberAt(previousData, field) ?? 0) + allowance + perSecond * elapsedSeconds;
+    const most =
+      previousSavedAt === null
+        ? allowance
+        : (numberAt(previousData, field) ?? 0) + (perSecond * Math.min(Math.max(0, now - previousSavedAt), mostAwayMs)) / 1000;
     return value <= most ? null : REASONS.gainTooFast(field, Math.floor(most));
   };
 
