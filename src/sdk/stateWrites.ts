@@ -8,6 +8,18 @@ const RETRIED = new Set(["rate_limited", "timeout", "not_connected", "session_no
 // nothing in the app holds shared state (Play mode alone), so the page runs on its own copy
 const LOCAL_ONLY = "app_unavailable";
 
+// a value worked out at send time that threw: that write fails and the queue goes on
+const NO_VALUE = Symbol("no value");
+
+function sentValue(entry: Write, path: string): unknown {
+  try {
+    return entry.value();
+  } catch (error) {
+    console.warn(TEXT.store.writeFailed(entry.feature, path, errorCode(error)));
+    return NO_VALUE;
+  }
+}
+
 interface Write {
   value: () => unknown;
   feature: string;
@@ -41,8 +53,8 @@ export function queueStateWrites(
         queues.delete(path);
         return;
       }
-      const value = entry.value();
-      if (refuses(path, value, entry.feature)) entry.resolve(false);
+      const value = sentValue(entry, path);
+      if (value === NO_VALUE || refuses(path, value, entry.feature)) entry.resolve(false);
       else {
         queue.inFlight = entry;
         try {

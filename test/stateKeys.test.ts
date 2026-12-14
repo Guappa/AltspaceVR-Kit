@@ -124,3 +124,23 @@ it("checks a value written as a function each time it is worked out, and sends t
   assert.deepEqual(written, [{ at: 1 }]);
   assert.match(warned[0]!, /^Requests: .* is not a key the app accepts/);
 });
+
+it("fails only the write whose worked-out value throws, and the path takes the next write", async () => {
+  const written: unknown[] = [];
+  const scene: StateScene = {
+    On: () => undefined,
+    SpaceStateGet: async () => undefined,
+    SpaceStateSet: async (_path, value) => {
+      written.push(value);
+    },
+  };
+  const store = createStore(scene);
+  store.shared = true;
+  const broken = (): unknown => {
+    throw new Error("no record yet");
+  };
+  assert.equal(await store.share("game.event", broken, "Events"), false);
+  assert.equal(store.writing(), false);
+  assert.equal(await store.share("game.event", { at: 1 }, "Events"), true);
+  assert.deepEqual(written, [{ at: 1 }]);
+});
