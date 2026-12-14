@@ -149,16 +149,16 @@ describe("a split room", () => {
     assert.ok(agreeOn(network, last), `hosts ${hostsSeen(network)}, key ${last}`);
     assert.equal(runningPages(network).length, 1);
     assert.ok(hostWritesSince(network, healedAt + 1000).length <= 1);
-    assert.equal(new Set(network.livePages().map((page) => page.garden.gold)).size, 1);
+    assert.equal(new Set(network.livePages().map((page) => page.board.coins)).size, 1);
   });
 });
 
 describe("an empty room", () => {
-  // a room whose first player started its fresh game and grew a plot since; resets count from here
+  // a room whose first player started its fresh game and grew a slot since; resets count from here
   async function grownRoom(): Promise<{ network: Network; resetsBefore: number }> {
     const network = await roomOf([ANNA]);
     const anna = network.page(ANNA.uid);
-    await runAs(anna, () => anna.store.write(`${PATHS.plots}.rose`, 3, "Plots"));
+    await runAs(anna, () => anna.store.write(`${PATHS.slots}.a1`, 3, "Slots"));
     await advance(3000);
     return { network, resetsBefore: network.resets };
   }
@@ -170,7 +170,7 @@ describe("an empty room", () => {
     await join(network, ANNA, FIRST);
     await advance(7000);
     assert.equal(network.resets, resetsBefore);
-    assert.equal(network.page(ANNA.uid).garden.plots.rose, 3);
+    assert.equal(network.page(ANNA.uid).board.slots.a1, 3);
   });
 
   it("starts fresh for someone else arriving alone in a room its host left 6 s ago", async () => {
@@ -187,7 +187,7 @@ describe("an empty room", () => {
     await join(network, CLEO, FIRST);
     await advance(7000);
     assert.equal(network.resets, resetsBefore);
-    assert.equal(network.page(CLEO.uid).garden.plots.rose, 3);
+    assert.equal(network.page(CLEO.uid).board.slots.a1, 3);
   });
 });
 

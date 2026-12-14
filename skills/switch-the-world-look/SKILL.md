@@ -1,6 +1,6 @@
 ---
 name: switch-the-world-look
-description: "Use when a world changes its whole look in play: named presets (day, night, winter, a party) the room fades between, one-shot effects for an event (fireworks, lanterns), who may switch (the owner, named players, players the owner grants, a schedule by time of day or date), the stock environment graph that fades fog, ambient, sun, global shader values, the sky and particles, the shader coat (snow on upward faces, wet, tint, glow) a world's own shaders take, night for a baked world by tinting its baked light, and snowfall that follows each player. Also what a look can't reach (players' own objects and avatars) and its Quest budgets."
+description: "Use when a world changes its whole look in play: named presets (day, night, winter, a party) the room fades between, one-shot effects for an event (fireworks, confetti), who may switch (the owner, named players, players the owner grants, a schedule by time of day or date), the stock environment graph that fades fog, ambient, sun, global shader values, the sky and particles, the shader coat (snow on upward faces, wet, tint, glow) a world's own shaders take, night for a baked world by tinting its baked light, and snowfall that follows each player. Also what a look can't reach (players' own objects and avatars) and its Quest budgets."
 metadata:
   category: "lighting"
   sdk-checked: "4.0.46"
@@ -26,7 +26,7 @@ import { wireEnvironment } from "altspacevr-kit/features";
 
 const look = await wireEnvironment(scene, store, room, {
   path: "plaza.look", tag: "plaza-look", graph: "environment",
-  skies: ["clear", "stars"], particles: ["snowfall"], effects: ["fireworks", "lanterns"],
+  skies: ["clear", "stars"], particles: ["snowfall"], effects: ["fireworks", "confetti"],
   base: {
     fog: { colour: "#9fb4c8", density: 0.012 },
     ambient: { colour: "#c8d0d8" },

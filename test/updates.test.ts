@@ -44,7 +44,7 @@ describe("a compatible update", () => {
     await advance(CHECK_MS * 2);
     assert.deepEqual(noticesOf(pages), [["compatible"], ["compatible"]]);
     assert.ok(pages.every((page) => !page.game.watchOnly));
-    await runAs(pages[1]!, () => pages[1]!.requests.send({ plot: "rose", level: 1 }));
+    await runAs(pages[1]!, () => pages[1]!.requests.send({ slot: "a1", level: 1 }));
     await advance(2000);
     assert.equal(network.served.length, 1);
   });
@@ -69,12 +69,12 @@ describe("an incompatible update", () => {
     assert.deepEqual(noticesOf(pages), [["incompatible"], ["incompatible"]]);
     assert.ok(pages.every((page) => page.game.watchOnly));
     const [anna, ben] = pages as [FakePage, FakePage];
-    await runAs(ben, () => ben.requests.send({ plot: "rose", level: 1 }));
-    await runAs(anna, () => anna.owned.write(anna.goldKey, 1));
+    await runAs(ben, () => ben.requests.send({ slot: "a1", level: 1 }));
+    await runAs(anna, () => anna.owned.write(anna.coinsKey, 1));
     await advance(3000);
     assert.equal(network.served.length, 0);
-    assert.notEqual(network.valueAt(PATHS.gold), 1);
-    assert.equal(linesSince(from, `leaves "garden.gold" to the room's host`).length, 1);
+    assert.notEqual(network.valueAt(PATHS.coins), 1);
+    assert.equal(linesSince(from, `leaves "game.coins" to the room's host`).length, 1);
     assert.ok(
       pages.every((page) => page.game.host === null),
       `hosts ${pages.map((page) => page.game.host)}`,

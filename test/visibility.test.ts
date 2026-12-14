@@ -38,7 +38,7 @@ const room = (roomKind: BS.RoomKind, isAdmin: boolean, isOwner: boolean): BS.Roo
   isAdmin,
   world: {
     id: "world-1",
-    name: "Lantern Garden",
+    name: "Test World",
     description: "",
     imageUrl: null,
     bannerUrl: null,

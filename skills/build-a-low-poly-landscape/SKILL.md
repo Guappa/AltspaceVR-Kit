@@ -57,7 +57,7 @@ metadata:
   own mesh (a foot band and a crown band, with the crown's radius and the height it starts at), and before placing a
   piece drop rays round both bands: ground or a structure higher than the band leaves free there is a clip (a canopy in a
   railing, a trunk in a bank, a bush in a wall). Footprints keep pieces off each other, off fence spans and off the space
-  a future tower or a walking enemy fills. Fixed pieces (lanterns, signs) take the nearest clear spot instead of their
+  a future tower or a walking enemy fills. Fixed pieces (lamps, signs) take the nearest clear spot instead of their
   exact one.
 - Measure every rule against a piece's whole footprint (crown included), never its centre: a boulder centred 2 m from the
   road still lies across it. Keep clear where people walk, not only where things stand: stair feet, door fronts, the
@@ -69,7 +69,7 @@ metadata:
   fallen wood at the feet of trees and rocks, flowers in patches. Uniform random scatter reads as dropped.
 - Fences run as connected lines along straight, level stretches, each span sharing the next one's post and the run ending
   on a single post; a span laid along a curve's direction swings across the road. Turning copies apart is for natural
-  pieces only: turned fences and lanterns point anywhere. A lantern's arm reaches over open ground, never toward a wall.
+  pieces only: turned fences and lamps point anywhere. A lamp's arm reaches over open ground, never toward a wall.
 - A branching shape (a tree's trunk, roots and limbs) is one welded surface: a stick skeleton wrapped by Blender's Skin
   modifier, rounded once and decimated back to big facets (about a quarter), with a little random bulge. Separate tubes
   never join cleanly: same-width tubes lying on each other slice into slivers, a narrower limb on a flat top leaves a
@@ -87,7 +87,7 @@ metadata:
   them shows in one eye only, which flat Play mode never shows. Either needs no script, keeps static batching and costs
   no draw call, where a transform clip per tree costs a draw each. The second UV channel is free only on probe-lit
   meshes, so a lightmapped mesh that sways takes a BS/Mobile shader with its share in a vertex colour.
-- Small static dressing (tufts, flowers, bushes, rocks, logs, fences, lanterns) is merged into one mesh per square of
+- Small static dressing (tufts, flowers, bushes, rocks, logs, fences, lamps) is merged into one mesh per square of
   ground ([optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md) has the merge and the square's
   size) and lightmapped with the map's own models: placed one by one, every tuft is a draw call and hundreds stand in
   view. Only what moves, sways or the page and hook-ups look up by name stays a piece.

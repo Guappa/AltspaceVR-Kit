@@ -33,22 +33,22 @@ describe("a reset during a slow connection", () => {
     network.delays = ({ to, message }) => (to === guest && message.tag === SNAPSHOT_TAG ? 15_000 : 0);
     network.stateDelays = (page, path) => (page === host && path === PATHS.host ? 500 : 0);
     await untilHosting(guest);
-    guest.garden.gold = 9;
-    await runAs(guest, () => guest.owned.write(guest.goldKey, 9));
+    guest.board.coins = 9;
+    await runAs(guest, () => guest.owned.write(guest.coinsKey, 9));
     await advance(1500);
     assert.equal(guest.game.isHost(), false);
     assert.equal(guest.game.host, host.uid);
     const from = elapsed();
-    await runAs(guest, () => guest.owned.write(guest.goldKey, 1));
+    await runAs(guest, () => guest.owned.write(guest.coinsKey, 1));
     await advance(2000);
     assert.deepEqual(
       network.writes.filter((write) => write.at >= from && write.by === guest.uid),
       [],
     );
-    assert.equal(network.valueAt(PATHS.gold), host.garden.gold);
-    await runAs(guest, () => guest.requests.send({ plot: "rose", level: 1 }));
+    assert.equal(network.valueAt(PATHS.coins), host.board.coins);
+    await runAs(guest, () => guest.requests.send({ slot: "a1", level: 1 }));
     await advance(500);
-    assert.equal(host.garden.plots.rose, 1);
+    assert.equal(host.board.slots.a1, 1);
   });
 
   it("does not claim while forty own writes queue and the host's beats wait behind the burst", async () => {
@@ -163,11 +163,11 @@ describe("a reset during a slow connection", () => {
     await untilHosting(guest);
     assert.ok(host.game.claimEpisode);
     const from = elapsed();
-    guest.garden.gold = 9;
-    await runAs(guest, () => guest.owned.write(guest.goldKey, 9));
+    guest.board.coins = 9;
+    await runAs(guest, () => guest.owned.write(guest.coinsKey, 9));
     await advance(3000);
     assert.equal(guest.game.isHost(), true);
-    assert.ok(network.writes.filter((write) => write.at >= from && write.path === PATHS.gold).length <= 7);
+    assert.ok(network.writes.filter((write) => write.at >= from && write.path === PATHS.coins).length <= 7);
     await advance(2000);
     assert.equal(guest.game.isHost(), false);
   });
@@ -178,8 +178,8 @@ describe("a reset during a slow connection", () => {
     network.stateDelays = (page, path) =>
       page === guest && path === PATHS.host && network.valueAt(path) === host.uid ? 90_000 : 0;
     await untilHosting(guest);
-    guest.garden.gold = 9;
-    await runAs(guest, () => guest.owned.write(guest.goldKey, 9));
+    guest.board.coins = 9;
+    await runAs(guest, () => guest.owned.write(guest.coinsKey, 9));
     await advance(35_000);
     assert.equal(host.game.claimEpisode, undefined);
     assert.equal(guest.game.claimEpisode, undefined);
@@ -188,7 +188,9 @@ describe("a reset during a slow connection", () => {
       await advance(5000);
       assert.equal(host.game.isHost() && guest.game.isHost(), true);
       for (const page of [host, guest]) {
-        const restores = network.writes.filter((write) => write.at >= from && write.by === page.uid && write.path === PATHS.gold);
+        const restores = network.writes.filter(
+          (write) => write.at >= from && write.by === page.uid && write.path === PATHS.coins,
+        );
         assert.ok(restores.length <= 5, `${page.uid} restored ${restores.length} times in 5 seconds`);
       }
     }
@@ -199,9 +201,9 @@ describe("a reset during a slow connection", () => {
     network.delays = ({ to }) => (to === guest ? 30_000 : 0);
     network.stateDelays = (page, path) => (page === host && path === PATHS.host ? 500 : 0);
     for (let step = 0; step < 80 && !guest.game.isHost(); step++) await advance(100);
-    network.stateError = (page, path) => (page === guest && path === PATHS.gold ? "rate_limited" : null);
+    network.stateError = (page, path) => (page === guest && path === PATHS.coins ? "rate_limited" : null);
     await runAs(guest, () => {
-      void guest.owned.write(guest.goldKey, 9);
+      void guest.owned.write(guest.coinsKey, 9);
     });
     await advance(2000);
     assert.equal(guest.game.isHost(), false);
@@ -209,7 +211,7 @@ describe("a reset during a slow connection", () => {
     const from = elapsed();
     await advance(4000);
     assert.deepEqual(
-      network.writes.filter((write) => write.at >= from && write.by === guest.uid && write.path === PATHS.gold),
+      network.writes.filter((write) => write.at >= from && write.by === guest.uid && write.path === PATHS.coins),
       [],
     );
   });
@@ -222,9 +224,9 @@ describe("a reset during a slow connection", () => {
     await advance(4000);
     assert.equal(host.game.claimEpisode, undefined);
     for (const value of [8, 9]) {
-      await runAs(guest, () => guest.scene.SpaceStateSet(PATHS.gold, value));
+      await runAs(guest, () => guest.scene.SpaceStateSet(PATHS.coins, value));
       await advance(500);
-      assert.equal(network.valueAt(PATHS.gold), host.garden.gold);
+      assert.equal(network.valueAt(PATHS.coins), host.board.coins);
       await advance(500);
     }
   });
@@ -237,7 +239,7 @@ describe("a reset during a slow connection", () => {
     await advance(500);
     assert.ok(host.game.claimEpisode);
     for (let step = 0; step < 10; step++) {
-      await runAs(troll, () => troll.scene.SpaceStateSet(PATHS.gold, 1000 + step));
+      await runAs(troll, () => troll.scene.SpaceStateSet(PATHS.coins, 1000 + step));
       await advance(500);
     }
     assert.equal(host.game.claimEpisode, undefined);
@@ -251,16 +253,16 @@ describe("a reset during a slow connection", () => {
     let startedAt = 0;
     for (let step = 0; step < 90; step++) {
       if (step % 4 === 0) await runAs(troll, () => troll.scene.SpaceStateSet(PATHS.host, troll.uid));
-      await runAs(troll, () => troll.scene.SpaceStateSet(PATHS.gold, 100_000 + step));
+      await runAs(troll, () => troll.scene.SpaceStateSet(PATHS.coins, 100_000 + step));
       await advance(500);
       startedAt = host.game.claimEpisode?.startedAt ?? startedAt;
     }
     assert.ok(Date.now() - startedAt < 30_000, "the dispute starts over rather than lasting forever");
     await advance(3000);
     assert.equal(host.game.host, host.uid);
-    assert.equal(network.valueAt(PATHS.gold), host.garden.gold);
-    assert.equal(guest.garden.gold, host.garden.gold);
-    const restores = network.writes.filter((write) => write.at >= from && write.by === host.uid && write.path === PATHS.gold);
+    assert.equal(network.valueAt(PATHS.coins), host.board.coins);
+    assert.equal(guest.board.coins, host.board.coins);
+    const restores = network.writes.filter((write) => write.at >= from && write.by === host.uid && write.path === PATHS.coins);
     assert.ok(restores.length <= 50, `${restores.length} restores in 45 seconds`);
   });
 
@@ -272,9 +274,9 @@ describe("a reset during a slow connection", () => {
     await advance(7000);
     assert.equal(guest.game.claimEpisode, undefined);
     for (const value of [8, 9]) {
-      await runAs(host, () => host.scene.SpaceStateSet(PATHS.gold, value));
+      await runAs(host, () => host.scene.SpaceStateSet(PATHS.coins, value));
       await advance(500);
-      assert.equal(network.valueAt(PATHS.gold), guest.garden.gold);
+      assert.equal(network.valueAt(PATHS.coins), guest.board.coins);
       await advance(500);
     }
     await runAs(host, () => host.link.beat({ id: "break", elapsedSeconds: 1 }));
@@ -286,22 +288,22 @@ describe("a reset during a slow connection", () => {
   it("never admits an unsent superseded value as an owned echo", async () => {
     const { network, host, guest } = await hostedRoom();
     const seen: unknown[] = [];
-    host.store.watch(PATHS.gold, (value) => seen.push(value));
-    network.stateError = (page, path) => (page === host && path === PATHS.gold ? "rate_limited" : null);
+    host.store.watch(PATHS.coins, (value) => seen.push(value));
+    network.stateError = (page, path) => (page === host && path === PATHS.coins ? "rate_limited" : null);
     await runAs(host, () => {
-      host.garden.gold = 1;
-      void host.owned.write(host.goldKey, 1);
+      host.board.coins = 1;
+      void host.owned.write(host.coinsKey, 1);
     });
     await runAs(host, () => {
-      host.garden.gold = 2;
-      void host.owned.write(host.goldKey, 2);
+      host.board.coins = 2;
+      void host.owned.write(host.coinsKey, 2);
     });
-    await runAs(guest, () => guest.scene.SpaceStateSet(PATHS.gold, 1));
+    await runAs(guest, () => guest.scene.SpaceStateSet(PATHS.coins, 1));
     await advance(200);
     assert.deepEqual(seen, []);
     network.stateError = () => null;
     await advance(1000);
     assert.deepEqual(seen, [2]);
-    assert.equal(network.valueAt(PATHS.gold), 2);
+    assert.equal(network.valueAt(PATHS.coins), 2);
   });
 });

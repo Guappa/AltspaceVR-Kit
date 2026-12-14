@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { DEFAULT_THEME, offerOverflow, type OfferFace } from "../src/ui/index.ts";
 
-const FACE: OfferFace = { image: "lantern.png", title: "Lantern", line: "Lights the path", price: "40 gold", badge: null };
+const FACE: OfferFace = { image: "light.png", title: "Light", line: "Lights the path", price: "40 coins", badge: null };
 
 describe("an offer card's fit", () => {
   it("passes a short title and lines that wrap", () => {
@@ -13,7 +13,7 @@ describe("an offer card's fit", () => {
   });
 
   it("flags a title too wide for the card's one title row", () => {
-    assert.equal(offerOverflow({ ...FACE, title: "An Exceedingly Bright Lantern" }, DEFAULT_THEME).length, 1);
+    assert.equal(offerOverflow({ ...FACE, title: "An Exceedingly Bright Light" }, DEFAULT_THEME).length, 1);
   });
 
   it("flags a line and notes that wrap past the rows the menu's panel holds", () => {

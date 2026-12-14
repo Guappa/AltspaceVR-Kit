@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import { type DeviceStorage, savedChoices } from "../src/sdk/index.ts";
 
-const KEY = "garden.settings";
+const KEY = "game.settings";
 const DEFAULTS = { volume: 0.5, glow: "amber", music: true };
 
 function memoryStorage(): DeviceStorage & { kept: Map<string, unknown> } {

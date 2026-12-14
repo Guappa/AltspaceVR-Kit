@@ -19,11 +19,11 @@ it("escapes a semicolon in the price, which the card would read as a second stat
 it("shows a followed offer's own face, not the first one's", (context) => {
   const { panel, cards, elements } = stubUi(context);
   const card = offerCard(panel, {} as BS.UIElement, themeWith({}), offer({}));
-  card.follow(offer({ title: "Torch", price: "60 tokens", line: "Burns for an hour", badge: "gold:NEW" }));
+  card.follow(offer({ title: "Lamp", price: "60 tokens", line: "Lasts for an hour", badge: "gold:NEW" }));
   const made = cards[0] as Made & { title: string; stats: string; badges: string };
-  assert.equal(made.title, "Torch");
+  assert.equal(made.title, "Lamp");
   assert.equal(made.stats, "60 tokens");
   assert.equal(made.badges, "gold:NEW");
   const words = elements.filter((element) => element.parent === made && !element.destroyed).map((element) => element.text);
-  assert.deepEqual(words, ["Burns for an hour"]);
+  assert.deepEqual(words, ["Lasts for an hour"]);
 });

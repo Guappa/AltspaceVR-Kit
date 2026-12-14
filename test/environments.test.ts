@@ -234,7 +234,7 @@ const options = (extra: Partial<EnvironmentOptions> = {}): EnvironmentOptions =>
   presets: PRESETS,
   initial: "day",
   ...SCENE,
-  effects: ["fireworks", "lanterns"],
+  effects: ["fireworks", "confetti"],
   switchers: { uids: [playerOf(NAMED).uid] },
   ...extra,
 });
@@ -373,11 +373,11 @@ describe("the room's look", () => {
 
   it("fires an effect once on every page that hears it, and never for a player who arrives after", async () => {
     const world = await plaza(3);
-    await act(world.pages[NAMED]!, () => world.looks[NAMED]!.fire("lanterns"));
+    await act(world.pages[NAMED]!, () => world.looks[NAMED]!.fire("confetti"));
     await advance(5000);
     for (const page of world.pages) {
       assert.deepEqual(effectsSent(world, page), [1]);
-      assert.deepEqual(world.effectsHeard.get(page.uid), ["lanterns"]);
+      assert.deepEqual(world.effectsHeard.get(page.uid), ["confetti"]);
     }
     await act(world.pages[OWNER]!, () => world.looks[OWNER]!.switchTo("night"));
     await advance(2000);
@@ -435,10 +435,10 @@ describe("the room's look", () => {
     const world = await plaza(3);
     await act(world.pages[OWNER]!, () => {
       world.looks[OWNER]!.fire("fireworks");
-      world.looks[OWNER]!.fire("lanterns");
+      world.looks[OWNER]!.fire("confetti");
     });
     await advance(3000);
-    for (const page of world.pages) assert.deepEqual(world.effectsHeard.get(page.uid), ["fireworks", "lanterns"]);
+    for (const page of world.pages) assert.deepEqual(world.effectsHeard.get(page.uid), ["fireworks", "confetti"]);
   });
 
   it("publishes the newest switch when a page that becomes host serves its own waiting presses", async () => {
@@ -499,9 +499,9 @@ describe("the room's look", () => {
   it("fires both of two effects players press at once, and counts each answered only once it is served", async () => {
     const world = await plaza(3);
     await act(world.pages[OWNER]!, () => world.looks[OWNER]!.fire("fireworks"));
-    await act(world.pages[NAMED]!, () => world.looks[NAMED]!.fire("lanterns"));
+    await act(world.pages[NAMED]!, () => world.looks[NAMED]!.fire("confetti"));
     await advance(5000);
-    for (const page of world.pages) assert.deepEqual([...world.effectsHeard.get(page.uid)!].sort(), ["fireworks", "lanterns"]);
+    for (const page of world.pages) assert.deepEqual([...world.effectsHeard.get(page.uid)!].sort(), ["confetti", "fireworks"]);
   });
 
   it("hosts with no granted switchers when the page taking over missed the latest change to them", async () => {
@@ -584,13 +584,13 @@ describe("the room's look", () => {
     world.network.drops = ({ from, to }) => from === owner && to === host;
     await act(owner, () => {
       world.looks[OWNER]!.fire("fireworks");
-      world.looks[OWNER]!.fire("lanterns");
+      world.looks[OWNER]!.fire("confetti");
     });
     await advance(500);
     await leave(world.network, host.uid);
     world.network.drops = () => false;
     await advance(5000);
     assert.equal(owner.game.isHost(), true);
-    for (const page of world.pages.slice(1)) assert.deepEqual(world.effectsHeard.get(page.uid), ["fireworks", "lanterns"]);
+    for (const page of world.pages.slice(1)) assert.deepEqual(world.effectsHeard.get(page.uid), ["fireworks", "confetti"]);
   });
 });

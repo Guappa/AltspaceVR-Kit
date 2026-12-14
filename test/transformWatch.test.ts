@@ -20,10 +20,10 @@ function watchedObject(): { object: BS.GameObject; move(): void; watched: () => 
 it("tells every watcher of a shared object when it moves", () => {
   const { object, move } = watchedObject();
   const heard: string[] = [];
-  watchTransform(object, [position], () => heard.push("garden"));
+  watchTransform(object, [position], () => heard.push("yard"));
   watchTransform(object, [position], () => heard.push("harbour"));
   move();
-  assert.deepEqual(heard, ["garden", "harbour"]);
+  assert.deepEqual(heard, ["yard", "harbour"]);
 });
 
 it("watches every property any watcher asked for", () => {

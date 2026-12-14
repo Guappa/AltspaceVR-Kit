@@ -165,11 +165,11 @@ with the Builder's checklist on
 ```ts
 import { watchControls, wireMounts } from "altspacevr-kit/features";
 
-const mounts = await wireMounts(scene, store, room, { path: "meadow.mounts", tag: "meadow-mounts", graphs: ["Pony1", "Pony2"] });
+const mounts = await wireMounts(scene, store, room, { path: "game.mounts", tag: "game-mounts", graphs: ["Mount1", "Mount2"] });
 watchControls(scene, { scheme: "steer", onChange: (intents) => mounts.steer(intents) });
-ponyTargets.forEach((target, pony) => target.On("click", () => mounts.ride(pony)));
+mountTargets.forEach((target, mount) => target.On("click", () => mounts.ride(mount)));
 offButton.On("click", () => mounts.dismount());
-const { rider, riderName, mine, asking } = mounts.view(ponyShown);
+const { rider, riderName, mine, asking } = mounts.view(mountShown);
 ```
 
 - The rider lock is a key the host owns, one per mount. A ride goes to the first who asks and to nobody else until it

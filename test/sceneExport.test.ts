@@ -145,7 +145,7 @@ describe("sceneExportProblems", () => {
 
 describe("bindSceneExport", () => {
   it("binds every exported object from the object table with no bridge call", async () => {
-    const { scene, askedPaths } = sceneHolding(["Root/Hall/Door", "Root/Hall/Lever", "Root/Hall/Bell", "Root/Garden/Door"]);
+    const { scene, askedPaths } = sceneHolding(["Root/Hall/Door", "Root/Hall/Lever", "Root/Hall/Bell", "Root/Yard/Door"]);
     const { result: bound, warned } = await quietly(() => bindSceneExport(scene, hall));
     assert.deepEqual(askedPaths, []);
     assert.deepEqual(warned, []);

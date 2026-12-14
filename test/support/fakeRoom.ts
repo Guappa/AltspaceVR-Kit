@@ -132,9 +132,9 @@ export interface Member {
   skew: number;
 }
 
-export interface Garden {
-  gold: number;
-  plots: Record<string, number>;
+export interface Board {
+  coins: number;
+  slots: Record<string, number>;
   round: number;
   turnedDown: number;
   snapshotsHeard: number;
@@ -154,14 +154,14 @@ export interface FakePage {
   view: Map<string, Member>;
   scene: FakeScene;
   game: HostedRoom;
-  garden: Garden;
+  board: Board;
   store: Store;
   link: SnapshotLink<{ t: number }>;
-  requests: Requests<PlotRequest>;
+  requests: Requests<SlotRequest>;
   builds: RoomBuilds;
   handover: RoomHandover;
   owned: OwnedWrites;
-  goldKey: OwnedKey;
+  coinsKey: OwnedKey;
   notices: UpdateNotice[];
 }
 
@@ -264,7 +264,7 @@ export class Network {
   writes: { at: number; by: string | undefined; path: string; value: unknown }[] = [];
   oneShots: { from: string; tag: unknown; at: number }[] = [];
   served: string[] = [];
-  // the plots whose presses reached a page that ran the game when it heard them
+  // the slots whose presses reached a page that ran the game when it heard them
   reachedHost = new Set<string>();
   resets = 0;
   roundOn = false;
@@ -346,7 +346,7 @@ export class Network {
       if (this.drops(delivery)) continue;
       const data = JSON.stringify(message);
       this.deliver(to, this.latency + this.delays(delivery), () => {
-        if (to.game.isHost() && message.tag === REQUEST_TAG) this.reachedHost.add(String(message.plot));
+        if (to.game.isHost() && message.tag === REQUEST_TAG) this.reachedHost.add(String(message.slot));
         to.scene.emit("one-shot", { data, fromId: from.sessionId, fromAdmin: from.uid === this.owner });
       });
     }
@@ -364,55 +364,55 @@ export class Network {
 }
 
 export const PATHS = {
-  host: "garden.host",
-  alive: "garden.alive",
-  builds: "garden.builds",
-  gold: "garden.gold",
-  plots: "garden.plots",
+  host: "game.host",
+  alive: "game.alive",
+  builds: "game.builds",
+  coins: "game.coins",
+  slots: "game.slots",
 };
-export const REQUEST_TAG = "garden";
-export const SNAPSHOT_TAG = "garden-snapshot";
-export const START_GOLD = 100;
-export const PLOT_PRICE = 10;
+export const REQUEST_TAG = "game";
+export const SNAPSHOT_TAG = "game-snapshot";
+export const START_COINS = 100;
+export const SLOT_PRICE = 10;
 const SNAPSHOT_MS = 500;
 const BEAT_MS = 1000;
 
-export interface PlotRequest {
-  plot: string;
+export interface SlotRequest {
+  slot: string;
   level: number;
 }
 
-const readPlant = (message: Record<string, unknown>): PlotRequest | null =>
-  typeof message.plot === "string" && Number.isInteger(message.level)
-    ? { plot: message.plot, level: message.level as number }
+const readSlotRequest = (message: Record<string, unknown>): SlotRequest | null =>
+  typeof message.slot === "string" && Number.isInteger(message.level)
+    ? { slot: message.slot, level: message.level as number }
     : null;
 
-// the host grows a plot only one level past what it has, so a press sent again after it was served is turned down
-function serveGarden(network: Network, page: FakePage): void {
-  const { garden, store } = page;
+// the host raises a slot only one level past what it has, so a press sent again after it was served is turned down
+function serveBoard(network: Network, page: FakePage): void {
+  const { board, store } = page;
   page.requests.serve((request, by) => {
-    const have = garden.plots[request.plot] ?? 0;
+    const have = board.slots[request.slot] ?? 0;
     if (request.level !== have + 1) {
-      garden.turnedDown += 1;
+      board.turnedDown += 1;
       return;
     }
-    network.served.push(`${by}:${request.plot}:${request.level}`);
-    garden.plots[request.plot] = request.level;
-    garden.gold -= PLOT_PRICE;
-    void store.write(`${PATHS.plots}.${request.plot}`, request.level, "Plots");
-    void page.owned.write(page.goldKey, garden.gold);
+    network.served.push(`${by}:${request.slot}:${request.level}`);
+    board.slots[request.slot] = request.level;
+    board.coins -= SLOT_PRICE;
+    void store.write(`${PATHS.slots}.${request.slot}`, request.level, "Slots");
+    void page.owned.write(page.coinsKey, board.coins);
   });
 }
 
-async function followGarden(page: FakePage): Promise<void> {
-  const { store, game, garden } = page;
-  garden.gold = ((await store.read(PATHS.gold, "Gold")) as number | undefined) ?? START_GOLD;
-  garden.plots = { ...((await store.read(PATHS.plots, "Plots")) as Record<string, number> | undefined) };
-  store.watch(PATHS.gold, (value) => {
-    if (!game.isHost() && typeof value === "number") garden.gold = value;
+async function followBoard(page: FakePage): Promise<void> {
+  const { store, game, board } = page;
+  board.coins = ((await store.read(PATHS.coins, "Coins")) as number | undefined) ?? START_COINS;
+  board.slots = { ...((await store.read(PATHS.slots, "Slots")) as Record<string, number> | undefined) };
+  store.watch(PATHS.coins, (value) => {
+    if (!game.isHost() && typeof value === "number") board.coins = value;
   });
-  store.watch(PATHS.plots, (value) => {
-    if (!game.isHost()) garden.plots = { ...(value as Record<string, number> | undefined) };
+  store.watch(PATHS.slots, (value) => {
+    if (!game.isHost()) board.slots = { ...(value as Record<string, number> | undefined) };
   });
 }
 
@@ -439,18 +439,18 @@ async function boot(network: Network, page: FakePage): Promise<void> {
     read: (message) => (message.snapshot ? { t: Number(message.t) } : null),
   });
   page.link.onSnapshot(() => {
-    page.garden.snapshotsHeard += 1;
+    page.board.snapshotsHeard += 1;
   });
-  const answered = (request: PlotRequest): boolean => (page.garden.plots[request.plot] ?? 0) >= request.level;
-  page.requests = wireRequests(scene, page.game, { tag: REQUEST_TAG, read: readPlant, answered }, { heartbeat: page.link });
-  await followGarden(page);
-  page.goldKey = { path: PATHS.gold, feature: "Gold", current: () => page.garden.gold };
-  page.owned = guardOwned(store, page.game, [page.goldKey]);
-  serveGarden(network, page);
+  const answered = (request: SlotRequest): boolean => (page.board.slots[request.slot] ?? 0) >= request.level;
+  page.requests = wireRequests(scene, page.game, { tag: REQUEST_TAG, read: readSlotRequest, answered }, { heartbeat: page.link });
+  await followBoard(page);
+  page.coinsKey = { path: PATHS.coins, feature: "Coins", current: () => page.board.coins };
+  page.owned = guardOwned(store, page.game, [page.coinsKey]);
+  serveBoard(network, page);
   page.builds = await wireBuilds(store, page.game, { buildsPath: PATHS.builds, build: page.build });
   const resetGame = async (): Promise<void> => {
     network.resets += 1;
-    await store.write(PATHS.plots, {}, "Plots");
+    await store.write(PATHS.slots, {}, "Slots");
   };
   page.handover = await wireRoom(scene, store, page.game, page.link, {
     hostPath: PATHS.host,
@@ -460,7 +460,7 @@ async function boot(network: Network, page: FakePage): Promise<void> {
     resetGame,
   });
   watchForUpdates(page.game, page.builds, {
-    scriptUrl: "https://example.test/garden/script.js",
+    scriptUrl: "https://example.test/game/script.js",
     onUpdate: (notice) => page.notices.push(notice),
   });
   hostTalks(network, page);
@@ -507,7 +507,7 @@ export async function join(network: Network, player: Player, build: BuildStamp):
     group: "main",
     queued: [],
     view,
-    garden: { gold: START_GOLD, plots: {}, round: 0, turnedDown: 0, snapshotsHeard: 0 },
+    board: { coins: START_COINS, slots: {}, round: 0, turnedDown: 0, snapshotsHeard: 0 },
     notices: [],
   } as unknown as FakePage;
   page.scene = new FakeScene(network, page);

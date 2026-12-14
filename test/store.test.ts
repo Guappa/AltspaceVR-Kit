@@ -12,7 +12,7 @@ function stateScene(refuse = false) {
     On: (_event, handler) => {
       deliver = (detail) => handler({ detail });
     },
-    SpaceStateGet: async (path) => (path === "garden.remote" ? 7 : undefined),
+    SpaceStateGet: async (path) => (path === "game.remote" ? 7 : undefined),
     SpaceStateSet: async (path, value) => {
       if (refuse) throw { code: "rate-limited" };
       written.push([path, value]);
@@ -28,48 +28,48 @@ function watchedStore(context: TestContext, refuse = false) {
   const state = stateScene(refuse);
   const store = createStore(state.scene);
   const seen: [unknown, boolean][] = [];
-  store.watch("garden.plots", (value, live) => seen.push([value, live]));
+  store.watch("game.slots", (value, live) => seen.push([value, live]));
   return { ...state, store, seen, settle: () => context.mock.timers.tick(100) };
 }
 
 describe("the space-state store", () => {
   it("waits for a write's burst of leaves to end and hands its watchers the whole value once", (context) => {
     const { leaves, seen, settle } = watchedStore(context);
-    leaves([{ path: "garden.plots", deleted: true }]);
-    leaves([leaf("garden.plots.rose", 2)]);
-    leaves([leaf("garden.plots.tulip", 1)]);
+    leaves([{ path: "game.slots", deleted: true }]);
+    leaves([leaf("game.slots.a1", 2)]);
+    leaves([leaf("game.slots.b2", 1)]);
     settle();
-    assert.deepEqual(seen, [[{ rose: 2, tulip: 1 }, true]]);
+    assert.deepEqual(seen, [[{ a1: 2, b2: 1 }, true]]);
   });
 
   it("hands a joining page's catch-up over as not live", (context) => {
     const { leaves, seen, settle } = watchedStore(context);
-    leaves([leaf("garden.plots.rose", 2)], true);
+    leaves([leaf("game.slots.a1", 2)], true);
     settle();
-    assert.deepEqual(seen, [[{ rose: 2 }, false]]);
+    assert.deepEqual(seen, [[{ a1: 2 }, false]]);
   });
 
   it("keeps a change its screen turns away from every watcher", (context) => {
     const { store, leaves, seen, settle } = watchedStore(context);
-    store.screen("garden.plots", (value) => (value as Record<string, number>).rose !== 99);
-    leaves([leaf("garden.plots.rose", 99)]);
+    store.screen("game.slots", (value) => (value as Record<string, number>).a1 !== 99);
+    leaves([leaf("game.slots.a1", 99)]);
     settle();
     assert.deepEqual(seen, []);
   });
 
   it("keeps a write on this client alone while state isn't shared, and says it stayed", async (context) => {
     const { store, written, seen, settle } = watchedStore(context);
-    assert.equal(await store.share("garden.plots", { rose: 1 }, "Plots"), false);
+    assert.equal(await store.share("game.slots", { a1: 1 }, "Slots"), false);
     settle();
     assert.deepEqual(written, []);
-    assert.deepEqual(seen, [[{ rose: 1 }, true]]);
+    assert.deepEqual(seen, [[{ a1: 1 }, true]]);
   });
 
   it("leaves a refused write unshown and warns once with the app's code", async (context) => {
     const warned = context.mock.method(console, "warn", () => {});
     const { store, settle, seen } = watchedStore(context, true);
     store.shared = true;
-    assert.equal(await store.share("garden.plots", { rose: 1 }, "Plots"), false);
+    assert.equal(await store.share("game.slots", { a1: 1 }, "Slots"), false);
     settle();
     assert.deepEqual(seen, []);
     assert.equal(warned.mock.callCount(), 1);
@@ -78,31 +78,31 @@ describe("the space-state store", () => {
 
   it("drops a leaf a player writes under a prototype's name, so no page's objects pick it up", (context) => {
     const { leaves, seen, settle } = watchedStore(context);
-    leaves([leaf("garden.plots.__proto__.isSpaceAdmin", true), leaf("garden.plots.constructor.prototype.isOwner", true)]);
+    leaves([leaf("game.slots.__proto__.isSpaceAdmin", true), leaf("game.slots.constructor.prototype.isOwner", true)]);
     leaves([
-      { path: "garden.plots", value: JSON.parse('{"__proto__":{"isHost":true}}'), deleted: false },
-      leaf("garden.plots.rose", 2),
+      { path: "game.slots", value: JSON.parse('{"__proto__":{"isHost":true}}'), deleted: false },
+      leaf("game.slots.a1", 2),
     ]);
     settle();
     const probe: Record<string, unknown> = {};
     assert.deepEqual([probe.isSpaceAdmin, probe.isOwner, probe.isHost], [undefined, undefined, undefined]);
-    assert.deepEqual(seen, [[{ rose: 2 }, true]]);
+    assert.deepEqual(seen, [[{ a1: 2 }, true]]);
   });
 
   it("reads what it holds, then asks the app for what it doesn't", async (context) => {
     const { store, leaves } = watchedStore(context);
-    leaves([leaf("garden.gold", 5)]);
+    leaves([leaf("game.gold", 5)]);
     store.shared = true;
-    assert.equal(await store.read("garden.gold", "Gold"), 5);
-    assert.equal(await store.read("garden.remote", "Remote"), 7);
+    assert.equal(await store.read("game.gold", "Gold"), 5);
+    assert.equal(await store.read("game.remote", "Remote"), 7);
   });
 });
 
 describe("two stored values", () => {
   it("are the same whatever order their members came in, and with empty members dropped", () => {
-    assert.equal(sameStoredValue({ rose: 1, tulip: { level: 2 } }, { tulip: { level: 2 }, rose: 1 }), true);
-    assert.equal(sameStoredValue({ rose: 1, weed: undefined, bed: {} }, { rose: 1 }), true);
-    assert.equal(sameStoredValue({ rose: 1 }, { rose: 2 }), false);
+    assert.equal(sameStoredValue({ a1: 1, b2: { level: 2 } }, { b2: { level: 2 }, a1: 1 }), true);
+    assert.equal(sameStoredValue({ a1: 1, weed: undefined, bed: {} }, { a1: 1 }), true);
+    assert.equal(sameStoredValue({ a1: 1 }, { a1: 2 }), false);
     assert.equal(sameStoredValue([1, 2], { 0: 1, 1: 2 }), false);
   });
 });

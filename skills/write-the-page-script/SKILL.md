@@ -97,8 +97,8 @@ metadata:
   with the kit's `keyPart`, which keeps text that fits and turns longer text into the same short hash on every page,
   and carry the original in the value. The kit's store refuses a key past the limits before the app does, with a
   console line naming the key and the part, so Play mode catches it too.
-- JSON space state keeps an object as its leaves: `SpaceStateSet("pad.Pad1", { tower, tier })` arrives in the
-  `space-state` event as `pad.Pad1.tower` and `pad.Pad1.tier`, never as `pad.Pad1`. A watcher on the object's own path
+- JSON space state keeps an object as its leaves: `SpaceStateSet("board.Slot1", { piece, tier })` arrives in the
+  `space-state` event as `board.Slot1.piece` and `board.Slot1.tier`, never as `board.Slot1`. A watcher on the object's own path
   hears nothing (a plain number works, which hides the bug), so keep the leaves and rebuild a watched path's object
   from every leaf under it, and clear them all on a `full` snapshot.
 - Every leaf comes as its own event, and `SpaceStateSet` on a path that holds a value first deletes each old leaf, one

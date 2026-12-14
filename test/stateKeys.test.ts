@@ -9,13 +9,13 @@ const SPELLED_OUT = Array.from(APP_UID, (character) => character.codePointAt(0)!
 afterEach(() => mock.restoreAll());
 
 it("accepts a key whose every part fits and names what breaks the limits", () => {
-  assert.equal(stateKeyProblem(`garden.requests.${APP_UID}`), null);
-  assert.equal(stateKeyProblem(`garden.${"a".repeat(STATE_KEY_LIMITS.partCharacters)}`), null);
-  assert.match(stateKeyProblem(`garden.requests.${SPELLED_OUT}`)!, /95 characters, over the 64/);
-  assert.match(stateKeyProblem("garden..plots")!, /empty/);
-  assert.match(stateKeyProblem("garden.plots.")!, /empty/);
+  assert.equal(stateKeyProblem(`game.requests.${APP_UID}`), null);
+  assert.equal(stateKeyProblem(`game.${"a".repeat(STATE_KEY_LIMITS.partCharacters)}`), null);
+  assert.match(stateKeyProblem(`game.requests.${SPELLED_OUT}`)!, /95 characters, over the 64/);
+  assert.match(stateKeyProblem("game..slots")!, /empty/);
+  assert.match(stateKeyProblem("game.slots.")!, /empty/);
   for (const part of ["__proto__", "prototype", "constructor"]) {
-    assert.match(stateKeyProblem(`garden.${part}.rose`)!, /prototype/);
+    assert.match(stateKeyProblem(`game.${part}.a1`)!, /prototype/);
     assert.notEqual(keyPart(part), part);
   }
   assert.match(
@@ -29,16 +29,16 @@ it("accepts a key whose every part fits and names what breaks the limits", () =>
 });
 
 it("holds a part with characters the app encodes to its encoded byte limit", () => {
-  assert.equal(stateKeyProblem(`garden.${"ö".repeat(23)}`), null);
-  assert.match(stateKeyProblem(`garden.${"ö".repeat(24)}`)!, /48 UTF-8 bytes, over the 47/);
-  assert.match(stateKeyProblem(`garden.${"a b".repeat(16)}`)!, /UTF-8 bytes/);
+  assert.equal(stateKeyProblem(`game.${"ö".repeat(23)}`), null);
+  assert.match(stateKeyProblem(`game.${"ö".repeat(24)}`)!, /48 UTF-8 bytes, over the 47/);
+  assert.match(stateKeyProblem(`game.${"a b".repeat(16)}`)!, /UTF-8 bytes/);
 });
 
 it("checks every member name of an object, as each becomes a part of the key it lands under", () => {
-  assert.equal(stateWriteProblem("garden.plots", { rose: { tier: 2 } }), null);
-  assert.match(stateWriteProblem("garden.plots", { rose: { [SPELLED_OUT]: 2 } })!, /over the 64/);
-  assert.equal(stateWriteProblem("garden.plots", [SPELLED_OUT]), null);
-  assert.equal(stateWriteProblem("garden.plots", { rose: 1, [SPELLED_OUT]: undefined }), null);
+  assert.equal(stateWriteProblem("game.slots", { a1: { tier: 2 } }), null);
+  assert.match(stateWriteProblem("game.slots", { a1: { [SPELLED_OUT]: 2 } })!, /over the 64/);
+  assert.equal(stateWriteProblem("game.slots", [SPELLED_OUT]), null);
+  assert.equal(stateWriteProblem("game.slots", { a1: 1, [SPELLED_OUT]: undefined }), null);
 });
 
 it("measures the whole key as the app sends it, each encoded part as ':' and the base64url of its UTF-8", () => {
@@ -53,11 +53,11 @@ it("measures the whole key as the app sends it, each encoded part as ':' and the
 });
 
 it("refuses half of a surrogate pair, which the app cannot encode apart from another half", () => {
-  assert.match(stateKeyProblem("garden.\uD800")!, /surrogate/);
-  assert.match(stateKeyProblem("garden.b\uDC00")!, /surrogate/);
-  assert.equal(stateKeyProblem("garden.\u{1F339}"), null);
+  assert.match(stateKeyProblem("game.\uD800")!, /surrogate/);
+  assert.match(stateKeyProblem("game.b\uDC00")!, /surrogate/);
+  assert.equal(stateKeyProblem("game.\u{1F3B2}"), null);
   assert.notEqual(keyPart("\uD800"), keyPart("\uDC00"));
-  assert.equal(stateKeyProblem(`garden.${keyPart("\uD800")}`), null);
+  assert.equal(stateKeyProblem(`game.${keyPart("\uD800")}`), null);
 });
 
 it("never hands out text it kept as it is that a hash could also be", () => {
@@ -71,11 +71,11 @@ it("never hands out text it kept as it is that a hash could also be", () => {
 it("keeps text that fits a part and makes longer text the same short part on every page", () => {
   assert.equal(keyPart(APP_UID), APP_UID);
   const shortened = keyPart(SPELLED_OUT);
-  assert.equal(stateKeyProblem(`garden.requests.${shortened}`), null);
+  assert.equal(stateKeyProblem(`game.requests.${shortened}`), null);
   assert.equal(shortened, keyPart(SPELLED_OUT));
   assert.notEqual(shortened, keyPart(`${SPELLED_OUT}0`));
-  assert.equal(stateKeyProblem(`garden.${keyPart("lantern.east")}`), null);
-  assert.equal(stateKeyProblem(`garden.${keyPart("")}`), null);
+  assert.equal(stateKeyProblem(`game.${keyPart("light.east")}`), null);
+  assert.equal(stateKeyProblem(`game.${keyPart("")}`), null);
 });
 
 it("refuses a write past the limits before the app sees it, and says so once per key", async () => {
@@ -91,11 +91,11 @@ it("refuses a write past the limits before the app sees it, and says so once per
   };
   const store = createStore(scene);
   store.shared = true;
-  const tooLong = `garden.requests.${SPELLED_OUT}`;
+  const tooLong = `game.requests.${SPELLED_OUT}`;
   assert.equal(await store.share(tooLong, { at: 1 }, "Requests"), false);
   assert.equal(await store.share(tooLong, { at: 2 }, "Requests"), false);
-  assert.equal(await store.share(`garden.requests.${keyPart(SPELLED_OUT)}`, { uid: SPELLED_OUT }, "Requests"), true);
-  assert.deepEqual(written, [`garden.requests.${keyPart(SPELLED_OUT)}`]);
+  assert.equal(await store.share(`game.requests.${keyPart(SPELLED_OUT)}`, { uid: SPELLED_OUT }, "Requests"), true);
+  assert.deepEqual(written, [`game.requests.${keyPart(SPELLED_OUT)}`]);
   assert.equal(warned.length, 1);
   assert.match(warned[0]!, /^Requests: .* is not a key the app accepts .*keyPart/);
 });

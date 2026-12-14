@@ -20,24 +20,24 @@ Each area imports only the ones below it, and Biome fails the lint on an import 
 | `altspacevr-kit/features` | Features many worlds share: version boards, HTML screens on the world's browser texture, the score server link, play credits and dealt secrets on it, arcade stations, the drop-and-merge template, tables of seated players taking turns with hands sealed by their host, mounts one player rides at a time, the room's look switched between presets and faded by a graph, controller and keyboard input as named intents, shows and rides played from one shared start, each player's own comfort choices, XP rewards, and objects shown only to the world's owner or a room's admins, or only in some instances. | `math`, `sdk`, `ui`, `net` |
 | `altspacevr-kit/checks/*` | The shared Biome config, the style rules, the boot check, the jscpd base and a CI template. | |
 
-Nothing in the kit names a world or a world's things; the world passes in what is its own. A lantern garden, say:
+Nothing in the kit names a world or a world's things; the world passes in what is its own. A game, say:
 
 ```ts
 import { guardOwned, watchForUpdates, wireBuilds, wireRequests, wireRoom, wireSnapshots } from "altspacevr-kit/net";
 import { createStore, sharedStateAvailable } from "altspacevr-kit/sdk";
 
 const store = createStore(scene);
-const link = wireSnapshots(scene, garden, { tag: "lantern-garden-snapshot", read: readGardenSnapshot });
-const channel = { tag: "lantern-garden", read: readGardenRequest, answered: lanternLit };
-const requests = wireRequests(scene, garden, channel, { heartbeat: link });
-store.shared = await sharedStateAvailable(scene, "garden.host", "the lanterns and the score");
-const owned = guardOwned(store, garden, [{ path: "garden.score", feature: "Score", current: () => garden.score }]);
-const builds = await wireBuilds(store, garden, { buildsPath: "garden.builds", build: GARDEN_BUILD });
-const room = await wireRoom(scene, store, garden, link, { hostPath: "garden.host", alivePath: "garden.alive", builds, resetGame });
-watchForUpdates(garden, builds, { scriptUrl: new URL("script.js", location.href).href, onUpdate: showUpdateNotice });
+const link = wireSnapshots(scene, game, { tag: "game-snapshot", read: readGameSnapshot });
+const channel = { tag: "game", read: readGameRequest, answered: requestServed };
+const requests = wireRequests(scene, game, channel, { heartbeat: link });
+store.shared = await sharedStateAvailable(scene, "game.host", "the board and the score");
+const owned = guardOwned(store, game, [{ path: "game.score", feature: "Score", current: () => game.score }]);
+const builds = await wireBuilds(store, game, { buildsPath: "game.builds", build: GAME_BUILD });
+const room = await wireRoom(scene, store, game, link, { hostPath: "game.host", alivePath: "game.alive", builds, resetGame });
+watchForUpdates(game, builds, { scriptUrl: new URL("script.js", location.href).href, onUpdate: showUpdateNotice });
 ```
 
-`garden` is the world's `HostedRoom`: who hosts, whether this page only watches, who is in the room. Its `me()` returns
+`game` is the world's `HostedRoom`: who hosts, whether this page only watches, who is in the room. Its `me()` returns
 `localPlayer(scene)?.uid`, which finds this page's player in the room's list when the app's `localUser` carries only a
 session id or the not-joined placeholder, and is undefined until the app names the player. The host writes the
 keys it owns through `owned.write`, so the guard tells its own writes from anyone else's, and calls
@@ -60,7 +60,7 @@ turns longer text, or text with a dot, into the same short hash on every page; t
 ```ts
 import { keyPart } from "altspacevr-kit/sdk";
 
-await store.write(`garden.wishes.${keyPart(uid)}`, { uid, wish }, "Wishes");
+await store.write(`game.progress.${keyPart(uid)}`, { uid, progress }, "Progress");
 ```
 
 Every panel and radial button comes from `altspacevr-kit/ui`, and the style rule `constructsUi` fails a world's test on a
@@ -78,17 +78,17 @@ option that applies only some of the time hides with `show(false)` and keeps its
 import { board, openPanel, radialMenu, DEFAULT_THEME } from "altspacevr-kit/ui";
 
 const radial = radialMenu(ownsWorld(scene));
-radial.add({ label: "Light the lanterns", press: () => requests.send({ kind: "light" }) });
-radial.add({ label: "Reset the garden", ownerOnly: true, press: () => requests.send({ kind: "reset" }) });
-const opened = await openPanel(scene, "GardenSign", "the sign at the garden's entrance", [400, 475]);
+radial.add({ label: "Start a round", press: () => requests.send({ kind: "start" }) });
+radial.add({ label: "Reset the game", ownerOnly: true, press: () => requests.send({ kind: "reset" }) });
+const opened = await openPanel(scene, "InfoSign", "the sign at the room's entrance", [400, 475]);
 if (opened) {
   const layout = [
-    { kind: "line", key: "lit", variant: "title" },
-    { kind: "line", key: "keepers", variant: "body", gapAbove: 8 },
+    { kind: "line", key: "score", variant: "title" },
+    { kind: "line", key: "players", variant: "body", gapAbove: 8 },
   ] as const;
   const sign = board(opened, DEFAULT_THEME, { face: "painted", layout });
-  const keepers = { names: garden.keeperNames(), compose: (names: readonly string[]) => `Kept by ${names.join(", ")}` };
-  sign.set({ lines: { lit: `${garden.lit} lanterns lit`, keepers } });
+  const players = { names: game.playerNames(), compose: (names: readonly string[]) => `Played by ${names.join(", ")}` };
+  sign.set({ lines: { score: `${game.score} points`, players } });
 }
 ```
 
@@ -120,10 +120,10 @@ come from it. Rows travel as bare arrays, and a row that fails any check turns t
 ```ts
 import { FIELDS, packRecord, readRecord, type Schema } from "altspacevr-kit/net";
 
-const LANTERN: Schema<Lantern> = { id: FIELDS.count, glow: FIELDS.decimal(2), colour: FIELDS.oneOf(COLOURS) };
-const GARDEN: Schema<GardenSnapshot> = { t: FIELDS.decimal(3), lanterns: FIELDS.listOf(FIELDS.rowOf(LANTERN)) };
-const readGardenSnapshot = (message: unknown): GardenSnapshot | null => readRecord(message, GARDEN);
-link.send(packRecord(snapshot, GARDEN));
+const LIGHT: Schema<Light> = { id: FIELDS.count, glow: FIELDS.decimal(2), colour: FIELDS.oneOf(COLOURS) };
+const GAME: Schema<GameSnapshot> = { t: FIELDS.decimal(3), lights: FIELDS.listOf(FIELDS.rowOf(LIGHT)) };
+const readGameSnapshot = (message: unknown): GameSnapshot | null => readRecord(message, GAME);
+link.send(packRecord(snapshot, GAME));
 ```
 
 Each build knows itself: the world's build script stamps a `BuildStamp` (`id`, `builtAt`, a `compatibility` number
@@ -153,12 +153,12 @@ import { carriesSceneBuild, placeBeside } from "altspacevr-kit/sdk";
 import { vec } from "altspacevr-kit/math";
 import { DEFAULT_THEME, floatingPanel } from "altspacevr-kit/ui";
 
-const status = versionStatus(GARDEN_WORDS.version);
+const status = versionStatus(GAME_WORDS.version);
 if (!(await carriesSceneBuild(scene, SCENE_STAMP))) status.holdForScene();
-watchForUpdates(garden, builds, { ...watching, onUpdate: (notice) => status.follow(notice, () => garden.phase !== "dusk") });
+watchForUpdates(game, builds, { ...watching, onUpdate: (notice) => status.follow(notice, () => game.phase !== "playing") });
 const opened = await floatingPanel("VersionBoard", [380, 400]);
 placeBeside(opened.holder, sign, vec(1.8, 0, 0));
-versionBoard(opened, DEFAULT_THEME, { version: GARDEN_BUILD.version, notes: GARDEN_NOTES, words: GARDEN_WORDS.version, status });
+versionBoard(opened, DEFAULT_THEME, { version: GAME_BUILD.version, notes: GAME_NOTES, words: GAME_WORDS.version, status });
 ```
 
 The build script stops on `notesProblem(notes, version)`: notes missing for the version, not one-line texts, or more
@@ -220,7 +220,7 @@ import en from "./words/en.json" with { type: "json" };
 import sv from "./words/sv.json" with { type: "json" };
 
 const words = pageWords({ en, sv }, { fallback: "en" });
-title.set(words.say("lanterns", { count: garden.lit }));
+title.set(words.say("points", { count: game.score }));
 const odds = words.number(pick.chance, { style: "percent" });
 const writeTitle = words.fitted(titleElement, skin.title, measure);
 writeTitle("welcome", { name: player.name });
@@ -331,16 +331,16 @@ record into a start and plays it:
 import { runShow } from "altspacevr-kit/features";
 import { timelineStartedAt, type Timeline } from "altspacevr-kit/math";
 
-const LANTERN_SHOW: Timeline<"rise" | "burst" | "glow"> = {
+const LIGHT_SHOW: Timeline<"rise" | "burst" | "glow"> = {
   cues: [{ name: "rise", at: 0 }, { name: "burst", at: 12 }, { name: "glow", at: 14.5 }],
   lastsSeconds: 40,
 };
 const startedAt = timelineStartedAt(record, heardLive, Date.now());
-const show = runShow(LANTERN_SHOW, {
+const show = runShow(LIGHT_SHOW, {
   startedAt,
   onCue: (cue, secondsInto) => {
-    if (cue.name === "burst") bursts.burstAt(lanternTop);
-    else void lanterns.CrossFadeInFixedTime(cue.name, 0.2, 0, secondsInto);
+    if (cue.name === "burst") bursts.burstAt(stageTop);
+    else void lights.CrossFadeInFixedTime(cue.name, 0.2, 0, secondsInto);
   },
   onEnd: () => bringRiderHome(),
 });
@@ -370,7 +370,7 @@ const pond = await surfaceArea(pondZone, null);
 pond.change(frozen ? { physics_move_acceleration: 2.2, physics_move_speed: 3 } : null);
 const stopAim = wireScreenAim(quad, layout.region, (point) => moveCrosshair(point));
 const comfort = comfortSettings();
-comfort.watch(({ reducedFlashing }) => lanternFlicker(!reducedFlashing));
+comfort.watch(({ reducedFlashing }) => lightFlicker(!reducedFlashing));
 const todays = seededRandom(dailySeed(Date.now(), "route"));
 const todaysRoute = shuffled(STOPS, (bound) => Math.floor(todays() * bound));
 ```
@@ -448,11 +448,11 @@ holder` adds as `XpRewards`:
 ```ts
 import { roundsHeldHere, wireXpRewards } from "altspacevr-kit/features";
 
-const xp = await wireXpRewards(scene, garden, ["round_won", "game_finished"], {
+const xp = await wireXpRewards(scene, game, ["round_won", "game_finished"], {
   onWeeklyLimitReached: () => showNote(words.weeklyLimit),
 });
 const held = roundsHeldHere();
-xp?.onStatus(() => lanternGlow(xp.canEarn("game_finished")));
+xp?.onStatus(() => lightGlow(xp.canEarn("game_finished")));
 
 function roundFinished(gameId: string, round: number, rounds: number): void {
   held.roundDone(gameId, round);
@@ -493,11 +493,11 @@ const rules = {
   sizes: [14, 19, 25, 31, 38, 46, 55, 64, 75, 88, 102].map((radius, index) => ({ radius, score: 2 + index * (index + 3) })),
   dropSizes: 5,
 };
-const game = dropAndMergeGame(rules);
+const dropAndMerge = dropAndMergeGame(rules);
 const near = [false, false];
 zones.forEach((zone, machine) => watchLocalPresence(zone, (inside) => (near[machine] = inside)));
-const machines = await wireStations(scene, store, garden, {
-  path: "garden.machines", tag: "garden-machines", count: 2, game, tickMs: 1000 / rules.ticksPerSecond,
+const machines = await wireStations(scene, store, game, {
+  path: "game.machines", tag: "game-machines", count: 2, game: dropAndMerge, tickMs: 1000 / rules.ticksPerSecond,
   near: (machine) => near[machine]!,
   scores: { server: scoreServer(scene, { url: SCORES_URL, tell }), game: "drop-and-merge" },
 });
@@ -553,13 +553,13 @@ import { watchLocalPresence } from "altspacevr-kit/sdk";
 
 const near = [false, false];
 tableZones.forEach((zone, table) => watchLocalPresence(zone, (inside) => (near[table] = inside)));
-const tables = await wireTables(scene, store, garden, builds, {
-  path: "garden.tables", tag: "garden-tables", count: 2, seats: 4, game: lanternRace,
+const tables = await wireTables(scene, store, game, builds, {
+  path: "game.tables", tag: "game-tables", count: 2, seats: 4, game: race,
   rules: { minPlayers: 2, turnSeconds: 20, freeAfterMissedTurns: 3 },
   near: (table) => near[table]!,
 });
 seatObjects[0][1].On("click", () => tables.sit(0, 1));
-pushButton.On("click", () => tables.act(0, { lanterns: 2 }));
+pushButton.On("click", () => tables.act(0, { steps: 2 }));
 const { seats, actor, myTurn, secondsLeft, state } = tables.view(0);
 ```
 
@@ -592,9 +592,9 @@ import { checkShowdown, dealSealed, openSeat, publishSealKey, sealContext, sealK
 import { shuffled } from "altspacevr-kit/math";
 import { deviceStorage } from "altspacevr-kit/sdk";
 
-const keys = await sealKeys(deviceStorage(warn), "garden");
+const keys = await sealKeys(deviceStorage(warn), "game");
 await publishSealKey(scene, keys);
-const context = (seat: number): string => sealContext("garden-tables", 0, dealId, seat);
+const context = (seat: number): string => sealContext("game-tables", 0, dealId, seat);
 await tables.hostChange(0, async ({ seats }) => {
   const pile = shuffled(TILES);
   const hands = new Map<number, { items: string[]; publicKey: string }>();
@@ -623,8 +623,8 @@ holds as data, and the scene's environment graph (built by the Unity package's `
 ```ts
 import { wireEnvironment } from "altspacevr-kit/features";
 
-const look = await wireEnvironment(scene, store, garden, {
-  path: "garden.look", tag: "garden-look", graph: "environment",
+const look = await wireEnvironment(scene, store, game, {
+  path: "game.look", tag: "game-look", graph: "environment",
   skies: ["clear", "stars"], particles: ["snowfall"], effects: ["fireworks"],
   base: { fog: { colour: "#9fb4c8", density: 0.012 }, sky: "clear", shaderFloats: { _Frost: 0 }, particles: { snowfall: false } },
   presets: { day: {}, night: { fog: { colour: "#0b1020" }, sky: "stars" }, winter: { shaderFloats: { _Frost: 1 }, particles: { snowfall: true } } },
@@ -675,8 +675,8 @@ A world with several areas follows one current area the host decides, as `skills
 import { travelVeil, wireAreaTravel } from "altspacevr-kit/features";
 
 const veil = await travelVeil(veilShell, { sounds: veilShell.GetComponent(BS.CT.AudioSource) });
-const travel = await wireAreaTravel(scene, store, garden, {
-  path: "garden.area", tag: "garden-area", initial: "hall",
+const travel = await wireAreaTravel(scene, store, game, {
+  path: "game.area", tag: "game-area", initial: "hall",
   areas: {
     hall: { arrival: { point: vec(0, 0, 0), yaw: 0 }, zone: hallZone },
     yard: { arrival: { point: vec(40, 0, 12), yaw: 90 }, zone: yardZone, veil: { tint: dusk, glow: amber } },
@@ -717,14 +717,14 @@ wants; it never moves the body.
 ```ts
 import { CONTROL_SCHEMES, rebindControls, watchControls, wireMounts } from "altspacevr-kit/features";
 
-const mounts = await wireMounts(scene, store, garden, {
-  path: "garden.mounts", tag: "garden-mounts", graphs: ["Pony1", "Pony2"],
+const mounts = await wireMounts(scene, store, game, {
+  path: "game.mounts", tag: "game-mounts", graphs: ["Mount1", "Mount2"],
   timing: { homeAfterSeconds: 120 },
 });
 const scheme = rebindControls(CONTROL_SCHEMES.steer, { keyButtons: { exit: ["Return"] } });
 watchControls(scene, { scheme, onChange: (intents) => mounts.steer(intents) });
-ponyTargets.forEach((target, pony) => target.On("click", () => mounts.ride(pony)));
-const { rider, riderName, mine, asking } = mounts.view(pony);
+mountTargets.forEach((target, mount) => target.On("click", () => mounts.ride(mount)));
+const { rider, riderName, mine, asking } = mounts.view(mount);
 ```
 
 `ride` and `leave` go to the host as requests naming the ride they mean; the host keeps one record per mount under

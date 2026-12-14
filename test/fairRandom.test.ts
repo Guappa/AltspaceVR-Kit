@@ -28,13 +28,13 @@ it("picks every number about as often from the platform's own source", () => {
 });
 
 it("shuffles a copy into some order of the same items, alike from the same seed", () => {
-  const lanterns = ["amber", "blue", "green", "red", "white"];
-  const mixed = shuffled(lanterns);
-  assert.deepEqual([...mixed].sort(), lanterns);
-  assert.deepEqual(lanterns, ["amber", "blue", "green", "red", "white"]);
+  const colours = ["amber", "blue", "green", "red", "white"];
+  const mixed = shuffled(colours);
+  assert.deepEqual([...mixed].sort(), colours);
+  assert.deepEqual(colours, ["amber", "blue", "green", "red", "white"]);
   const fromSeed = (): string[] => {
     const random = seededRandom(42);
-    return shuffled(lanterns, (bound) => Math.floor(random() * bound));
+    return shuffled(colours, (bound) => Math.floor(random() * bound));
   };
   assert.deepEqual(fromSeed(), fromSeed());
 });

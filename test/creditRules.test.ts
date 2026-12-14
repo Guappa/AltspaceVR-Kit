@@ -76,7 +76,7 @@ describe("a world's ledger rules", () => {
     context.mock.method(console, "error", () => undefined);
     const handle = scoreKeeper({
       worldId: "1",
-      worldOrigin: "https://lantern-garden.example",
+      worldOrigin: "https://world.example",
       games: {},
       store: {} as never,
       ledger: { ...RULES, startBalance: -1 },

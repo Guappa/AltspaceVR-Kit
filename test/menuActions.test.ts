@@ -48,8 +48,8 @@ it("keeps actions together at the end when none of them is a danger", (context) 
 const HELD: HeldItem = {
   heading: "Carried",
   offersHeading: "Available",
-  image: "lantern.png",
-  title: "Lantern",
+  image: "light.png",
+  title: "Light",
   line: "Lights the path",
   notes: ["Lasts all night"],
   stats: "2 improvements",
@@ -85,7 +85,7 @@ it("builds the held panel left of a divider and headed offers, with wrapped deta
   assert.equal(elements.find((element) => element.text === HELD.offersHeading)!.parent, offers);
   const picture = elements.find((element) => element.styles.backgroundImage);
   assert.equal(picture!.parent, held);
-  assert.match(String(picture!.styles.backgroundImage), /^https:\/\/example.com\/lantern.png\?visit=/);
+  assert.match(String(picture!.styles.backgroundImage), /^https:\/\/example.com\/light.png\?visit=/);
   const words = elements.filter((element) => element.parent === held && element.text !== undefined);
   assert.deepEqual(
     words.map((element) => element.text),

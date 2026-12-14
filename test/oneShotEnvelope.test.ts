@@ -4,7 +4,7 @@ import type { HostedRoom } from "../src/net/index.ts";
 import { wireRequests } from "../src/net/requests.ts";
 import { wireSnapshots } from "../src/net/snapshotLink.ts";
 
-const TAG = "garden";
+const TAG = "game";
 
 function sceneRecording(): {
   scene: BS.Scene;
@@ -43,10 +43,10 @@ it("keeps a request's own tag and press id over fields of the same name in the r
     read: () => null,
     answered: () => false,
   });
-  requests.send({ tag: "elsewhere", pressId: "forged", plot: "rose" });
+  requests.send({ tag: "elsewhere", pressId: "forged", slot: "a1" });
   assert.equal(sent[0]?.tag, TAG);
   assert.notEqual(sent[0]?.pressId, "forged");
-  assert.equal(sent[0]?.plot, "rose");
+  assert.equal(sent[0]?.slot, "a1");
 });
 
 it("keeps a snapshot's own tag over a field of the same name in what it packs", () => {
@@ -61,12 +61,12 @@ it("forgets a sender gone quiet, so a flood after a long silence is named again"
   const { scene, hear } = sceneRecording();
   const requests = wireRequests(scene, roomHostedBy("uid-host", "uid-host"), {
     tag: TAG,
-    read: (message) => (typeof message.plot === "string" ? { plot: message.plot } : null),
+    read: (message) => (typeof message.slot === "string" ? { slot: message.slot } : null),
     answered: () => false,
   });
   requests.serve(() => {});
   const flood = (): void => {
-    for (let press = 0; press < 12; press++) hear("session-troll", { tag: TAG, plot: `plot-${press}` });
+    for (let press = 0; press < 12; press++) hear("session-troll", { tag: TAG, slot: `slot-${press}` });
   };
   flood();
   assert.equal(warnings.mock.callCount(), 1);

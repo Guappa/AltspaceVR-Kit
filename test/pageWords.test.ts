@@ -5,18 +5,18 @@ import { PageElement, pageDocument } from "./support/pageDom.ts";
 
 // what a world's language files hold, one per language
 const en = {
-  welcome: "Welcome to the garden, {name}",
-  lanterns: { one: "{count} lantern lit", other: "{count} lanterns lit" },
+  welcome: "Welcome to the game, {name}",
+  lights: { one: "{count} light on", other: "{count} lights on" },
   odds: "Comes up {chance} of the time",
 };
 const sv = {
   welcome: "Välkommen till trädgården, {name}",
-  lanterns: { one: "{count} lykta tänd", other: "{count} lyktor tända" },
+  lights: { one: "{count} lampa tänd", other: "{count} lampor tända" },
   odds: "Kommer upp {chance} av gångerna",
 };
 const ru = {
   welcome: "Добро пожаловать в сад, {name}",
-  lanterns: { one: "{count} фонарь", few: "{count} фонаря", many: "{count} фонарей", other: "{count} фонаря" },
+  lights: { one: "{count} лампа", few: "{count} лампы", many: "{count} ламп", other: "{count} лампы" },
   odds: "Выпадает в {chance} случаев",
 };
 const CATALOG = { en, sv, ru };
@@ -27,12 +27,12 @@ describe("page words", () => {
     const words = pageWords(CATALOG, { fallback: "en", browserLanguages: ["sv-SE"] });
     assert.equal(words.language, "sv");
     assert.equal(words.say("welcome", { name: "Anna" }), "Välkommen till trädgården, Anna");
-    assert.equal(words.say("lanterns", { count: 1 }), "1 lykta tänd");
-    assert.equal(words.say("lanterns", { count: 12_500 }), `12${NO_BREAK_SPACE}500 lyktor tända`);
+    assert.equal(words.say("lights", { count: 1 }), "1 lampa tänd");
+    assert.equal(words.say("lights", { count: 12_500 }), `12${NO_BREAK_SPACE}500 lampor tända`);
     const russian = pageWords(CATALOG, { fallback: "en", browserLanguages: ["ru"] });
     assert.deepEqual(
-      [1, 3, 5, 21].map((count) => russian.say("lanterns", { count })),
-      ["1 фонарь", "3 фонаря", "5 фонарей", "21 фонарь"],
+      [1, 3, 5, 21].map((count) => russian.say("lights", { count })),
+      ["1 лампа", "3 лампы", "5 ламп", "21 лампа"],
     );
     assert.equal(words.number(0.05, { style: "percent" }), `5${NO_BREAK_SPACE}%`);
   });
@@ -50,7 +50,7 @@ describe("page words", () => {
     );
     const words = pageWords(CATALOG, { fallback: "en", browserLanguages: ["sv"] });
     assert.ok(words.useLanguage("Russian"));
-    assert.equal(words.say("lanterns", { count: 2 }), "2 фонаря");
+    assert.equal(words.say("lights", { count: 2 }), "2 лампы");
     assert.equal(words.useLanguage("Russian"), false);
   });
 
@@ -66,7 +66,7 @@ describe("page words", () => {
     assert.equal(warned.length, 2);
     const russianPartial: MessageCatalog<string> = { en, ru: { welcome: ru.welcome, odds: ru.odds } };
     const russian = pageWords(russianPartial, { fallback: "en", browserLanguages: ["ru"] });
-    assert.equal(russian.say("lanterns", { count: 21 }), "21 lanterns lit", "the fallback row's own plural rules");
+    assert.equal(russian.say("lights", { count: 21 }), "21 lights on", "the fallback row's own plural rules");
   });
 
   it("writes a row into a board's element through the board's text fit", (context) => {
@@ -94,8 +94,8 @@ describe("a world's language files", () => {
     const problems = catalogProblems(
       {
         en,
-        sv: { welcome: "Välkommen, {player}", lanterns: sv.lanterns, extra: "Hej" },
-        ru: { ...ru, lanterns: { one: "{count} фонарь", other: "{count} фонаря" } },
+        sv: { welcome: "Välkommen, {player}", lights: sv.lights, extra: "Hej" },
+        ru: { ...ru, lights: { one: "{count} лампа", other: "{count} лампы" } },
         "not a language": en,
       },
       "en",
@@ -104,7 +104,7 @@ describe("a world's language files", () => {
     assert.match(problems[0]!, /sv has no row "odds"/);
     assert.match(problems[1]!, /sv has a row "extra"/);
     assert.match(problems[2]!, /sv's "welcome" fills \{player\} where the fallback fills \{name\}/);
-    assert.match(problems[3]!, /ru's "lanterns" .* lacks the few, many forms/);
+    assert.match(problems[3]!, /ru's "lights" .* lacks the few, many forms/);
     assert.match(problems[4]!, /"not a language" isn't a language tag/);
     assert.match(catalogProblems({ sv }, "en")[0]!, /no file for the fallback language "en"/);
   });
