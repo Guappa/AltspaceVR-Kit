@@ -4,7 +4,6 @@ import { clientPoint, sheetMapping, screenArea } from "../src/features/pageScree
 import { screenPacer, type ScreenClock } from "../src/features/pageScreens/pacer.ts";
 import {
   canvasTextMeasure,
-  compactNumber,
   compactNumbers,
   fitPageText,
   PAGE_TEXT_FLOOR,
@@ -115,9 +114,9 @@ it("shortens long numbers before the type gets small, and keeps them in full whi
   const measure = (text: string, font: string): number => text.length * Number(/ (\d+)px/.exec(font)![1]);
   const style = { family: "sans-serif", size: 30, minimum: 18, width: 400 };
   assert.deepEqual(fitPageText("99999 gold coins", style, measure), { text: "99999 gold coins", size: 25 });
-  assert.deepEqual(fitPageText("999999 gold 102400 coins", style, measure), { text: "1M gold 102k coins", size: 22 });
-  assert.equal(compactNumbers("12500 and 1250000 but 9999"), "12.5k and 1.3M but 9999");
-  assert.equal(compactNumber(999_999), "1M");
+  assert.deepEqual(fitPageText("999999 gold 102400 coins", style, measure), { text: "1.00M gold 102k coins", size: 19 });
+  assert.equal(compactNumbers("12500 and 1250000 but 9999"), "12.5k and 1.25M but 9999");
+  assert.equal(compactNumbers("999999 and 1250000000 and 4000000000000000000000000000000000000"), "1.00M and 1.25B and 4.00e36");
 });
 
 it("leaves decimals, times and dates whole, and shortens a number that ends a sentence", () => {

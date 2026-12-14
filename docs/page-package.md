@@ -13,7 +13,7 @@ Each area imports only the ones below it, and Biome fails the lint on an import 
 
 | Import | Holds | May import |
 | --- | --- | --- |
-| `altspacevr-kit/math` | Plain maths every page computes alike: vector and quaternion maths, readers for numbers off the wire, a seeded random, fades eased at a capped rate, wall-clock cycles that put every page at the same moment, a day's shared seed, timelines of cues from one start, an aim filter for a shaking laser, unbiased crypto picks and shuffles, hashes, and deterministic 2D circle physics in whole numbers. No SDK. | nothing |
+| `altspacevr-kit/math` | Plain maths every page computes alike: vector and quaternion maths, readers for numbers off the wire, a seeded random, fades eased at a capped rate, wall-clock cycles that put every page at the same moment, a day's shared seed, timelines of cues from one start, an aim filter for a shaking laser, big numbers named by scale (12.5M, 1.23e45), unbiased crypto picks and shuffles, hashes, and deterministic 2D circle physics in whole numbers. No SDK. | nothing |
 | `altspacevr-kit/sdk` | With `ui`, the only code that touches `BS.*`: the app's type declarations, the space-state store and its key limits, which player this page is, settings kept on the device, presence in a trigger zone, one-shot parsing, whether the local player owns the world, what the app has of the undocumented component bridge (renderer colours, particle stop and play), pools of scene-built effects and sounds, areas that change how the player moves, and the reader of the objects Unity's scene export marks. | `math` |
 | `altspacevr-kit/ui` | Everything a world draws on a panel or the radial menu, in one theme: panels, cards, titles, read-outs, buttons, toggles, sliders, offer cards, menus of them, boards and radial options; and the world's words in the player's language. | `math`, `sdk` |
 | `altspacevr-kit/net` | Host election over the newest build in the room, silence takeover, the alive stamp and the empty-room reset, updates while people play, the snapshot link and its phase beat, a schema that packs, reads and checks what a snapshot carries, requests that resend until answered, are capped per sender and say whether the world's owner sent them, the host's guard over the keys it owns, and deterministic sessions: one page plays, the rest replay its inputs. | `math`, `sdk` |
@@ -238,6 +238,27 @@ every plural form a language needs and lacks.
 `screenPacer` defaults to a 250 ms beat, a 100 ms change request and three changed faces per animation frame;
 call `request()` after changes and `force()` after a press. `register()` returns an unregister callback; dispose
 the pacer and sheet when removing the UI. Canvas measurements are memoised and invalidated when fonts finish loading.
+
+An idle or incremental game's numbers, and a score that runs long, read through `formatBigNumber` in
+`altspacevr-kit/math`: three significant figures with a short-scale name (`1.00k`, `12.5M`, `456B`, on through `Dc`
+for a decillion), then scientific notation (`1.23e45`). Rounding carries into the next name, so 999,950 reads `1.00M`.
+
+```ts
+import { formatBigNumber } from "altspacevr-kit/math";
+
+formatBigNumber(gold); // "12.5M"
+formatBigNumber(gold, { scientific: true }); // "1.25e7"
+formatBigNumber(10n ** 400n); // "1.00e400": a BigInt or a string of digits passes Number's 1.8e308
+const SCALES: Record<string, readonly string[]> = { sv: [" tn", " mn", " md"] };
+const point = new Intl.NumberFormat(words.language).formatToParts(1.5).find((part) => part.type === "decimal")?.value;
+const shown = formatBigNumber(gold, { suffixes: SCALES[words.language], decimalSeparator: point });
+writeTitle("goldHeld", { gold: shown });
+```
+
+A world in more than one language keeps its scale names per language beside its words and passes the formatted text
+as a string value, which `say` leaves as it is; past a language's last name the number reads in scientific notation.
+Negatives keep their sign, infinities read `∞`, and NaN or a string that isn't whole digits throws, saying why.
+The text fit shortens a board's long numbers with it too.
 
 The neutral skin uses solid `--board-background`, `--board-title-background`, `--board-card-background`,
 `--board-plaque-background` and `--board-action-background` tokens, with corresponding ink

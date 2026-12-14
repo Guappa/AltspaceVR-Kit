@@ -17,7 +17,8 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   round from where it got to, and `cycle.ts` places every page at the same moment of a wall-clock cycle, blends round a
   loop of stops and gives one seed for a UTC day (`dailySeed`). `timeline.ts` is a show's cues at seconds after one
   shared start, the moment a page or a late joiner stands at and the start a record yields; `aimFilter.ts` smooths a
-  shaking laser's aim point, hard while it creeps and lightly while it sweeps. `hash.ts` hashes whole numbers and text alike on every engine and keeps a random
+  shaking laser's aim point, hard while it creeps and lightly while it sweeps. `bigNumbers.ts` names a big number by
+  its scale at three significant figures (`12.5M`), then in scientific notation. `hash.ts` hashes whole numbers and text alike on every engine and keeps a random
   state a game can save. `circles/` is deterministic 2D physics in whole fine units: `body.ts` the bodies, world and
   settings, `contacts.ts` pushing pairs apart and off the walls and the bounce and friction after, `step.ts` one fixed
   tick (growth, substeps, sleep, the merge hook over touching pairs in sweep order). A world's game rules (a battle, a

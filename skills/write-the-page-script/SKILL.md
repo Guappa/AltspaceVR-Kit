@@ -345,6 +345,11 @@ metadata:
 - `say(key, values)` fills a row and formats each number for the language with `Intl`, and `number(value, options)`
   formats the rest (a percentage for odds). `fitted(element, style, measure)` writes a row into a page-board element
   through the kit's text fit, which shrinks it to the readable floor and only then shortens it.
+- Idle and incremental games and long scores show numbers with `formatBigNumber` (`altspacevr-kit/math`): `12.5M`,
+  `1.23Dc`, then `1.23e45`, at three significant figures so a ticking counter keeps its width. Keep the count as a
+  BigInt once it can pass 2^53, since a number loses its low digits there and overflows to Infinity past 1.8e308;
+  `formatBigNumber` reads the BigInt directly. Pass the language's scale names as `suffixes` and its decimal separator,
+  and hand the text to `say` as a string value.
 - Fit boards to the longest language, not the first: German and Finnish run long, and a CJK line measures by its own
   glyphs. A world test fits each board's rows in every language.
 - The world's test runs `catalogProblems(catalog, "en")` and expects none: every key in every language, the same
