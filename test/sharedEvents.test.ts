@@ -183,6 +183,49 @@ describe("runSharedEvent", () => {
     assert.deepEqual(heard, ["rest", "unlock"]);
   });
 
+  it("after playing a run from the top, waits for the next run rather than replaying the tail of one under way", () => {
+    const heard: string[] = [];
+    let ends = 0;
+    mock.timers.setTime(9_000);
+    runSharedEvent(DOOR_OPENING, {
+      schedule: { everySeconds: 10, epoch: 0 },
+      lateJoin: "from-start",
+      onCue: (cue) => heard.push(`${cue.name}@${Date.now()}`),
+      onEnd: () => {
+        ends += 1;
+      },
+    });
+    for (let second = 0; second < 11; second += 1) mock.timers.tick(1_000);
+    assert.deepEqual(heard, ["unlock@9000", "swing@11000", "rest@15000", "unlock@20000"]);
+    assert.equal(ends, 1);
+  });
+
+  it("plays none of a new run's first cues after the first of them stops the event", () => {
+    const heard: string[] = [];
+    let ends = 0;
+    const together: Timeline<"lights" | "sound"> = {
+      cues: [
+        { name: "lights", at: 0 },
+        { name: "sound", at: 0 },
+      ],
+      lastsSeconds: 10,
+    };
+    const event = runSharedEvent(together, {
+      schedule: { everySeconds: 10, epoch: 0 },
+      lateJoin: "catch-up",
+      onCue: (cue) => {
+        heard.push(cue.name);
+        if (heard.length === 3) event.stop();
+      },
+      onEnd: () => {
+        ends += 1;
+      },
+    });
+    for (let second = 0; second < 30; second += 1) mock.timers.tick(1_000);
+    assert.deepEqual(heard, ["lights", "sound", "lights"]);
+    assert.equal(ends, 1);
+  });
+
   it("plays from the top for a page that chose it, and nothing for one that sits a one-off out", () => {
     const heard: string[] = [];
     mock.timers.setTime(4_000);

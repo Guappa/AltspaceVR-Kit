@@ -127,7 +127,14 @@ export function createStore(scene: StateScene): Store {
   scene.On("space-state", (event) => apply(event.detail.changes, event.detail.full));
 
   const keepLocally = (path: string, value: unknown): void => apply([{ path, value, deleted: value === undefined }], false);
-  const writes = queueStateWrites((path, value) => scene.SpaceStateSet(path, value), keepLocally);
+  const refuses = (path: string, value: unknown, feature: string): boolean => {
+    const problem = stateWriteProblem(path, value);
+    if (!problem) return false;
+    if (!refusedPaths.has(path)) console.warn(TEXT.store.keyRefused(feature, path, problem));
+    refusedPaths.add(path);
+    return true;
+  };
+  const writes = queueStateWrites((path, value) => scene.SpaceStateSet(path, value), keepLocally, refuses);
 
   const store: Store = {
     shared: false,
@@ -154,18 +161,13 @@ export function createStore(scene: StateScene): Store {
     },
     async share(path, value, feature, allowed = () => true) {
       if (!allowed()) return false;
+      // a plain value turned away here leaves any queued write to the path in place
+      if (typeof value !== "function" && refuses(path, value, feature)) return false;
       const valueNow = (): unknown => (typeof value === "function" ? value() : value);
-      const problem = stateWriteProblem(path, valueNow());
-      if (problem) {
-        if (!refusedPaths.has(path)) console.warn(TEXT.store.keyRefused(feature, path, problem));
-        refusedPaths.add(path);
-        return false;
-      }
-      if (!store.shared) {
-        keepLocally(path, valueNow());
-        return false;
-      }
-      return writes.share(path, valueNow, feature, () => store.shared && allowed());
+      if (store.shared) return writes.share(path, valueNow, feature, () => store.shared && allowed());
+      const local = valueNow();
+      if (!refuses(path, local, feature)) keepLocally(path, local);
+      return false;
     },
   };
   return store;

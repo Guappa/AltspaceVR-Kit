@@ -99,3 +99,28 @@ it("refuses a write past the limits before the app sees it, and says so once per
   assert.equal(warned.length, 1);
   assert.match(warned[0]!, /^Requests: .* is not a key the app accepts .*keyPart/);
 });
+
+it("checks a value written as a function each time it is worked out, and sends the value it checked", async () => {
+  const warned: string[] = [];
+  mock.method(console, "warn", (line: string) => warned.push(line));
+  const written: unknown[] = [];
+  const scene: StateScene = {
+    On: () => undefined,
+    SpaceStateGet: async () => undefined,
+    SpaceStateSet: async (_path, value) => {
+      written.push(value);
+    },
+  };
+  const store = createStore(scene);
+  store.shared = true;
+  let calls = 0;
+  const growing = (): unknown => {
+    calls += 1;
+    return calls === 1 ? { at: 1 } : { [SPELLED_OUT]: 1 };
+  };
+  assert.equal(await store.share("game.requests", growing, "Requests"), true);
+  assert.deepEqual(written, [{ at: 1 }]);
+  assert.equal(await store.share("game.requests", growing, "Requests"), false);
+  assert.deepEqual(written, [{ at: 1 }]);
+  assert.match(warned[0]!, /^Requests: .* is not a key the app accepts/);
+});

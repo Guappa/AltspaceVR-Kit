@@ -1,4 +1,4 @@
-import { type LateJoin, type SharedSchedule, sharedEventPlan } from "../math/sharedEvents.ts";
+import { type LateJoin, runStartAt, type SharedSchedule, sharedEventPlan } from "../math/sharedEvents.ts";
 import type { Timeline, TimelineCue } from "../math/timeline.ts";
 import { runShow, type Show } from "./shows.ts";
 
@@ -20,12 +20,19 @@ export function runSharedEvent<Name extends string>(timeline: Timeline<Name>, op
   const play = (startedAt: number): void => {
     const run = runShow(timeline, {
       startedAt,
-      onCue,
+      onCue: (cue, secondsInto) => {
+        if (!stopped) onCue(cue, secondsInto);
+      },
       clock,
       onEnd: () => {
+        if (stopped) return;
         onEnd?.();
-        if (stopped || "startsAt" in schedule) return;
-        const next = sharedEventPlan(timeline.lastsSeconds, schedule, clock(), "catch-up");
+        if ("startsAt" in schedule) return;
+        // a run played from the top on its own ends inside the next one, so it waits for the run after rather than replay that one's tail
+        const playedFromTop = runStartAt(schedule, startedAt) !== startedAt;
+        const next = playedFromTop
+          ? sharedEventPlan(timeline.lastsSeconds, schedule, clock(), "wait-for-next", Number.MIN_VALUE)
+          : sharedEventPlan(timeline.lastsSeconds, schedule, clock(), "catch-up");
         if (next) play(next.startedAt);
       },
     });
