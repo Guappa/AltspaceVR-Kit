@@ -6,6 +6,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.62.0] - 2026-12-14
+
 ### Added
 
 - Shared events: a page has no shared clock, so `SharedEventRecord` (`altspacevr-kit/math`) carries an event's start
@@ -56,8 +58,6 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   drives on the arrow keys only, `twin-stick` moves on I, J, K and L, and every scheme jumps on Return and gets off on
   Backspace (F still acts). To move a world over: replace each app key in its `rebindControls` calls with another
   key, and update any on-screen help that names W, A, S, D, Space or X.
-
-### Changed
 
 - Every skill's description names what creators ask and the symptoms they see, in their words ("the world stutters
   on Quest", "players see different things", "an admin panel that shows to everyone"), so an agent finds the skill
