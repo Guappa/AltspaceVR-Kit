@@ -6,6 +6,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.61.0] - 2026-12-14
+
 ### Added
 
 - Score server: `/load` answers `savedAt`, the server's time when the slot was last saved (null for a slot never
