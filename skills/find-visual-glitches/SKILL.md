@@ -9,6 +9,9 @@ metadata:
 
 # Find visual glitches
 
+Every scan here reads what the scene already holds, one region at a time, and a scan over a whole scene runs as a
+time-sliced job ([drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md), Keeping the editor responsive).
+
 ## Z-fighting detection
 
 Two scans, both with temporary mesh colliders on a spare layer, removed in a `finally`:

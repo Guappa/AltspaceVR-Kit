@@ -1,6 +1,6 @@
 ---
 name: drive-unity-with-mcp
-description: "Use when an agent inspects, edits or tests a Unity project through MCP for Unity or Creator Works MCP: check the project, choose supported tools, and recover a pending command without running it twice."
+description: "Use when an agent inspects, edits or tests a Unity project through MCP for Unity or Creator Works MCP: check the project, choose supported tools, recover a pending or timed-out command without running it twice, and keep the editor from hanging: checks that only read, one call at a time, long work time-sliced or headless, batched asset writes, and keeping Editor.log."
 metadata:
   category: "start"
   sdk-checked: "4.0.45"
@@ -25,10 +25,8 @@ command if appropriate, ask the creator to do the step in Unity, or mark it unte
 tool, patch serialized scene data, or switch the bridge without asking. The app's player MCP is separate from both
 editor bridges; use [test-in-the-app](../test-in-the-app/SKILL.md) for a running Altspace world.
 
-When a Creator Works write returns pending, check the original command's status using the returned identifiers.
-A timeout doesn't establish whether Unity applied it. Check the original result and the affected state before
-considering a retry. After changing editor scripts, verify successful compilation and check the Console before
-invoking a menu command; an idle editor alone does not establish that it loaded the new code.
+After changing editor scripts, verify successful compilation and check the Console before invoking a menu command; an
+idle editor alone does not establish that it loaded the new code.
 
 If the intended project is closed, let the creator open it for live checks, or use an existing reviewed batch
 validator on a disposable copy. Do not send live calls to a different open project. For a batch check, report
@@ -46,6 +44,41 @@ the validator's own output and compilation errors separately from whether the ed
 - Work in small batches and check each one before the next: read the transforms back, read the console, take
   screenshots from fixed eye-height cameras inside the space, and run the area's checks. Bake once per batch, after the
   edits settle and once the creator agrees.
+
+## Keeping the editor responsive
+
+Every editor call runs on Unity's main thread, and the editor answers nothing else until it returns; script work shows
+no progress bar, so a stuck call looks like a quiet editor.
+
+- **Checks only read.** A check reads the objects already in the scene, a small area at a time (the area a change
+  touched), and never calls a generator or rebuilds geometry in memory to inspect it. Each check carries a guard that
+  fails it when it built anything: no generator entry point ran during it, and the scene's root object count and
+  `Scene.isDirty` are the same after it as before. Temporary probe objects it adds are removed in a `finally`, as below.
+- **One call at a time, each finishing in seconds.** Never send a call while one is pending: it queues behind the stuck
+  one. After a call times out, send nothing more, since it may still finish. Wait, confirm the editor answers with one
+  cheap read (a single object's name), then check whether the timed-out change applied before anything else: with
+  Creator Works, the original command's status from its returned identifiers; otherwise the affected state. Retry only
+  what did not apply.
+- **Long work never runs as one call.** A short call registers a resumable job on `EditorApplication.update` that does
+  a bounded step per tick (about 5 ms, not yet proven) and keeps its cursor even inside a large vertex loop, so the next
+  tick resumes where it stopped. It starts, reports and cancels through
+  [`Progress`](https://docs.unity3d.com/ScriptReference/Progress.html) (shown in the status bar) and writes its result
+  to a file under `Captures/` that the agent reads instead of asking the editor. The agent polls one job at a time and
+  sends no other change until it ends; how often to poll is not yet proven.
+- **Mesh maths runs off the main thread**: read with
+  [`Mesh.AcquireReadOnlyMeshData`](https://docs.unity3d.com/ScriptReference/Mesh.AcquireReadOnlyMeshData.html), compute
+  in a job, check `JobHandle.IsCompleted` on later ticks (never `Schedule().Complete()` inline, which blocks the editor
+  until it ends), and apply with `Mesh.ApplyAndDisposeWritableMeshData` on the main thread.
+- **Headless is for native work that can't be split** (Headless Unity, below): it runs on a disposable copy, and only its
+  results come back.
+- **Asset writes are batched** in bounded groups between
+  [`AssetDatabase.StartAssetEditing`](https://docs.unity3d.com/ScriptReference/AssetDatabase.StartAssetEditing.html)
+  and `StopAssetEditing`, the stop always in a `finally` (an exception otherwise leaves the editor not importing), with
+  `AssetDatabase.SaveAssetIfDirty` at checkpoints and no `AssetDatabase.Refresh` inside a loop. Generated meshes save
+  without lightmap-UV generation while they are being edited, so a save doesn't start a long reimport; their lightmap UVs come once, before the bake ([light-a-world](../light-a-world/SKILL.md)).
+- **Copy `Editor.log` before killing or restarting Unity**
+  ([log files](https://docs.unity3d.com/Manual/log-files.html)): the next start overwrites it, and it is the only record
+  of what the hung call was doing.
 
 ## Unity
 
@@ -84,9 +117,13 @@ the validator's own output and compilation errors separately from whether the ed
 
 - `com.coplaydev.unity-mcp`, pinned to a tag in the manifest; only works while the world's project is open in the editor,
   which auto-starts its HTTP server on `127.0.0.1:8080`. Use the `unity-mcp-skill` skill. Telemetry is off via its pref.
-- **`execute_code` runs on Unity's main thread**: a runaway loop hangs the editor until it is killed. Never iterate a
-  Transform while adding children to it (snapshot `foreach (Transform c in t)` into a list first), and split large
-  generation work into several calls. Use it directly; a call that doesn't return in seconds is stuck.
+- **`execute_code` runs synchronously on Unity's main thread**, and the server's timeout (30 s per command by default
+  over HTTP, read in the [server's source](https://github.com/CoplayDev/unity-mcp)) can't preempt it: a runaway loop
+  hangs the editor until it is killed. Never iterate a Transform while adding children to it (snapshot
+  `foreach (Transform c in t)` into a list first). Use it directly for short steps; long work follows Keeping the editor
+  responsive. `run_tests` with `get_test_job` is already a job you start and poll, and a world's own long tool is a
+  custom tool with start, status and cancel actions and a persistent job id
+  ([polling tools](https://github.com/CoplayDev/unity-mcp/blob/beta/website/docs/guides/custom-tools.md#setting-up-polling)).
 - Probe code that adds temporary colliders removes them in a `finally`: an exception skips the cleanup, and the next scene
   save keeps them as solid walls that block doorways.
 - `execute_code` falls back to the CodeDom compiler (C# 6) unless Roslyn (Microsoft.CodeAnalysis) is installed, when `compiler: "roslyn"` (or `auto`) gives current C#. Under CodeDom: `Object` is ambiguous (write `UnityEngine.Object`), and the safety check blocks

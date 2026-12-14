@@ -33,7 +33,7 @@ metadata:
   are also EditMode tests, so they run unattended: in batch mode on a disposable copy of the project with the Test
   Runner's command-line options, its results file read afterwards
   ([drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md), Headless Unity). The same tests run from the open editor
-  while working.
+  while working, scoped to the area a change touched.
 - With the editor in the background, Play mode does not tick (`Time.frameCount` stays at 1) and the page never gets past
   `bs-loaded`. Turn on Run In Background once from the SDK's Setup panel (`Creator SDK > Setup`) and leave it on: it
   sticks in Player Settings (`runInBackground: 1` in `ProjectSettings.asset`), local multiplayer testing needs it too, and
@@ -117,7 +117,8 @@ metadata:
   the text), reads the active scene against the kit's rules: scenery past the far plane, Baked lights still needing a
   bake, walkable mesh colliders and colliders off their role's layer, objects past Quest's per-object light limit, and
   textures over the Builder's Android size. It is a check a creator or agent chooses to run: it changes nothing, and no
-  build, Play mode or CI waits on it.
+  build, Play mode or CI waits on it. Like any check it only reads, and a scene too large for it to return in seconds
+  follows [drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md), Keeping the editor responsive.
 - Everything comes in one console message grouped by rule. Each rule's heading carries its id in parentheses; each
   finding names the object or asset, the measured number against the kit's, and the skill to read, ten per rule with
   the rest counted. Then come what to check in the Builder, the rules passed, and the rules it could not check and why.

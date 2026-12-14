@@ -40,7 +40,8 @@ that send anyone who lands outside back to the spawn. Cap the arc too with Scene
   footprint, a fenced plot) is inside the map and gets no column: the app's fly-to-target teleport carries a player
   through the air, so a column there catches every flight that passes over it. A column's "nothing walkable near" test
   samples no coarser than the walk grid, or a one-cell walkway (a stair between rails) falls between samples and gets a
-  column on it; the after-check tests every walked spot for a guard, not a sparse grid. The surface guards below are for
+  column on it; the after-check tests every walked spot for a guard, not a sparse grid, run in slices as
+  [drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md) (Keeping the editor responsive) says. The surface guards below are for
   a building's outside, where standing on the roof is out of bounds.
 - Combine these guard volumes as needed:
   - **An out-of-bounds shell** is the main guard: large slabs outside the map's bounds, or from 0.5 m outside a
