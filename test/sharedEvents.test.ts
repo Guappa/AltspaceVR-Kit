@@ -295,13 +295,14 @@ describe("device clock report", () => {
         "// shared-clock-exception: the light's own fade, never shared",
         "const fade = { startsAt: Date.now() };",
         'const note = "Date.now() startsAt";',
+        'void store.share("door.rung", Date.now(), "Door");',
       ].join("\n"),
     );
     assert.deepEqual(
       deviceClockTiming(folder, [file]).map((line) => line.replace(/\\/g, "/")),
-      ["page.ts:1", "page.ts:3", "page.ts:4"],
+      ["page.ts:1", "page.ts:3", "page.ts:4", "page.ts:10"],
     );
-    assert.match(deviceClockReport(folder, [file]), /runSharedEvent[\s\S]*Sync Loop[\s\S]*page\.ts:4$/);
+    assert.match(deviceClockReport(folder, [file]), /runSharedEvent[\s\S]*Sync Loop[\s\S]*page\.ts:10$/);
   });
 
   it("reports nothing for a file with no shared timing", () => {

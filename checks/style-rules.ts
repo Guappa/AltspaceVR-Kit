@@ -211,7 +211,7 @@ export function sentences(root: string, files: readonly string[], leastWords = 3
 const DEVICE_CLOCK = /\b(?:Date\s*\.\s*now|performance\s*\.\s*now)\s*\(|\bnew\s+Date\s*\(/;
 const DEVICE_CLOCK_NAME = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:Date|performance)\s*\.\s*now\s*\(\s*\)\s*;?\s*$/;
 // a time that leaves the page: space state, a one-shot, a store write
-const SHARES_TIME = /\b(?:SpaceStateSet|SetPublicSpaceProps|SetProtectedSpaceProps|OneShot|write)\b/;
+const SHARES_TIME = /\b(?:SpaceStateSet|SetPublicSpaceProps|SetProtectedSpaceProps|OneShot|write|share)\b/;
 // a time that places every page on one moment of a cycle or a stamped start
 const SCHEDULES = /\b(?:cyclePhase|timelineMoment|scheduledEntry|startsAt|stampedAt|epoch)\b/;
 // the shared-event helpers take this page's own clock on purpose and translate it

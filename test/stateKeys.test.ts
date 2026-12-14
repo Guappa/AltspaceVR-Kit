@@ -100,9 +100,7 @@ it("refuses a write past the limits before the app sees it, and says so once per
   assert.match(warned[0]!, /^Requests: .* is not a key the app accepts .*keyPart/);
 });
 
-it("checks a value written as a function each time it is worked out, and sends the value it checked", async () => {
-  const warned: string[] = [];
-  mock.method(console, "warn", (line: string) => warned.push(line));
+function valueRecordingStore(): { written: unknown[]; store: ReturnType<typeof createStore> } {
   const written: unknown[] = [];
   const scene: StateScene = {
     On: () => undefined,
@@ -113,6 +111,13 @@ it("checks a value written as a function each time it is worked out, and sends t
   };
   const store = createStore(scene);
   store.shared = true;
+  return { written, store };
+}
+
+it("checks a value written as a function each time it is worked out, and sends the value it checked", async () => {
+  const warned: string[] = [];
+  mock.method(console, "warn", (line: string) => warned.push(line));
+  const { written, store } = valueRecordingStore();
   let calls = 0;
   const growing = (): unknown => {
     calls += 1;
@@ -126,16 +131,7 @@ it("checks a value written as a function each time it is worked out, and sends t
 });
 
 it("fails only the write whose worked-out value throws, and the path takes the next write", async () => {
-  const written: unknown[] = [];
-  const scene: StateScene = {
-    On: () => undefined,
-    SpaceStateGet: async () => undefined,
-    SpaceStateSet: async (_path, value) => {
-      written.push(value);
-    },
-  };
-  const store = createStore(scene);
-  store.shared = true;
+  const { written, store } = valueRecordingStore();
   const broken = (): unknown => {
     throw new Error("no record yet");
   };
@@ -143,4 +139,13 @@ it("fails only the write whose worked-out value throws, and the path takes the n
   assert.equal(store.writing(), false);
   assert.equal(await store.share("game.event", { at: 1 }, "Events"), true);
   assert.deepEqual(written, [{ at: 1 }]);
+});
+
+it("fails a worked-out value that throws while the page keeps state alone, without a rejection", async () => {
+  const { store } = valueRecordingStore();
+  store.shared = false;
+  const broken = (): unknown => {
+    throw new Error("no record yet");
+  };
+  assert.equal(await store.share("game.event", broken, "Events"), false);
 });

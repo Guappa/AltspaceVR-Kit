@@ -1,7 +1,7 @@
 import { TEXT } from "../text.ts";
 import { errorCode } from "./errors.ts";
 import { type Branch, isPlainObject, reachesPrototype, stateWriteProblem } from "./stateKeys.ts";
-import { queueStateWrites } from "./stateWrites.ts";
+import { NO_VALUE, queueStateWrites, valueWorkedOut } from "./stateWrites.ts";
 
 // a write arrives one leaf per event, old leaves deleted first, so watchers wait for the burst to end
 const SETTLE_MS = 80;
@@ -165,8 +165,8 @@ export function createStore(scene: StateScene): Store {
       if (typeof value !== "function" && refuses(path, value, feature)) return false;
       const valueNow = (): unknown => (typeof value === "function" ? value() : value);
       if (store.shared) return writes.share(path, valueNow, feature, () => store.shared && allowed());
-      const local = valueNow();
-      if (!refuses(path, local, feature)) keepLocally(path, local);
+      const local = valueWorkedOut(valueNow, path, feature);
+      if (local !== NO_VALUE && !refuses(path, local, feature)) keepLocally(path, local);
       return false;
     },
   };

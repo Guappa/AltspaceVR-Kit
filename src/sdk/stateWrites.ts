@@ -9,13 +9,13 @@ const RETRIED = new Set(["rate_limited", "timeout", "not_connected", "session_no
 const LOCAL_ONLY = "app_unavailable";
 
 // a value worked out at send time that threw: that write fails and the queue goes on
-const NO_VALUE = Symbol("no value");
+export const NO_VALUE = Symbol("no value");
 
-function sentValue(entry: Write, path: string): unknown {
+export function valueWorkedOut(value: () => unknown, path: string, feature: string): unknown {
   try {
-    return entry.value();
+    return value();
   } catch (error) {
-    console.warn(TEXT.store.writeFailed(entry.feature, path, errorCode(error)));
+    console.warn(TEXT.store.writeFailed(feature, path, errorCode(error)));
     return NO_VALUE;
   }
 }
@@ -53,7 +53,7 @@ export function queueStateWrites(
         queues.delete(path);
         return;
       }
-      const value = sentValue(entry, path);
+      const value = valueWorkedOut(entry.value, path, entry.feature);
       if (value === NO_VALUE || refuses(path, value, entry.feature)) entry.resolve(false);
       else {
         queue.inFlight = entry;
