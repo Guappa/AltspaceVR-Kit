@@ -1,6 +1,6 @@
-import { BOARD_SIZE, type BoardEntry, compareEntries, placeOnBoard, rankOf } from "./board.ts";
+import { BOARD_SIZE, type BoardEntry, compareEntries, placeOnBoard, rankOf, topOf } from "./board.ts";
 import { parsedOrNull, type SaveDefinitions } from "./saves.ts";
-import type { ScoreStore } from "./store.ts";
+import type { KeptSave, ScoreStore } from "./store.ts";
 import type { BoardScore } from "../world/saveRules.ts";
 
 // a save board's top list is rebuilt from every kept save at most this often, so a read costs no storage at all between
@@ -28,9 +28,17 @@ interface Feed {
   score: BoardScore;
 }
 
+// every entry reached at 0, so equal scores fall to the player id and a rebuild or a restart lists them in the same order
 function entryFor(feed: Feed, player: string, name: string, save: unknown, savedAt: number, at: number): BoardEntry | null {
   const score = feed.score(save, savedAt, at);
-  return score === null || !Number.isFinite(score) ? null : { player, name, score, reachedAt: savedAt };
+  return score === null || !Number.isFinite(score) ? null : { player, name, score, reachedAt: 0 };
+}
+
+function* entriesOf(feed: Feed, saves: Iterable<KeptSave>, at: number): Generator<BoardEntry> {
+  for (const kept of saves) {
+    const entry = entryFor(feed, kept.player, kept.name, parsedOrNull(kept.data), kept.savedAt, at);
+    if (entry) yield entry;
+  }
 }
 
 // Boards scored by the world's own function from each player's latest kept save, never from a number a page sends.
@@ -41,12 +49,7 @@ export function saveBoards(saves: SaveDefinitions, store: Pick<ScoreStore, "slot
   const cache = new Map<string, TopList>();
 
   const rebuilt = (board: string, feed: Feed, at: number): TopList => {
-    const entries = store
-      .slotSaves(feed.slot)
-      .flatMap((kept) => entryFor(feed, kept.player, kept.name, parsedOrNull(kept.data), kept.savedAt, at) ?? [])
-      .sort(compareEntries)
-      .slice(0, BOARD_SIZE);
-    const fresh = { entries, refreshedAt: at };
+    const fresh = { entries: topOf(entriesOf(feed, store.slotSaves(feed.slot), at)), refreshedAt: at };
     cache.set(board, fresh);
     return fresh;
   };
@@ -63,14 +66,7 @@ export function saveBoards(saves: SaveDefinitions, store: Pick<ScoreStore, "slot
     return entry === null || compareEntries(entry, held.entries.at(-1)!) > 0;
   };
 
-  // a score saved again unchanged keeps the time it was reached, so resaving it neither loses a tie nor forces a rebuild
-  const keepingReached = (held: TopList, entry: BoardEntry | null): BoardEntry | null => {
-    const listed = entry && held.entries.find((kept) => kept.player === entry.player);
-    return entry && listed && listed.score === entry.score ? { ...entry, reachedAt: listed.reachedAt } : entry;
-  };
-
-  const withSave = (board: string, feed: Feed, held: TopList, player: string, saved: BoardEntry | null, savedAt: number): TopList => {
-    const entry = keepingReached(held, saved);
+  const withSave = (board: string, feed: Feed, held: TopList, player: string, entry: BoardEntry | null, savedAt: number): TopList => {
     if (fallsPastKnown(held, player, entry)) return rebuilt(board, feed, savedAt);
     const entries = entry ? placeOnBoard(held.entries, entry) : held.entries.filter((kept) => kept.player !== player);
     const placed = { ...held, entries };

@@ -48,6 +48,7 @@ export function fileSql(database: DatabaseSync): SqlDatabase {
   return {
     run: (query, ...values) => void database.prepare(query).run(...values),
     rows: (query, ...values) => database.prepare(query).all(...values),
+    each: (query, ...values) => database.prepare(query).iterate(...values),
     inTransaction(work) {
       database.exec("BEGIN IMMEDIATE");
       try {

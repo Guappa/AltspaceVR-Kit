@@ -26,6 +26,7 @@ function durableSql(storage: DurableObjectStorage): SqlDatabase {
   return {
     run: (query, ...values) => void storage.sql.exec(query, ...values),
     rows: (query, ...values) => storage.sql.exec(query, ...values).toArray(),
+    each: (query, ...values) => storage.sql.exec(query, ...values),
     inTransaction: (work) => storage.transactionSync(work),
   };
 }

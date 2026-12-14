@@ -63,26 +63,30 @@ stored save. `saveRules.ts` has the common rules: `boundedGain` (a number rises 
 server time since the stored save, capped at `mostAwayMs`; `allowance` is all a slot's first save may start at, and
 later saves get none of it, so saving again and again at one moment gains nothing), `onlyGrows`, `numberWithin`,
 `mostBytes`, and `allOf` to combine them. The template lists no slots, so every slot keeps whatever the page sends, as
-before. An example, for a slot `progress` whose coins grow while the player is away, starting at 20 at most, and whose
-level rises at most one a minute; every value a board ranks needs a rule like these, or a player picks their score:
+before. Every value a board ranks must be bounded by a rule like these or worked out from values that are, or a
+player picks their score. An example, for a slot `progress` whose coins grow while the player is away, starting at 20
+at most, and a level board worked out from those coins, so the level rises as fast as the coins allow and no page
+sends a level at all:
 
 ```ts
-import { allOf, boundedGain, numberAt, onlyGrows, projected, type SaveDefinition } from "./saveRules.ts";
+import { boundedGain, projected, type SaveDefinition } from "./saveRules.ts";
 
 const COINS_PER_SECOND = 1;
-const LEVELS_PER_SECOND = 1 / 60;
+const COINS_PER_LEVEL = 10;
 const MOST_AWAY_MS = 8 * 60 * 60 * 1000;
+
+const coinsNow = projected("coins", { perSecond: COINS_PER_SECOND, mostAwayMs: MOST_AWAY_MS });
+const levelFor = (coins: number): number => Math.floor(coins / COINS_PER_LEVEL);
 
 export const SAVES: Readonly<Record<string, SaveDefinition>> = {
   progress: {
-    check: allOf(
-      boundedGain("coins", { perSecond: COINS_PER_SECOND, allowance: 20, mostAwayMs: MOST_AWAY_MS }),
-      boundedGain("level", { perSecond: LEVELS_PER_SECOND, allowance: 10, mostAwayMs: MOST_AWAY_MS }),
-      onlyGrows("level"),
-    ),
+    check: boundedGain("coins", { perSecond: COINS_PER_SECOND, allowance: 20, mostAwayMs: MOST_AWAY_MS }),
     boards: {
-      "progress-level": (save) => numberAt(save, "level"),
-      "progress-coins": projected("coins", { perSecond: COINS_PER_SECOND, mostAwayMs: MOST_AWAY_MS }),
+      "progress-level": (save, savedAt, now) => {
+        const coins = coinsNow(save, savedAt, now);
+        return coins === null ? null : levelFor(coins);
+      },
+      "progress-coins": coinsNow,
     },
   },
 };
@@ -96,7 +100,9 @@ answer `unknown-game` for its name. A board's function also gets the save's `sav
 save changes when the player returns. `/save-board` takes no token or nonce and answers from a list the server keeps in
 memory and rebuilds from every save in the slot at most every five minutes (`SAVE_BOARD_REFRESH_MS` in
 `src/core/saveBoards.ts`), so a read writes nothing and reads storage only when the list is stale; `refreshedAt` says
-when, and absent players' totals stand as of then. A player's own place comes back with each save instead, from the
+when, and absent players' totals stand as of then. A rebuild reads the slot's saves one at a time and keeps only the
+top 100, so a slot of thousands of saves fits a Worker's memory. Equal scores rank by player id, so a rebuild or a
+restart lists ties in the same order. A player's own place comes back with each save instead, from the
 same list with their new save on it; past the top 100 the rank is null.
 
 Copy `src/world/` into the page (`page/src/world/` by default) so it runs the same checks before saving and the same

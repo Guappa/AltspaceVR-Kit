@@ -20,7 +20,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - Score server: save boards, ranked by the world's own function of each player's latest kept save, never a number a
   page sends, for games with no run to replay. `/save-board` reads one with no token from a list rebuilt at most every
   five minutes, so a read writes nothing; `projected` keeps an absent player's total climbing on the board up to the
-  world's cap. `/save` answers the player's place on each board the slot feeds.
+  world's cap. `/save` answers the player's place on each board the slot feeds. Equal scores rank by player id, the
+  same after a rebuild or a restart, and a rebuild reads the slot's saves one at a time, keeping only the top 100.
 - `scoreServer`: `readSaveBoard(board)`, `onSaved(slot, boards)` with the player's place after each save, the
   player's name sent with saves, and a line for the player when the world turns a save down.
 

@@ -6,6 +6,8 @@ import type { PlayerRecord } from "./runs.ts";
 export interface SqlDatabase {
   run(query: string, ...values: Array<string | number>): void;
   rows(query: string, ...values: Array<string | number>): Array<Record<string, unknown>>;
+  // one row at a time off the cursor, for reads too large to hold whole
+  each(query: string, ...values: Array<string | number>): Iterable<Record<string, unknown>>;
   inTransaction(work: () => void): void;
 }
 
@@ -29,8 +31,8 @@ export interface ScoreStore {
   slotCount(player: string): number;
   // the name rides along for the boards the slot feeds
   keepSave(player: string, slot: string, data: string, now: number, name: string): void;
-  // every player's kept save in one slot, for rebuilding the boards it feeds
-  slotSaves(slot: string): KeptSave[];
+  // every player's kept save in one slot, for rebuilding the boards it feeds, read lazily so a full slot never sits in memory
+  slotSaves(slot: string): Iterable<KeptSave>;
 }
 
 const SCHEMA = [
@@ -124,13 +126,13 @@ export function sqlStore(database: SqlDatabase): ScoreStore {
         );
       });
     },
-    slotSaves(slot) {
-      return database
-        .rows(
-          "SELECT saves.player, saves.data, saves.saved_at, save_names.name FROM saves LEFT JOIN save_names ON save_names.player = saves.player WHERE saves.slot = ?",
-          slot,
-        )
-        .map((row) => ({ player: String(row.player), name: String(row.name ?? ""), data: String(row.data), savedAt: Number(row.saved_at) }));
+    *slotSaves(slot) {
+      const rows = database.each(
+        "SELECT saves.player, saves.data, saves.saved_at, save_names.name FROM saves LEFT JOIN save_names ON save_names.player = saves.player WHERE saves.slot = ?",
+        slot,
+      );
+      for (const row of rows)
+        yield { player: String(row.player), name: String(row.name ?? ""), data: String(row.data), savedAt: Number(row.saved_at) };
     },
   };
 }
