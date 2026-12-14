@@ -1,6 +1,6 @@
 ---
 name: place-furniture-and-props
-description: "Use when furnishing a room or placing props and scenery players can touch: placement, seats, solidity, real-world plausibility and standard dimensions, and a modular grid with pivot conventions."
+description: "Use when furnishing a room or placing props and scenery players can touch: placement, seats, solidity, real-world plausibility and standard dimensions (a chair or table the wrong size), and a modular grid with pivot conventions."
 metadata:
   category: "world"
   sdk-checked: "4.0.45"

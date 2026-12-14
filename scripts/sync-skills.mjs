@@ -1,7 +1,18 @@
 #!/usr/bin/env node
 // Copies the kit's skills and world rules into a world where agents look for them; --check reports version skew instead.
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, globSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  globSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,6 +22,9 @@ const kitSkills = path.join(kitRoot, "skills");
 const SKILL_HOMES = [".agents/skills", ".claude/skills"];
 const MANIFEST = ".altspacevr-kit-skills.json";
 const RULES_HOME = ".agents/altspacevr-kit";
+const RULES_FILE = `${RULES_HOME}/RULES.md`;
+// each agent's own instruction file at the world's root, from the kit's template: AGENTS.md for most, CLAUDE.md and GEMINI.md import it
+const ENTRY_FILES = ["AGENTS.md", "CLAUDE.md", "GEMINI.md"];
 const SDK_DOCS_BASE = "https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/";
 const SDK_DOCS_LOCAL = "Library/PackageCache/com.sidequest.creator-sdk@*/Docs";
 const SDK_PACKAGE = JSON.parse(readFileSync(path.join(kitRoot, "checks", "sdk-source.json"), "utf8")).package;
@@ -145,6 +159,23 @@ function syncRules(root) {
   writeFileSync(path.join(home, ".gitignore"), "*\n");
 }
 
+// A world without an agent's entry file gets the template's; a world's own is never touched, only named when it points nowhere.
+function addEntryFiles(root) {
+  const added = [];
+  const unpointed = [];
+  for (const name of ENTRY_FILES) {
+    const file = path.join(root, name);
+    if (!lstatSync(file, { throwIfNoEntry: false })) {
+      writeFileSync(file, readFileSync(path.join(kitRoot, "template", name), "utf8"));
+      added.push(name);
+      continue;
+    }
+    const text = readFileSync(file, "utf8");
+    if (!text.includes(RULES_FILE) && (name === "AGENTS.md" || !text.includes("AGENTS.md"))) unpointed.push(name);
+  }
+  return { added, unpointed };
+}
+
 function checkHome(root, home, version, names, docsRoot) {
   const folder = path.join(root, home);
   if (existsSync(folder) && leavesWorld(root, folder)) return `${home} links outside the world`;
@@ -221,6 +252,13 @@ else {
   if (clashes.length > 0) process.exit(1);
   for (const home of homes) syncInto(home, names, version, docsRoot);
   syncRules(root);
+  const { added, unpointed } = addEntryFiles(root);
   const docs = docsRoot ? ", linked to the installed SDK's docs" : "";
   console.log(`Synced ${names.length} skills and the world rules from AltspaceVR-Kit ${version}${docs}.`);
+  if (added.length > 0) console.log(`Added ${added.join(", ")} from the kit's template, pointing agents at ${RULES_FILE}.`);
+  if (unpointed.length > 0)
+    console.log(
+      `${unpointed.join(", ")}: no mention of ${RULES_FILE}, so an agent reading only that file misses the kit's rules ` +
+        `and skill index. Add a line telling agents to read ${RULES_FILE} (CLAUDE.md and GEMINI.md can import it with @${RULES_FILE}).`,
+    );
 }

@@ -1,6 +1,6 @@
 ---
 name: stay-current-with-the-sdk
-description: "Use at the start of a working session, before a build, or when the user pastes an SDK changelog: read the SDK docs, check for updates and, on the creator's yes, bump this world's SDK pin."
+description: "Use at the start of a working session, before a build, or when the user pastes an SDK changelog: read the SDK docs, check for a newer SDK and, on the creator's yes, bump this world's SDK pin."
 metadata:
   category: "start"
   sdk-checked: "4.0.45"

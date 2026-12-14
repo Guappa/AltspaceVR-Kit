@@ -41,6 +41,9 @@
     "checks",
     "skills",
     "scripts/sync-skills.mjs",
+    "template/AGENTS.md",
+    "template/CLAUDE.md",
+    "template/GEMINI.md",
     "tools",
     "rules"
   ],

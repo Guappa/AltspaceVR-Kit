@@ -1,6 +1,6 @@
 ---
 name: capture-photos-and-recordings
-description: "Use when a world takes photos or recordings of players, offers a photo spot, or shows players' photos on a wall, board or gallery (a photo board, a hall of fame): the SDK's photo and recording calls and its Photo Wall."
+description: "Use when a world takes photos or recordings of players, offers a photo spot or photo booth, or shows players' photos on a wall, board or gallery (a photo board, a hall of fame): the SDK's photo and recording calls and its Photo Wall."
 metadata:
   category: "interaction"
   sdk-checked: "4.0.46"

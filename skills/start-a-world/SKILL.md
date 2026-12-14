@@ -1,6 +1,6 @@
 ---
 name: start-a-world
-description: "Use when creating a new Altspace world or checking the platform's hard limits: Unity version, SDK registry, URP, layers, upload rules, Quest budgets, object-id limits."
+description: "Use when creating a new Altspace world (an empty world project) or checking the platform's hard limits: Unity version, SDK registry, URP, layers, upload rules, Quest budgets, object-id limits."
 metadata:
   category: "start"
   sdk-checked: "4.0.45"

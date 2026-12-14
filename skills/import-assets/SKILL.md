@@ -1,6 +1,6 @@
 ---
 name: import-assets
-description: "Use when bringing third-party or downloaded models, textures and packs into a world: where they live, what stays out of git, and import settings. Sound files are in make-sounds."
+description: "Use when bringing third-party or downloaded models, textures and packs into a world: where they live, what stays out of git, and import settings. Sound files are in make-sounds. Asked as: an asset pack the creator downloaded, where bought models go."
 metadata:
   category: "models"
   sdk-checked: "4.0.44"

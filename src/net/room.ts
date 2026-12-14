@@ -323,6 +323,7 @@ export async function wireRoom(
     } else takeHost(uid);
     if (restoring) void store.write(hostPath, uid, "Host", () => game.host === uid);
   });
+  // kit-feature-exception: the host handover sits under wireRequests, which needs a host to send to
   scene.On("one-shot", (event) => {
     const message = readTagged(event.detail.data, handoverTag);
     const sender = senderOf(scene, event.detail.fromId);

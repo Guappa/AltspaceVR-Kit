@@ -1,14 +1,26 @@
-// Writes the skill index, grouped by category, into AGENTS.md, llms.txt and the rules every world loads; --check fails when one is stale.
+// Writes the skill index, grouped by category, into AGENTS.md, llms.txt and the rules every world loads, and AGENTS.md's agent steps into README.md and llms.txt; --check fails when one is stale.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { readAsks } from "./skill-asks.mjs";
 import { kitRoot as root, readSkills, skillsByCategory } from "./skill-files.mjs";
 
 const AGENTS_FILE = "AGENTS.md";
 const LLMS_FILE = "llms.txt";
+const README_FILE = "README.md";
 // synced beside a world's rules, so the index sits in every world's context whatever the agent's skill listing drops
 const RULES_INDEX_FILE = "rules/SKILL-INDEX.md";
 const START = "<!-- skills -->";
 const END = "<!-- /skills -->";
+// what an agent given only the repository's link does first, kept in AGENTS.md and copied to the other entry points
+const STEPS_START = "<!-- agent-steps -->";
+const STEPS_END = "<!-- /agent-steps -->";
+
+function between(text, start, end, file) {
+  const from = text.indexOf(start);
+  const to = text.indexOf(end);
+  if (from === -1 || to < from) throw new Error(`${file} needs the ${start} and ${end} markers.`);
+  return { before: text.slice(0, from + start.length), inside: text.slice(from + start.length, to), after: text.slice(to) };
+}
 
 function agentsIndex(skills) {
   const groups = skillsByCategory(skills).flatMap(({ title, skills: grouped }) => [
@@ -22,24 +34,51 @@ function agentsIndex(skills) {
   return [START, ...groups, END].join("\n");
 }
 
-function rulesIndex(skills) {
+const rulesLink = (name) => `[${name}](../skills/${name}/SKILL.md)`;
+
+function asksTable(skills, asks) {
+  const rows = skillsByCategory(skills).flatMap(({ skills: grouped }) =>
+    grouped.flatMap((skill) =>
+      asks
+        .filter((ask) => ask.skill === skill.name)
+        .map(
+          ({ ask, feature, entry }) =>
+            `| ${ask} | ${rulesLink(skill.name)} | ${feature ? `\`${feature}\` (\`${entry}\`)` : ""} |`,
+        ),
+    ),
+  );
+  return [
+    "## Asked for, look here",
+    "",
+    "What creators ask, the skill that owns it, and the kit feature that does it where one does. Asked for something",
+    "close to a row, open that skill and use that feature before writing the page's own.",
+    "",
+    "| Asked for | Skill | Kit feature |",
+    "| --- | --- | --- |",
+    ...rows,
+    "",
+  ];
+}
+
+function rulesIndex(skills, asks) {
   const groups = skillsByCategory(skills).flatMap(({ title, skills: grouped }) => [
     `### ${title}`,
     "",
-    ...grouped.map((skill) => `- [${skill.name}](../skills/${skill.name}/SKILL.md): ${skill.description}`),
+    ...grouped.map((skill) => `- ${rulesLink(skill.name)}: ${skill.description}`),
     "",
   ]);
   return [
     "## Skill index",
     "",
     "Before acting on a task, open every skill below whose line matches it. Each topic has one skill; a skill links the",
-    "others where they meet.",
+    "others where they meet. Each link is the skill's file, relative to this one.",
     "",
     ...groups,
+    ...asksTable(skills, asks),
   ].join("\n");
 }
 
-function llmsText(skills, agents) {
+function llmsText(skills, agents, steps) {
   const summary = /^> (.+)$/m.exec(agents)?.[1] ?? "";
   const lines = skillsByCategory(skills).flatMap(({ title, skills: grouped }) => [
     `### ${title}`,
@@ -51,6 +90,8 @@ function llmsText(skills, agents) {
     "# AltspaceVR-Kit",
     "",
     `> ${summary}`,
+    "",
+    steps.trim(),
     "",
     "## Start here",
     "",
@@ -66,6 +107,7 @@ function llmsText(skills, agents) {
 }
 
 const skills = readSkills();
+const asks = readAsks(skills);
 const agentsPath = path.join(root, AGENTS_FILE);
 // a checkout that turns line endings into CRLF still holds the same index
 const agents = readFileSync(agentsPath, "utf8").replace(/\r\n/g, "\n");
@@ -73,10 +115,15 @@ const from = agents.indexOf(START);
 const to = agents.indexOf(END);
 if (from === -1 || to === -1) throw new Error(`${AGENTS_FILE} needs the ${START} and ${END} markers around its skill table.`);
 const nextAgents = agents.slice(0, from) + agentsIndex(skills) + agents.slice(to + END.length);
-const nextLlms = llmsText(skills, nextAgents);
+const steps = between(nextAgents, STEPS_START, STEPS_END, AGENTS_FILE).inside;
+const nextLlms = llmsText(skills, nextAgents, steps);
+const readmePath = path.join(root, README_FILE);
+const readme = readFileSync(readmePath, "utf8").replace(/\r\n/g, "\n");
+const readmeParts = between(readme, STEPS_START, STEPS_END, README_FILE);
+const nextReadme = readmeParts.before + steps + readmeParts.after;
 const llmsPath = path.join(root, LLMS_FILE);
 const currentLlms = existsSync(llmsPath) ? readFileSync(llmsPath, "utf8").replace(/\r\n/g, "\n") : "";
-const nextRules = rulesIndex(skills);
+const nextRules = rulesIndex(skills, asks);
 const rulesPath = path.join(root, RULES_INDEX_FILE);
 const currentRules = existsSync(rulesPath) ? readFileSync(rulesPath, "utf8").replace(/\r\n/g, "\n") : "";
 
@@ -85,9 +132,10 @@ if (process.argv.includes("--check")) {
     nextAgents !== agents && AGENTS_FILE,
     nextLlms !== currentLlms && LLMS_FILE,
     nextRules !== currentRules && RULES_INDEX_FILE,
+    nextReadme !== readme && README_FILE,
   ].filter(Boolean);
   if (stale.length > 0) {
-    console.error(`${stale.join(" and ")} no longer match skills/. Run npm run skills, then commit the result.`);
+    console.error(`${stale.join(" and ")} no longer match skills/ and AGENTS.md. Run npm run skills, then commit the result.`);
     process.exit(1);
   }
   console.log(`Skill index current: ${skills.length} skills.`);
@@ -95,5 +143,8 @@ if (process.argv.includes("--check")) {
   writeFileSync(agentsPath, nextAgents);
   writeFileSync(llmsPath, nextLlms);
   writeFileSync(rulesPath, nextRules);
-  console.log(`Indexed ${skills.length} skills in ${AGENTS_FILE}, ${LLMS_FILE} and ${RULES_INDEX_FILE}.`);
+  writeFileSync(readmePath, nextReadme);
+  console.log(
+    `Indexed ${skills.length} skills in ${AGENTS_FILE}, ${LLMS_FILE} and ${RULES_INDEX_FILE}; agent steps in ${README_FILE}.`,
+  );
 }

@@ -44,6 +44,8 @@ export const TEXT = {
       `Show: its start (${startedAt}) isn't a time in milliseconds, so there is no moment to play from. Pass timelineStartedAt's result, built from a record whose stampedAt is Date.now() and whose leadSeconds is a number.`,
   },
   checks: {
+    kitFeatureReimplemented: (lines: readonly string[]): string =>
+      `Kit features (optional report): ${lines.length} line(s) hand-roll what a kit feature already does (an owner check beside SetActive, a one-shot request loop that writes shared state), which misses what the feature handles: a room not yet known, a private instance's creator, a host that changes, lost or repeated presses. Open the skill named on the line and use the feature from the entry named (wireVisibility for who sees an object, wireRequests for presses the host decides). A line that is right as it is takes a "kit-feature-exception: <why>" comment.\n${lines.map((line) => `  ${line}`).join("\n")}`,
     deviceClockTiming: (lines: readonly string[]): string =>
       `Shared clock (optional report): ${lines.length} line(s) share or schedule a time read off this device's clock (Date.now, performance.now, new Date), which can be seconds or minutes off another player's, so players fall out of step or skip the event. Pages have no shared clock: time a one-off event with the kit's shared-event record (newSharedEvent, onMyClock, runSharedEvent; write-the-page-script, Shared time), and run a loop every player sees in the scene on Sync Loop or Spline Clock Rider. A line that is right as it is takes a "shared-clock-exception: <why>" comment.\n${lines.map((line) => `  ${line}`).join("\n")}`,
   },

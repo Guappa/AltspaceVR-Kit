@@ -1,6 +1,6 @@
 ---
 name: write-the-page-script
-description: "Use when writing a world's page script (index.html / script.js, the BS API): shared state, trigger zones, player controls, words in the player's language and what the page can reach."
+description: "Use when writing a world's page script (index.html / script.js, the BS API) and anything players press, read or share through it: shared state packed into small records, late joiners seeing the game as it is now, a game that resets when the room was empty, players on different versions of the page in one room, timed events and countdowns everyone sees at once, a hello when someone joins, trigger zones and player controls; menus, buttons, settings panels with sliders, on and off switches, floating panels, spot menus that face players, radial menu buttons, cards of choices that open and close, headings, a shop with items to buy, showing what the player is holding, scoreboards and info boards with live numbers and text that fits (long names, painted frames, web page boards with rows of cards), menus in the world's own colours, words in the player's language, and what the page can reach."
 metadata:
   category: "page"
   sdk-checked: "4.0.46"

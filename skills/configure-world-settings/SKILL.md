@@ -1,6 +1,6 @@
 ---
 name: configure-world-settings
-description: "Use when a world needs settings that live on altvr.app rather than in Unity or the page: zones, player physics, whether scripts may move players, and anti-cheat for signed changes."
+description: "Use when a world needs settings that live on altvr.app rather than in Unity or the page: zones, player physics (how high players jump, how fast they walk, gravity), whether scripts may move players, and anti-cheat for signed changes (stop players cheating by changing values)."
 metadata:
   category: "world"
   sdk-checked: "4.0.46"

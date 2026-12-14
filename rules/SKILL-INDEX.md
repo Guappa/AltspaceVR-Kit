@@ -1,71 +1,198 @@
 ## Skill index
 
 Before acting on a task, open every skill below whose line matches it. Each topic has one skill; a skill links the
-others where they meet.
+others where they meet. Each link is the skill's file, relative to this one.
 
 ### Getting started
 
-- [drive-unity-with-mcp](../skills/drive-unity-with-mcp/SKILL.md): Use when an agent inspects, edits or tests a Unity project through MCP for Unity or Creator Works MCP: check the project, choose supported tools, recover a pending or timed-out command without running it twice, and keep the editor from hanging: checks that only read, one call at a time, long work time-sliced or headless, batched asset writes, and keeping Editor.log.
-- [onboard-a-new-creator](../skills/onboard-a-new-creator/SKILL.md): Use first, when someone new to Unity or world building wants to make an Altspace world, or a machine has never built one: what to install and at which versions, starting the first world, connecting the services the creator chooses, and the check that it all works.
-- [set-up-creation-services](../skills/set-up-creation-services/SKILL.md): Use when a creator starts out or a task needs a service the agent can't reach yet: Unity editor control, a Blender MCP server, generated sound (ElevenLabs) or generated 3D models (Tripo). Says what the kit needs from each, where the provider's own setup guide is, and how to check the service answers.
-- [start-a-world](../skills/start-a-world/SKILL.md): Use when creating a new Altspace world or checking the platform's hard limits: Unity version, SDK registry, URP, layers, upload rules, Quest budgets, object-id limits.
-- [stay-current-with-the-sdk](../skills/stay-current-with-the-sdk/SKILL.md): Use at the start of a working session, before a build, or when the user pastes an SDK changelog: read the SDK docs, check for updates and, on the creator's yes, bump this world's SDK pin.
+- [drive-unity-with-mcp](../skills/drive-unity-with-mcp/SKILL.md): Use when an agent inspects, edits or tests a Unity project through MCP for Unity or Creator Works MCP: check the project, choose supported tools, recover a pending or timed-out command without running it twice, and keep the editor from hanging: checks that only read, one call at a time, long work time-sliced or headless, batched asset writes, and keeping Editor.log. Also when an MCP call timed out or the editor freezes.
+- [onboard-a-new-creator](../skills/onboard-a-new-creator/SKILL.md): Use first, when someone new to Unity or world building wants to make an Altspace world, or a computer has never built one (set up this computer): what to install and at which versions, starting the first world, connecting the services the creator chooses, and the check that it all works.
+- [set-up-creation-services](../skills/set-up-creation-services/SKILL.md): Use when a creator starts out or a task needs a service the agent can't reach yet: Unity editor control, a Blender MCP server, generated sound (ElevenLabs) or generated 3D models (Tripo). Says what the kit needs from each, where the provider's own setup guide is, and how to check the service answers. Also when the agent can't reach one of them.
+- [start-a-world](../skills/start-a-world/SKILL.md): Use when creating a new Altspace world (an empty world project) or checking the platform's hard limits: Unity version, SDK registry, URP, layers, upload rules, Quest budgets, object-id limits.
+- [stay-current-with-the-sdk](../skills/stay-current-with-the-sdk/SKILL.md): Use at the start of a working session, before a build, or when the user pastes an SDK changelog: read the SDK docs, check for a newer SDK and, on the creator's yes, bump this world's SDK pin.
 
 ### Building the world
 
-- [build-a-large-world](../skills/build-a-large-world/SKILL.md): Use when a world is bigger than a few hundred metres, or wants a ready-made feature (a video player, a leaderboard, a jukebox) without writing script: the SDK's large-world support and snippets.
-- [build-a-low-poly-landscape](../skills/build-a-low-poly-landscape/SKILL.md): Use when making an outdoor world or landscape: big simple faces, mesas, paths and props for detail, and the sky, fog, far scenery, far clipping plane and shadows outdoors; mesh ground or Terrain, scatter budgets, impostors and wayfinding (landmarks, paths and light that lead the eye).
-- [configure-world-settings](../skills/configure-world-settings/SKILL.md): Use when a world needs settings that live on altvr.app rather than in Unity or the page: zones, player physics, whether scripts may move players, and anti-cheat for signed changes.
-- [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md): Use when designing how a world feels and who can use it: comfort and motion sickness (slopes, stair layout, walls, ceilings, rides; stair colliders are in generate-geometry), accessibility (seated players, one-handed play, colour-blind players, text contrast, captions and subtitles, hit targets), spawn and arrival, wayfinding from the arrival point, and safety and moderation by design. Holds the comfort pass a test run checks against.
-- [generate-geometry](../skills/generate-geometry/SKILL.md): Use when building a world's shell, rooms, stairs or terrain from code, or setting up stair and step colliders players walk: generated meshes, welded built-in forms, a generated skeleton with props as assets, texture families and trim sheets, and depth offset for printed marks.
-- [keep-players-in-bounds](../skills/keep-players-in-bounds/SKILL.md): Use when players must not leave an area, fall off the map or teleport where they shouldn't.
-- [place-furniture-and-props](../skills/place-furniture-and-props/SKILL.md): Use when furnishing a room or placing props and scenery players can touch: placement, seats, solidity, real-world plausibility and standard dimensions, and a modular grid with pivot conventions.
-- [show-the-outdoors-through-windows](../skills/show-the-outdoors-through-windows/SKILL.md): Use when an indoor world shows an outside view through windows: skyboxes, backdrops, snow and keeping it cheap.
+- [build-a-large-world](../skills/build-a-large-world/SKILL.md): Use when a world is bigger than a few hundred metres (a map several kilometres across), or wants a ready-made feature (a video player, a leaderboard, a jukebox) without writing script: the SDK's large-world support and snippets.
+- [build-a-low-poly-landscape](../skills/build-a-low-poly-landscape/SKILL.md): Use when making an outdoor world or landscape: big simple faces, mesas, paths and props for detail, and the sky, fog, far scenery, far clipping plane and shadows outdoors; mesh ground or Terrain, scatter budgets, impostors and wayfinding (landmarks, paths and light that lead the eye). Also when the horizon looks cut off or empty.
+- [configure-world-settings](../skills/configure-world-settings/SKILL.md): Use when a world needs settings that live on altvr.app rather than in Unity or the page: zones, player physics (how high players jump, how fast they walk, gravity), whether scripts may move players, and anti-cheat for signed changes (stop players cheating by changing values).
+- [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md): Use when designing how a world feels and who can use it: comfort and motion sickness (players feel sick, slopes, stair layout, walls, ceilings, rides; stair colliders are in generate-geometry), accessibility (make it work for seated and one-handed players, colour-blind players, text contrast, captions and subtitles, hit targets), spawn and arrival, wayfinding from the arrival point, and safety and moderation by design. Holds the comfort settings each player chooses (snap turning, steady flashing) and the comfort pass a test run checks against.
+- [generate-geometry](../skills/generate-geometry/SKILL.md): Use when building a world's shell, rooms, stairs or terrain from code, or setting up stair and step colliders players walk (players trip on the stairs): generated meshes, welded built-in forms, a generated skeleton with props as assets, texture families and trim sheets, and depth offset for printed marks.
+- [keep-players-in-bounds](../skills/keep-players-in-bounds/SKILL.md): Use when players must not leave an area, walk out of the play area, fall off the map or teleport where they shouldn't: guards that send them back to the spawn.
+- [place-furniture-and-props](../skills/place-furniture-and-props/SKILL.md): Use when furnishing a room or placing props and scenery players can touch: placement, seats, solidity, real-world plausibility and standard dimensions (a chair or table the wrong size), and a modular grid with pivot conventions.
+- [show-the-outdoors-through-windows](../skills/show-the-outdoors-through-windows/SKILL.md): Use when an indoor world shows an outside view through windows (what players see out the window): skyboxes, backdrops, snow and keeping it cheap.
 
 ### Models and assets
 
-- [build-characters](../skills/build-characters/SKILL.md): Use when making a character or creature: modelling, rigging, poses, animation, colliders a hand stops at, skinning and animation cost, and checking it against its reference.
-- [build-inventory-objects](../skills/build-inventory-objects/SKILL.md): Use when making a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation, see-through bodies, and objects that find and read each other (link tags).
-- [generate-models](../skills/generate-models/SKILL.md): Use when generating 3D models from text or images (Tripo and similar) and preparing them for a world.
-- [import-assets](../skills/import-assets/SKILL.md): Use when bringing third-party or downloaded models, textures and packs into a world: where they live, what stays out of git, and import settings. Sound files are in make-sounds.
-- [use-the-blender-pipeline](../skills/use-the-blender-pipeline/SKILL.md): Use when modelling in Blender for a world: running Blender from scripts, modelling to the kit's rules (real-world forms, welded built-ins, triangle budgets), checking a model, weighted normals on hard surfaces, and exporting FBX to Unity at the right scale.
+- [build-characters](../skills/build-characters/SKILL.md): Use when making a character or creature: modelling, rigging, poses, animation, colliders a hand stops at, skinning and animation cost, and checking it against its reference. Asked as: a creature that walks around, an NPC, a pet.
+- [build-inventory-objects](../skills/build-inventory-objects/SKILL.md): Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation, see-through bodies, and objects that find and read each other (link tags).
+- [generate-models](../skills/generate-models/SKILL.md): Use when generating 3D models from a text prompt or a picture (Tripo and similar) and preparing them for a world.
+- [import-assets](../skills/import-assets/SKILL.md): Use when bringing third-party or downloaded models, textures and packs into a world: where they live, what stays out of git, and import settings. Sound files are in make-sounds. Asked as: an asset pack the creator downloaded, where bought models go.
+- [use-the-blender-pipeline](../skills/use-the-blender-pipeline/SKILL.md): Use when modelling in Blender for a world: running Blender from scripts, modelling to the kit's rules (real-world forms, welded built-ins, triangle budgets), checking a model, weighted normals on hard surfaces, and exporting FBX to Unity at the right scale. Asked as: model a detailed prop in Blender, the FBX comes in at the wrong scale.
 
 ### Lighting
 
-- [light-a-world](../skills/light-a-world/SKILL.md): Use when lighting a world: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also probe layout, light leaks, checking a bake, albedo ranges, and flicker or strobe limits for comfort.
+- [light-a-world](../skills/light-a-world/SKILL.md): Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also probe layout, light leaks, checking a bake, albedo ranges, and flicker or strobe limits for comfort.
 - [switch-the-world-look](../skills/switch-the-world-look/SKILL.md): Use when a world changes its whole look in play: named presets (day, night, winter, a party) the room fades between, one-shot effects for an event (fireworks, confetti), who may switch (the owner, named players, players the owner grants, a schedule by time of day or date), the stock environment graph that fades fog, ambient, sun, global shader values, the sky and particles, the shader coat (snow on upward faces, wet, tint, glow) a world's own shaders take, night for a baked world by tinting its baked light, and snowfall that follows each player. Also what a look can't reach (players' own objects and avatars) and its Quest budgets.
 
 ### Sound
 
-- [make-sounds](../skills/make-sounds/SKILL.md): Use when a world needs sound effects, music, voices or ambience: generating them with ElevenLabs and sending numbered previews, levels and loudness, replacing or importing a sound, import settings and what playback costs on Quest; rolloff curves, a world's own mixer (ducking, snapshots per area), variation pools, voice priority, ambience beds and sounds players can locate.
+- [make-sounds](../skills/make-sounds/SKILL.md): Use when a world needs sound effects (footsteps, doors, hits), music, voices or ambience: generating them with ElevenLabs and sending numbered previews, levels and loudness (music too loud), replacing or importing a sound, import settings and what playback costs on Quest; rolloff curves, a world's own mixer (ducking, snapshots per area), variation pools, voice priority, ambience beds and sounds players can locate.
 
 ### Performance
 
-- [build-for-each-device](../skills/build-for-each-device/SKILL.md): Use when a world must look right and fit on every device: a Quest version by default with an optional richer PC version from the same scene, the SDK's BS and Mobile shaders, mirrors, Gaussian splats, the Quest 2 and Quest 3 platform filter, the Builder's checks (leftover APV data, the Bundle Analyzer) and the bundle size limit.
-- [cull-what-cannot-be-seen](../skills/cull-what-cannot-be-seen/SKILL.md): Use when a world has rooms or areas hidden from each other: occlusion culling (and Unity deprecating its baked form), occluder settings outdoors, and drawing only what can be seen from where the player stands.
-- [find-visual-glitches](../skills/find-visual-glitches/SKILL.md): Use when checking a scene for z-fighting, flicker or ground the player can see through, or comparing views against stored visual baselines after a change (an optimization, a rebake, a regenerated area).
-- [measure-performance](../skills/measure-performance/SKILL.md): Use before and after adding content, to see what limits a frame and measure its cost in the editor.
-- [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md): Use when a world adds props or materials, or the Builder warns about its budget: merging, colliders, probes for tiny props, decimation, cheap shaders, vertex channels, texture compression, texel density and Read/Write, and lightmaps.
+- [build-for-each-device](../skills/build-for-each-device/SKILL.md): Use when a world must look right and fit on every device: a Quest version by default with an optional richer PC version from the same scene, the SDK's BS and Mobile shaders, mirrors, Gaussian splats, the Quest 2 and Quest 3 platform filter, the Builder's checks (leftover APV data, the Bundle Analyzer) and the bundle size limit. Also when it looks different on Quest and PC, or the bundle is too big to upload.
+- [cull-what-cannot-be-seen](../skills/cull-what-cannot-be-seen/SKILL.md): Use when a world has rooms or areas hidden from each other: occlusion culling (and Unity deprecating its baked form), occluder settings outdoors, and drawing only what can be seen from where the player stands. Also when rooms the player can't see still cost frames.
+- [find-visual-glitches](../skills/find-visual-glitches/SKILL.md): Use when checking a scene for z-fighting (surfaces that flicker where they overlap), flicker or ground the player can see through, or comparing views against stored visual baselines after a change (an optimization, a rebake, a regenerated area).
+- [measure-performance](../skills/measure-performance/SKILL.md): Use before and after adding content, to see what limits a frame and measure its cost in the editor. Asked as: the world stutters or drops frames on Quest, what makes the frame rate drop.
+- [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md): Use when a world adds props or materials, or the Builder warns about its budget: merging, colliders, probes for tiny props, decimation, cheap shaders, vertex channels, texture compression, texel density and Read/Write, and lightmaps. Also when there are too many draw calls or textures are too big.
 
 ### Interaction and games
 
-- [add-fire-v-player](../skills/add-fire-v-player/SKILL.md): Use when a world wants a shared YouTube player, a playlist players vote on, or karaoke: getting Fire-V-Player, the community player many worlds use, and setting it up from its own guide; what trips an agent up with it (placing it by its settings, not its GameObject, one per world, script-tag examples versus the snippet, second screens, a room that keeps its playlist, its log); keeping any YouTube screen playing on Quest (retries, a fallback) and what an always-on browser costs.
-- [build-a-board-game](../skills/build-a-board-game/SKILL.md): Use when adding a table or arcade game: a board game such as chess (pieces, rules, turns, shared state), seated players taking turns with a deadline at several tables, each hosted by its own players, hidden hands dealt by a server or sealed by the table's host, or machines players claim and play while everyone watches (deterministic sessions, 2D circle physics, a drop-and-merge template, runs a score server replays).
-- [build-game-props-and-effects](../skills/build-game-props-and-effects/SKILL.md): Use when a game needs aimed props, things players build during play, a transition for every visible change of state (Animator states, particle effects ending, tints), shots and hit effects, or pools of enemies and particles and what they cost.
-- [capture-photos-and-recordings](../skills/capture-photos-and-recordings/SKILL.md): Use when a world takes photos or recordings of players, offers a photo spot, or shows players' photos on a wall, board or gallery (a photo board, a hall of fame): the SDK's photo and recording calls and its Photo Wall.
-- [make-doors-and-lifts](../skills/make-doors-and-lifts/SKILL.md): Use when adding doors players open, lifts that carry them, or rides and shows everyone sees at the same moment (a tour past scenery, a sky show), including a ride that stays comfortable (constant speed, a cage, a fade for long drops, the world moving past a rider who stands still).
-- [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md): Use when adding objects players pick up and throw, seats they sit in, or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph and the page's rider lock and controls.
-- [make-scene-transitions](../skills/make-scene-transitions/SKILL.md): Use when players travel between areas or worlds: fades to black, loading covers and indicators, travel effects and walk-through portals.
-- [port-udon-behaviour](../skills/port-udon-behaviour/SKILL.md): Use when moving Udon, UdonSharp or other existing Unity behaviour to Altspace: preserve authored values, choose supported Creator SDK equivalents, and verify events, ownership and late joins separately.
+- [add-fire-v-player](../skills/add-fire-v-player/SKILL.md): Use when a world wants a shared YouTube player everyone watches together (videos, a movie night), a playlist players vote on, or a karaoke night: getting Fire-V-Player, the community player many worlds use, and setting it up from its own guide; what trips an agent up with it (placing it by its settings, not its GameObject, one per world, script-tag examples versus the snippet, second screens, a room that keeps its playlist, its log); keeping any YouTube screen playing on Quest (retries, a fallback) and what an always-on browser costs.
+- [build-a-board-game](../skills/build-a-board-game/SKILL.md): Use when adding a table or arcade game: a board game such as chess (pieces, rules, turns, shared state), seated players taking turns with a deadline at several tables, each hosted by its own players, hidden hands dealt by a server or sealed by the table's host, or machines players claim and play while everyone watches (deterministic sessions, 2D circle physics, a drop-and-merge template, runs a score server replays). Asked as: a chess or card table, an arcade machine, a match others watch.
+- [build-game-props-and-effects](../skills/build-game-props-and-effects/SKILL.md): Use when a game needs aimed props, things players build during play, a transition for every visible change of state (Animator states, particle effects ending, tints), shots and hit effects, or pools of enemies and particles and what they cost. Asked as: a blaster or bow that shoots, hit effects, waves of enemies.
+- [capture-photos-and-recordings](../skills/capture-photos-and-recordings/SKILL.md): Use when a world takes photos or recordings of players, offers a photo spot or photo booth, or shows players' photos on a wall, board or gallery (a photo board, a hall of fame): the SDK's photo and recording calls and its Photo Wall.
+- [make-doors-and-lifts](../skills/make-doors-and-lifts/SKILL.md): Use when adding doors players open, lifts and elevators that carry them between floors, or rides and shows everyone sees at the same moment (a tour past scenery, a sky show), including a ride that stays comfortable (constant speed, a cage, a fade for long drops, the world moving past a rider who stands still).
+- [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md): Use when adding objects players pick up and throw, seats they sit in, or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph and the page's rider lock and controls. Asked as: a horse to ride, custom buttons to steer a cart.
+- [make-scene-transitions](../skills/make-scene-transitions/SKILL.md): Use when players travel between areas or worlds: fades to black, loading covers and indicators, travel effects and walk-through portals. Asked as: fade to black when players teleport, a portal to another area.
+- [port-udon-behaviour](../skills/port-udon-behaviour/SKILL.md): Use when moving a VRChat world, Udon, UdonSharp or other existing Unity behaviour to Altspace: preserve authored values, choose supported Creator SDK equivalents, and verify events, ownership and late joins separately.
 
 ### Page script and multiplayer
 
-- [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md): Use when a world shares more than a simple game: keys only the owner may write, an owner-only admin panel or room-admin tools to hide from players (and from a private instance's creator), server-run matches, private instances and room info, world state every instance shares, XP rewards, files a world saves, leaderboards and saves players can't fake (a score server of the world's own), play credits with stakes and payouts, secrets the server deals each player, a clock every player agrees on, verifying who hosts, keeping bots out, or limiting how fast each player's requests are served.
-- [write-the-page-script](../skills/write-the-page-script/SKILL.md): Use when writing a world's page script (index.html / script.js, the BS API): shared state, trigger zones, player controls, words in the player's language and what the page can reach.
+- [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md): Use when a world shares more than a simple game: keys only the owner may write, an owner-only admin panel or menu (shown only to the owner, an admin panel that shows to everyone) or room-admin tools to hide from players (and from a private instance's creator), server-run matches, private instances and room info, world state every instance shares, XP rewards, saved progress, files a world saves, leaderboards and saves players can't fake or cheat (a score server of the world's own), play credits or coins players stake and win, secrets the server deals each player, a clock every player agrees on, verifying who hosts and who takes over when the host leaves, a player's press the host decides on, keeping bots out, or limiting how fast each player's requests are served.
+- [write-the-page-script](../skills/write-the-page-script/SKILL.md): Use when writing a world's page script (index.html / script.js, the BS API) and anything players press, read or share through it: shared state packed into small records, late joiners seeing the game as it is now, a game that resets when the room was empty, players on different versions of the page in one room, timed events and countdowns everyone sees at once, a hello when someone joins, trigger zones and player controls; menus, buttons, settings panels with sliders, on and off switches, floating panels, spot menus that face players, radial menu buttons, cards of choices that open and close, headings, a shop with items to buy, showing what the player is holding, scoreboards and info boards with live numbers and text that fits (long names, painted frames, web page boards with rows of cards), menus in the world's own colours, words in the player's language, and what the page can reach.
 
 ### Testing and publishing
 
-- [publish-a-world](../skills/publish-a-world/SKILL.md): Use before building or uploading a world: Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the right target world, and the pre-release gate a release passes first.
+- [publish-a-world](../skills/publish-a-world/SKILL.md): Use before building or uploading a world (is it ready to upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the right target world, and the pre-release gate a release passes first. Also a board in the world showing what's new in this version (patch notes), and telling players in the room a new version is up.
 - [test-in-play-mode](../skills/test-in-play-mode/SKILL.md): Use when testing a world in the Unity editor's Play mode: the page running in the editor, Visual Scripting graphs, scene checks (the kit's scene report, a kit rules check, accepting a finding) and what Play mode can't show. For the real app see test-in-the-app; for several players see test-multiplayer-locally.
-- [test-in-the-app](../skills/test-in-the-app/SKILL.md): Use when a world must be tested where Play mode can't reach it: in the real Windows or Quest app, driven by an agent through the app's own MCP server (move, look, click, grab, read state and snapshots), with QA hooks in the page and the app's log.
-- [test-multiplayer-locally](../skills/test-multiplayer-locally/SKILL.md): Use when testing what players share (synced objects and ownership, one-shots, space and user state, seats and attachments, late joiners) with up to four players on one computer in the Unity editor, before publishing: a test matrix of who acts when, and testing under lag and packet loss.
+- [test-in-the-app](../skills/test-in-the-app/SKILL.md): Use when a world must be tested where Play mode can't reach it (testing on a Quest): in the real Windows or Quest app, driven by an agent through the app's own MCP server (move, look, click, grab, read state and snapshots), with QA hooks in the page and the app's log.
+- [test-multiplayer-locally](../skills/test-multiplayer-locally/SKILL.md): Use when players see different things, or when testing what players share (synced objects and ownership, one-shots, space and user state, seats and attachments, late joiners) with up to four players on one computer in the Unity editor, before publishing: a test matrix of who acts when, and testing under lag and packet loss.
+
+## Asked for, look here
+
+What creators ask, the skill that owns it, and the kit feature that does it where one does. Asked for something
+close to a row, open that skill and use that feature before writing the page's own.
+
+| Asked for | Skill | Kit feature |
+| --- | --- | --- |
+| the Unity MCP call timed out | [drive-unity-with-mcp](../skills/drive-unity-with-mcp/SKILL.md) |  |
+| the editor freezes when the agent runs a command | [drive-unity-with-mcp](../skills/drive-unity-with-mcp/SKILL.md) |  |
+| I'm new to Unity, where do I start | [onboard-a-new-creator](../skills/onboard-a-new-creator/SKILL.md) |  |
+| set up this computer to build worlds | [onboard-a-new-creator](../skills/onboard-a-new-creator/SKILL.md) |  |
+| hook up ElevenLabs or Tripo for the agent | [set-up-creation-services](../skills/set-up-creation-services/SKILL.md) |  |
+| the agent can't reach Blender | [set-up-creation-services](../skills/set-up-creation-services/SKILL.md) |  |
+| make a new empty world project | [start-a-world](../skills/start-a-world/SKILL.md) |  |
+| what are the platform's hard limits | [start-a-world](../skills/start-a-world/SKILL.md) |  |
+| is there a newer SDK | [stay-current-with-the-sdk](../skills/stay-current-with-the-sdk/SKILL.md) |  |
+| the SDK changelog came out, bump it | [stay-current-with-the-sdk](../skills/stay-current-with-the-sdk/SKILL.md) |  |
+| my world is several kilometres across | [build-a-large-world](../skills/build-a-large-world/SKILL.md) |  |
+| drop in a ready-made jukebox without writing script | [build-a-large-world](../skills/build-a-large-world/SKILL.md) |  |
+| an outdoor landscape with hills and mesas | [build-a-low-poly-landscape](../skills/build-a-low-poly-landscape/SKILL.md) |  |
+| the horizon looks cut off | [build-a-low-poly-landscape](../skills/build-a-low-poly-landscape/SKILL.md) |  |
+| change how high players jump and how fast they walk | [configure-world-settings](../skills/configure-world-settings/SKILL.md) |  |
+| stop players cheating by changing values | [configure-world-settings](../skills/configure-world-settings/SKILL.md) |  |
+| players feel sick on the ramps | [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md) |  |
+| make it work for seated and one-handed players | [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md) |  |
+| let players choose snap or smooth turning | [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md) | `comfortSettings` (`altspacevr-kit/features`) |
+| build the rooms and walls from code | [generate-geometry](../skills/generate-geometry/SKILL.md) |  |
+| players trip on the stairs | [generate-geometry](../skills/generate-geometry/SKILL.md) |  |
+| players fall off the map | [keep-players-in-bounds](../skills/keep-players-in-bounds/SKILL.md) |  |
+| stop people walking out of the play area | [keep-players-in-bounds](../skills/keep-players-in-bounds/SKILL.md) |  |
+| furnish this room | [place-furniture-and-props](../skills/place-furniture-and-props/SKILL.md) |  |
+| the chair is the wrong size | [place-furniture-and-props](../skills/place-furniture-and-props/SKILL.md) |  |
+| what players see out the windows | [show-the-outdoors-through-windows](../skills/show-the-outdoors-through-windows/SKILL.md) |  |
+| snow falling outside the window | [show-the-outdoors-through-windows](../skills/show-the-outdoors-through-windows/SKILL.md) |  |
+| make a creature that walks around | [build-characters](../skills/build-characters/SKILL.md) |  |
+| rig and animate a character | [build-characters](../skills/build-characters/SKILL.md) |  |
+| an item players keep in their inventory | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |
+| two inventory objects that find each other | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |
+| generate a 3D model from a picture | [generate-models](../skills/generate-models/SKILL.md) |  |
+| make a model from a text prompt | [generate-models](../skills/generate-models/SKILL.md) |  |
+| add this asset pack I downloaded | [import-assets](../skills/import-assets/SKILL.md) |  |
+| where do bought models and textures go | [import-assets](../skills/import-assets/SKILL.md) |  |
+| model a detailed prop in Blender | [use-the-blender-pipeline](../skills/use-the-blender-pipeline/SKILL.md) |  |
+| the FBX comes into Unity at the wrong scale | [use-the-blender-pipeline](../skills/use-the-blender-pipeline/SKILL.md) |  |
+| the room is too dark after baking | [light-a-world](../skills/light-a-world/SKILL.md) |  |
+| light leaks through the walls | [light-a-world](../skills/light-a-world/SKILL.md) |  |
+| a TV that glows on the wall behind it | [light-a-world](../skills/light-a-world/SKILL.md) |  |
+| switch between day and night | [switch-the-world-look](../skills/switch-the-world-look/SKILL.md) | `wireEnvironment` (`altspacevr-kit/features`) |
+| fireworks for a party | [switch-the-world-look](../skills/switch-the-world-look/SKILL.md) |  |
+| add footstep and door sounds | [make-sounds](../skills/make-sounds/SKILL.md) |  |
+| the background music is too loud | [make-sounds](../skills/make-sounds/SKILL.md) |  |
+| it looks different on Quest and PC | [build-for-each-device](../skills/build-for-each-device/SKILL.md) |  |
+| the bundle is too big to upload | [build-for-each-device](../skills/build-for-each-device/SKILL.md) |  |
+| don't draw rooms the player can't see | [cull-what-cannot-be-seen](../skills/cull-what-cannot-be-seen/SKILL.md) |  |
+| set up occlusion culling | [cull-what-cannot-be-seen](../skills/cull-what-cannot-be-seen/SKILL.md) |  |
+| surfaces flicker where they overlap | [find-visual-glitches](../skills/find-visual-glitches/SKILL.md) |  |
+| I can see through the ground | [find-visual-glitches](../skills/find-visual-glitches/SKILL.md) |  |
+| the world stutters on Quest | [measure-performance](../skills/measure-performance/SKILL.md) |  |
+| what is making the frame rate drop | [measure-performance](../skills/measure-performance/SKILL.md) |  |
+| too many draw calls | [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md) |  |
+| textures are too big | [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md) |  |
+| a YouTube player everyone watches together | [add-fire-v-player](../skills/add-fire-v-player/SKILL.md) |  |
+| karaoke night with a playlist players vote on | [add-fire-v-player](../skills/add-fire-v-player/SKILL.md) |  |
+| a chess table | [build-a-board-game](../skills/build-a-board-game/SKILL.md) | `wireTables` (`altspacevr-kit/features`) |
+| a card game where the server deals hidden hands | [build-a-board-game](../skills/build-a-board-game/SKILL.md) | `serverDeals` (`altspacevr-kit/features`) |
+| arcade machines players claim and play | [build-a-board-game](../skills/build-a-board-game/SKILL.md) | `wireStations` (`altspacevr-kit/features`) |
+| a drop and merge arcade game | [build-a-board-game](../skills/build-a-board-game/SKILL.md) | `dropAndMergeGame` (`altspacevr-kit/features`) |
+| players click on an arcade machine's screen | [build-a-board-game](../skills/build-a-board-game/SKILL.md) | `wireScreenClicks` (`altspacevr-kit/features`) |
+| a match everyone watches that the score server replays | [build-a-board-game](../skills/build-a-board-game/SKILL.md) | `wireSessions` (`altspacevr-kit/net`) |
+| a blaster that shoots with hit effects | [build-game-props-and-effects](../skills/build-game-props-and-effects/SKILL.md) |  |
+| waves of enemies without the frame rate dropping | [build-game-props-and-effects](../skills/build-game-props-and-effects/SKILL.md) |  |
+| a photo booth | [capture-photos-and-recordings](../skills/capture-photos-and-recordings/SKILL.md) |  |
+| a wall that shows players' photos | [capture-photos-and-recordings](../skills/capture-photos-and-recordings/SKILL.md) |  |
+| a door that opens | [make-doors-and-lifts](../skills/make-doors-and-lifts/SKILL.md) |  |
+| an elevator between floors | [make-doors-and-lifts](../skills/make-doors-and-lifts/SKILL.md) |  |
+| a sky show everyone watches at the same moment | [make-doors-and-lifts](../skills/make-doors-and-lifts/SKILL.md) | `runShow` (`altspacevr-kit/features`) |
+| things players can pick up and throw | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) |  |
+| a horse players can ride | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireMounts` (`altspacevr-kit/features`) |
+| custom buttons to steer a cart | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `watchControls` (`altspacevr-kit/features`) |
+| fade to black when players teleport | [make-scene-transitions](../skills/make-scene-transitions/SKILL.md) | `travelVeil` (`altspacevr-kit/features`) |
+| a portal to another area | [make-scene-transitions](../skills/make-scene-transitions/SKILL.md) | `wireAreaTravel` (`altspacevr-kit/features`) |
+| port my VRChat world | [port-udon-behaviour](../skills/port-udon-behaviour/SKILL.md) |  |
+| convert UdonSharp scripts | [port-udon-behaviour](../skills/port-udon-behaviour/SKILL.md) |  |
+| show a menu only to the owner | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `wireVisibility` (`altspacevr-kit/features`) |
+| my admin panel shows to everyone | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `wireVisibility` (`altspacevr-kit/features`) |
+| save progress | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `scoreServer` (`altspacevr-kit/features`) |
+| a leaderboard players can't cheat | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `scoreServer` (`altspacevr-kit/features`) |
+| coins players stake and win | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `creditLedger` (`altspacevr-kit/features`) |
+| give players XP | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `wireXpRewards` (`altspacevr-kit/features`) |
+| players can overwrite keys only the host should write | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `guardOwned` (`altspacevr-kit/net`) |
+| a player presses a button and the host decides | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `wireRequests` (`altspacevr-kit/net`) |
+| who runs the game when the host leaves | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `wireRoom` (`altspacevr-kit/net`) |
+| a timed event everyone sees | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `runSharedEvent` (`altspacevr-kit/features`) |
+| a countdown that starts at the same time for everyone | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `timesSharedEvent` (`altspacevr-kit/net`) |
+| say hello when someone joins | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `watchJoins` (`altspacevr-kit/features`) |
+| a menu with buttons | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `menu` (`altspacevr-kit/ui`) |
+| a button that does something when pressed | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `button` (`altspacevr-kit/ui`) |
+| a settings panel with a slider | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `slider` (`altspacevr-kit/ui`) |
+| an on and off switch in a panel | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `toggle` (`altspacevr-kit/ui`) |
+| a panel that floats beside the player | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `floatingPanel` (`altspacevr-kit/ui`) |
+| a menu that turns to face players around a spot | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `spotMenu` (`altspacevr-kit/ui`) |
+| buttons in the radial menu | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `radialMenu` (`altspacevr-kit/ui`) |
+| a scoreboard that shows live numbers | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `readout` (`altspacevr-kit/ui`) |
+| a heading on a card that counts something | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `title` (`altspacevr-kit/ui`) |
+| a card of choices that opens and closes | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `card` (`altspacevr-kit/ui`) |
+| a shop with items to buy | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `offerCard` (`altspacevr-kit/ui`) |
+| show what the player is holding | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `heldItemPanel` (`altspacevr-kit/ui`) |
+| an info board with text that fits | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `board` (`altspacevr-kit/ui`) |
+| long player names overflow the board | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `fitBoard` (`altspacevr-kit/ui`) |
+| the words run into the board's painted frame | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `boardCanvas` (`altspacevr-kit/ui`) |
+| a web page board with rows of cards | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `pageCardRow` (`altspacevr-kit/ui`) |
+| menus in my world's own colours | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `themeWith` (`altspacevr-kit/ui`) |
+| text in the player's language | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `pageWords` (`altspacevr-kit/ui`) |
+| the game resets when the room was empty | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `wireAliveStamp` (`altspacevr-kit/net`) |
+| players on different versions of the page in one room | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `wireBuilds` (`altspacevr-kit/net`) |
+| pack shared state into a small record | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `packRecord` (`altspacevr-kit/net`) |
+| late joiners see the game as it is now | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `wireSnapshots` (`altspacevr-kit/net`) |
+| is the world ready to upload | [publish-a-world](../skills/publish-a-world/SKILL.md) |  |
+| a board showing what's new in this version | [publish-a-world](../skills/publish-a-world/SKILL.md) | `versionBoard` (`altspacevr-kit/features`) |
+| tell players in the room a new version is up | [publish-a-world](../skills/publish-a-world/SKILL.md) | `watchForUpdates` (`altspacevr-kit/net`) |
+| try it in the editor's Play mode | [test-in-play-mode](../skills/test-in-play-mode/SKILL.md) |  |
+| check this scene against the kit's rules | [test-in-play-mode](../skills/test-in-play-mode/SKILL.md) |  |
+| test it on my Quest | [test-in-the-app](../skills/test-in-the-app/SKILL.md) |  |
+| the agent should click around in the real app | [test-in-the-app](../skills/test-in-the-app/SKILL.md) |  |
+| players see different things | [test-multiplayer-locally](../skills/test-multiplayer-locally/SKILL.md) |  |
+| test with several players on one computer | [test-multiplayer-locally](../skills/test-multiplayer-locally/SKILL.md) |  |

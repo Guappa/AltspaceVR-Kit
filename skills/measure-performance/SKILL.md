@@ -1,6 +1,6 @@
 ---
 name: measure-performance
-description: "Use before and after adding content, to see what limits a frame and measure its cost in the editor."
+description: "Use before and after adding content, to see what limits a frame and measure its cost in the editor. Asked as: the world stutters or drops frames on Quest, what makes the frame rate drop."
 metadata:
   category: "performance"
   sdk-checked: "4.0.44"

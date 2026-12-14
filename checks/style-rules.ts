@@ -243,3 +243,70 @@ export function deviceClockReport(root: string, files: readonly string[]): strin
   const found = deviceClockTiming(root, files);
   return found.length === 0 ? "" : TEXT.checks.deviceClockTiming(found);
 }
+
+// how far an owner check may sit from the SetActive it decides, as one statement or a short if-block
+const OWNER_CHECK_REACH = 4;
+const OWNER_CHECK = /\b(?:isSpaceAdmin|isOwner|isAdmin)\b/;
+const ONE_SHOT_LISTENER = /\.On\s*\(\s*["'`]one-shot["'`]/;
+const STATE_WRITE = /\b(?:SpaceStateSet|SetPublicSpaceProps|SetProtectedSpaceProps)\s*\(|\bstore\s*\.\s*(?:write|share)\s*\(/;
+const KIT_FEATURE_EXCEPTION = /kit-feature-exception:\s*\S/;
+
+interface KitFeatureCheck {
+  feature: string;
+  entry: string;
+  skill: string;
+  // the lines that hand-roll it, by index, in a file that doesn't already use the feature
+  lines(code: readonly string[], raw: readonly string[]): number[];
+}
+
+const indexesWhere = (lines: readonly string[], test: (line: string, index: number) => boolean): number[] =>
+  lines.flatMap((line, index) => (test(line, index) ? [index] : []));
+
+const KIT_FEATURE_CHECKS: readonly KitFeatureCheck[] = [
+  {
+    feature: "wireVisibility",
+    entry: "altspacevr-kit/features",
+    skill: "share-state-and-sessions",
+    lines: (code) =>
+      indexesWhere(
+        code,
+        (line, index) =>
+          OWNER_CHECK.test(line) &&
+          code
+            .slice(Math.max(0, index - OWNER_CHECK_REACH), index + OWNER_CHECK_REACH + 1)
+            .some((near) => /\.SetActive\s*\(/.test(near)),
+      ),
+  },
+  {
+    feature: "wireRequests",
+    entry: "altspacevr-kit/net",
+    skill: "share-state-and-sessions",
+    lines: (code, raw) => {
+      const whole = code.join("\n");
+      if (!/\.OneShot\s*\(/.test(whole) || !STATE_WRITE.test(whole)) return [];
+      return indexesWhere(raw, (line, index) => ONE_SHOT_LISTENER.test(line) && /\.On\s*\(/.test(code[index] ?? ""));
+    },
+  },
+];
+
+// Page code doing by hand what a kit feature does; `kit-feature-exception: <why>` allows one.
+export const reimplementsKitFeature: StyleRule = (root, files) =>
+  files.flatMap((file) => {
+    const text = source(file);
+    const raw = text.split("\n");
+    const code = codeOnly(text).split("\n");
+    const allowed = (index: number): boolean =>
+      KIT_FEATURE_EXCEPTION.test(raw[index] ?? "") || KIT_FEATURE_EXCEPTION.test(raw[index - 1] ?? "");
+    return KIT_FEATURE_CHECKS.filter((check) => !text.includes(check.feature)).flatMap((check) =>
+      check
+        .lines(code, raw)
+        .filter((index) => !allowed(index))
+        .map((index) => `${where(root, file, index)} ${check.feature} (${check.entry}; skill ${check.skill})`),
+    );
+  });
+
+// The optional report a world's test may log beside deviceClockReport: one block naming every line, never a failure.
+export function kitFeatureReport(root: string, files: readonly string[]): string {
+  const found = reimplementsKitFeature(root, files);
+  return found.length === 0 ? "" : TEXT.checks.kitFeatureReimplemented(found);
+}

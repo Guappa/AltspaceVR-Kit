@@ -872,6 +872,11 @@ The world's checks build on the kit's:
   entry per area with `noRestrictedImports`.
 - The style test imports `altspacevr-kit/checks/style-rules` (`stackedComments`, `jsDocBlocks`, `moduleScopeMutables`,
   `singleLetterNames`, `constructsUi`, each taking the root and the files to read) and adds the world's own rules.
+  It may also log the optional reports, which never fail it: `deviceClockReport` (Shared events, above) and
+  `kitFeatureReport`, one block naming each line of page code that hand-rolls a kit feature (an owner check beside
+  `SetActive` instead of `wireVisibility`, a one-shot request loop that writes shared state instead of `wireRequests`),
+  with the feature, its entry and the skill that teaches it; `kit-feature-exception: <why>` allows a line.
+  `reimplementsKitFeature` is the rule under it. `npm run check` runs the test, so both show before every upload.
 - `node node_modules/altspacevr-kit/checks/check-boot.mjs src --entry src/main.ts --bundle <built script>` loads every module
   without `BS` under Node's type stripper, then evaluates the bundle against a stub window.
 - `jscpd --config node_modules/altspacevr-kit/checks/jscpd.json --threshold <what the tree meets> <folders>`.

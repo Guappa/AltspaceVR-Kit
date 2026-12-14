@@ -1,6 +1,6 @@
 ---
 name: keep-players-in-bounds
-description: "Use when players must not leave an area, fall off the map or teleport where they shouldn't."
+description: "Use when players must not leave an area, walk out of the play area, fall off the map or teleport where they shouldn't: guards that send them back to the spawn."
 metadata:
   category: "world"
   sdk-checked: "4.0.46"

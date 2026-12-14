@@ -1,6 +1,6 @@
 ---
 name: build-inventory-objects
-description: "Use when making a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation, see-through bodies, and objects that find and read each other (link tags)."
+description: "Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation, see-through bodies, and objects that find and read each other (link tags)."
 metadata:
   category: "models"
   sdk-checked: "4.0.46"

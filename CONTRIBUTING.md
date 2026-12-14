@@ -49,8 +49,15 @@ A skill is `skills/<name>/SKILL.md` in the [Agent Skills](https://agentskills.io
 - Skills link each other as `../<name>/SKILL.md` and never point at a file outside the kit.
 - A provider's setup (accounts, keys, MCP servers) points at that provider's own guide; a skill keeps only what the kit
   needs from it and how to check it works.
-- After adding a skill or changing a `name` or `description`, run `npm run skills` to rewrite the index in `AGENTS.md`
-  and `llms.txt`; `npm run check` fails when they disagree.
+- The description names what a creator would say, symptoms included ("the world stutters on Quest", "my menu shows
+  to everyone"), not only the method's own terms.
+- `skills/asks.json` lists the asks each skill owns, at least two per skill, each with the kit feature (an export of
+  `altspacevr-kit/features`, `net` or `ui`) that does it where one does; every area of those entries has one. The
+  next ask is one line there. An ask has one owner, and `test/skillAsks.test.ts` fails unless its words, matched
+  against every description, rank its own skill first.
+- After adding a skill or changing a `name`, `description` or ask, run `npm run skills` to rewrite the index in
+  `AGENTS.md`, `llms.txt` and `rules/SKILL-INDEX.md` (with its Asked for table), and the agent steps `AGENTS.md` keeps
+  for `README.md` and `llms.txt`; `npm run check` fails when they disagree.
 
 ## Code
 

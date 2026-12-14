@@ -1,6 +1,6 @@
 ---
 name: make-grabbables-and-seats
-description: "Use when adding objects players pick up and throw, seats they sit in, or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph and the page's rider lock and controls."
+description: "Use when adding objects players pick up and throw, seats they sit in, or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph and the page's rider lock and controls. Asked as: a horse to ride, custom buttons to steer a cart."
 metadata:
   category: "interaction"
   sdk-checked: "4.0.46"

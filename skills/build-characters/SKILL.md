@@ -1,6 +1,6 @@
 ---
 name: build-characters
-description: "Use when making a character or creature: modelling, rigging, poses, animation, colliders a hand stops at, skinning and animation cost, and checking it against its reference."
+description: "Use when making a character or creature: modelling, rigging, poses, animation, colliders a hand stops at, skinning and animation cost, and checking it against its reference. Asked as: a creature that walks around, an NPC, a pet."
 metadata:
   category: "models"
   sdk-checked: "4.0.44"
