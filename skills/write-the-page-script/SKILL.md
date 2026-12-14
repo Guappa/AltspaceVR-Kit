@@ -350,6 +350,10 @@ metadata:
   BigInt once it can pass 2^53, since a number loses its low digits there and overflows to Infinity past 1.8e308;
   `formatBigNumber` reads the BigInt directly. Pass the language's scale names as `suffixes` and its decimal separator,
   and hand the text to `say` as a string value.
+- Players like big numbers spelled out: `style: "long"` reads `1.23 quadrillion`, with the language's words as
+  `names`. On a board, `fitBigNumber(value, style, measure, { names, suffixes, decimalSeparator, row })`
+  (`altspacevr-kit/ui`) keeps the long name while the row fits and falls back to short, then scientific; `row` builds
+  the sentence from `say`, and a `fittedPageText` writer shows the result.
 - Fit boards to the longest language, not the first: German and Finnish run long, and a CJK line measures by its own
   glyphs. A world test fits each board's rows in every language.
 - The world's test runs `catalogProblems(catalog, "en")` and expects none: every key in every language, the same

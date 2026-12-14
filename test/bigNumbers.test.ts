@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { formatBigNumber, SHORT_SCALE_SUFFIXES } from "../src/math/index.ts";
+import { formatBigNumber, LONG_SCALE_NAMES, SHORT_SCALE_SUFFIXES } from "../src/math/index.ts";
 
 it("names each scale at three significant figures, from a thousand through a decillion", () => {
   assert.deepEqual(
@@ -45,9 +45,39 @@ it("reads BigInt and whole-number strings past a number's range", () => {
   assert.throws(() => formatBigNumber("1e9"), /whole number/);
 });
 
+it("spells each scale out in the long style, from a thousand through a decillion, then scientific notation", () => {
+  const scales = LONG_SCALE_NAMES.map((_name, scale) => formatBigNumber(1.234 * 10 ** (3 * scale + 3), { style: "long" }));
+  assert.deepEqual(scales, [
+    "1.23 thousand",
+    "1.23 million",
+    "1.23 billion",
+    "1.23 trillion",
+    "1.23 quadrillion",
+    "1.23 quintillion",
+    "1.23 sextillion",
+    "1.23 septillion",
+    "1.23 octillion",
+    "1.23 nonillion",
+    "1.23 decillion",
+  ]);
+  assert.equal(formatBigNumber(12_500, { style: "long" }), "12.5 thousand");
+  assert.equal(formatBigNumber(-999_999n, { style: "long" }), "-1.00 million");
+  assert.equal(formatBigNumber(9.996e35, { style: "long" }), "1.00e36");
+  assert.equal(formatBigNumber(999, { style: "long" }), "999");
+});
+
+it("takes a world's own long names, after a space, with its decimal separator", () => {
+  const swedish = ["tusen", "miljoner", "miljarder"];
+  assert.equal(formatBigNumber(1_234_567, { style: "long", names: swedish, decimalSeparator: "," }), "1,23 miljoner");
+  assert.equal(formatBigNumber(4.5e9, { style: "long", names: swedish }), "4.50 miljarder");
+  assert.equal(formatBigNumber(4.5e12, { style: "long", names: swedish }), "4.50e12");
+  assert.equal(formatBigNumber(1_234_567, { style: "long", suffixes: [" tn", " mn"] }), "1.23 million");
+});
+
 it("takes scientific-only, a world's own scale names and its decimal separator", () => {
-  assert.equal(formatBigNumber(1_234_567, { scientific: true }), "1.23e6");
-  assert.equal(formatBigNumber(999, { scientific: true }), "999");
+  assert.equal(formatBigNumber(1_234_567, { style: "scientific" }), "1.23e6");
+  assert.equal(formatBigNumber(999, { style: "scientific" }), "999");
+  assert.equal(formatBigNumber(1_234_567, { style: "short" }), "1.23M");
   assert.equal(formatBigNumber(1_234_567, { suffixes: [" tn", " mn"] }), "1.23 mn");
   assert.equal(formatBigNumber(1.5e9, { suffixes: [" tn", " mn"] }), "1.50e9");
   assert.equal(formatBigNumber(12_500, { suffixes: [] }), "1.25e4");

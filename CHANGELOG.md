@@ -10,8 +10,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 - `formatBigNumber` in `altspacevr-kit/math` shows an idle game's or a score's number at three significant figures
   with short-scale names from `k` through `Dc` (decillion), then scientific notation (`1.23e45`). It reads numbers,
-  BigInts and whole-number strings, carries rounding into the next name (999,950 reads `1.00M`), and takes
-  scientific-only, a world's own scale names and a decimal separator for other languages. The `write-the-page-script`
+  BigInts and whole-number strings, carries rounding into the next name (999,950 reads `1.00M`), and takes a `style`
+  (`long` spells the name out, `1.23 quadrillion`; `short`; `scientific`), a world's own short and long scale names
+  and a decimal separator for other languages. `fitBigNumber` in `altspacevr-kit/ui` picks the longest style whose
+  board row fits, falling back from long to short to scientific as the board narrows. The `write-the-page-script`
   skill and `docs/page-package.md` say how to use it beside `pageWords`.
 
 ### Changed

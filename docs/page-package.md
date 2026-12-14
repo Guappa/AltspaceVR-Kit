@@ -247,7 +247,8 @@ for a decillion), then scientific notation (`1.23e45`). Rounding carries into th
 import { formatBigNumber } from "altspacevr-kit/math";
 
 formatBigNumber(gold); // "12.5M"
-formatBigNumber(gold, { scientific: true }); // "1.25e7"
+formatBigNumber(gold, { style: "long" }); // "12.5 million"
+formatBigNumber(gold, { style: "scientific" }); // "1.25e7"
 formatBigNumber(10n ** 400n); // "1.00e400": a BigInt or a string of digits passes Number's 1.8e308
 const SCALES: Record<string, readonly string[]> = { sv: [" tn", " mn", " md"] };
 const point = new Intl.NumberFormat(words.language).formatToParts(1.5).find((part) => part.type === "decimal")?.value;
@@ -259,6 +260,26 @@ A world in more than one language keeps its scale names per language beside its 
 as a string value, which `say` leaves as it is; past a language's last name the number reads in scientific notation.
 Negatives keep their sign, infinities read `∞`, and NaN or a string that isn't whole digits throws, saying why.
 The text fit shortens a board's long numbers with it too.
+
+The `long` style spells the scale out, thousand through decillion (`1.23 quadrillion`), with a language's own words as
+`names`, each written after a space. On a board, `fitBigNumber(value, style, measure, options)` in
+`altspacevr-kit/ui` picks the longest style whose row fits near the board's size, in the order long, short,
+scientific, so the name reads in full while there is room and shortens as the board narrows. `row` builds the line
+the number sits in; the result goes to a `fittedPageText` writer, which still shrinks it to the floor if even scientific
+notation runs wide.
+
+```ts
+const NAMES: Record<string, readonly string[]> = { sv: ["tusen", "miljoner", "miljarder"] };
+const writeGold = fittedPageText(goldElement, skin.title, measure);
+writeGold(
+  fitBigNumber(gold, skin.title, measure, {
+    names: NAMES[words.language],
+    suffixes: SCALES[words.language],
+    decimalSeparator: point,
+    row: (shown) => words.say("goldHeld", { gold: shown }),
+  }),
+); // "Gold: 1.23 quadrillion", or "Gold: 1.23Qa" on a narrow board
+```
 
 The neutral skin uses solid `--board-background`, `--board-title-background`, `--board-card-background`,
 `--board-plaque-background` and `--board-action-background` tokens, with corresponding ink

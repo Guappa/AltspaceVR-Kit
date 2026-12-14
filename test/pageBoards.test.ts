@@ -5,6 +5,7 @@ import { screenPacer, type ScreenClock } from "../src/features/pageScreens/pacer
 import {
   canvasTextMeasure,
   compactNumbers,
+  fitBigNumber,
   fitPageText,
   PAGE_TEXT_FLOOR,
   pageBoardFrame,
@@ -117,6 +118,31 @@ it("shortens long numbers before the type gets small, and keeps them in full whi
   assert.deepEqual(fitPageText("999999 gold 102400 coins", style, measure), { text: "1.00M gold 102k coins", size: 19 });
   assert.equal(compactNumbers("12500 and 1250000 but 9999"), "12.5k and 1.25M but 9999");
   assert.equal(compactNumbers("999999 and 1250000000 and 4000000000000000000000000000000000000"), "1.00M and 1.25B and 4.00e36");
+});
+
+it("spells a big number out while its row fits, then falls back to short names, then scientific notation", () => {
+  const measure = (text: string, font: string): number => text.length * Number(/ (\d+)px/.exec(font)![1]);
+  const fitted = (width: number): string =>
+    fitBigNumber(1.234e15, { family: "sans-serif", size: 20, minimum: 18, width }, measure);
+  assert.deepEqual([400, 288, 287, 108, 107, 40].map(fitted), [
+    "1.23 quadrillion",
+    "1.23 quadrillion",
+    "1.23Qa",
+    "1.23Qa",
+    "1.23e15",
+    "1.23e15",
+  ]);
+});
+
+it("fits a big number within its row and in a world's own words", () => {
+  const measure = (text: string, font: string): number => text.length * Number(/ (\d+)px/.exec(font)![1]);
+  const style = { family: "sans-serif", size: 20, minimum: 18, width: 350 };
+  const row = (number: string): string => `Gold: ${number}`;
+  assert.equal(fitBigNumber(1_234_567, style, measure, { row }), "Gold: 1.23 million");
+  assert.equal(fitBigNumber(1.234e15, style, measure, { row }), "Gold: 1.23Qa");
+  const swedish = { names: ["tusen", "miljoner"], suffixes: [" tn", " mn"], decimalSeparator: "," };
+  assert.equal(fitBigNumber(1_234_567, style, measure, { ...swedish, row }), "Gold: 1,23 miljoner");
+  assert.equal(fitBigNumber(1_234_567, { ...style, width: 240 }, measure, { ...swedish, row }), "Gold: 1,23 mn");
 });
 
 it("leaves decimals, times and dates whole, and shortens a number that ends a sentence", () => {
