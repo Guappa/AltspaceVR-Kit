@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using AltspaceVRKit.PageExport;
 using AltspaceVRKit.SceneColliders;
 using UnityEditor;
 using UnityEngine;
@@ -36,7 +37,11 @@ namespace AltspaceVRKit.SceneChecks
         const string WalkableCollidersId = "walkable-colliders";
         const string LightsPerObjectId = "lights-per-object";
         const string TextureSizesId = "texture-sizes";
-        static readonly string[] RuleIds = { FarSceneryId, UnbakedLightsId, WalkableCollidersId, LightsPerObjectId, TextureSizesId };
+        const string ClickLayersId = "click-layers";
+        static readonly string[] RuleIds = { FarSceneryId, UnbakedLightsId, WalkableCollidersId, LightsPerObjectId, TextureSizesId, ClickLayersId };
+        // clicks look only at these layers (the SDK's Docs/building-in-unity/layers.md, Click), named by the SDK's Setup
+        static readonly string[] ClickLayerNames = { "UI", "Menu" };
+        const string ButtonKind = "button";
 
         sealed class Finding
         {
@@ -63,7 +68,7 @@ namespace AltspaceVRKit.SceneChecks
         public static string Report()
         {
             var scene = SceneManager.GetActiveScene();
-            var sections = new[] { FarScenery(scene), UnbakedLights(scene), WalkableColliders(scene), LightsPerObject(scene), TextureSizes(scene) };
+            var sections = new[] { FarScenery(scene), UnbakedLights(scene), WalkableColliders(scene), LightsPerObject(scene), TextureSizes(scene), ClickLayers(scene) };
             var sceneGuid = SceneGuid(scene);
             var saved = !string.IsNullOrEmpty(sceneGuid);
             if (saved)
@@ -371,6 +376,43 @@ namespace AltspaceVRKit.SceneChecks
                 section.Add(texture, path, $"{size} px on Quest ({user}), over the {QuestTextureSize} px the Builder's Android " +
                                   $"textures check warns about, so it takes memory and download the headset can't spare. Set its importer's Android Max Size to " +
                                   $"{QuestTextureSize} or less; {PlentyTextureSize} is plenty for most world textures. Skills: optimize-meshes-and-materials, build-for-each-device.");
+            return section;
+        }
+
+        static Section ClickLayers(Scene scene)
+        {
+            var section = new Section
+            {
+                Id = ClickLayersId,
+                Rule = "Page buttons on a layer clicks reach",
+                Note = $"Every object marked for the page as a {ButtonKind} is checked: it, or one of its children, needs an enabled collider on " +
+                       $"{string.Join(" or ", ClickLayerNames)}, as clicks look at no other layer.",
+            };
+            var clickLayers = ClickLayerNames.Select(LayerMask.NameToLayer).ToList();
+            if (clickLayers.Contains(-1))
+            {
+                section.Unchecked = $"the project names no {string.Join(" or ", ClickLayerNames.Where(name => LayerMask.NameToLayer(name) < 0))} layer. " +
+                                    "Run the SDK's Setup (its SDK layers and tags item), then run the report again.";
+                return section;
+            }
+            // a marker is EditorOnly itself, so markers are found among every object and their marked parents checked as shipped
+            var buttons = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Transform>(true))
+                .Where(marker => marker.parent != null && marker.name.StartsWith(SceneExport.MarkerPrefix, StringComparison.Ordinal) &&
+                                 marker.name.Substring(SceneExport.MarkerPrefix.Length).Split(':')[0] == ButtonKind)
+                .Select(marker => marker.parent)
+                .Where(target => !UnderEditorOnly(target))
+                .Distinct();
+            foreach (var button in buttons)
+            {
+                var colliders = button.GetComponentsInChildren<Collider>(true).Where(collider => collider.enabled && !UnderEditorOnly(collider)).ToList();
+                if (colliders.Any(collider => clickLayers.Contains(collider.gameObject.layer))) continue;
+                var found = colliders.Count == 0
+                    ? "it and its children hold no enabled collider"
+                    : $"its colliders sit on {string.Join(", ", colliders.Select(collider => LayerMask.LayerToName(collider.gameObject.layer)).Distinct())}";
+                section.Add(button.gameObject, ColliderRoles.PathOf(button), $"a page {ButtonKind}, but {found}, so a player's click never reaches the page. " +
+                                                                            $"Put the collider the page listens on on {string.Join(" or ", ClickLayerNames)} " +
+                                                                            "(the SDK's layers page, Click). Skill: write-the-page-script.");
+            }
             return section;
         }
 

@@ -1,3 +1,5 @@
+import { TEXT } from "../../text.ts";
+
 export type ControlAxis = "moveX" | "moveY" | "turn";
 export type ControlButton = "jump" | "action" | "exit";
 
@@ -57,15 +59,17 @@ const SHARED_BUTTONS: ControlScheme["buttons"] = {
   exit: [{ button: "SECONDARY" }],
 };
 
-// keys the app keeps for itself (G and H grab, 1 and 3 trigger, Q and E grapple) stay out of every default's keys
-const SHARED_KEY_BUTTONS: ControlScheme["keyButtons"] = { jump: ["Space"], action: ["F"], exit: ["X"] };
+// the app's own desktop keys by BS.KeyCode name, and what it does on each (the SDK's testing-in-play-mode page; M mutes)
+export const APP_DESKTOP_KEYS: Readonly<Record<string, string>> = TEXT.controls.appDesktopKeys;
+
+const SHARED_KEY_BUTTONS: ControlScheme["keyButtons"] = { jump: ["Return"], action: ["F"], exit: ["Backspace"] };
 
 const NO_TRIGGERS: ControlScheme["triggers"] = { moveX: null, moveY: null, turn: null };
 
 const STEER_KEYS: ControlScheme["keyAxes"] = {
   moveX: { less: [], more: [] },
-  moveY: { less: ["S", "DownArrow"], more: ["W", "UpArrow"] },
-  turn: { less: ["A", "LeftArrow"], more: ["D", "RightArrow"] },
+  moveY: { less: ["DownArrow"], more: ["UpArrow"] },
+  turn: { less: ["LeftArrow"], more: ["RightArrow"] },
 };
 
 const STEER: ControlScheme = {
@@ -85,8 +89,8 @@ export const CONTROL_SCHEMES = {
     ...STEER,
     sticks: { moveX: { hand: "LEFT", along: "x" }, moveY: { hand: "LEFT", along: "y" }, turn: { hand: "RIGHT", along: "x" } },
     keyAxes: {
-      moveX: { less: ["A"], more: ["D"] },
-      moveY: { less: ["S"], more: ["W"] },
+      moveX: { less: ["J"], more: ["L"] },
+      moveY: { less: ["K"], more: ["I"] },
       turn: { less: ["LeftArrow"], more: ["RightArrow"] },
     },
   },
@@ -138,6 +142,20 @@ export function takenControls(scheme: ControlScheme): AppControl[] {
     }
   }
   return [...taken];
+}
+
+// Each key binding on one of the app's own desktop keys, which would do the app's action as well as the scheme's.
+export function appKeyBindings(scheme: ControlScheme): { key: string; binding: string; appUse: string }[] {
+  const bindings = [
+    ...CONTROL_AXES.flatMap((axis) =>
+      [...scheme.keyAxes[axis].less, ...scheme.keyAxes[axis].more].map((key) => ({ key, binding: axis })),
+    ),
+    ...CONTROL_BUTTONS.flatMap((button) => scheme.keyButtons[button].map((key) => ({ key, binding: button }))),
+  ];
+  return bindings.flatMap(({ key, binding }) => {
+    const appUse = Object.hasOwn(APP_DESKTOP_KEYS, key) ? APP_DESKTOP_KEYS[key] : undefined;
+    return appUse === undefined ? [] : [{ key, binding, appUse }];
+  });
 }
 
 // A scheme with some bindings changed; each part named replaces only the entries it names.

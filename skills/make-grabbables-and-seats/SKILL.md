@@ -186,19 +186,24 @@ const { rider, riderName, mine, asking } = mounts.view(mountShown);
   left one runs, the right one recentres a seated player). Getting off lifts them, and so does the page's next load. An app lacking a block gets the rest and one warning; `blockWhileRiding: false` turns them off
   ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md)).
 - `watchControls` turns the app's controller and keyboard events into the same intents. Schemes: `steer` (the
-  default: one stick drives and turns, W/S and A/D on desktop), `twin-stick` (one stick moves, the other turns) and
+  default: one stick drives and turns, the arrow keys on desktop), `twin-stick` (one stick moves, the other turns) and
   `throttle` (the left trigger drives, the right one acts). Change a binding with `rebindControls`, by the names on
   the SDK's enums page ([enums](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/enums.md)). Bind
   what every rider needs to buttons every device sends (the hands' grab and trigger actions): a gamepad, a touchscreen
   and the keyboard each send only some of a controller's own buttons
   ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), Which
-  device sends what). The
-  default keys stay off the ones the app keeps (G and H grab, 1 and 3 trigger), but `action` also comes from
-  `TRIGGER_ACTION`, which 1 and 3 send on desktop, so those keys act as well as doing the app's trigger.
+  device sends what).
+- Keep every key binding off the app's own desktop keys
+  ([testing in Play mode](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md),
+  Moving around and Clicking, grabbing and typing), and off M, which mutes: a key the app also acts on walks, jumps,
+  crouches or grabs as it steers. The kit holds that list once (`APP_DESKTOP_KEYS`), and `watchControls` refuses a
+  scheme that binds one, naming the key, the app's use and the intent; pick another (an arrow key, I J K L, F,
+  Return, Backspace). `action` also comes from `TRIGGER_ACTION`, which the app's trigger keys send on desktop, so
+  those keys act as well as doing the app's trigger.
 
 ### Comfort and access
 
-- There is always a way off on every device: the exit intent (B or Y, X on desktop) and a button the world shows.
+- There is always a way off on every device: the exit intent (B or Y, Backspace on desktop) and a button the world shows.
   With unseating turned off, the app no longer offers one.
 - A mount is a ride, so the ride rules apply: steady speeds, eased changes, a level view, never a jump in one step
   ([design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md),

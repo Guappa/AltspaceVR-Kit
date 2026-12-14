@@ -34,6 +34,10 @@
       "types": "./dist/checks/style-rules.d.ts",
       "default": "./dist/checks/style-rules.js"
     },
+    "./checks/bundle-stamp": {
+      "types": "./dist/checks/bundle-stamp.d.ts",
+      "default": "./dist/checks/bundle-stamp.js"
+    },
     "./checks/*": "./checks/*"
   },
   "files": [

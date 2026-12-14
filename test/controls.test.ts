@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import {
+  APP_DESKTOP_KEYS,
+  appKeyBindings,
   CONTROL_SCHEMES,
   type ControlEvent,
   type ControlIntents,
@@ -13,6 +15,7 @@ import {
   takenControls,
   watchControls,
 } from "../src/features/index.ts";
+import { TEXT } from "../src/text.ts";
 
 // the app's numbers for the names the schemes use, as the SDK's enums page gives them (Unity's KeyCode for keys)
 const KEYS: Record<string, number> = {
@@ -21,9 +24,14 @@ const KEYS: Record<string, number> = {
   A: 97,
   D: 100,
   F: 102,
+  I: 105,
   J: 106,
+  K: 107,
+  L: 108,
   X: 120,
   Space: 32,
+  Return: 13,
+  Backspace: 8,
   UpArrow: 273,
   DownArrow: 274,
   RightArrow: 275,
@@ -76,8 +84,8 @@ describe("the steer scheme, the default", () => {
     assert.equal(mapper.input(stick(LEFT, 0, 0.79)), null);
   });
 
-  it("maps the desktop keys: W and S drive, A and D turn, Space jumps, F acts, X gets off", () => {
-    assert.deepEqual(intentsAfter(steer, [key("W"), key("D"), key("Space"), key("F"), key("X")]), {
+  it("maps the desktop keys: up and down drive, left and right turn, Return jumps, F acts, Backspace gets off", () => {
+    assert.deepEqual(intentsAfter(steer, [key("UpArrow"), key("RightArrow"), key("Return"), key("F"), key("Backspace")]), {
       moveX: 0,
       moveY: 1,
       turn: 1,
@@ -85,8 +93,8 @@ describe("the steer scheme, the default", () => {
       action: true,
       exit: true,
     });
-    assert.equal(intentsAfter(steer, [key("W"), key("S")]).moveY, 0, "both ways at once cancel");
-    assert.equal(intentsAfter(steer, [key("W"), key("S"), key("W", false)]).moveY, -1);
+    assert.equal(intentsAfter(steer, [key("UpArrow"), key("DownArrow")]).moveY, 0, "both ways at once cancel");
+    assert.equal(intentsAfter(steer, [key("UpArrow"), key("DownArrow"), key("UpArrow", false)]).moveY, -1);
     assert.equal(intentsAfter(steer, [key("LeftArrow")]).turn, -1);
   });
 
@@ -99,13 +107,13 @@ describe("the steer scheme, the default", () => {
   });
 
   it("adds keys and stick together, never past full", () => {
-    assert.equal(intentsAfter(steer, [stick(LEFT, 0, 0.6), key("W")]).moveY, 1);
-    assert.equal(intentsAfter(steer, [stick(LEFT, 0, 0.6), key("S")]).moveY, -0.4);
+    assert.equal(intentsAfter(steer, [stick(LEFT, 0, 0.6), key("UpArrow")]).moveY, 1);
+    assert.equal(intentsAfter(steer, [stick(LEFT, 0, 0.6), key("DownArrow")]).moveY, -0.4);
   });
 });
 
 describe("the other schemes", () => {
-  it("twin-stick moves on the left stick both ways and turns on the right, with A and D strafing", () => {
+  it("twin-stick moves on the left stick both ways and turns on the right, with J and L strafing", () => {
     const twin = CONTROL_SCHEMES["twin-stick"];
     assert.deepEqual(intentsAfter(twin, [stick(LEFT, -0.5, 0.7), stick(RIGHT, 0.9, -1)]), {
       ...NEUTRAL_INTENTS,
@@ -113,7 +121,12 @@ describe("the other schemes", () => {
       moveY: 0.7,
       turn: 0.9,
     });
-    assert.deepEqual(intentsAfter(twin, [key("A"), key("RightArrow")]), { ...NEUTRAL_INTENTS, moveX: -1, turn: 1 });
+    assert.deepEqual(intentsAfter(twin, [key("J"), key("I"), key("RightArrow")]), {
+      ...NEUTRAL_INTENTS,
+      moveX: -1,
+      moveY: 1,
+      turn: 1,
+    });
   });
 
   it("throttle drives forward as far as the left trigger is pulled, the stick backing and steering", () => {
@@ -159,7 +172,7 @@ describe("rebinding", () => {
       buttons: { exit: [{ button: "THUMBSTICKCLICK", hand: "LEFT" }] },
       sticks: { turn: { hand: "RIGHT", along: "x" } },
     });
-    assert.equal(intentsAfter(rebound, [key("Space")]).jump, false);
+    assert.equal(intentsAfter(rebound, [key("Return")]).jump, false);
     assert.equal(intentsAfter(rebound, [key("J")]).jump, true);
     assert.equal(intentsAfter(rebound, [press("SECONDARY", LEFT)]).exit, false);
     assert.equal(intentsAfter(rebound, [press("THUMBSTICKCLICK", LEFT)]).exit, true);
@@ -169,7 +182,26 @@ describe("rebinding", () => {
       turn: -0.5,
     });
     assert.equal(intentsAfter(rebound, [key("F")]).action, true, "a binding not named stays");
-    assert.equal(intentsAfter(steer, [key("Space")]).jump, true, "the scheme rebound from keeps Space");
+    assert.equal(intentsAfter(steer, [key("Return")]).jump, true, "the scheme rebound from keeps Return");
+  });
+
+  it("refuses the app's own desktop keys, naming each key, its binding and the app's use", () => {
+    const onAppKeys = rebindControls(CONTROL_SCHEMES.steer, {
+      keyAxes: { moveY: { less: ["S"], more: ["UpArrow"] } },
+      keyButtons: { jump: ["Space"] },
+    });
+    const found = [
+      { key: "S", binding: "moveY", appUse: "walk" },
+      { key: "Space", binding: "jump", appUse: "jump" },
+    ];
+    assert.deepEqual(appKeyBindings(onAppKeys), found);
+    assert.throws(() => createIntentMapper(onAppKeys, NAMES), new Error(TEXT.controls.appKeys(found)));
+    assert.match(TEXT.controls.appKeys(found), /"Space" \(bound to jump\) is the app's own desktop key for jump/);
+  });
+
+  it("keeps every scheme the kit ships off the app's desktop keys", () => {
+    for (const scheme of Object.values(CONTROL_SCHEMES)) assert.deepEqual(appKeyBindings(scheme), []);
+    assert.ok(Object.keys(APP_DESKTOP_KEYS).every((name) => /^(?:[A-Z]|Alpha\d|LeftShift|RightShift|Space|Tab)$/.test(name)));
   });
 });
 
@@ -213,7 +245,7 @@ describe("watching the player's controls", () => {
     });
     emit("controller-axis-update", { hand: LEFT, x: 0, y: 0.5 });
     emit("controller-axis-update", { hand: LEFT, x: 0.01, y: 0.5 });
-    emit("key-press", { key: KEYS.Space });
+    emit("key-press", { key: KEYS.Return });
     emit("button-pressed", { button: BUTTONS.SECONDARY, side: RIGHT });
     emit("trigger-axis-update", { hand: LEFT, value: 1 });
     assert.deepEqual(seen, [
@@ -223,7 +255,7 @@ describe("watching the player's controls", () => {
     ]);
     assert.deepEqual(controls.current(), seen.at(-1));
     controls.dispose();
-    emit("key-release", { key: KEYS.Space });
+    emit("key-release", { key: KEYS.Return });
     assert.equal(seen.length, 3);
     assert.deepEqual(warned, []);
   });
@@ -231,15 +263,15 @@ describe("watching the player's controls", () => {
   it("warns once for each name the app doesn't know, and the rest of the scheme still works", () => {
     const { scene, emit } = inputScene();
     const seen: ControlIntents[] = [];
-    const scheme = rebindControls(CONTROL_SCHEMES.steer, { keyButtons: { jump: ["Spacebar", "Spacebar"] } });
+    const scheme = rebindControls(CONTROL_SCHEMES.steer, { keyButtons: { jump: ["Enter", "Enter"] } });
     watchControls(scene as unknown as Pick<BS.Scene, "On" | "Off">, {
       scheme,
       names: NAMES,
       onChange: (intents) => seen.push(intents),
     });
     assert.equal(warned.length, 1);
-    assert.match(warned[0]!, /no key named "Spacebar"/);
-    emit("key-press", { key: KEYS.W });
+    assert.match(warned[0]!, /no key named "Enter"/);
+    emit("key-press", { key: KEYS.UpArrow });
     assert.equal(seen.at(-1)?.moveY, 1);
   });
 
@@ -252,7 +284,7 @@ describe("watching the player's controls", () => {
       watchControls(scene as unknown as Pick<BS.Scene, "On" | "Off">, { onChange: (intents) => seen.push(intents) });
       assert.equal(warned.length, 1);
       assert.match(warned[0]!, /inputNames.*KeyCode/);
-      emit("key-press", { key: KEYS.Space });
+      emit("key-press", { key: KEYS.Return });
       emit("button-pressed", { button: BUTTONS.PRIMARY, side: RIGHT });
       assert.deepEqual(seen, [{ ...NEUTRAL_INTENTS, jump: true }]);
     } finally {

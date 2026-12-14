@@ -44,6 +44,12 @@ export const TEXT = {
       `Show: its start (${startedAt}) isn't a time in milliseconds, so there is no moment to play from. Pass timelineStartedAt's result, built from a record whose stampedAt is Date.now() and whose leadSeconds is a number.`,
   },
   checks: {
+    bundleMissing: (bundlePath: string): string =>
+      `Build stamp (optional report): no page bundle at ${bundlePath}, so its build stamp wasn't checked. Build the page (npm run build in page/) or pass the path of the script.js the Builder uploads.`,
+    bundleUnstamped: (name: string, firstLine: string): string =>
+      `Build stamp (optional report): ${name} starts with "${firstLine.slice(0, 60)}" rather than the kit's build banner, so a copy of this page a player still runs from cache can't tell it is stale: it keeps hosting beside the new upload and takes requests meant for it, and watchForUpdates never asks its players to rejoin. Have the world's build script write buildBanner(stamp) as the bundle's first line, with a new id and builtAt each build (docs/page-package.md, Each build knows itself), then build again.`,
+    bundleStampUnreadable: (name: string, firstLine: string): string =>
+      `Build stamp (optional report): ${name} starts with a build banner whose stamp doesn't read ("${firstLine.slice(0, 80)}"), so pages treat it as unstamped and a stale cached copy can keep hosting. A stamp needs an id of 1 to 64 characters, builtAt as a number and compatibility as a whole number: write it with buildBanner(stamp) and build again.`,
     deviceClockTiming: (lines: readonly string[]): string =>
       `Shared clock (optional report): ${lines.length} line(s) share or schedule a time read off this device's clock (Date.now, performance.now, new Date), which can be seconds or minutes off another player's, so players fall out of step or skip the event. Pages have no shared clock: time a one-off event with the kit's shared-event record (newSharedEvent, onMyClock, runSharedEvent; write-the-page-script, Shared time), and run a loop every player sees in the scene on Sync Loop or Spline Clock Rider. A line that is right as it is takes a "shared-clock-exception: <why>" comment.\n${lines.map((line) => `  ${line}`).join("\n")}`,
   },
@@ -340,6 +346,30 @@ export const TEXT = {
   controls: {
     unknownName: (kind: string, name: string): string =>
       `Controls: the app has no ${kind} named "${name}", so that binding does nothing. Check the spelling against BS.KeyCode, BS.ButtonType and BS.HandSide on the SDK's enums page.`,
+    appDesktopKeys: {
+      M: "mute",
+      W: "walk",
+      A: "walk",
+      S: "walk",
+      D: "walk",
+      LeftShift: "run",
+      RightShift: "run",
+      Space: "jump",
+      C: "crouch",
+      X: "stand back up",
+      Tab: "teleport",
+      E: "pick up and put down",
+      G: "grab with the left hand",
+      H: "grab with the right hand",
+      R: "raise the left hand",
+      T: "raise the right hand",
+      Q: "a held object's left primary button",
+      Z: "a held object's left secondary button",
+      Alpha1: "the left trigger",
+      Alpha3: "the right trigger",
+    },
+    appKeys: (found: readonly { key: string; binding: string; appUse: string }[]): string =>
+      `Controls: ${found.map(({ key, binding, appUse }) => `"${key}" (bound to ${binding}) is the app's own desktop key for ${appUse}`).join("; ")}, so pressing it would also do that in the app, and nothing was wired. Pick another key for each, such as an arrow key, I, J, K, L, F, Return or Backspace. The app's desktop keys: https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md`,
   },
   mounts: {
     turnedDown: (want: string, mount: number, name: string): string =>
@@ -445,7 +475,8 @@ export const TEXT = {
       noRules: "rules is empty; list each object with who sees it and where.",
       noName: "a rule has no name; give each rule a name, which current() and warnings use.",
       sameName: (name: string): string => `two rules are named "${name}"; give each rule its own name.`,
-      badWho: (name: string, who: string): string => `${name}'s who is "${who}"; use "owner", "roomAdmins" or "everyone".`,
+      badWho: (name: string, who: string): string =>
+        `${name}'s who is "${who}"; use "owner", "roomAdmins", "granted" or "everyone".`,
       badWhere: (name: string, where: string): string =>
         `${name}'s where holds "${where}"; use "any", or "public", "private" and "event", alone or as a list.`,
       noPlaces: (name: string): string =>

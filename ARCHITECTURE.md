@@ -147,6 +147,7 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   `src/math/messages.ts` holds so math imports nothing outside math. Words a player reads that belong to a world come
   in as parameters.
 - `checks/` is what each world runs: `biome-base.jsonc`, `style-rules.ts` (each rule a function over files),
+  `bundle-stamp.ts` (the optional report on a page bundle's build banner),
   `check-boot.mjs`, `jscpd.json`, `world-checks.yml` (a thin caller of the kit's reusable `.github/workflows/world-checks.yml`) and `world-words.json` (the genre words nothing
   that ships may use). `sdk-watch.mjs` and `sdk-watch.yml` (a thin caller of the reusable `.github/workflows/sdk-watch.yml`) compare a world's pinned creator
   SDK with the registry's newest: every SDK name the kit and the world use must survive, the docs' changes are listed,

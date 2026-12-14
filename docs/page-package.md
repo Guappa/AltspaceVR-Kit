@@ -161,6 +161,10 @@ placeBeside(opened.holder, sign, vec(1.8, 0, 0));
 versionBoard(opened, DEFAULT_THEME, { version: GAME_BUILD.version, notes: GAME_NOTES, words: GAME_WORDS.version, status });
 ```
 
+`bundleStampReport(bundlePath)` in `altspacevr-kit/checks/bundle-stamp` is an optional report a world's test or upload
+step may log before an upload: one block when the bundle's first line is no build banner, or a banner whose stamp
+doesn't read (an id, `builtAt` and `compatibility`), and nothing when it carries one.
+
 The build script stops on `notesProblem(notes, version)`: notes missing for the version, not one-line texts, or more
 than a board holds (`NOTES_FIT`, or a world's own fit for a board of another size).
 
@@ -504,16 +508,23 @@ const visibility = await wireVisibility(scene, [
   { name: "startButton", object: startButton, who: "roomAdmins", where: "private" },
   { name: "lobbySign", object: lobbySign, who: "everyone", where: ["public", "event"] },
   { name: "resetLever", who: "owner", apply: (allowed) => lever.setEnabled(allowed) },
+  { name: "lightDesk", object: "Stage/LightDesk", who: "granted" },
 ]);
+// a key only the owner and moderators write, holding the granted players' uids
+store.watch("world.granted", (uids) =>
+  visibility.setGranted(Array.isArray(uids) ? uids.filter((uid) => typeof uid === "string") : []),
+);
 visibility.onChange(({ room, allowed }) => showNote(allowed.ownerPanel ? words.ownerTools : ""));
 ```
 
 Each rule names one `object` (a scene object, or its hierarchy path, found in the scene's table first and by
 `FindByPath` after), switched with `SetActive`, or an `apply` given true or false for anything else (a button's
 interactivity, a collider). `who` is `"owner"` (`world.isOwner`), `"roomAdmins"` (`isAdmin`: the owner and moderators
-in every room, and a private instance's creator inside it) or `"everyone"`; `where` is `"any"` (the default),
+in every room, and a private instance's creator inside it), `"granted"` (the owner, and each player whose uid is in the
+list last passed to `setGranted(uids)`, which the world keeps in a protected key) or `"everyone"`; `where` is `"any"` (the default),
 `"public"`, `"private"`, `"event"` or a list of them. Everything is hidden at wiring and stays hidden until the app
-names the room (`roomKind` empty means not joined yet); the rules are read again on every `instances`/`room` event, which
+names the room (`roomKind` empty means not joined yet), and a `"granted"` rule stays hidden from every player but the
+owner until a `setGranted` call names them; the rules are read again on every `instances`/`room` event, which
 the app raises after each join and reconnect, and that event outranks the reply to the first `GetRoomInfo`. Each object
 is switched only when its answer changes; `current()` is `{ room, allowed }` and `onChange` hears each change.
 SDK Play mode has no room (`app_unavailable`), so every rule is hidden there; `playMode: "shown"` shows them all for
@@ -810,7 +821,7 @@ const mounts = await wireMounts(scene, store, game, {
   path: "game.mounts", tag: "game-mounts", graphs: ["Mount1", "Mount2"],
   timing: { homeAfterSeconds: 120 },
 });
-const scheme = rebindControls(CONTROL_SCHEMES.steer, { keyButtons: { exit: ["Return"] } });
+const scheme = rebindControls(CONTROL_SCHEMES.steer, { keyButtons: { exit: ["Delete"] } });
 watchControls(scene, { scheme, onChange: (intents) => mounts.steer(intents) });
 mountTargets.forEach((target, mount) => target.On("click", () => mounts.ride(mount)));
 const { rider, riderName, mine, asking } = mounts.view(mount);
@@ -837,11 +848,13 @@ whether it is still asking; `riding()` names the mount this player rides.
 `button-released`, `controller-axis-update` and `trigger-axis-update` events into `ControlIntents`: `moveX`, `moveY` and
 `turn` from -1 to 1 in tenths, and `jump`, `action` and `exit` held or not, told to `onChange` only on a change. A
 scheme names its bindings as the SDK's enums do (`BS.KeyCode`, `BS.ButtonType`, `BS.HandSide`), read once the app has
-loaded, and a name the app lacks is warned about once. `steer` is the default (left stick and W/S drive, its sideways
-and A/D turn), `twin-stick` moves on the left stick and turns on the right, and `throttle` drives with the left trigger;
-all three jump on the right A or Space, act on `TRIGGER_ACTION` (the right hand's only in `throttle`) or F, and get off
-on B, Y or X. `takenControls(scheme)` names the app's controls a scheme takes over. `rebindControls(scheme, changes)`
-replaces only the entries named. The mapper underneath (`createIntentMapper`) is pure, so anything else a player steers
+loaded, and a name the app lacks is warned about once. `steer` is the default (left stick and the up and down arrows
+drive, its sideways and the left and right arrows turn), `twin-stick` moves on the left stick or I, J, K and L and turns
+on the right stick or the arrows, and `throttle` drives with the left trigger; all three jump on the right A or Return,
+act on `TRIGGER_ACTION` (the right hand's only in `throttle`) or F, and get off on B, Y or Backspace.
+`takenControls(scheme)` names the app's controls a scheme takes over. `rebindControls(scheme, changes)` replaces only
+the entries named. `APP_DESKTOP_KEYS` names the app's own desktop keys and what it does on each, and the mapper throws
+on a scheme binding one (`appKeyBindings(scheme)` lists them), naming each key, its intent and the app's use. The mapper underneath (`createIntentMapper`) is pure, so anything else a player steers
 can take the same intents.
 
 The kit ships as built JavaScript with type declarations (`prepare` runs `tsc` on install, since Node won't strip types

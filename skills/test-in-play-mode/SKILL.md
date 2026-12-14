@@ -115,8 +115,9 @@ metadata:
 
 - `Tools/AltspaceVR-Kit/Check this scene against the kit's rules`, or `KitRuleReport.Report()` through MCP (it returns
   the text), reads the active scene against the kit's rules: scenery past the far plane, Baked lights still needing a
-  bake, walkable mesh colliders and colliders off their role's layer, objects past Quest's per-object light limit, and
-  textures over the Builder's Android size. It is a check a creator or agent chooses to run: it changes nothing, and no
+  bake, walkable mesh colliders and colliders off their role's layer, objects past Quest's per-object light limit,
+  textures over the Builder's Android size, and objects marked for the page as a button with no collider on a layer
+  clicks reach ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md), Click). It is a check a creator or agent chooses to run: it changes nothing, and no
   build, Play mode or CI waits on it. Like any check it only reads, and a scene too large for it to return in seconds
   follows [drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md), Keeping the editor responsive.
 - Everything comes in one console message grouped by rule. Each rule's heading carries its id in parentheses; each
@@ -134,6 +135,7 @@ metadata:
 
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
 
+- [building-in-unity/layers.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)
 - [getting-started/testing-in-play-mode.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md)
 - [multiplayer/local-testing.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/local-testing.md)
 - [reference/ai-agents-mcp.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/ai-agents-mcp.md)

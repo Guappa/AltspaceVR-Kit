@@ -65,6 +65,8 @@ async function fakeWorld(
   const listeners = new Set<(event: CustomEvent<BS.HostExtensionEvent>) => void>();
   const scene = {
     objects: Object.fromEntries(Object.values(objects).map((object) => [String(object.unityId), object])),
+    localUser: { uid: "player-1", id: "session-1", name: "Player One" },
+    users: {},
     On(event: string, handler: (event: CustomEvent<BS.HostExtensionEvent>) => void): void {
       if (event === "host-ext") listeners.add(handler);
     },
@@ -189,6 +191,28 @@ describe("visibility by who and where", () => {
     await testing.reply({ ok: false, error: "app_unavailable" });
     assert.deepEqual(shown(testing.objects), { ownerPanel: true, kickButton: true, lobbySign: true, eventStage: true });
     assert.deepEqual(logged, [TEXT.visibility.playMode("hidden"), TEXT.visibility.playMode("shown")]);
+  });
+
+  it("shows a granted rule to the owner, and to another player only while the owner's list names them", async () => {
+    const grantedRule = (objects: ReturnType<typeof fakeObjects>): VisibilityRule[] => [
+      { name: "djDesk", object: objects.eventStage as unknown as BS.GameObject, who: "granted" },
+    ];
+    const visitor = await fakeWorld(grantedRule);
+    assert.equal(visitor.objects.eventStage.active, false, "hidden at start, before the room or any grant");
+    await visitor.reply({ ok: true, ...VISITOR("public") });
+    assert.equal(visitor.objects.eventStage.active, false, "hidden until a grant names this player");
+    visitor.visibility.setGranted(["player-2"]);
+    await settle();
+    assert.equal(visitor.objects.eventStage.active, false, "a grant to someone else shows nothing here");
+    visitor.visibility.setGranted(["player-2", "player-1"]);
+    await settle();
+    assert.equal(visitor.objects.eventStage.active, true);
+    visitor.visibility.setGranted(["player-2"]);
+    await settle();
+    assert.equal(visitor.objects.eventStage.active, false, "a revoked grant hides it again");
+    const owner = await fakeWorld(grantedRule);
+    await owner.reply({ ok: true, ...OWNER("public") });
+    assert.equal(owner.objects.eventStage.active, true, "the owner who grants always sees it");
   });
 
   it("stays hidden and says so when the app refuses the room", async () => {

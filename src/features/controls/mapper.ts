@@ -1,4 +1,6 @@
+import { TEXT } from "../../text.ts";
 import {
+  appKeyBindings,
   CONTROL_AXES,
   CONTROL_BUTTONS,
   type ControlAxis,
@@ -43,6 +45,8 @@ const sameIntents = (left: ControlIntents, right: ControlIntents): boolean =>
 
 // Turns VR controller and desktop events into one set of intents, reporting a change only when an intent moves a step.
 export function createIntentMapper(scheme: ControlScheme, names: InputNames): IntentMapper {
+  const onAppKeys = appKeyBindings(scheme);
+  if (onAppKeys.length > 0) throw new Error(TEXT.controls.appKeys(onAppKeys));
   const unknown: { kind: string; name: string }[] = [];
   const known = <Value>(kind: string, name: string, value: Value | undefined): Value | null => {
     if (value !== undefined) return value;

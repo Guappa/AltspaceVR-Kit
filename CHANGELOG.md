@@ -21,6 +21,25 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   Sync Loop for loops. The kit's own `src` has none.
 - Skill `write-the-page-script`, Shared time: loops on Sync Loop or Spline Clock Rider in the scene, one-off events
   send-stamped, the three late-join choices; the door, lift, flicker and scripted-event skills point to it.
+- Unity scene report: rule `click-layers` names each object marked for the page as a button whose colliders, its
+  children's included, sit on no layer clicks reach (UI or Menu, the SDK's layers page). Skill `test-in-play-mode`.
+- `bundleStampReport(bundlePath)` in `checks/bundle-stamp` (`altspacevr-kit/checks/bundle-stamp`): an optional report
+  a world may log before an upload, naming a page bundle whose first line is no build banner or whose stamp doesn't
+  read, so a stale cached page can't keep hosting unnoticed. Skill `publish-a-world`.
+- `wireVisibility`: audience `"granted"`, the owner and the players whose uids the world passes to
+  `setGranted(uids)` from a protected key; hidden from everyone else until that list names them. Skill
+  `share-state-and-sessions`.
+- `APP_DESKTOP_KEYS` and `appKeyBindings(scheme)` (`altspacevr-kit/features`): the app's own desktop keys, with what
+  the app does on each, from the SDK's testing-in-play-mode page plus M. Skill `make-grabbables-and-seats`.
+
+### Changed
+
+- **Breaking:** a control scheme that binds one of the app's own desktop keys (M, W, A, S, D, Shift, Space, C, X,
+  Tab, E, G, H, R, T, Q, Z, 1, 3) now throws when `watchControls` or `createIntentMapper` takes it, naming each key,
+  its intent and the app's use, since the app acts on those keys too. The shipped schemes moved off them: `steer`
+  drives on the arrow keys only, `twin-stick` moves on I, J, K and L, and every scheme jumps on Return and gets off on
+  Backspace (F still acts). To move a world over: replace each app key in its `rebindControls` calls with another
+  key, and update any on-screen help that names W, A, S, D, Space or X.
 
 ## [0.61.0] - 2026-12-14
 

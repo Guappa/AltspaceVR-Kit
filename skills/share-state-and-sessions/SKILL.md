@@ -1,6 +1,6 @@
 ---
 name: share-state-and-sessions
-description: "Use when a world shares more than a simple game: keys only the owner may write, an owner-only admin panel or room-admin tools to hide from players (and from a private instance's creator), server-run matches, private instances and room info, world state every instance shares, XP rewards, files a world saves, leaderboards and saves players can't fake (a score server of the world's own), play credits with stakes and payouts, secrets the server deals each player, a clock every player agrees on, verifying who hosts, keeping bots out, or limiting how fast each player's requests are served."
+description: "Use when a world shares more than a simple game: keys only the owner may write, an owner-only admin panel, room-admin tools or tools for players the owner grants, hidden from everyone else (and from a private instance's creator), server-run matches, private instances and room info, world state every instance shares, XP rewards, files a world saves, leaderboards and saves players can't fake (a score server of the world's own), play credits with stakes and payouts, secrets the server deals each player, a clock every player agrees on, verifying who hosts, keeping bots out, or limiting how fast each player's requests are served."
 metadata:
   category: "page"
   sdk-checked: "4.0.45"
@@ -51,6 +51,10 @@ Decide per tool whose it is:
 - **The room's admins** (`who: "roomAdmins"`, from `isAdmin`): running this room's round, a start or kick button,
   whatever a party's creator may do in their own room. The owner and moderators count everywhere, a creator only inside
   their instance.
+- **Players the owner grants** (`who: "granted"`): a light desk, a DJ booth, a stage's controls the owner hands to
+  helpers. The owner sees it too. The page passes the granted uids to `visibility.setGranted(uids)` on every change,
+  read from a protected key (above), so a player can't grant themselves; nobody but the owner sees it before that
+  list arrives.
 - **A server-checked role** ([World Roles](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/world-roles.md)):
   whatever must hold against a modified app (a save, a licence, credits). Showing the tool is still the page's job.
 
@@ -64,8 +68,9 @@ const visibility = await wireVisibility(scene, [
 ```
 
 A private instance's creator then sees the start button in their room and never the owner's panel; the owner sees
-both in a private instance and the panel in the public one. Everything stays hidden until the app names the room, and
-the list is read again on each join and reconnect.
+both in a private instance and the panel in the public one. Every object is hidden as soon as the page wires it and
+stays hidden until the app names the room (and, for a granted rule, until the grants arrive), so nothing shows to the
+wrong player in between; the list is read again on each join and reconnect.
 
 - **Play mode:** there is no room there, so every rule stays hidden. Pass `{ playMode: "shown" }` to see them while
   testing in the editor; an app too old for room info answers like Play mode, so drop it before publishing.
