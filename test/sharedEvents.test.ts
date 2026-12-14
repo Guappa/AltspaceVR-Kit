@@ -12,9 +12,12 @@ import {
   readSharedEventRecord,
   runStartAt,
   sharedEventPlan,
+  stampEachSend,
 } from "../src/math/sharedEvents.ts";
 import type { Timeline } from "../src/math/timeline.ts";
+import { hostLine } from "../src/net/builds.ts";
 import { timesSharedEvent } from "../src/net/sharedEvents.ts";
+import { createStore, type StateScene } from "../src/sdk/index.ts";
 
 const DOOR_OPENING: Timeline<"unlock" | "swing" | "rest"> = {
   cues: [
@@ -58,6 +61,35 @@ describe("send-stamped times", () => {
     assert.equal(restamped.sentAt, 2_500);
     const joiner = onMyClock(restamped, "live", "joiner", 900_000);
     assert.equal(joiner.startsAt - 900_000, restamped.startsAt - 2_500);
+  });
+
+  it("restamps a retried write at each try, so a page on the same clock reads the wait as no skew", async (context) => {
+    context.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 100_000 });
+    context.mock.method(console, "warn", () => {});
+    let tries = 0;
+    let landed: unknown;
+    const scene: StateScene = {
+      On() {},
+      SpaceStateGet: async () => undefined,
+      async SpaceStateSet(_path, value) {
+        tries += 1;
+        if (tries <= 3) throw { code: "rate_limited" };
+        landed = value;
+      },
+    };
+    const store = createStore(scene);
+    store.shared = true;
+    const record = newSharedEvent("sender", Date.now(), 5);
+    const written = store.write("door.opening", stampEachSend(record), "Door");
+    for (const delay of [0, 500, 1000, 2000]) {
+      context.mock.timers.tick(delay);
+      await new Promise<void>((resolve) => setImmediate(resolve));
+    }
+    await written;
+    assert.equal(Date.now() - 100_000, 3_500);
+    const heard = readSharedEventRecord(landed);
+    assert.ok(heard);
+    assert.equal(onMyClock(heard, "live", "receiver", Date.now()).startsAt, record.startsAt);
   });
 
   it("reads only a whole record", () => {
@@ -136,6 +168,21 @@ describe("runSharedEvent", () => {
     assert.equal(heard.length, 3);
   });
 
+  it("stays stopped when a cue of a new run stops it", () => {
+    const heard: string[] = [];
+    mock.timers.setTime(9_000);
+    const event = runSharedEvent(DOOR_OPENING, {
+      schedule: { everySeconds: 10, epoch: 0 },
+      lateJoin: "catch-up",
+      onCue: (cue) => {
+        heard.push(cue.name);
+        if (heard.length === 2) event.stop();
+      },
+    });
+    for (let second = 0; second < 30; second += 1) mock.timers.tick(1_000);
+    assert.deepEqual(heard, ["rest", "unlock"]);
+  });
+
   it("plays from the top for a page that chose it, and nothing for one that sits a one-off out", () => {
     const heard: string[] = [];
     mock.timers.setTime(4_000);
@@ -151,24 +198,36 @@ describe("runSharedEvent", () => {
 });
 
 describe("who times the event", () => {
-  const roomOf = (host: string | null, me: string, present: string[], watchOnly = false) => ({
+  const roomOf = (host: string | null, me: string, watchOnly = false) => ({
     host,
     watchOnly,
     me: () => me,
-    room: () => new Set(present),
   });
+  const linedUp = (present: string[], watching: string[] = []) => {
+    const builds = new Map(
+      present.map((uid) => [uid, { id: "b", builtAt: 1, compatibility: 1, version: "1", watchOnly: watching.includes(uid) }]),
+    );
+    return { hostLine: () => hostLine(builds, new Set(present)) };
+  };
 
   it("stays with the page that timed it while it is here, even as a newcomer first in line arrives", () => {
     const record = { decidedBy: "m-player" };
-    assert.equal(timesSharedEvent(roomOf("z-host", "m-player", ["z-host", "m-player"]), record), true);
-    assert.equal(timesSharedEvent(roomOf("z-host", "a-newcomer", ["z-host", "m-player", "a-newcomer"]), record), false);
-    assert.equal(timesSharedEvent(roomOf("z-host", "z-host", ["z-host", "m-player", "a-newcomer"]), record), false);
+    const all = linedUp(["z-host", "m-player", "a-newcomer"]);
+    assert.equal(timesSharedEvent(roomOf("z-host", "m-player"), linedUp(["z-host", "m-player"]), record), true);
+    assert.equal(timesSharedEvent(roomOf("z-host", "a-newcomer"), all, record), false);
+    assert.equal(timesSharedEvent(roomOf("z-host", "z-host"), all, record), false);
+  });
+
+  it("falls to the host when the page that timed it is left watch-only", () => {
+    const watching = linedUp(["z-host", "m-player"], ["m-player"]);
+    assert.equal(timesSharedEvent(roomOf("z-host", "z-host"), watching, { decidedBy: "m-player" }), true);
   });
 
   it("falls to the host when the page that timed it leaves, or when nothing is timed yet", () => {
-    assert.equal(timesSharedEvent(roomOf("z-host", "z-host", ["z-host"]), { decidedBy: "m-player" }), true);
-    assert.equal(timesSharedEvent(roomOf("z-host", "z-host", ["z-host"]), null), true);
-    assert.equal(timesSharedEvent(roomOf("z-host", "z-host", ["z-host"], true), null), false);
+    const alone = linedUp(["z-host"]);
+    assert.equal(timesSharedEvent(roomOf("z-host", "z-host"), alone, { decidedBy: "m-player" }), true);
+    assert.equal(timesSharedEvent(roomOf("z-host", "z-host"), alone, null), true);
+    assert.equal(timesSharedEvent(roomOf("z-host", "z-host", true), alone, null), false);
   });
 });
 

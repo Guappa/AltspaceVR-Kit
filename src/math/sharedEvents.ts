@@ -41,6 +41,11 @@ export function newSharedEvent(me: string, localNow: number, leadSeconds: number
   return { sentBy: me, sentAt: localNow, decidedBy: me, startsAt: localNow + leadSeconds * 1000 };
 }
 
+// A record of this page's, on its clock, as a value `store.write` restamps at each try, so a retried write's wait is never read as skew.
+export function stampEachSend(record: SharedEventRecord, clock: () => number = Date.now): () => SharedEventRecord {
+  return () => ({ ...record, sentAt: clock() });
+}
+
 // Milliseconds to add to a record's times to read them on this page's clock; its own echo and the joining snapshot are read as they stand.
 export function clockShift(stamp: SentStamp, arrival: Arrival, me: string, localNow: number): number {
   if (arrival === "snapshot" || stamp.sentBy === me) return 0;

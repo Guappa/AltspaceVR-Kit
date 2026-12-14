@@ -9,7 +9,7 @@ const RETRIED = new Set(["rate_limited", "timeout", "not_connected", "session_no
 const LOCAL_ONLY = "app_unavailable";
 
 interface Write {
-  value: unknown;
+  value: () => unknown;
   feature: string;
   allowed(): boolean;
   resolve(shared: boolean): void;
@@ -24,7 +24,7 @@ interface Queue {
 
 export interface StateWrites {
   pending(): boolean;
-  share(path: string, value: unknown, feature: string, allowed: () => boolean): Promise<boolean>;
+  share(path: string, value: () => unknown, feature: string, allowed: () => boolean): Promise<boolean>;
 }
 
 export function queueStateWrites(
@@ -42,7 +42,7 @@ export function queueStateWrites(
       }
       queue.inFlight = entry;
       try {
-        await send(path, entry.value);
+        await send(path, entry.value());
         delete queue.inFlight;
         entry.resolve(true);
       } catch (error) {
@@ -59,7 +59,7 @@ export function queueStateWrites(
         if (queue.latest === entry && entry.allowed()) {
           if (code === LOCAL_ONLY) {
             console.warn(TEXT.store.writeLocal(entry.feature, path));
-            keepLocally(path, entry.value);
+            keepLocally(path, entry.value());
           } else console.warn(TEXT.store.writeFailed(entry.feature, path, code));
         }
         entry.resolve(false);

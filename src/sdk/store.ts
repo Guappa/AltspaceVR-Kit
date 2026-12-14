@@ -28,6 +28,7 @@ export interface Store {
   screen(path: string, admits: Screen): void;
   read(path: string, feature: string): Promise<unknown>;
   writing(): boolean;
+  // a function value is called afresh for each try, so a value stamped with its send time stays true through retries
   write(path: string, value: unknown, feature: string, allowed?: () => boolean): Promise<void>;
   // a replaced or cancelled queued value reports false, as does a value kept only on this client
   share(path: string, value: unknown, feature: string, allowed?: () => boolean): Promise<boolean>;
@@ -153,17 +154,18 @@ export function createStore(scene: StateScene): Store {
     },
     async share(path, value, feature, allowed = () => true) {
       if (!allowed()) return false;
-      const problem = stateWriteProblem(path, value);
+      const valueNow = (): unknown => (typeof value === "function" ? value() : value);
+      const problem = stateWriteProblem(path, valueNow());
       if (problem) {
         if (!refusedPaths.has(path)) console.warn(TEXT.store.keyRefused(feature, path, problem));
         refusedPaths.add(path);
         return false;
       }
       if (!store.shared) {
-        keepLocally(path, value);
+        keepLocally(path, valueNow());
         return false;
       }
-      return writes.share(path, value, feature, () => store.shared && allowed());
+      return writes.share(path, valueNow, feature, () => store.shared && allowed());
     },
   };
   return store;

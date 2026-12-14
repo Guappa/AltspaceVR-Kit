@@ -18,7 +18,7 @@ export function runSharedEvent<Name extends string>(timeline: Timeline<Name>, op
   let show: Show | null = null;
   let stopped = false;
   const play = (startedAt: number): void => {
-    show = runShow(timeline, {
+    const run = runShow(timeline, {
       startedAt,
       onCue,
       clock,
@@ -29,6 +29,9 @@ export function runSharedEvent<Name extends string>(timeline: Timeline<Name>, op
         if (next) play(next.startedAt);
       },
     });
+    // a run's first cue fires before runShow returns, and may stop the event
+    if (stopped) run.stop();
+    else show = run;
   };
   const plan = sharedEventPlan(timeline.lastsSeconds, schedule, clock(), lateJoin);
   if (plan) play(plan.startedAt);

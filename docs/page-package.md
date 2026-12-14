@@ -407,11 +407,12 @@ its own clock as it arrives, and plays it from there:
 
 ```ts
 import { runSharedEvent } from "altspacevr-kit/features";
-import { newSharedEvent, onMyClock, readSharedEventRecord } from "altspacevr-kit/math";
+import { newSharedEvent, onMyClock, readSharedEventRecord, stampEachSend } from "altspacevr-kit/math";
 import { timesSharedEvent } from "altspacevr-kit/net";
 
-// the page that times the door opens it two seconds from now
-if (timesSharedEvent(game, current)) void store.write("door.opening", newSharedEvent(game.me()!, Date.now(), 2), FEATURE);
+// the page that times the door opens it two seconds from now, stamped as each try is sent
+if (timesSharedEvent(game, builds, current))
+  void store.write("door.opening", stampEachSend(newSharedEvent(game.me()!, Date.now(), 2)), FEATURE);
 
 store.watch("door.opening", (value, live) => {
   const record = readSharedEventRecord(value);
@@ -422,6 +423,8 @@ store.watch("door.opening", (value, live) => {
 });
 ```
 
+- `stampEachSend` restamps the record's send time at each try of the write, so a write the store retries is never
+  read as clock skew. `store.write` and `store.share` call any function value afresh for each try.
 - `onMyClock` shifts a live arrival by the time since it was sent, and takes this page's own echo and the snapshot read
   on joining as they stand. That snapshot is on its sender's clock, so a joiner can be that skew off until the next
   live write; a host that sends joiners a snapshot one-shot passes the record through `onMyClock` as it sends, which
@@ -431,8 +434,9 @@ store.watch("door.opening", (value, live) => {
   `LATE_JOIN_GRACE_SECONDS` back plays in step under every choice, and a finished one-off plays for nobody.
 - `{ everySeconds, epoch }` repeats an event from one stamped epoch, with nothing stored between runs;
   `sharedEventPlan` and `runStartAt` are the maths under it.
-- `timesSharedEvent(game, record)` is true on the one page that times the event: whoever timed it while they are
-  present, else the room's host, so a newcomer never re-times one under way.
+- `timesSharedEvent(game, builds, record)` is true on the one page that times the event: whoever timed it while they
+  are present and in the line of hosts (never left watch-only), else the room's host, so a newcomer never re-times one
+  under way.
 - A request from another player is timed from when this page heard it.
 - `deviceClockReport(root, files)` in `altspacevr-kit/checks/style-rules` is an optional report a world's test may log:
   one block naming each line that shares or schedules a device time (`deviceClockTiming` is the rule under it), with
