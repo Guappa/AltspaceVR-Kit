@@ -40,7 +40,7 @@ export const REFUSALS = {
   "unknown-game": {
     status: 404,
     detail:
-      "the server has no game by that name; add its definition to src/games.ts (runs), src/ledger.ts (stakes) or src/deals.ts (deals) and deploy.",
+      "the server has no game or board by that name; add its definition to src/games.ts (runs), src/world/saves.ts (save boards), src/ledger.ts (stakes) or src/deals.ts (deals) and deploy.",
   },
   "top-up-limit": {
     status: 429,
@@ -153,6 +153,11 @@ export const REFUSALS = {
     status: 413,
     detail: "the save is larger than the server keeps per slot; keep less in it.",
   },
+  "save-implausible": {
+    status: 422,
+    detail:
+      "the save breaks the world's checks in src/world/saves.ts (reason says which), so the server keeps the save it had; load the slot again and play on from it.",
+  },
   "too-many-slots": {
     status: 422,
     detail: "this player already keeps the most save slots the server allows (MOST_SAVE_SLOTS in src/core/keeper.ts); save into a slot already in use.",
@@ -182,6 +187,8 @@ export type RefusalCode = keyof typeof REFUSALS;
 export interface Refused {
   refused: RefusalCode;
   field?: string;
+  // the world's own sentence for a save its checks turned down
+  reason?: string;
 }
 
 export const refuse = (code: RefusalCode, field?: string): Refused => (field ? { refused: code, field } : { refused: code });

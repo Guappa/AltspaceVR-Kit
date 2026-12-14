@@ -12,6 +12,7 @@ of the hosts below. Both serve the same endpoints and allow calls only from the 
 | --- | --- |
 | `src/games.ts` | The world's games: each one's bounds, ranking and optional `replay(seed, inputs)`. |
 | `src/ledger.ts` | The world's play credits: the start balance, the ceiling, the top-up and its daily cap, and each game's stake window and outcome table. |
+| `src/world/` | The world's own pure save code, shared with its page: `saves.ts` lists the slots the server checks, each with a `check` and the `boards` its saves feed, built from the rules in `saveRules.ts`. Imports nothing outside the folder, so the page keeps a byte-for-byte copy (`npm run check:world`). |
 | `src/deals.ts` | The world's piles the server shuffles and deals a seat at a time: the items, the hand, the most one ask draws, the most a seat holds, the seats. |
 | `src/kit/` | The kit's pure code a replay or a deal runs (the drop-and-merge example, its circle physics, `replayRun`, the fair draw and shuffle), copied byte for byte from the kit's `src/` at the tag the page pins. Copy it again with every pin move, or the server scores runs the page played differently. |
 | `src/core/` | Everything both hosts share: token checks, nonces, bounds, replay, run ids, the board, saves, the endpoints. |
@@ -20,7 +21,7 @@ of the hosts below. Both serve the same endpoints and allow calls only from the 
 
 ## Endpoints
 
-Every endpoint is a `POST` with a JSON body. All but `/nonce` carry `token`, a role token made for a nonce from
+Every endpoint is a `POST` with a JSON body. All but `/nonce` and `/save-board` carry `token`, a role token made for a nonce from
 `/nonce`, each nonce good once and for six minutes. A nonce is signed with `NONCE_SECRET`, so issuing one keeps
 nothing on the server; spent nonces go to the same SQLite as the boards, so a restart keeps the unspent ones good and
 the spent ones spent. A refusal answers `{ refused, field?, detail }`
@@ -31,8 +32,9 @@ with its HTTP status (`src/core/refusals.ts` lists them).
 | `/nonce` | none | `{ nonce, seed }` |
 | `/run` | `game`, `runId`, `score?`, `inputs?`, `name?` | `{ score, best, total, rank, duplicate }` |
 | `/board` | `game`, `limit?` | `{ rows: [{ rank, name, score, mine }], mine: { rank, score } }` |
-| `/load` | `slot` | `{ data }`, null for a slot never saved |
-| `/save` | `slot`, `data` (a string) | `{ savedAt }` |
+| `/load` | `slot` | `{ data, savedAt, now }`: `data` and `savedAt` null for a slot never saved |
+| `/save` | `slot`, `data` (a string), `name?` | `{ savedAt, boards: { <board>: { rank, score } } }`, the player's place on each board the slot feeds |
+| `/save-board` | `board`, `limit?`, no token | `{ rows: [{ rank, name, score }], refreshedAt }` |
 | `/account` | none | `{ account }`, the token's account id |
 | `/ledger/balance` | none | `{ balance, topUp: { amount, below, left, nextAt } or "off", games: { <game>: [{ pick, chance, pays, returns }] } }` |
 | `/ledger/top-up` | none | as `/ledger/balance` |
@@ -46,9 +48,55 @@ with its HTTP status (`src/core/refusals.ts` lists them).
 
 A game with a `replay` plays from a seed the server issues: the page's `startRun` takes a nonce from `/nonce` as the
 run's `runId` and plays its `seed`, and the server replays the run's inputs against that seed alone. Such a run id is
-good for 30 minutes and counts for one player only. A player keeps up to 16 save slots (`MOST_SAVE_SLOTS` in
+good for 30 minutes and counts for one player only. `savedAt` (from `/save` and `/load`) and `/load`'s `now` are the
+server's clock in milliseconds since the epoch, so `now - savedAt` is how long the slot has gone unsaved, measured
+without the device's clock, which a player can set to anything. A player keeps up to 16 save slots (`MOST_SAVE_SLOTS` in
 `src/core/keeper.ts`), and a day's gain is counted over the last 24 hours, hour by hour. Board names arrive stripped of
 control and bidi characters; show them as plain text, never as HTML or rich text.
+
+### Save checks and save boards
+
+The page checks what it can, and the server decides. A slot listed in `src/world/saves.ts` has its `check` run on
+every save: given the stored save, its `savedAt`, the server's `now` and the new save, it answers null to keep it or a
+sentence to refuse it, which the server sends back as `save-implausible` with that sentence as `reason`, keeping the
+stored save. `saveRules.ts` has the common rules: `boundedGain` (a number rises no faster than `perSecond` times the
+server time since the stored save, capped at `mostAwayMs`, plus a one-off `allowance`), `onlyGrows`, `numberWithin`,
+`mostBytes`, and `allOf` to combine them. The template lists no slots, so every slot keeps whatever the page sends, as
+before. An example, for a slot `garden` whose seeds grow while the player is away:
+
+```ts
+import { allOf, boundedGain, numberAt, onlyGrows, projected, type SaveDefinition } from "./saveRules.ts";
+
+const SEEDS_PER_SECOND = 1;
+const MOST_AWAY_MS = 8 * 60 * 60 * 1000;
+
+export const SAVES: Readonly<Record<string, SaveDefinition>> = {
+  garden: {
+    check: allOf(
+      boundedGain("seeds", { perSecond: SEEDS_PER_SECOND, allowance: 20, mostAwayMs: MOST_AWAY_MS }),
+      onlyGrows("harvests"),
+    ),
+    boards: {
+      "garden-harvests": (save) => numberAt(save, "harvests"),
+      "garden-seeds": projected("seeds", { perSecond: SEEDS_PER_SECOND, mostAwayMs: MOST_AWAY_MS }),
+    },
+  },
+};
+```
+
+A slot's `boards` rank players by the world's own function of their latest kept save, so a game with no run to replay
+(an idle game) still gets a board no page can post a number to: no route takes a score for one, and `/run` and `/board`
+answer `unknown-game` for its name. A board's function also gets the save's `savedAt` and the time it is scored at, so
+`projected` keeps an absent player's total climbing at the world's rate up to its cap, on the board only; the stored
+save changes when the player returns. `/save-board` takes no token or nonce and answers from a list the server keeps in
+memory and rebuilds from every save in the slot at most every five minutes (`SAVE_BOARD_REFRESH_MS` in
+`src/core/saveBoards.ts`), so a read writes nothing and reads storage only when the list is stale; `refreshedAt` says
+when, and absent players' totals stand as of then. A player's own place comes back with each save instead, from the
+same list with their new save on it; past the top 100 the rank is null.
+
+Copy `src/world/` into the page (`page/src/world/` by default) so it runs the same checks before saving and the same
+offline reward the board projects. `npm run check:world` fails when the two copies differ or a file there imports
+from outside the folder; set `WORLD_COPY` to the page's folder when it lives elsewhere.
 
 What the server can vouch for has limits. A replay proves the inputs are ones the game accepts from that seed, not that
 a person pressed them: a script that plays well posts a real score. A board name is whatever the page sends with the
@@ -147,5 +195,5 @@ A VPS or a machine of your own runs the Node host as it is, no container needed:
 
 ## Check it
 
-`npm run typecheck` checks both hosts. The kit's own tests run the shared logic and the Node host end to end over HTTP
+`npm run typecheck` checks both hosts, and `npm run check:world` checks the page's copy of `src/world/`. The kit's own tests run the shared logic and the Node host end to end over HTTP
 with a locally signed token, the ledger and the deals included.

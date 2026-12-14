@@ -6,6 +6,30 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- Score server: `/load` answers `savedAt`, the server's time when the slot was last saved (null for a slot never
+  saved), and `now`, the server's time as it answers, so a page measures time away (offline rewards, daily gifts) on
+  the server's clock rather than the device's. Skill `share-state-and-sessions` shows how, capped by the world.
+- Score server: save checks. A slot listed in the world's `src/world/saves.ts` runs its `check` on every save and
+  refuses one it finds implausible with `save-implausible` and the world's reason, keeping the stored save. Rules in
+  `src/world/saveRules.ts`: `boundedGain` (by elapsed server time times a rate, capped, plus an allowance), `onlyGrows`,
+  `numberWithin`, `mostBytes`, `allOf`. The template lists no slots, so saves keep as before until a world lists
+  its own (the README has an example). `src/world/` is pure and shared with the
+  page byte for byte; `npm run check:world` fails when the copies drift.
+- Score server: save boards, ranked by the world's own function of each player's latest kept save, never a number a
+  page sends, for games with no run to replay. `/save-board` reads one with no token from a list rebuilt at most every
+  five minutes, so a read writes nothing; `projected` keeps an absent player's total climbing on the board up to the
+  world's cap. `/save` answers the player's place on each board the slot feeds.
+- `scoreServer`: `readSaveBoard(board)`, `onSaved(slot, boards)` with the player's place after each save, the
+  player's name sent with saves, and a line for the player when the world turns a save down.
+
+### Changed
+
+- **Breaking:** `scoreServer`'s `loadSave` answers `{ data, savedAt, now }` (`LoadedSave`) rather than the slot's data
+  alone; read the data as `answer.value.data`. Deploy the server from the same kit tag as the page: a page on this
+  version reads an older server's `/load` as `unreadable-answer`.
+
 ## [0.60.0] - 2026-12-14
 
 ### Fixed

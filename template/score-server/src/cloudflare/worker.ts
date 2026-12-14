@@ -11,6 +11,7 @@ import { DEALS } from "../deals.ts";
 import { GAMES } from "../games.ts";
 import { LEDGER } from "../ledger.ts";
 import { sideQuestKeys, signatureVerifier } from "../roleKeys.ts";
+import { SAVES } from "../world/saves.ts";
 
 interface Env {
   WORLD_ID: string;
@@ -49,6 +50,7 @@ export class ScoreKeeper extends DurableObject<Env> {
           ledgerStore: sqlLedger(database),
           deals: DEALS,
           dealStore: sqlDeals(database),
+          saves: SAVES,
           nonces: nonceBook(secret, sqlSpentNonces(database)),
           verifySignature: signatureVerifier(sideQuestKeys()),
         })

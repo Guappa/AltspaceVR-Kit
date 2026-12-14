@@ -10,6 +10,7 @@ import type { GameDefinition } from "../template/score-server/src/core/runs.ts";
 import { DEALS } from "../template/score-server/src/deals.ts";
 import { DROP_AND_MERGE_RULES, GAMES as TEMPLATE_GAMES } from "../template/score-server/src/games.ts";
 import { LEDGER } from "../template/score-server/src/ledger.ts";
+import { SAVES } from "../template/score-server/src/world/saves.ts";
 import { addressKey } from "../template/score-server/src/core/addresses.ts";
 import { addressLimiter } from "../template/score-server/src/node/addressLimit.ts";
 import {
@@ -23,11 +24,13 @@ import {
 import {
   appScene,
   type Body,
+  clockedServer,
   localSigner,
   NONCE_SECRET,
   ORIGIN,
   type Posted,
   postTo,
+  tokenFrom,
   WORLD_ID,
 } from "./support/scoreServerRig.ts";
 
@@ -60,6 +63,7 @@ describe("the Node score server, over real HTTP", () => {
       games: GAMES,
       ledger: LEDGER,
       deals: DEALS,
+      saves: SAVES,
       verifySignature: signer.verifySignature,
       dataDir,
       port: 0,
@@ -176,6 +180,26 @@ describe("the Node score server, over real HTTP", () => {
     assert.equal((await save("slot-3")).status, 200);
   });
 
+  it("stamps each save with the server's clock and answers it with the server's now, null for a slot never saved", async () => {
+    let clock = Date.now();
+    const clocked = await clockedServer(signer.verifySignature, () => clock);
+    try {
+      const call = async (route: string, body: Body): Promise<Body> =>
+        (await postTo(clocked, route, { ...body, token: await tokenFrom(clocked, signer.sign, "account-gus") })).body;
+      assert.deepEqual(await call("/load", { slot: "progress" }), { data: null, savedAt: null, now: clock });
+      const firstSave = clock;
+      assert.deepEqual(await call("/save", { slot: "progress", data: '{"seeds":2}' }), { savedAt: firstSave, boards: {} });
+      clock += 90_000;
+      assert.deepEqual(await call("/load", { slot: "progress" }), { data: '{"seeds":2}', savedAt: firstSave, now: clock });
+      assert.deepEqual(await call("/save", { slot: "progress", data: '{"seeds":5}' }), { savedAt: clock, boards: {} });
+      clock += 30_000;
+      const loaded = await call("/load", { slot: "progress" });
+      assert.deepEqual([loaded.savedAt, Number(loaded.now) - Number(loaded.savedAt)], [firstSave + 90_000, 30_000]);
+    } finally {
+      await clocked.close();
+    }
+  });
+
   it("refuses the same token twice, and a token for another world", async () => {
     const token = await tokenFor("account-anna");
     assert.equal((await post("/load", { token, slot: "progress" })).status, 200);
@@ -203,7 +227,10 @@ describe("the Node score server, over real HTTP", () => {
     const retried = await post("/run", { token: await tokenFor("account-cleo"), game: "sprint", runId: "run-7", score: 30 });
     assert.deepEqual([retried.body.total, retried.body.duplicate, retried.body.rank], [30, true, 1]);
     const woken = await post("/load", { token: await signer.sign("account-cleo", issuedBefore), slot: "progress" });
-    assert.deepEqual(woken.body, { data: '{"level":3}' });
+    assert.equal(woken.body.data, '{"level":3}');
+    assert.ok(
+      typeof woken.body.savedAt === "number" && typeof woken.body.now === "number" && woken.body.now >= woken.body.savedAt,
+    );
     const replayed = await post("/load", { token: spentBefore, slot: "progress" });
     assert.deepEqual([replayed.status, replayed.body.refused], [401, "nonce-unknown"]);
   });
@@ -225,7 +252,11 @@ describe("the Node score server, over real HTTP", () => {
     assert.deepEqual(run, { ok: true, value: { score: 6, best: 6, total: 6, rank: 1, duplicate: false } });
     page.save("progress", { level: 9 });
     await page.flushSaves();
-    assert.deepEqual(await page.loadSave("progress"), { ok: true, value: { level: 9 } });
+    const loaded = await page.loadSave("progress");
+    assert.ok(loaded.ok && typeof loaded.value.savedAt === "number" && loaded.value.now >= loaded.value.savedAt);
+    assert.deepEqual(loaded.value.data, { level: 9 });
+    const empty = await page.loadSave("never-saved");
+    assert.deepEqual(empty.ok && [empty.value.data, empty.value.savedAt], [null, null]);
     const board = await page.readBoard("stack", { limit: 1 });
     assert.deepEqual(board.ok && board.value, {
       rows: [{ rank: 1, name: "Dev", score: 6, mine: true }],
@@ -300,6 +331,7 @@ describe("the Node host's front door", () => {
       games: GAMES,
       ledger: LEDGER,
       deals: DEALS,
+      saves: SAVES,
       verifySignature,
       dataDir,
       port: 0,

@@ -170,6 +170,42 @@ the results out:
 - Board names are whatever players call themselves: the server strips control and bidi characters, and the page shows
   them as plain text, never as HTML or rich text.
 
+Saves and time away: the page checks what it can, the server decides.
+
+- Time away (offline rewards, a daily gift) comes from the server's clock, never the device's, which a player can wind
+  forward. Nothing runs while the player is gone: no background worker ticks their progress. When they return, the
+  page works out what they earned from the time elapsed, capped by the world, from `loadSave`'s `savedAt` (when the
+  slot was last saved, null for a new player) and `now`, both the server's.
+- The world lists its slots in the server's `src/world/saves.ts` with a `check` from `saveRules.ts`: `boundedGain`
+  (no faster than the rate times the server time since the last save, capped, plus a small allowance), `onlyGrows`
+  (so an older save sent again can't roll a one-off reward back), `numberWithin`, `mostBytes`. The server refuses an
+  implausible save with the world's reason and keeps the one it had; the page tells the player and goes on from it.
+- `src/world/` is pure and imports nothing outside itself, so the page keeps a byte-for-byte copy and runs the same
+  check before it saves; `npm run check:world` in the server fails when the copies drift.
+
+```ts
+const MOST_AWAY_MS = 8 * 60 * 60 * 1000;
+const loaded = await scores.loadSave("garden");
+if (loaded.ok) {
+  const { data, savedAt, now } = loaded.value;
+  const awayMs = savedAt === null ? 0 : Math.min(now - savedAt, MOST_AWAY_MS);
+  garden.restore(data);
+  garden.grow(awayMs);
+  scores.save("garden", garden.state());
+}
+```
+
+Saving right after paying out moves `savedAt` on, so the same absence isn't paid twice, and a page that pays itself
+more than the time allows is refused by the slot's `boundedGain`.
+
+Board from a run or from a save: a game the server can replay from a seed ranks runs (`submitRun`, `readBoard`). A game
+with no run to replay, such as an idle game, ranks a save board instead: the slot's `boards` in `src/world/saves.ts`
+score each player's latest kept save with the world's own function, and no page-sent number reaches it. Reading one
+(`readSaveBoard`) takes no token and costs no write: the server rebuilds the top list from every save at most every
+five minutes and answers from memory between, with `refreshedAt`. Absent players' totals are projected on the board
+(`projected`: the saved value plus the rate times time away, to the same cap) without touching their save. A player's
+own rank and score come back with each save (`onSaved`), so the page never reads the board for itself.
+
 Security on every host, the Worker included:
 
 - HTTPS only, and CORS locked to the world's own address.

@@ -288,6 +288,10 @@ in Unity.
 A world whose scores or saves must hold against a modified page sends them to a server of its own with
 `scoreServer(scene, { url, tell })` (`altspacevr-kit/features`), which proves the player with a single-use role token on
 every request; the server to copy is `template/score-server/` (`share-state-and-sessions` says when and how).
+`loadSave(slot)` answers `{ data, savedAt, now }`, the last two by the server's clock, so `now - savedAt` is the time
+the player was away without trusting the device's clock. A slot the world lists in the server's `src/world/saves.ts`
+is checked on every save and may feed save boards: `readSaveBoard(board)` reads one with no token, and `onSaved` hands
+the page the player's own place after each save.
 
 Play credits and secrets dealt a seat at a time ride on the same server and the same proof. The server keeps every
 balance and draws every outcome from the world's own tables (`src/ledger.ts`, `src/deals.ts` in the template), and the

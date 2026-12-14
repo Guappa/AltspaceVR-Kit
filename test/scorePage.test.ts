@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it, type TestContext } from "node:test";
-import { SAVE_AFTER_MS, scoreServer } from "../src/features/scoreServer.ts";
+import { SAVE_AFTER_MS, type ScoreServerOptions, scoreServer } from "../src/features/scoreServer.ts";
 import { TEXT } from "../src/text.ts";
 
 type Body = Record<string, unknown>;
@@ -20,6 +20,7 @@ function fake(
   route: Route,
   token: (nonce: string) => string | Error = (nonce) => `signed:${nonce}`,
   tell: (line: string) => void = () => undefined,
+  options: Partial<ScoreServerOptions> = {},
 ): Fake {
   const calls: Fake["calls"] = [];
   const told: string[] = [];
@@ -48,6 +49,7 @@ function fake(
       tell(line);
     },
     fetch: fetchFake,
+    ...options,
   });
   return { server, calls, told, warned };
 }
@@ -99,10 +101,10 @@ describe("a run", () => {
     assert.deepEqual(answer, {
       ok: false,
       reason: "nonce-unknown",
-      message: TEXT.scores.refused("nonce-unknown", "nonce-unknown detail"),
+      message: TEXT.scores.refused("nonce-unknown", "nonce-unknown detail", null),
     });
     assert.equal(calls.filter((call) => call.path === "/run").length, 2);
-    assert.deepEqual(warned, [TEXT.scores.refused("nonce-unknown", "nonce-unknown detail")]);
+    assert.deepEqual(warned, [TEXT.scores.refused("nonce-unknown", "nonce-unknown detail", null)]);
   });
 });
 
@@ -151,11 +153,21 @@ describe("the board and saves", () => {
     assert.equal(calls[1]?.body.limit, 5);
   });
 
-  it("loads a slot's JSON, and nothing for a slot never saved", async (context) => {
-    const stored: Record<string, string | null> = { progress: JSON.stringify({ level: 4 }), fresh: null };
-    const { server } = fake(context, (_path, body) => Response.json({ data: stored[String(body.slot)] }));
-    assert.deepEqual(await server.loadSave("progress"), { ok: true, value: { level: 4 } });
-    assert.deepEqual(await server.loadSave("fresh"), { ok: true, value: null });
+  it("loads a slot's JSON with when the server saved it and its time now, and nothing for a slot never saved", async (context) => {
+    const stored: Record<string, Body> = {
+      progress: { data: JSON.stringify({ level: 4 }), savedAt: 1_000, now: 61_000 },
+      fresh: { data: null, savedAt: null, now: 61_000 },
+    };
+    const { server } = fake(context, (_path, body) => Response.json(stored[String(body.slot)]));
+    assert.deepEqual(await server.loadSave("progress"), { ok: true, value: { data: { level: 4 }, savedAt: 1_000, now: 61_000 } });
+    assert.deepEqual(await server.loadSave("fresh"), { ok: true, value: { data: null, savedAt: null, now: 61_000 } });
+  });
+
+  it("refuses a load answer without the server's now as unreadable", async (context) => {
+    context.mock.method(console, "warn", () => {});
+    const { server } = fake(context, () => Response.json({ data: null }));
+    const answer = await server.loadSave("progress");
+    assert.equal(!answer.ok && answer.reason, "unreadable-answer");
   });
 
   it("sends a burst of saves as one, after the quiet spell, with the newest data", async (context) => {
@@ -203,6 +215,40 @@ describe("the board and saves", () => {
     await server.flushSaves();
     const saved = calls.filter((call) => call.path === "/save").map((call) => call.body.slot);
     assert.deepEqual(saved, ["slot-17", "progress"]);
+  });
+
+  it("sends the player's name with a save and hands the page its place on each board the save feeds", async (context) => {
+    const places: unknown[] = [];
+    const boards = { "garden-harvests": { rank: 3, score: 12 } };
+    const { server, calls } = fake(context, () => Response.json({ savedAt: 1, boards }), undefined, undefined, {
+      onSaved: (slot, placed) => void places.push([slot, placed]),
+    });
+    server.save("garden", { harvests: 12 });
+    await server.flushSaves();
+    assert.equal(calls.find((call) => call.path === "/save")?.body.name, "Anna");
+    assert.deepEqual(places, [["garden", boards]]);
+  });
+
+  it("tells the player the world turned a save down, logs the world's reason and doesn't send it again", async (context) => {
+    const reason = "seeds rose past 90, the most the time since the last save allows";
+    const outcomes = [Response.json({ refused: "save-implausible", detail: "kept the old save", reason }, { status: 422 })];
+    const { server, calls, told, warned } = fake(context, () => outcomes.shift() ?? Response.json({ savedAt: 1 }));
+    server.save("garden", { seeds: 500 });
+    await server.flushSaves();
+    await server.flushSaves();
+    assert.deepEqual(told, [TEXT.scores.saveRefused]);
+    assert.deepEqual(warned, [TEXT.scores.refused("save-implausible", "kept the old save", reason)]);
+    assert.equal(calls.filter((call) => call.path === "/save").length, 1);
+  });
+
+  it("reads a save board with no token, and refuses an answer it can't read", async (context) => {
+    const rows = [{ rank: 1, name: "Ben", score: 8 }];
+    const answers = [Response.json({ rows, refreshedAt: 5 }), Response.json({ rows: [{ rank: 1 }], refreshedAt: 5 })];
+    const { server, calls } = fake(context, () => answers.shift() ?? assert.fail());
+    assert.deepEqual(await server.readSaveBoard("garden-harvests", { limit: 3 }), { ok: true, value: { rows, refreshedAt: 5 } });
+    assert.deepEqual(calls, [{ path: "/save-board", body: { board: "garden-harvests", limit: 3 } }]);
+    const unreadable = await server.readSaveBoard("garden-harvests");
+    assert.equal(!unreadable.ok && unreadable.reason, "unreadable-answer");
   });
 
   it("sends nothing for data with no JSON form, and says why", async (context) => {

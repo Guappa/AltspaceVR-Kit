@@ -57,7 +57,8 @@ export function serverLink(scene: Pick<BS.Scene, "GetRoleToken">, options: Serve
     if (response.ok)
       return answer ? { ok: true, value: answer } : failure("unreadable-answer", TEXT.scores.unreadableAnswer(path));
     if (typeof answer?.refused !== "string") return failure("server-error", TEXT.scores.serverError(response.status));
-    return failure(answer.refused, TEXT.scores.refused(answer.refused, String(answer.detail ?? "")));
+    const reason = typeof answer.reason === "string" ? answer.reason : null;
+    return failure(answer.refused, TEXT.scores.refused(answer.refused, String(answer.detail ?? ""), reason));
   };
 
   const token = async (): Promise<ServerAnswer<string>> => {

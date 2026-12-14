@@ -6,6 +6,7 @@ import { DEALS } from "../deals.ts";
 import { GAMES } from "../games.ts";
 import { LEDGER } from "../ledger.ts";
 import { sideQuestKeys, signatureVerifier } from "../roleKeys.ts";
+import { SAVES } from "../world/saves.ts";
 import { hopsWarning, startServer } from "./server.ts";
 
 const DEFAULT_PORT = 3000;
@@ -31,8 +32,8 @@ if (!Number.isInteger(trustedHops) || trustedHops < 1)
 const trustProxy = process.env.TRUST_PROXY === "1";
 const hopsRisk = hopsWarning(trustProxy, trustedHops);
 if (hopsRisk) console.warn(`Score server: ${hopsRisk}`);
-const problem = rulesProblem({ ledger: LEDGER, deals: DEALS });
-if (problem) stop(`${problem}. Fix src/ledger.ts or src/deals.ts, then start it again.`);
+const problem = rulesProblem({ ledger: LEDGER, deals: DEALS, saves: SAVES });
+if (problem) stop(`${problem}. Fix src/ledger.ts, src/deals.ts or src/world/saves.ts, then start it again.`);
 
 const running = await startServer({
   worldId: setting("WORLD_ID"),
@@ -41,6 +42,7 @@ const running = await startServer({
   games: GAMES,
   ledger: LEDGER,
   deals: DEALS,
+  saves: SAVES,
   verifySignature: signatureVerifier(sideQuestKeys()),
   dataDir: process.env.DATA_DIR ?? "data",
   port: Number(process.env.PORT ?? DEFAULT_PORT),

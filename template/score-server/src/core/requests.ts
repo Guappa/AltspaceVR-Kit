@@ -9,7 +9,7 @@ const MOST_INPUTS = 10_000;
 const LONGEST_NAME = 32;
 const DEFAULT_BOARD_ROWS = 10;
 const RUN_ID = /^[A-Za-z0-9_-]{1,64}$/;
-const SLOT = /^[A-Za-z0-9_-]{1,40}$/;
+export const SLOT = /^[A-Za-z0-9_-]{1,40}$/;
 // control characters, line breaks and bidi overrides, which could reorder or break the board where it is shown
 const UNSHOWABLE = /[\p{Cc}\p{Zl}\p{Zp}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu;
 
@@ -34,6 +34,8 @@ export interface LoadRequest extends Signed {
 
 export interface SaveRequest extends LoadRequest {
   data: string;
+  // a label for a board the save feeds, as a run's name is; it decides nothing
+  name: string;
 }
 
 type Fields = Record<string, unknown>;
@@ -67,6 +69,19 @@ export function readBoardRequest(body: unknown): BoardRequest | Refused {
   if (typeof game !== "string") return refuse("bad-request", "game");
   if (!Number.isInteger(limit) || (limit as number) < 1) return refuse("bad-request", "limit");
   return { token, game, limit: Math.min(limit as number, BOARD_SIZE) };
+}
+
+export interface SaveBoardRequest {
+  board: string;
+  limit: number;
+}
+
+export function readSaveBoardRequest(body: unknown): SaveBoardRequest | Refused {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) return refuse("bad-request", "body");
+  const { board, limit = DEFAULT_BOARD_ROWS } = body as Fields;
+  if (typeof board !== "string") return refuse("bad-request", "board");
+  if (!Number.isInteger(limit) || (limit as number) < 1) return refuse("bad-request", "limit");
+  return { board, limit: Math.min(limit as number, BOARD_SIZE) };
 }
 
 export function readLoadRequest(body: unknown): LoadRequest | Refused {
@@ -164,8 +179,8 @@ export function readSeatRequest(body: unknown): SeatRequest | Refused {
 export function readSaveRequest(body: unknown): SaveRequest | Refused {
   const load = readLoadRequest(body);
   if (isRefused(load)) return load;
-  const { data } = body as Fields;
+  const { data, name } = body as Fields;
   if (typeof data !== "string") return refuse("bad-request", "data");
   if (new TextEncoder().encode(data).length > SAVE_CAP_BYTES) return refuse("save-too-large");
-  return { ...load, data };
+  return { ...load, data, name: typeof name === "string" ? boardName(name) : "" };
 }
