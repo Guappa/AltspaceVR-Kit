@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
-import { type VisibilityOptions, type VisibilityRule, wireVisibility } from "../src/features/index.ts";
+import { type VisibilityOptions, type VisibilityRule, wireGrants, wireVisibility } from "../src/features/index.ts";
 import { TEXT } from "../src/text.ts";
 
 const sdkScene = class {
@@ -62,16 +62,17 @@ async function fakeWorld(
 ) {
   const objects = fakeObjects();
   let answer: (reply: BS.RoomInfoReply) => void = () => {};
-  const listeners = new Set<(event: CustomEvent<BS.HostExtensionEvent>) => void>();
+  const listeners = new Map<string, Set<(event: CustomEvent<unknown>) => void>>();
+  const heard = (event: string) => listeners.get(event) ?? new Set();
   const scene = {
     objects: Object.fromEntries(Object.values(objects).map((object) => [String(object.unityId), object])),
-    localUser: { uid: "player-1", id: "session-1", name: "Player One" },
+    localUser: { uid: "player-1", id: "session-1", name: "Player One" } as BS.UserData | undefined,
     users: {},
-    On(event: string, handler: (event: CustomEvent<BS.HostExtensionEvent>) => void): void {
-      if (event === "host-ext") listeners.add(handler);
+    On(event: string, handler: (event: CustomEvent<unknown>) => void): void {
+      listeners.set(event, heard(event).add(handler));
     },
-    Off(event: string, handler: (event: CustomEvent<BS.HostExtensionEvent>) => void): void {
-      if (event === "host-ext") listeners.delete(handler);
+    Off(event: string, handler: (event: CustomEvent<unknown>) => void): void {
+      heard(event).delete(handler);
     },
     GetRoomInfo: () =>
       new Promise<BS.RoomInfoReply>((resolve) => {
@@ -83,13 +84,18 @@ async function fakeWorld(
   return {
     objects,
     visibility,
-    listening: () => listeners.size,
+    scene,
+    listening: () => [...listeners.values()].reduce((count, handlers) => count + handlers.size, 0),
     reply: async (reply: BS.RoomInfoReply) => {
       answer(reply);
       await settle();
     },
     roomEvent: async (data: unknown, evt = "room", command = "instances") => {
-      for (const listener of listeners) listener({ detail: { command, evt, data } } as CustomEvent<BS.HostExtensionEvent>);
+      for (const listener of heard("host-ext")) listener({ detail: { command, evt, data } } as CustomEvent<unknown>);
+      await settle();
+    },
+    playerJoins: async (user: BS.UserData) => {
+      for (const listener of heard("user-joined")) listener({ detail: user } as CustomEvent<unknown>);
       await settle();
     },
   };
@@ -213,6 +219,45 @@ describe("visibility by who and where", () => {
     const owner = await fakeWorld(grantedRule);
     await owner.reply({ ok: true, ...OWNER("public") });
     assert.equal(owner.objects.eventStage.active, true, "the owner who grants always sees it");
+  });
+
+  it("shows a granted rule once the local player it names joins after the grant arrived", async () => {
+    const world = await fakeWorld((objects) => [
+      { name: "djDesk", object: objects.eventStage as unknown as BS.GameObject, who: "granted" },
+    ]);
+    const player = { uid: "player-1", id: "session-1", name: "Player One", isLocal: true } as BS.UserData;
+    world.scene.localUser = undefined;
+    await world.reply({ ok: true, ...VISITOR("public") });
+    world.visibility.setGranted(["player-1"]);
+    await settle();
+    assert.equal(world.objects.eventStage.active, false, "no uid yet, so no grant names this player");
+    world.scene.localUser = player;
+    await world.playerJoins(player);
+    assert.equal(world.objects.eventStage.active, true);
+  });
+
+  it("takes the granted list already in state, and a watched change over a read that lands late", async () => {
+    const watchers: ((value: unknown, live: boolean) => void)[] = [];
+    let readBack: (value: unknown) => void = () => {};
+    const store = {
+      watch: (_path: string, onChange: (value: unknown, live: boolean) => void) => watchers.push(onChange),
+      read: () =>
+        new Promise<unknown>((resolve) => {
+          readBack = resolve;
+        }),
+    };
+    const lists: (readonly string[])[] = [];
+    const visibility = { setGranted: (uids: readonly string[]) => lists.push(uids) };
+    wireGrants(store, "world.granted", visibility);
+    readBack(["player-1", 7, "player-2"]);
+    await settle();
+    assert.deepEqual(lists, [["player-1", "player-2"]], "the list set before wiring, with only its uids");
+    wireGrants(store, "world.granted", visibility);
+    for (const watcher of watchers.slice(1)) watcher(["player-3"], true);
+    readBack(["player-1"]);
+    await settle();
+    assert.deepEqual(lists.at(-1), ["player-3"], "a read answering after a newer change leaves the change");
+    assert.equal(lists.length, 2);
   });
 
   it("stays hidden and says so when the app refuses the room", async () => {

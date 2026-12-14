@@ -2,6 +2,7 @@ import { hasCapability, readCapabilities } from "../sdk/capabilities.ts";
 import { errorCode } from "../sdk/errors.ts";
 import { localPlayer } from "../sdk/localPlayer.ts";
 import { objectsUnder } from "../sdk/objects.ts";
+import type { Store } from "../sdk/store.ts";
 import { TEXT } from "../text.ts";
 
 // "owner" is world.isOwner; "roomAdmins" adds moderators and a private instance's creator inside it (isAdmin); "granted" adds the players the owner grants
@@ -202,6 +203,11 @@ export async function wireVisibility(
     take(readRoom(event.detail.data));
   };
   scene.On("host-ext", hear);
+  // the local player's uid can arrive after the room and the grants, and a grant naming them counts from then
+  const meet = (): void => {
+    if (!disposed) evaluate();
+  };
+  scene.On("user-joined", meet);
   if (!hasCapability(capabilities, "roomInfo") || !scene.GetRoomInfo) {
     console.warn(TEXT.visibility.noRoomInfo);
   } else {
@@ -233,6 +239,23 @@ export async function wireVisibility(
       for (const toggle of switches.values()) toggle.stop();
       watchers.clear();
       scene.Off("host-ext", hear);
+      scene.Off("user-joined", meet);
     },
   };
+}
+
+const grantedUids = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((uid): uid is string => typeof uid === "string") : [];
+
+// Passes the uid list kept at a protected state path to setGranted: the list already there, then every change.
+export function wireGrants(store: Pick<Store, "read" | "watch">, path: string, visibility: Pick<Visibility, "setGranted">): void {
+  let watched = false;
+  store.watch(path, (value) => {
+    watched = true;
+    visibility.setGranted(grantedUids(value));
+  });
+  void store.read(path, "Visibility").then((value) => {
+    // a change heard while the read was out is newer than its answer
+    if (!watched) visibility.setGranted(grantedUids(value));
+  });
 }

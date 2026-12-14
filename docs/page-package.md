@@ -501,7 +501,7 @@ start button) may belong to whoever runs the room. In a private instance its cre
 the difference from the room:
 
 ```ts
-import { wireVisibility } from "altspacevr-kit/features";
+import { wireGrants, wireVisibility } from "altspacevr-kit/features";
 
 const visibility = await wireVisibility(scene, [
   { name: "ownerPanel", object: "Admin/OwnerPanel", who: "owner" },
@@ -511,9 +511,7 @@ const visibility = await wireVisibility(scene, [
   { name: "lightDesk", object: "Stage/LightDesk", who: "granted" },
 ]);
 // a key only the owner and moderators write, holding the granted players' uids
-store.watch("world.granted", (uids) =>
-  visibility.setGranted(Array.isArray(uids) ? uids.filter((uid) => typeof uid === "string") : []),
-);
+wireGrants(store, "world.granted", visibility);
 visibility.onChange(({ room, allowed }) => showNote(allowed.ownerPanel ? words.ownerTools : ""));
 ```
 
@@ -521,11 +519,13 @@ Each rule names one `object` (a scene object, or its hierarchy path, found in th
 `FindByPath` after), switched with `SetActive`, or an `apply` given true or false for anything else (a button's
 interactivity, a collider). `who` is `"owner"` (`world.isOwner`), `"roomAdmins"` (`isAdmin`: the owner and moderators
 in every room, and a private instance's creator inside it), `"granted"` (the owner, and each player whose uid is in the
-list last passed to `setGranted(uids)`, which the world keeps in a protected key) or `"everyone"`; `where` is `"any"` (the default),
-`"public"`, `"private"`, `"event"` or a list of them. Everything is hidden at wiring and stays hidden until the app
+list last passed to `setGranted(uids)`, which the world keeps in a protected key) or `"everyone"`; `where` is `"any"`
+(the default), `"public"`, `"private"`, `"event"` or a list of them. `wireGrants(store, path, visibility)` passes that
+key to `setGranted`: the list already there when it is wired, then every change, dropping a first read that answers
+after a newer change. Everything is hidden at wiring and stays hidden until the app
 names the room (`roomKind` empty means not joined yet), and a `"granted"` rule stays hidden from every player but the
-owner until a `setGranted` call names them; the rules are read again on every `instances`/`room` event, which
-the app raises after each join and reconnect, and that event outranks the reply to the first `GetRoomInfo`. Each object
+owner until a `setGranted` call names them, and is read again when the local player joins, so a list that arrives
+before the player's uid still counts; the rules are read again on every `instances`/`room` event, which the app raises after each join and reconnect, and that event outranks the reply to the first `GetRoomInfo`. Each object
 is switched only when its answer changes; `current()` is `{ room, allowed }` and `onChange` hears each change.
 SDK Play mode has no room (`app_unavailable`), so every rule is hidden there; `playMode: "shown"` shows them all for
 testing in the editor, and since an app too old for room info answers the same, a world drops it before publishing.

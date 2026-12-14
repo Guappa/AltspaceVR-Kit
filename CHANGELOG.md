@@ -27,8 +27,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   a world may log before an upload, naming a page bundle whose first line is no build banner or whose stamp doesn't
   read, so a stale cached page can't keep hosting unnoticed. Skill `publish-a-world`.
 - `wireVisibility`: audience `"granted"`, the owner and the players whose uids the world passes to
-  `setGranted(uids)` from a protected key; hidden from everyone else until that list names them. Skill
-  `share-state-and-sessions`.
+  `setGranted(uids)` from a protected key, which `wireGrants(store, path, visibility)` reads and watches; hidden from
+  everyone else until that list names them. Skill `share-state-and-sessions`.
 - `APP_DESKTOP_KEYS` and `appKeyBindings(scheme)` (`altspacevr-kit/features`): the app's own desktop keys, with what
   the app does on each, from the SDK's testing-in-play-mode page plus M. Skill `make-grabbables-and-seats`.
 

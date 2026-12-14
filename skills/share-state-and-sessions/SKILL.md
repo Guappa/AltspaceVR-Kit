@@ -52,9 +52,9 @@ Decide per tool whose it is:
   whatever a party's creator may do in their own room. The owner and moderators count everywhere, a creator only inside
   their instance.
 - **Players the owner grants** (`who: "granted"`): a light desk, a DJ booth, a stage's controls the owner hands to
-  helpers. The owner sees it too. The page passes the granted uids to `visibility.setGranted(uids)` on every change,
-  read from a protected key (above), so a player can't grant themselves; nobody but the owner sees it before that
-  list arrives.
+  helpers. The owner sees it too. `wireGrants(store, path, visibility)` passes the granted uids to
+  `visibility.setGranted(uids)`, the list already there and every change, read from a protected key (above), so a
+  player can't grant themselves; nobody but the owner sees it before that list arrives.
 - **A server-checked role** ([World Roles](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/world-roles.md)):
   whatever must hold against a modified app (a save, a licence, credits). Showing the tool is still the page's job.
 
