@@ -154,6 +154,27 @@ describe("a save board's top list in memory", () => {
     const listed = boards.top("board")!.entries.map((entry) => entry.player);
     assert.deepEqual(listed, PLAYER_IDS.slice(1));
   });
+
+  it("reads the store only once while the last listed player's saves keep them at or above the list's end", () => {
+    const kept = new Map<string, KeptSave>();
+    let reads = 0;
+    const boards = saveBoards(
+      { slot: { boards: { board: (save) => numberAt(save, "score") } } },
+      { slotSaves: () => (reads++, [...kept.values()]) },
+      () => 0,
+    );
+    const keep = (player: string, score: number): number | null => {
+      const data = JSON.stringify({ score });
+      kept.set(player, { player, name: player, data, savedAt: 0 });
+      return boards.placed("slot", player, player, data, 0).board!.rank;
+    };
+    const listed = PLAYER_IDS.slice(0, BOARD_SIZE);
+    for (const [index, player] of listed.entries()) keep(player, 2 * (BOARD_SIZE - index));
+    const last = listed.at(-1)!;
+    const before = reads;
+    for (const score of [2, 2, 3]) assert.equal(keep(last, score), BOARD_SIZE);
+    assert.equal(reads, before);
+  });
 });
 
 describe("the world's shared save code, copied between the page and the server", () => {

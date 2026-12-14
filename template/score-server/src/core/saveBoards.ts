@@ -57,11 +57,10 @@ export function saveBoards(saves: SaveDefinitions, store: Pick<ScoreStore, "slot
     return held && at - held.refreshedAt < SAVE_BOARD_REFRESH_MS ? held : rebuilt(board, feed, at);
   };
 
-  // a full list knows no one past its end, so a listed player sinking to the end or off it has the store say who follows
+  // a full list knows no one past its end, so only a listed player sinking below that end lets someone unknown in
   const fallsPastKnown = (held: TopList, player: string, entry: BoardEntry | null): boolean => {
     if (held.entries.length < BOARD_SIZE || !held.entries.some((kept) => kept.player === player)) return false;
-    const lastOther = held.entries.filter((kept) => kept.player !== player).at(-1)!;
-    return entry === null || compareEntries(entry, lastOther) > 0;
+    return entry === null || compareEntries(entry, held.entries.at(-1)!) > 0;
   };
 
   const withSave = (board: string, feed: Feed, held: TopList, player: string, entry: BoardEntry | null, savedAt: number): TopList => {
