@@ -21,6 +21,9 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   objects that find and read each other by a link tag, `configure-world-settings` drops portals from the page-ignored
   settings and says altvr.app's custom avatar switches decide once a world's settings are saved there, and
   `design-for-comfort-and-access` leaves the new world-wide teleport speed to each player.
+- Skill `drive-unity-with-mcp` keeps the editor responsive: checks only read, one call at a time with recovery after a timeout, long work as resumable time-sliced jobs or mesh jobs off the main thread, bounded asset-write batches, and a copy of `Editor.log` before any restart.
+- Skills `find-visual-glitches`, `test-in-play-mode`, `measure-performance` and `generate-geometry` point their checks and long generators at that method.
+- Skill `start-a-world` gives the measured BS Object Id fallback again (about 5,000 per scene on SDK 4.0.37) for when the SDK's docs state no number.
 - Skill `capture-photos-and-recordings` points a wall of players' photos at the SDK's Photo Wall.
 - Skill `add-fire-v-player` names what trips an agent up with the player (placing it by its settings rather than its
   GameObject, one per world, its script-tag examples against the snippet, second screens, a room that keeps its

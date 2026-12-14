@@ -125,7 +125,9 @@ with two owners. Give each object one, once:
   create something new or to re-derive data from changed geometry, never "to be safe".
 - **A generator that keeps running beside hand work** takes the hand intent as input: exclusion volumes it reads, a
   layout or overrides file it applies again, painted masks. Running it changes only its own subtree.
-- **Checks run on the scene as committed**, so they catch a bad hand edit as well as a bad run.
+- **Checks run on the scene as committed**, so they catch a bad hand edit as well as a bad run, and never run a
+  generator themselves. A generator whose run takes more than seconds runs as a time-sliced job with batched asset
+  writes ([drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md), Keeping the editor responsive).
 
 ## Generated skeleton, props as assets
 

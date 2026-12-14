@@ -5,7 +5,7 @@ others where they meet.
 
 ### Getting started
 
-- [drive-unity-with-mcp](../skills/drive-unity-with-mcp/SKILL.md): Use when an agent inspects, edits or tests a Unity project through MCP for Unity or Creator Works MCP: check the project, choose supported tools, and recover a pending command without running it twice.
+- [drive-unity-with-mcp](../skills/drive-unity-with-mcp/SKILL.md): Use when an agent inspects, edits or tests a Unity project through MCP for Unity or Creator Works MCP: check the project, choose supported tools, recover a pending or timed-out command without running it twice, and keep the editor from hanging: checks that only read, one call at a time, long work time-sliced or headless, batched asset writes, and keeping Editor.log.
 - [onboard-a-new-creator](../skills/onboard-a-new-creator/SKILL.md): Use first, when someone new to Unity or world building wants to make an Altspace world, or a machine has never built one: what to install and at which versions, starting the first world, connecting the services the creator chooses, and the check that it all works.
 - [set-up-creation-services](../skills/set-up-creation-services/SKILL.md): Use when a creator starts out or a task needs a service the agent can't reach yet: Unity editor control, a Blender MCP server, generated sound (ElevenLabs) or generated 3D models (Tripo). Says what the kit needs from each, where the provider's own setup guide is, and how to check the service answers.
 - [start-a-world](../skills/start-a-world/SKILL.md): Use when creating a new Altspace world or checking the platform's hard limits: Unity version, SDK registry, URP, layers, upload rules, Quest budgets, object-id limits.

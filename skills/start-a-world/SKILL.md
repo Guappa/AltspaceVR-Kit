@@ -54,8 +54,9 @@ a copy ([installation](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/g
 - **BS Object Ids per scene are limited.** Past the limit, the page's `scene.Find` silently comes back empty for the
   rest, by id order: whole families of buildings, enemies and the gate vanish with no error. Read the current limit
   from the installed SDK's [BSObjectId docs](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md#bsobjectid)
-  and its build checklist warnings, and keep the scene well under it; add IDs only where the page
-  or an SDK component needs them, and reach a model's parts through its root rather than an id on each part.
+  and its build checklist warnings, and keep the scene well under it. Where those state no number, page lookups were
+  seen failing past about 5,000 per scene (measured on SDK 4.0.37); keep a scene well under that (4,500 leaves room).
+  Add IDs only where the page or an SDK component needs them, and reach a model's parts through its root rather than an id on each part.
   Bounds guards and their count check follow [keep-players-in-bounds](../keep-players-in-bounds/SKILL.md).
 - The Builder's checklist is the source of truth before any build; how and when to run it, from code too, is in
   [publish-a-world](../publish-a-world/SKILL.md).

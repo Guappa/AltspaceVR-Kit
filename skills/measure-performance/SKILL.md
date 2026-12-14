@@ -68,6 +68,9 @@ missed frames or loaded slowly did one of these; each has a fix that costs nothi
 
 ## Measuring in the editor
 
+A measurement that sweeps every room is too long for one editor call: split it the way
+[drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md), Keeping the editor responsive, says.
+
 - **Draw calls in Play mode**: `UnityStats.drawCalls`, `setPassCalls`, `triangles` and `shadowCasters` after the frame
   drawn at a viewpoint (move the player's rig root, the top parent of `Camera.main`, and its head, queue a player-loop
   update, then read). Measure where
