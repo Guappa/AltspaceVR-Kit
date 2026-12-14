@@ -239,7 +239,7 @@ every plural form a language needs and lacks.
 call `request()` after changes and `force()` after a press. `register()` returns an unregister callback; dispose
 the pacer and sheet when removing the UI. Canvas measurements are memoised and invalidated when fonts finish loading.
 
-An idle or incremental game's numbers, and a score that runs long, read through `formatBigNumber` in
+Any large number reads through `formatBigNumber` in
 `altspacevr-kit/math`: three significant figures with a short-scale name (`1.00k`, `12.5M`, `456B`, on through `Dc`
 for a decillion), then scientific notation (`1.23e45`). Rounding carries into the next name, so 999,950 reads `1.00M`.
 

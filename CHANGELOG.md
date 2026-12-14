@@ -8,7 +8,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
-- `formatBigNumber` in `altspacevr-kit/math` shows an idle game's or a score's number at three significant figures
+- `formatBigNumber` in `altspacevr-kit/math` formats any large number at three significant figures
   with short-scale names from `k` through `Dc` (decillion), then scientific notation (`1.23e45`). It reads numbers,
   BigInts and whole-number strings, carries rounding into the next name (999,950 reads `1.00M`), and takes a `style`
   (`long` spells the name out, `1.23 quadrillion`; `short`; `scientific`), a world's own short and long scale names

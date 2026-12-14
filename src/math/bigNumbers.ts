@@ -97,7 +97,7 @@ function scaled(rounded: RoundedValue, options: BigNumberOptions): string {
   return `${digits.slice(0, wholeDigits)}${fraction ? `${point}${fraction}` : ""}${suffix}`;
 }
 
-// An idle game's or a score's number at three significant figures: 999, 1.00k, 12.5M (or 12.5 million), 1.23Dc, then 1.23e36.
+// Any large number at three significant figures: 999, 1.00k, 12.5M (or 12.5 million), 1.23Dc, then 1.23e36.
 export function formatBigNumber(value: BigNumberValue, options: BigNumberOptions = {}): string {
   const rounded = roundedValue(value);
   if (typeof rounded === "string") return rounded;
