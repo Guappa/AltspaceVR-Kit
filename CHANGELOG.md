@@ -6,6 +6,12 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Fixed
+
+- A rider who teleports off a mount within two seconds of getting on gets off: while settling, only a teleport near
+  where the seat put them counts as the seat's own (`wireMounts`), so their movement is released and the lock
+  freed.
+
 ## [0.62.0] - 2026-12-14
 
 ### Added
