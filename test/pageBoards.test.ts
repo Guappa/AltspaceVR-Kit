@@ -6,6 +6,7 @@ import {
   canvasTextMeasure,
   compactNumber,
   compactNumbers,
+  fitBigNumber,
   fitPageText,
   PAGE_TEXT_FLOOR,
   pageBoardFrame,
@@ -115,9 +116,39 @@ it("shortens long numbers before the type gets small, and keeps them in full whi
   const measure = (text: string, font: string): number => text.length * Number(/ (\d+)px/.exec(font)![1]);
   const style = { family: "sans-serif", size: 30, minimum: 18, width: 400 };
   assert.deepEqual(fitPageText("99999 gold coins", style, measure), { text: "99999 gold coins", size: 25 });
-  assert.deepEqual(fitPageText("999999 gold 102400 coins", style, measure), { text: "1M gold 102k coins", size: 22 });
-  assert.equal(compactNumbers("12500 and 1250000 but 9999"), "12.5k and 1.3M but 9999");
-  assert.equal(compactNumber(999_999), "1M");
+  assert.deepEqual(fitPageText("999999 gold 102400 coins", style, measure), { text: "1.00M gold 102k coins", size: 19 });
+  assert.equal(compactNumbers("12500 and 1250000 but 9999"), "12.5k and 1.25M but 9999");
+  assert.equal(compactNumbers("999999 and 1250000000 and 4000000000000000000000000000000000000"), "1.00M and 1.25B and 4.00e36");
+});
+
+it("spells a big number out while its row fits, then falls back to short names, then scientific notation", () => {
+  const measure = (text: string, font: string): number => text.length * Number(/ (\d+)px/.exec(font)![1]);
+  const fitted = (width: number): string =>
+    fitBigNumber(1.234e15, { family: "sans-serif", size: 20, minimum: 18, width }, measure);
+  assert.deepEqual([400, 288, 287, 108, 107, 40].map(fitted), [
+    "1.23 quadrillion",
+    "1.23 quadrillion",
+    "1.23Qa",
+    "1.23Qa",
+    "1.23e15",
+    "1.23e15",
+  ]);
+});
+
+it("takes a shorter name that fits at the smallest readable size over scientific notation that does not", () => {
+  const measure = (text: string, font: string): number => text.length * Number(/ (\d+)px/.exec(font)![1]);
+  assert.equal(fitBigNumber(1e15, { family: "sans-serif", size: 40, minimum: 18, width: 110 }, measure), "1.00Qa");
+});
+
+it("fits a big number within its row and in a world's own words", () => {
+  const measure = (text: string, font: string): number => text.length * Number(/ (\d+)px/.exec(font)![1]);
+  const style = { family: "sans-serif", size: 20, minimum: 18, width: 350 };
+  const row = (number: string): string => `Gold: ${number}`;
+  assert.equal(fitBigNumber(1_234_567, style, measure, { row }), "Gold: 1.23 million");
+  assert.equal(fitBigNumber(1.234e15, style, measure, { row }), "Gold: 1.23Qa");
+  const swedish = { names: ["tusen", "miljoner"], suffixes: [" tn", " mn"], decimalSeparator: "," };
+  assert.equal(fitBigNumber(1_234_567, style, measure, { ...swedish, row }), "Gold: 1,23 miljoner");
+  assert.equal(fitBigNumber(1_234_567, { ...style, width: 240 }, measure, { ...swedish, row }), "Gold: 1,23 mn");
 });
 
 it("leaves decimals, times and dates whole, and shortens a number that ends a sentence", () => {
@@ -264,4 +295,11 @@ it("gives each footer slot of a shared variant its own action", (context) => {
   footer.press("back");
   assert.deepEqual(pressed, ["Skip", "Back"]);
   assert.deepEqual(Array.from(footer.root.children, (button) => button.textContent).slice(1), ["Back", "Skip"]);
+});
+
+it("keeps compactNumber's output for callers that use it", () => {
+  assert.equal(compactNumber(12_500), "12.5k");
+  assert.equal(compactNumber(1_250_000), "1.3M");
+  assert.equal(compactNumber(999_999), "1M");
+  assert.equal(compactNumber(9_999), "9999");
 });

@@ -24,12 +24,22 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   same after a rebuild or a restart, and a rebuild reads the slot's saves one at a time, keeping only the top 100.
 - `scoreServer`: `readSaveBoard(board)`, `onSaved(slot, boards)` with the player's place after each save, the
   player's name sent with saves, and a line for the player when the world turns a save down.
+- `formatBigNumber` in `altspacevr-kit/math` formats any large number at three significant figures
+  with short-scale names from `k` through `Dc` (decillion), then scientific notation (`1.23e45`). It reads numbers,
+  BigInts and whole-number strings, carries rounding into the next name (999,950 reads `1.00M`), and takes a `style`
+  (`long` spells the name out, `1.23 quadrillion`; `short`; `scientific`), a world's own short and long scale names
+  and a decimal separator for other languages. `fitBigNumber` in `altspacevr-kit/ui` picks the longest style whose
+  board row fits, falling back from long to short to scientific as the board narrows. The `write-the-page-script`
+  skill and `docs/page-package.md` say how to use it beside `pageWords`.
 
 ### Changed
 
 - **Breaking:** `scoreServer`'s `loadSave` answers `{ data, savedAt, now }` (`LoadedSave`) rather than the slot's data
-  alone; read the data as `answer.value.data`. Deploy the server from the same kit tag as the page: a page on this
-  version reads an older server's `/load` as `unreadable-answer`.
+  alone. To move a world over: read the data as `answer.value.data` where the page read `answer.value`, then deploy
+  the world's score server from the same kit tag as the page. A page on this version reads an older server's `/load`
+  as `unreadable-answer`; a page on an older version keeps working against this server.
+- Page boards shorten long numbers through `formatBigNumber`, at 3 significant figures and with scale names past
+  millions (`1.25M`, `1.25B` where `1.3M` and `1250M` were). `compactNumber` keeps its output.
 
 ## [0.60.0] - 2026-12-14
 
