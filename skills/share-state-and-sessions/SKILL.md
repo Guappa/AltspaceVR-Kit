@@ -172,7 +172,7 @@ the results out:
 
 Saves and time away: the page checks what it can, the server decides.
 
-- Time away (offline rewards, a daily gift) comes from the server's clock, never the device's, which a player can wind
+- Time away comes from the server's clock, never the device's, which a player can wind
   forward. Nothing runs while the player is gone: no background worker ticks their progress. When they return, the
   page works out what they earned from the time elapsed, capped by the world, from `loadSave`'s `savedAt` (when the
   slot was last saved, null for a new player) and `now`, both the server's.
@@ -200,7 +200,7 @@ Saving right after paying out moves `savedAt` on, so the same absence isn't paid
 more than the time allows is refused by the slot's `boundedGain`.
 
 Board from a run or from a save: a game the server can replay from a seed ranks runs (`submitRun`, `readBoard`). A game
-with no run to replay, such as an idle game, ranks a save board instead: the slot's `boards` in `src/world/saves.ts`
+with no run to replay ranks a save board instead: the slot's `boards` in `src/world/saves.ts`
 score each player's latest kept save with the world's own function, and no page-sent number reaches it. Reading one
 (`readSaveBoard`) takes no token and costs no write: the server rebuilds the top list from every save at most every
 five minutes and answers from memory between, with `refreshedAt`. Absent players' totals are projected on the board

@@ -16,7 +16,7 @@ export interface SaveDefinition {
 export interface Projection {
   // what the field gains each second the player is away
   perSecond: number;
-  // the most time away that counts, the same cap the world puts on offline rewards
+  // the most time away that counts, the same cap the world puts on what it pays for time away
   mostAwayMs: number;
 }
 

@@ -9,7 +9,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ### Added
 
 - Score server: `/load` answers `savedAt`, the server's time when the slot was last saved (null for a slot never
-  saved), and `now`, the server's time as it answers, so a page measures time away (offline rewards, daily gifts) on
+  saved), and `now`, the server's time as it answers, so a page measures time away on
   the server's clock rather than the device's. Skill `share-state-and-sessions` shows how, capped by the world.
 - Score server: save checks. A slot listed in the world's `src/world/saves.ts` runs its `check` on every save and
   refuses one it finds implausible with `save-implausible` and the world's reason, keeping the stored save. Rules in

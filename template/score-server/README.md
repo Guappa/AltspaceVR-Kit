@@ -86,7 +86,7 @@ export const SAVES: Readonly<Record<string, SaveDefinition>> = {
 ```
 
 A slot's `boards` rank players by the world's own function of their latest kept save, so a game with no run to replay
-(an idle game) still gets a board no page can post a number to: no route takes a score for one, and `/run` and `/board`
+still gets a board no page can post a number to: no route takes a score for one, and `/run` and `/board`
 answer `unknown-game` for its name. A board's function also gets the save's `savedAt` and the time it is scored at, so
 `projected` keeps an absent player's total climbing at the world's rate up to its cap, on the board only; the stored
 save changes when the player returns. `/save-board` takes no token or nonce and answers from a list the server keeps in
@@ -96,7 +96,7 @@ when, and absent players' totals stand as of then. A player's own place comes ba
 same list with their new save on it; past the top 100 the rank is null.
 
 Copy `src/world/` into the page (`page/src/world/` by default) so it runs the same checks before saving and the same
-offline reward the board projects. `npm run check:world` fails when the two copies differ or a file there imports
+growth while away that the board projects. `npm run check:world` fails when the two copies differ or a file there imports
 from outside the folder; set `WORLD_COPY` to the page's folder when it lives elsewhere.
 
 What the server can vouch for has limits. A replay proves the inputs are ones the game accepts from that seed, not that
