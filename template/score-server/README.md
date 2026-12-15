@@ -191,6 +191,9 @@ Each host limits how fast one address is served before a request reaches the kee
 `ADDRESS_LIMIT` rate-limiting binding in `wrangler.jsonc` (120 requests a minute), on Node a token bucket per address
 (`NODE_LIMITS` in `src/node/server.ts`: a burst of 60, then 2 a second). An IPv6 caller counts by its /64, which one
 subscriber holds whole. Both hosts refuse any method but `POST` and `OPTIONS` before reading a body, and limit both.
+Every route that takes a token, `/access` included, also limits the token's player, whatever addresses they send from
+(`PLAYER_LIMITS` in `src/core/keeper.ts`: a burst of 30, then 1 a second); `/access/admin` has no player, so the
+address limit and its secret stand in.
 Node also closes a request that hasn't arrived whole within 15 seconds.
 
 ## Deploy on Cloudflare

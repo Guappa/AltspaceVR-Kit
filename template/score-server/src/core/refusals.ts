@@ -185,6 +185,10 @@ export const REFUSALS = {
     status: 429,
     detail: "this address sent more requests than the server serves in a short while; wait a few seconds and try again.",
   },
+  "player-rate-limited": {
+    status: 429,
+    detail: "this player sent more requests than the server serves one player in a short while; wait a few seconds and try again.",
+  },
   "origin-unset": {
     status: 500,
     detail:
