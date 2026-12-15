@@ -112,5 +112,29 @@
     "page": "Runtime/Resources/injection.js",
     "text": "this.SendWithoutReply(b.ADD_PLAYER_FORCE,",
     "where": "kit src/features/iceGlide.ts (AddPlayerForce settles once sent, so a world without Any script never rejects a push)"
+  },
+  {
+    "id": "rigidbody-is-kinematic",
+    "page": "Docs/components/physics.md",
+    "text": "| `isKinematic` | boolean | false |",
+    "where": "kit src/sdk/bs.ts Rigidbody#isKinematic (a property the script sets from outside the class)"
+  },
+  {
+    "id": "box-collider-trigger",
+    "page": "Docs/components/physics.md",
+    "text": "new BS.BoxCollider({ isTrigger: false,",
+    "where": "kit src/sdk/bs.ts BoxCollider options and isTrigger"
+  },
+  {
+    "id": "box-collider-size",
+    "page": "Docs/components/physics.md",
+    "text": "size: new BS.Vector3(1, 1, 1) // Box dimensions",
+    "where": "kit src/sdk/bs.ts BoxCollider options and size"
+  },
+  {
+    "id": "synced-object-owner",
+    "page": "Docs/multiplayer/overview.md",
+    "text": "`await sync.DoIOwn()` resolves `true` when you own the object",
+    "where": "kit src/sdk/bs.ts SyncedObject#DoIOwn (a boolean, resolved)"
   }
 ]

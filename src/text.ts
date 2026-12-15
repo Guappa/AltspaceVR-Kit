@@ -249,6 +249,10 @@ export const TEXT = {
       objectPlacement: "the page can't move, turn, show or hide anything in the scene.",
       grabRelease:
         "the page can't make a player let go of a held object, so someone who grabs a mount's steering wheel without riding it keeps hold of their own copy; it still steers nothing.",
+      clickTargets:
+        "the page can't move an object onto the UI layer or give it a collider, so an object it makes clickable takes no click.",
+      syncedOwnership:
+        "the page can't tell whether this player owns a synced object, so work it leaves to the object's owner never runs.",
       objectComponents: "the page can't reach sounds and bodies or add its own parts, so they stay silent or missing.",
       lights: "scene lights keep their built colour and brightness, so a player's light settings don't change them.",
       objectEvents: "zones, clicks and world options never reach the page.",

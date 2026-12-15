@@ -6,6 +6,14 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- `bs.ts` declares more of the SDK's page API, so a world calling it typechecks without patching the kit:
+  `GameObject#SetLayer`, the `BS.L` layer numbers, `BS.BoxCollider` (`isTrigger`, `center`, `size`),
+  `Rigidbody#isKinematic`, `BS.CT.SyncedObject` with its `GetComponent` overload, and `BS.SyncedObject#DoIOwn`.
+- The boot report's `clickTargets` and `syncedOwnership` capabilities, and SDK assumptions for the collider's options,
+  `isKinematic` and `DoIOwn`, so an SDK release that drops any of them fails `check:sdk-shape`.
+
 ## [0.63.2] - 2026-12-15
 
 ### Fixed

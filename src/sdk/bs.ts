@@ -53,6 +53,7 @@ declare global {
       readonly AudioSource: { readonly componentType: "AudioSource" };
       readonly Rigidbody: { readonly componentType: "Rigidbody" };
       readonly Light: { readonly componentType: "Light" };
+      readonly SyncedObject: { readonly componentType: "SyncedObject" };
     }
 
     const CT: ComponentTypes;
@@ -127,6 +128,34 @@ declare global {
     const KeyCode: Readonly<Record<string, number>>;
     const ButtonType: Readonly<Record<string, number>>;
     const HandSide: { readonly LEFT: number; readonly RIGHT: number };
+    // Unity's layer numbers by name; only objects on UI and Menu take a click
+    const L: {
+      readonly Default: number;
+      readonly TransparentFX: number;
+      readonly IgnoreRaycast: number;
+      readonly UserLayer1: number;
+      readonly Water: number;
+      readonly UI: number;
+      readonly UserLayer2: number;
+      readonly UserLayer3: number;
+      readonly UserLayer4: number;
+      readonly UserLayer5: number;
+      readonly UserLayer6: number;
+      readonly UserLayer7: number;
+      readonly UserLayer8: number;
+      readonly UserLayer9: number;
+      readonly UserLayer10: number;
+      readonly UserLayer11: number;
+      readonly UserLayer12: number;
+      readonly UserLayer13: number;
+      readonly UserLayer14: number;
+      readonly UserLayer15: number;
+      readonly Grabbable: number;
+      readonly Invisible: number;
+      readonly Menu: number;
+      readonly CharacterColliders: number;
+      readonly CharacterHandColliders: number;
+    };
     const ForceMode: {
       readonly Force: number;
       readonly Impulse: number;
@@ -294,6 +323,8 @@ declare global {
       WatchTransform(properties: PropertyName[], handler: (transform: TransformValue) => void): Promise<void>;
       AddComponent<T extends Component>(component: T): Promise<T>;
       SetLocalScale(scale: Vector3): Promise<void>;
+      // a BS.L layer number
+      SetLayer(layer: number): Promise<void>;
       // with `worldPositionStays` false the object keeps its local pose, now measured from the new parent
       SetParent(parent: GameObject, worldPositionStays: boolean): Promise<void>;
       // makes the local player let go of this object; false when they don't hold it, another player's grab included
@@ -301,6 +332,7 @@ declare global {
       GetComponent(type: ComponentTypes["AudioSource"]): AudioSource | null;
       GetComponent(type: ComponentTypes["Rigidbody"]): Rigidbody | null;
       GetComponent(type: ComponentTypes["Light"]): Light | null;
+      GetComponent(type: ComponentTypes["SyncedObject"]): SyncedObject | null;
       // only components on objects that carry a BS Object Id come back
       GetComponentAsync<Kind>(type: abstract new () => Kind): Promise<Kind | null>;
       GetComponentsInChildrenAsync<Kind>(type: abstract new () => Kind, includeInactive: boolean): Promise<Kind[]>;
@@ -384,8 +416,22 @@ declare global {
       velocity: Vector3;
       angularVelocity: Vector3;
       useGravity: boolean;
+      isKinematic: boolean;
       MovePosition(position: Vector3): Promise<void>;
       MoveRotation(rotation: Quaternion): Promise<void>;
+    }
+
+    class BoxCollider extends Component {
+      constructor(options?: { isTrigger?: boolean; center?: Vector3; size?: Vector3 });
+      isTrigger: boolean;
+      center: Vector3;
+      size: Vector3;
+    }
+
+    // shares the object's pose with every player, one of them its owner at a time
+    class SyncedObject extends Component {
+      // false always in SDK Play mode without local multiplayer
+      DoIOwn(): Promise<boolean>;
     }
 
     const AvatarBoneName: { readonly HEAD: number };

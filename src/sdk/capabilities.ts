@@ -42,6 +42,8 @@ export const CAPABILITIES = {
     "PN.rotation",
   ],
   grabRelease: ["GameObject#ReleaseGrab"],
+  clickTargets: ["GameObject#SetLayer", "L.UI", "BoxCollider"],
+  syncedOwnership: ["CT.SyncedObject", "SyncedObject#DoIOwn"],
   objectComponents: ["GameObject#AddComponent", "GameObject#GetComponent", "CT.AudioSource", "CT.Rigidbody"],
   lights: ["CT.Light"],
   objectEvents: ["GameObject#On"],
