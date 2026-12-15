@@ -417,6 +417,36 @@ describe("the kit update check at session start", () => {
     assert.ok(fs.existsSync(path.join(root, ".agents/altspacevr-kit/update-check.json")));
   });
 
+  it("keeps every entry's first line and points to the full changelog when the range is long", () => {
+    const filler = [...Array(120).keys()].map(
+      (index) => `  detail line ${index} of a long entry that only the full changelog keeps.`,
+    );
+    const long = changelog
+      .replace("- The installed release.", "- The installed release.")
+      .replace(`## [${later[1]}]`, `## [${later[1]}]\n\n- **A long feature:** with its summary.\n${filler.join("\n")}`);
+    const tags = [kitVersion, ...later].map((version) => ({ name: `v${version}` }));
+    const text = start(
+      pinnedWorld(),
+      fakeFetch(tempFolder(), { [api]: { body: JSON.stringify(tags) }, [raw(later[2]!)]: { body: long } }),
+    );
+    assert.match(text, /- \*\*A long feature:\*\* with its summary\./);
+    assert.doesNotMatch(text, /detail line 5 /);
+    assert.match(text, /read the full ones at https:\/\/github\.com\/example\/AltspaceVR-Kit\/blob\/v/);
+  });
+
+  it("never writes its cache through a link out of the world", () => {
+    const root = pinnedWorld();
+    const outside = tempFolder();
+    fs.writeFileSync(path.join(outside, "update-check.json"), "kept");
+    const kitFolder = path.join(root, ".agents/altspacevr-kit");
+    fs.rmSync(kitFolder, { recursive: true, force: true });
+    fs.mkdirSync(path.dirname(kitFolder), { recursive: true });
+    // a junction needs no admin rights on Windows, where a file link does
+    fs.symlinkSync(outside, kitFolder, "junction");
+    start(root, fakeFetch(tempFolder(), {}));
+    assert.equal(fs.readFileSync(path.join(outside, "update-check.json"), "utf8"), "kept");
+  });
+
   it("still opens with the status line when the update check can't write its cache", () => {
     const root = pinnedWorld();
     fs.mkdirSync(path.join(root, ".agents/altspacevr-kit/update-check.json"), { recursive: true });

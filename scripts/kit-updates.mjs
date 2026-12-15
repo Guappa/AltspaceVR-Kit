@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { hookMessages } from "./hook-messages.mjs";
 import { UNITY_PACKAGE } from "./kit-status.mjs";
+import { leavesWorld } from "./world-links.mjs";
 
 const CACHE_FILE = ".agents/altspacevr-kit/update-check.json";
 const CHECK_EVERY_MS = 24 * 60 * 60 * 1000;
@@ -48,19 +49,21 @@ function changesBetween(changelog, installed, latest) {
     } else if (current) current.lines.push(line);
   }
   const whole = releases.map(({ lines }) => lines.join("\n").trim()).join("\n\n");
-  if (whole.length <= RANGE_CHARS) return whole;
-  return releases
+  if (whole.length <= RANGE_CHARS) return { text: whole, shortened: false };
+  // too long to hand over whole: each entry keeps its first line, and a breaking one keeps its migration steps
+  const text = releases
     .map(({ lines }) => {
       const kept = [];
       let inBreaking = false;
       for (const line of lines) {
         if (line.startsWith("- ")) inBreaking = line.startsWith("- **Breaking:**");
         else if (!/^\s/.test(line)) inBreaking = false;
-        if (line.startsWith("#") || inBreaking) kept.push(line);
+        if (line.startsWith("#") || line.startsWith("- ") || inBreaking) kept.push(line);
       }
       return kept.join("\n");
     })
     .join("\n\n");
+  return { text, shortened: true };
 }
 
 // the world's Unity tools pin moved to the release the page moves to, or null for a world without them
@@ -79,7 +82,9 @@ async function updateNote(world, pin, installed) {
   const changelog = await (await fetched(`https://raw.githubusercontent.com/${owner}/${repo}/v${latest}/CHANGELOG.md`)).text();
   const bump = `npm install ${pin.replace(/#.*$/, "")}#v${latest}`;
   const unity = unityBump(world, latest);
-  return hookMessages.kitUpdate({ installed, latest, bump, unity, changes: changesBetween(changelog, installed, latest) });
+  const { text: changes, shortened } = changesBetween(changelog, installed, latest);
+  const fullChanges = shortened ? `https://github.com/${owner}/${repo}/blob/v${latest}/CHANGELOG.md` : null;
+  return hookMessages.kitUpdate({ installed, latest, bump, unity, changes, fullChanges });
 }
 
 // Offline, rate-limited or any other failure says nothing; the next check is a day later either way.
@@ -98,6 +103,8 @@ export async function kitUpdateCheck(world, page, installed, now = Date.now()) {
     note = null;
   }
   try {
+    // a cache linked out of the world would have every session start write over whatever it points at
+    if (leavesWorld(world, cacheFile)) return note;
     mkdirSync(path.dirname(cacheFile), { recursive: true });
     writeFileSync(cacheFile, `${JSON.stringify({ checkedAt: now, installed })}\n`);
   } catch {

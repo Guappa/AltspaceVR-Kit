@@ -36,14 +36,15 @@ export const hookMessages = {
     "it is wired (the skill's section on it says), and offer it beside building their own. Then follow the creator's " +
     `choice.\n${offers.map(({ feature, entry, skill, ask }) => `- \`${feature}\` (\`${entry}\`), skill ${skill}: for "${ask}"`).join("\n")}`,
 
-  kitUpdate: ({ installed, latest, bump, unity, changes }) =>
+  kitUpdate: ({ installed, latest, bump, unity, changes, fullChanges }) =>
     `${PREFIX}: a kit update is out. This world's page has ${installed}; the latest release is ${latest}. Early in this ` +
     "session, tell the creator in plain words for someone who doesn't code: there is a kit update, what's new across " +
     "every version between theirs and the latest (summarize the releases below, all of them), and whether anything is " +
     "Breaking, each breaking change named with its migration steps. Then offer to update and follow their answer. " +
     `The update is: in page/, ${bump}; ${unityStep(unity)}` +
     "then in page/, npx --no altspacevr-kit-skills; then the world's checks; then a fresh session so the new skills " +
-    `and hooks load.\n\nReleases after ${installed}, from the ${latest} CHANGELOG:\n\n${changes}`,
+    `and hooks load.${fullChanges ? ` The entries below are shortened to their first lines; read the full ones at ${fullChanges} before summarizing.` : ""}` +
+    `\n\nReleases after ${installed}, from the ${latest} CHANGELOG:\n\n${changes}`,
 
   statusLine: (version, items) => `${PREFIX} ${version}: ${items.join("; ")}.`,
 
