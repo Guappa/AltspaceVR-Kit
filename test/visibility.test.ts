@@ -524,6 +524,26 @@ describe("visibility by who and where", () => {
     mock.restoreAll();
   });
 
+  it("counts the time a slow answer takes against a timed place, so the place is closed on arrival", async () => {
+    mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
+    const advance = monotonicClock();
+    const serverNow = 50_000;
+    const scene = { On: () => {}, Off: () => {} } as unknown as BS.Scene;
+    const lists: (readonly string[])[] = [];
+    const server = {
+      accessLists: async (): Promise<ServerAnswer<AccessListsAnswer>> => {
+        advance(100);
+        return { ok: true, value: { lists: { members: { until: serverNow + 50 } }, now: serverNow } };
+      },
+    };
+    const wiring = wireAccess(scene, server, { setAccess: (names) => lists.push(names) }, { everyMs: 60_000 });
+    await settle();
+    assert.deepEqual(lists, [[]], "the server's now was already 100 ms old, past the place's until");
+    wiring.dispose();
+    mock.timers.reset();
+    mock.restoreAll();
+  });
+
   it("warns once for a path the scene doesn't hold", async () => {
     await fakeWorld(() => [{ name: "ghost", object: "Admin/Missing", who: "owner" }]);
     assert.deepEqual(warned, [TEXT.visibility.missingObject("ghost", "Admin/Missing")]);

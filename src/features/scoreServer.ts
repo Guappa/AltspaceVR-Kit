@@ -11,6 +11,7 @@ const PASSING_SAVE_FAULTS: ReadonlySet<string> = new Set([
   "server-error",
   "server-fault",
   "rate-limited",
+  "player-rate-limited",
   "keys-unreachable",
 ]);
 

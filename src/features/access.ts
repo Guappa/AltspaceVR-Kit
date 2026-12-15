@@ -42,12 +42,14 @@ export function wireAccess(
   };
   const refresh = async (): Promise<void> => {
     const ask = ++asked;
+    // the server's time is at least as late as the moment the ask went out, so a slow answer never lengthens a grant
+    const askedAt = performance.now();
     const answer = await server.accessLists();
     // an older ask that lands after a newer one says less about the player than the newer one
     if (disposed || ask !== asked || !answer.ok) return;
     held = answer.value.lists;
     serverAtAnswer = answer.value.now;
-    answeredAt = performance.now();
+    answeredAt = askedAt;
     showHeld();
   };
   const joined = (event: CustomEvent<BS.UserData>): void => {

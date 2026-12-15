@@ -217,6 +217,17 @@ describe("the board and saves", () => {
     assert.deepEqual(saved, ["slot-17", "progress"]);
   });
 
+  it("keeps a save the server's per-player limit refuses and sends it with the next save", async (context) => {
+    const outcomes = [refusal("player-rate-limited", 429)];
+    const { server, calls } = fake(context, () => outcomes.shift() ?? Response.json({ savedAt: 1 }));
+    server.save("progress", { level: 1 });
+    await server.flushSaves();
+    server.save("settings", { volume: 0.5 });
+    await server.flushSaves();
+    const saved = calls.filter((call) => call.path === "/save").map((call) => call.body.slot);
+    assert.deepEqual(saved, ["progress", "progress", "settings"]);
+  });
+
   it("sends the player's name with a save and hands the page its place on each board the save feeds", async (context) => {
     const places: unknown[] = [];
     const boards = { "progress-level": { rank: 3, score: 12 } };
