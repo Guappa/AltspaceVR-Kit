@@ -33,8 +33,8 @@ export interface MountOptions {
   tag: string;
   // each mount's graph name, the start of every Return ID its drive graph listens for
   graphs: readonly string[];
-  // each mount's body, the object its drive graph is on, in the order of `graphs`; the page hears the rider leave from it
-  bodies: readonly (BS.GameObject | null)[];
+  // each mount's body, the object its drive graph is on, in the order of `graphs`; the page hears the rider leave from it, so left out it hears none
+  bodies?: readonly (BS.GameObject | null)[];
   timing?: Partial<MountTiming>;
   sendsPerSecond?: number;
   // the one scheme every mount of this wiring is steered with: the page reads its desktop keys, the drive graph its VR controls
@@ -108,8 +108,8 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   const sendsPerSecond = options.sendsPerSecond ?? INTENT_SENDS_PER_SECOND;
   if (!(Number.isFinite(sendsPerSecond) && sendsPerSecond > 0)) throw new Error(TEXT.mounts.badSendsPerSecond(sendsPerSecond));
   if (Array.isArray(options.scheme)) throw new Error(TEXT.mounts.oneScheme(options.scheme.length));
-  if (options.bodies.length !== options.graphs.length)
-    throw new Error(TEXT.mounts.bodiesPerGraph(options.bodies.length, options.graphs.length));
+  const bodies = options.bodies ?? options.graphs.map(() => null);
+  if (bodies.length !== options.graphs.length) throw new Error(TEXT.mounts.bodiesPerGraph(bodies.length, options.graphs.length));
   const scheme = options.scheme ?? DEFAULT_CONTROL_SCHEME;
   const blocking = options.blockWhileRiding ?? true;
   // a trigger the scheme reads stays free: blocked, it stopped reaching the ride in the app
@@ -369,7 +369,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   };
   app.On("one-shot", hearBeat);
 
-  const leftSeat = options.bodies.map((body, mount) => {
+  const leftSeat = bodies.map((body, mount) => {
     const heard = (event: CustomEvent<string>): void => {
       if (event.detail !== `${options.graphs[mount]}:${RIDER_LEFT}` || riding?.mount !== mount) return;
       console.log(TEXT.mounts.leftSeat(mount));

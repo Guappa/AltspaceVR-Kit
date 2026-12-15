@@ -4,6 +4,7 @@ import {
   CONTROL_SCHEMES,
   type MountOptions,
   type Mounts,
+  type MountTiming,
   NEUTRAL_INTENTS,
   rebindControls,
   wireMounts,
@@ -206,6 +207,15 @@ describe("a mount's rider lock", () => {
     );
     assert.deepEqual(sent(world, pages[2]!, "mount-a:ride"), [], "only the rider's own graph seats anyone");
     assert.deepEqual([...blocked.get(pages[1]!.uid)!].sort(), STEER_BLOCKS);
+  });
+
+  it("is granted to a world wired without bodies or resendSeconds, which hears no rider leave the seat", async () => {
+    const timing: MountTiming = { ...TIMING };
+    const world = await mounted(2, 1, { bodies: undefined, timing });
+    const { pages, mounts } = world;
+    assert.deepEqual(riders(world, 0), [pages[1]!.uid, pages[1]!.uid]);
+    await act(pages[1]!, () => world.bodies.get(pages[1]!.uid)![0]!.say("mount-a:left"));
+    assert.equal(mounts[1]!.riding(), 0);
   });
 
   it("goes to one of two players asking at once, and the other is turned down and stops asking", async () => {
