@@ -64,6 +64,7 @@ export function wireSteeringWheels({ mounts, wheels, shape: shapeChanges }: Stee
   const watch = (state: WheelState): void => {
     if (state.stopWatching) return;
     state.stopWatching = watchTransform(state.parts.wheel, [BS.PN.localRotation], ({ localRotation }) => {
+      if (!localRotation) return;
       state.local = localRotation;
       read(state);
     });

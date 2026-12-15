@@ -34,7 +34,8 @@ declare global {
     interface TransformValue {
       position: VectorValue;
       rotation: QuaternionValue;
-      localRotation: QuaternionValue;
+      // present when watched for with PN.localRotation
+      localRotation?: QuaternionValue;
     }
 
     interface PropertyName {

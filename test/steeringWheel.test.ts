@@ -93,7 +93,7 @@ describe("a wheel angle as steering", () => {
 });
 
 type Handler = (event: CustomEvent<{ side: number }>) => void;
-type Transform = { rotation: Quat; localRotation: Quat };
+type Transform = { rotation: Quat; localRotation?: Quat };
 const LOCAL_ROTATION = "localRotation" as unknown as BS.PropertyName;
 const POSITION = "position" as unknown as BS.PropertyName;
 
@@ -125,6 +125,11 @@ function fakeWheel(release = true) {
     turn: (rotation: Quat) => {
       local = rotation;
       report();
+    },
+    // a reading as an app that leaves out the local rotation gives it
+    turnUnread: (rotation: Quat) => {
+      local = rotation;
+      watcher?.({ rotation: multiply(column, local) });
     },
     // the mount carrying the column round, which moves the wheel in the world and not in its column
     carry: (rotation: Quat) => {
@@ -201,6 +206,14 @@ describe("wiring a mount's steering wheel", () => {
     assert.deepEqual(held, [0, 0.5, null]);
   });
 
+  it("steers nothing from a reading without the wheel's local rotation", () => {
+    const { wheel, wheels, grab } = wired();
+    grab(LEFT);
+    wheel.turnUnread(clockwise(90));
+    assert.equal(wheels.turn(), 0);
+    assert.deepEqual(held, [0]);
+  });
+
   it("sends only when the steering moves a step", () => {
     const { wheel, grab } = wired();
     grab(LEFT);
@@ -257,7 +270,9 @@ describe("wiring a mount's steering wheel", () => {
   it("watches the wheel only while the rider holds it, leaving another watcher of it hearing", () => {
     const { wheel, wheels, grab } = wired();
     const heard: Quat[] = [];
-    watchTransform(wheel.object, [LOCAL_ROTATION], ({ localRotation }) => heard.push(localRotation));
+    watchTransform(wheel.object, [LOCAL_ROTATION], ({ localRotation }) => {
+      if (localRotation) heard.push(localRotation);
+    });
     const before = wheel.watchCalls();
     grab(LEFT);
     wheel.hand("grab", RIGHT);
