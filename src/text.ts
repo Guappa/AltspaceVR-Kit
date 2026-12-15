@@ -89,6 +89,8 @@ export const TEXT = {
   },
   requests: {
     choosingHost: "Requests: the room is still choosing who runs the game; this press goes to them once they're chosen.",
+    ownershipSlow: (seconds: number): string =>
+      `Requests: the app hasn't said within ${seconds} s whether this page owns the world (its room info and role token are slow or failing), so this page's own owner-only presses, while it hosts, are served as a non-owner's and refused. Rejoin the world if the owner's controls should work here.`,
     hostUnreachable: (reason: string): string => `Requests: could not reach the host (${reason}); press again in a moment.`,
     resent: (seconds: number): string =>
       `Requests: what a press asked for hasn't appeared within ${seconds} s (a lost message or a slow host), so it goes to the host again.`,
@@ -396,6 +398,12 @@ export const TEXT = {
       `Mounts: bodies holds ${bodies} objects for ${graphs} graphs, and each mount needs its body (the root carrying its drive graph, whose Send Page Message tells the page the rider left) in the order of graphs. Find each with scene.Find or lookUp before wiring.`,
     badSendsPerSecond: (value: number): string =>
       `Mounts: sendsPerSecond is ${value}, and it must be a positive finite number of intent sends a second. Leave it out for the default of 10, or pass something like 10.`,
+    notYours: (mount: number): string =>
+      `Mount ${mount}: the world lets only certain players ride it (its mayRide option, such as whoever spawned it), and this player isn't one, so the page didn't ask. Ride a mount of your own.`,
+    neverLetOn: (mount: number): string =>
+      `Mount ${mount}: the host never let this player on (the world's mayRide may not let them ride it, or the host had not yet heard who spawned it), so the page stopped asking. Ride it again to retry.`,
+    notTheirs: (mount: number, name: string): string =>
+      `Mount ${mount}: the host turned down ${name}'s ride, as the world's mayRide option doesn't let them ride it (it may be someone else's).`,
     sentHome: (mount: number, seconds: number): string =>
       `Mount ${mount}: nobody has ridden it for ${seconds} s, so its graph takes it back to its home marker.`,
     newVisit: (count: number): string =>

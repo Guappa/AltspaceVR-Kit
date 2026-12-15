@@ -52,11 +52,16 @@ and speaks as them: ask before using `say` in a space with people.
 
 ## The app's log
 
-- The Windows app logs to `Player.log` in the app's folder under `%USERPROFILE%\AppData\LocalLow\SideQuest\` (the run before in
-  `Player-prev.log`), the page's console included (`[Ora JS]`). A feature that works for everyone but one player
+- The Windows app logs to `%USERPROFILE%\AppData\LocalLow\SideQuest\AltspaceVR\Player.log` (measured on SDK 4.0.46),
+  the run before in `Player-prev.log`, the page's console (`[Ora JS]`) and the graphs' errors included. A problem that
+  shows only in the app is read here, not in Play mode. A feature that works for everyone but one player
   (video screens that stay dark) is often a script the page couldn't load: look for `failed to load`, then resolve
   that host. A home DNS filter such as a Pi-hole answers `0.0.0.0` for a blocked one; allow the exact domain and its
   CNAME target, and flush the PC's DNS cache.
+- Something silent or dead in the app (a sound, a graph, a feature) goes in this order before anything is changed:
+  read the log first (a graph error such as "Variable not found" repeats every step); then the room's saved switches
+  in space state that gate it, as an admin switch survives visits and uploads; then what it shares with something
+  like it that works (a switch, a mixer group, a parent object).
 
 ## To explore
 

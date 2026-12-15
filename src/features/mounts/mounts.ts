@@ -21,7 +21,7 @@ import { DRIVE_INTENTS, type DriveIntent, INTENT_SENDS_PER_SECOND, linkIntents }
 import { freeMount, type MountRecord, type MountRequest, mountAnswered, readMountRecord, readMountRequest } from "./record.ts";
 
 // the messages a mount's drive graph listens for, each as the Return ID `${graph}:${message}`
-export type MountGraphMessage = "ride" | "home" | DriveIntent;
+export type MountGraphMessage = "ride" | "home" | "claim" | DriveIntent;
 
 // the text `${graph}:left` a drive graph sends the page with Send Page Message when its seat stands the rider on its own
 const RIDER_LEFT = "left";
@@ -41,6 +41,8 @@ export interface MountOptions {
   scheme?: ControlSchemeName | ControlScheme;
   // while riding, the app's own use of the scheme's sticks, stick clicks, A and B is blocked; off leaves both at work
   blockWhileRiding?: boolean;
+  // who may ride each mount (its spawner, say), as every page and the host judge it; anyone when left out
+  mayRide?: (mount: number, uid: string) => boolean;
 }
 
 export interface MountView {
@@ -79,6 +81,8 @@ type RecordSource = "boot" | "host" | "room";
 
 const FEATURE = "Mount";
 const CHECK_MS = 1000;
+// the rider's graph takes the body's ownership again this often, as a claim made while the seat settles can be lost
+const CLAIM_EVERY_MS = 1000;
 // a seat's own teleport on sitting lands within this, so only a later one means the rider was moved off
 const SIT_SETTLE_MS = 2000;
 // any player can write space state and the host puts its own record back within this, so a rider gets off only once it stays
@@ -146,6 +150,12 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
 
   const tell = (mount: number, message: MountGraphMessage, value: number): Promise<void> =>
     app.SendToVisualScripting(`${options.graphs[mount]}:${message}`, value);
+  // an intent left over from the last ride would drive the mount the moment it is ridden again
+  const zeroIntents = (mount: number): void => {
+    for (const intent of DRIVE_INTENTS) void tell(mount, intent, 0);
+  };
+  const mayRide = (mount: number, uid: string | undefined): boolean =>
+    uid !== undefined && (options.mayRide?.(mount, uid) ?? true);
   const link = linkIntents((intent, value) => {
     if (riding) void tell(riding.mount, intent, value);
   }, sendsPerSecond);
@@ -186,6 +196,11 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
       riderPresent: rider !== null && room.room().has(rider),
     };
   };
+  const endAsk = (request: MountRequest): void => {
+    if (request !== asked) return;
+    asked = null;
+    console.log(TEXT.mounts.neverLetOn(request.mount));
+  };
   const requests = wireRequests(scene, room, {
     tag: `${options.tag}:ask`,
     read: (message) => readMountRequest(message, mounts.length),
@@ -193,6 +208,10 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     answered: (request) =>
       (request.want === "ride" && request !== asked) ||
       mountAnswered(request, records[request.mount]!, askerFacts(request.mount)),
+    // a ride the host turned down changes no record, so the ask ends when its press leaves the queue unanswered; the host's own ends as it serves it
+    dropped: (request) => {
+      if (!room.isHost()) endAsk(request);
+    },
   });
 
   const beat = (): void => {
@@ -212,6 +231,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     doubtedAt = null;
     dropped = null;
     link.reset();
+    zeroIntents(mount);
     void tell(mount, "ride", 1);
     block(true);
     beat();
@@ -225,6 +245,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     doubtedAt = null;
     link.reset();
     unseated = tell(was.mount, "ride", 0);
+    zeroIntents(was.mount);
     block(false);
     for (const listener of ridingListeners) listener(null);
     return was;
@@ -238,7 +259,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   const letGoFromBefore = (mount: number, ride: number): void => {
     console.log(TEXT.mounts.notAsked(mount));
     unseated = tell(mount, "ride", 0);
-    for (const intent of DRIVE_INTENTS) void tell(mount, intent, 0);
+    zeroIntents(mount);
     requests.send({ mount, want: "leave", ride });
   };
 
@@ -311,6 +332,11 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
 
   requests.serve((request, by) => {
     if (disposed) return;
+    if (request.want === "ride" && !mayRide(request.mount, by)) {
+      console.log(TEXT.mounts.notTheirs(request.mount, room.nameOf(by)));
+      if (by === room.me()) endAsk(request);
+      return;
+    }
     const next = servedMount(records[request.mount]!, request, by, ridesAnother(by, request.mount));
     if (next === null) {
       console.log(TEXT.mounts.turnedDown(request.want, request.mount, room.nameOf(by)));
@@ -381,6 +407,9 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     resend(now);
   }, CHECK_MS);
   const beatTimer = setInterval(beat, timing.beatSeconds * 1000);
+  const claimTimer = setInterval(() => {
+    if (riding) void tell(riding.mount, "claim", 1);
+  }, CLAIM_EVERY_MS);
 
   return {
     ride(mount) {
@@ -391,6 +420,10 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
       }
       if (record.rider !== null && room.room().has(record.rider)) {
         console.log(TEXT.mounts.taken(mount, room.nameOf(record.rider)));
+        return;
+      }
+      if (!mayRide(mount, room.me())) {
+        console.log(TEXT.mounts.notYours(mount));
         return;
       }
       ask(mount, record.ride + 1);
@@ -448,6 +481,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
       disposed = true;
       clearInterval(checkTimer);
       clearInterval(beatTimer);
+      clearInterval(claimTimer);
       link.dispose();
       keyboard.dispose();
       owned.dispose();

@@ -10,7 +10,7 @@ export const INTENT_SENDS_PER_SECOND = 10;
 
 export interface IntentLink {
   set(intents: ControlIntents): void;
-  // the graph has zeroed its own copy (on getting on or off), so nothing pending is still owed
+  // every intent was just sent as zero (on getting on or off), so nothing pending is still owed
   reset(): void;
   dispose(): void;
 }
