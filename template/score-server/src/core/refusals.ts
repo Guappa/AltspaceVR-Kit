@@ -141,7 +141,7 @@ export const REFUSALS = {
   "rules-invalid": {
     status: 500,
     detail:
-      "the server's src/ledger.ts, src/deals.ts, src/world/saves.ts or src/world/access.ts breaks a rule the server keeps (its log names which); fix it and deploy again.",
+      "the server's src/games.ts, src/ledger.ts, src/deals.ts, src/world/saves.ts or src/world/access.ts breaks a rule the server keeps (its log names which); fix it and deploy again.",
   },
   "replay-needs-inputs": {
     status: 400,

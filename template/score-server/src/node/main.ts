@@ -33,8 +33,8 @@ if (!Number.isInteger(trustedHops) || trustedHops < 1)
 const trustProxy = process.env.TRUST_PROXY === "1";
 const hopsRisk = hopsWarning(trustProxy, trustedHops);
 if (hopsRisk) console.warn(`Score server: ${hopsRisk}`);
-const problem = rulesProblem({ ledger: LEDGER, deals: DEALS, saves: SAVES, access: ACCESS });
-if (problem) stop(`${problem}. Fix src/ledger.ts, src/deals.ts, src/world/saves.ts or src/world/access.ts, then start it again.`);
+const problem = rulesProblem({ games: GAMES, ledger: LEDGER, deals: DEALS, saves: SAVES, access: ACCESS });
+if (problem) stop(`${problem}. Fix src/games.ts, src/ledger.ts, src/deals.ts, src/world/saves.ts or src/world/access.ts, then start it again.`);
 
 const running = await startServer({
   worldId: setting("WORLD_ID"),

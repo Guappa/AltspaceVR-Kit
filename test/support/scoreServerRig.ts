@@ -42,6 +42,7 @@ export async function localSigner(): Promise<{ sign: Signer; verifySignature: No
 export function clockedServer(
   verifySignature: NodeServerOptions["verifySignature"],
   now: () => number,
+  saves: NodeServerOptions["saves"] = EXAMPLE_SAVES,
 ): Promise<RunningServer & { dataDir: string }> {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "score-server-clock-"));
   return startServer({
@@ -50,7 +51,7 @@ export function clockedServer(
     games: {},
     ledger: LEDGER,
     deals: DEALS,
-    saves: EXAMPLE_SAVES,
+    saves,
     verifySignature,
     dataDir,
     port: 0,

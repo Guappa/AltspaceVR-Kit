@@ -40,6 +40,7 @@ const GAMES: Record<string, GameDefinition> = {
   // scored by the server alone: one point per input that names the run's seed
   stack: { bounds: BOUNDS, ranking: "best", replay: (seed, inputs) => inputs.filter((input) => input === seed).length },
   sprint: { bounds: BOUNDS, ranking: "total" },
+  podium: { bounds: BOUNDS, ranking: "best", shown: 2 },
   "drop-and-merge": TEMPLATE_GAMES["drop-and-merge"]!,
   tight: {
     bounds: { maxScorePerRun: 1, maxRunsPerMinute: 2, maxGainPerDay: 1 },
@@ -103,6 +104,21 @@ describe("the Node score server, over real HTTP", () => {
     assert.equal(answer.origin, ORIGIN);
     const board = await post("/board", { token: await tokenFor("account-ben"), game: "stack" });
     assert.deepEqual(board.body, { rows: [{ rank: 1, name: "Anna", score: 4, mine: false }], mine: { rank: null, score: null } });
+  });
+
+  it("answers no more of a board than its game shows, whatever limit a caller asks, and the caller's own place past it", async () => {
+    for (const [place, subject] of ["account-first", "account-second", "account-third"].entries()) {
+      const run = { token: await tokenFor(subject), game: "podium", runId: `podium-${place}`, score: 10 - place, name: subject };
+      assert.equal((await post("/run", run)).status, 200);
+    }
+    const board = await post("/board", { token: await tokenFor("account-third"), game: "podium", limit: 100 });
+    assert.deepEqual(board.body, {
+      rows: [
+        { rank: 1, name: "account-first", score: 10, mine: false },
+        { rank: 2, name: "account-second", score: 9, mine: false },
+      ],
+      mine: { rank: 3, score: 8 },
+    });
   });
 
   it("replays a drop-and-merge run with its own copy of the kit's code to the score the page's game made", async () => {

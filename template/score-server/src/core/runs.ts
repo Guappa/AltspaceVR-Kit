@@ -1,3 +1,4 @@
+import { BOARD_SIZE, isShown } from "./board.ts";
 import { isRefused, type Refused, refuse } from "./refusals.ts";
 
 const MINUTE_MS = 60_000;
@@ -17,6 +18,8 @@ export interface GameDefinition {
   bounds: Bounds;
   // "best" ranks a player by their best run, "total" by everything they have scored
   ranking: "best" | "total";
+  // the most rows of the board a read answers, 1 to 100, all by default; a page showing ten doesn't stop a caller asking for more
+  shown?: number;
   // a deterministic game's own scoring against the seed the server issued, whose result wins over the page's score
   replay?(seed: string, inputs: readonly unknown[]): number;
 }
@@ -67,6 +70,13 @@ function gainedWithin(record: PlayerRecord, now: number, score: number): PlayerR
 }
 
 const gainOf = (gains: PlayerRecord["gains"]): number => gains.reduce((sum, [, gained]) => sum + gained, 0);
+
+// What's wrong with the world's games, for a host to stop on rather than serve them.
+export function gamesProblem(games: Readonly<Record<string, GameDefinition>>): string | null {
+  for (const [name, definition] of Object.entries(games))
+    if (!isShown(definition.shown)) return `game "${name}" in src/games.ts has a shown that isn't a whole number from 1 to ${BOARD_SIZE}`;
+  return null;
+}
 
 // The record with one more run this minute, or why the minute or the day has no room for one; checked before a replay, so a player past either costs the server nothing.
 export function startedRun(definition: GameDefinition, record: PlayerRecord, now: number): PlayerRecord | Refused {

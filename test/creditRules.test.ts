@@ -18,6 +18,7 @@ import {
 import { LEDGER_ROUTES } from "../template/score-server/src/core/ledgerRoutes.ts";
 import { ROUND_MEMORY_MS, sqlLedger } from "../template/score-server/src/core/ledgerStore.ts";
 import { DEALS } from "../template/score-server/src/deals.ts";
+import { GAMES } from "../template/score-server/src/games.ts";
 import { ACCESS } from "../template/score-server/src/world/access.ts";
 import { SAVES } from "../template/score-server/src/world/saves.ts";
 import { LEDGER } from "../template/score-server/src/ledger.ts";
@@ -39,7 +40,7 @@ const SEATED = { dealer: "anna", roster: ["anna", "ben"] };
 
 describe("a world's ledger rules", () => {
   it("passes the template's own rules and deals", () => {
-    assert.equal(rulesProblem({ ledger: LEDGER, deals: DEALS, saves: SAVES, access: ACCESS }), null);
+    assert.equal(rulesProblem({ games: GAMES, ledger: LEDGER, deals: DEALS, saves: SAVES, access: ACCESS }), null);
   });
 
   it("names what's wrong: a start past the cap, a game with one outcome, a weight of zero, a negative payout", () => {

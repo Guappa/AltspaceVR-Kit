@@ -1,7 +1,7 @@
 import { type AccessLists, accessProblem } from "./access.ts";
 import { accessRoutes } from "./accessRoutes.ts";
 import type { AccessStore } from "./accessStore.ts";
-import { placeOnBoard, rankOf } from "./board.ts";
+import { placeOnBoard, rankOf, shownRows } from "./board.ts";
 import { identify } from "./claims.ts";
 import { dealRoutes } from "./dealRoutes.ts";
 import { type DealDefinition, dealsProblem } from "./deals.ts";
@@ -22,9 +22,9 @@ import {
   readSigned,
 } from "./requests.ts";
 import { type Answer, definedAs, type Identify, type Route } from "./route.ts";
-import { countedBefore, countRun, emptyRecord, type GameDefinition, rankedScore, startedRun } from "./runs.ts";
+import { countedBefore, countRun, emptyRecord, type GameDefinition, gamesProblem, rankedScore, startedRun } from "./runs.ts";
 import { saveBoards } from "./saveBoards.ts";
-import { refusedSave, type SaveDefinitions, savesProblem } from "./saves.ts";
+import { refusedSave, type SaveDefinitions, savedBoardShown, savesProblem } from "./saves.ts";
 import type { ScoreStore } from "./store.ts";
 
 export interface KeeperSetup {
@@ -60,9 +60,13 @@ const ISSUED_ID_BYTES = 16;
 // each slot holds up to SAVE_CAP_BYTES, so the slots a player may fill bound what one account can store
 export const MOST_SAVE_SLOTS = 16;
 
-// What's wrong with the world's own ledger, deals, saves or access lists, for a host to stop on rather than serve them.
-export const rulesProblem = (setup: Pick<KeeperSetup, "ledger" | "deals" | "saves" | "access">): string | null =>
-  ledgerRulesProblem(setup.ledger) ?? dealsProblem(setup.deals) ?? savesProblem(setup.saves) ?? accessProblem(setup.access ?? {});
+// What's wrong with the world's own games, ledger, deals, saves or access lists, for a host to stop on rather than serve them.
+export const rulesProblem = (setup: Pick<KeeperSetup, "games" | "ledger" | "deals" | "saves" | "access">): string | null =>
+  gamesProblem(setup.games) ??
+  ledgerRulesProblem(setup.ledger) ??
+  dealsProblem(setup.deals) ??
+  savesProblem(setup.saves) ??
+  accessProblem(setup.access ?? {});
 
 function routes(setup: KeeperSetup): Record<string, Route> {
   const { games, store, nonces } = setup;
@@ -127,7 +131,7 @@ function routes(setup: KeeperSetup): Record<string, Route> {
       if (isRefused(identity)) return identity;
       const board = store.board(request.game);
       const record = store.record(request.game, identity.player);
-      const rows = board.slice(0, request.limit).map((entry, index) => ({
+      const rows = board.slice(0, shownRows(definition.shown, request.limit)).map((entry, index) => ({
         rank: index + 1,
         name: entry.name,
         score: entry.score,
@@ -166,7 +170,8 @@ function routes(setup: KeeperSetup): Record<string, Route> {
       if (isRefused(request)) return request;
       const top = boardsFromSaves.top(request.board);
       if (!top) return refuse("unknown-game");
-      const rows = top.entries.slice(0, request.limit).map((entry, index) => ({ rank: index + 1, name: entry.name, score: entry.score }));
+      const shown = shownRows(savedBoardShown(setup.saves, request.board), request.limit);
+      const rows = top.entries.slice(0, shown).map((entry, index) => ({ rank: index + 1, name: entry.name, score: entry.score }));
       return { rows, refreshedAt: top.refreshedAt };
     },
     ...ledgerRoutes({ rules: setup.ledger, store: setup.ledgerStore, randomBelow, newId, now }, who),

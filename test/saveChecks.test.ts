@@ -5,7 +5,9 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { after, before, describe, it } from "node:test";
 import { BOARD_SIZE } from "../template/score-server/src/core/board.ts";
+import { gamesProblem } from "../template/score-server/src/core/runs.ts";
 import { SAVE_BOARD_REFRESH_MS, saveBoards } from "../template/score-server/src/core/saveBoards.ts";
+import { savesProblem } from "../template/score-server/src/core/saves.ts";
 import { type KeptSave, sqlStore } from "../template/score-server/src/core/store.ts";
 import { fileSql, type RunningServer } from "../template/score-server/src/node/server.ts";
 import { worldCopyProblems } from "../template/score-server/scripts/check-world-copy.ts";
@@ -120,6 +122,22 @@ describe("a world's save checks and the boards its saves feed, over real HTTP", 
       [rows.length, rows.at(-1)?.name, rows.some((row) => row.name === leader)],
       [BOARD_SIZE, PLAYER_IDS.at(-1), false],
     );
+  });
+
+  it("answers no more of a save board than its slot shows, whatever limit a caller asks", async () => {
+    await server?.close();
+    const podium = { podium: { boards: { "podium-score": (save: unknown) => numberAt(save, "score") }, shown: { "podium-score": 2 } } };
+    server = await clockedServer(verifySignature, () => clock, podium);
+    for (const [place, subject] of ["account-first", "account-second", "account-third"].entries()) {
+      const token = await tokenFrom(at(), sign, subject);
+      const saved = await postTo(at(), "/save", { token, slot: "podium", data: JSON.stringify({ score: 10 - place }), name: subject });
+      assert.equal(saved.status, 200);
+    }
+    const rows = (await postTo(at(), "/save-board", { board: "podium-score", limit: BOARD_SIZE })).body.rows;
+    assert.deepEqual(rows, [
+      { rank: 1, name: "account-first", score: 10 },
+      { rank: 2, name: "account-second", score: 9 },
+    ]);
   });
 
   it("lets no route set a save board's score: runs and the token board don't know it", async () => {
@@ -242,6 +260,18 @@ describe("a save board's top list in memory", () => {
     const saves = store.slotSaves("progress");
     assert.equal(Array.isArray(saves), false);
     assert.deepEqual([...saves].map((kept) => kept.player).sort(), ["account-a", "account-b"]);
+  });
+});
+
+describe("how much of a board the world shows", () => {
+  const feeding = { boards: { board: (save: unknown) => numberAt(save, "score") } };
+
+  it("stops a host on a shown outside 1 to the board's size, or one for a board the slot doesn't feed", () => {
+    assert.equal(savesProblem({ slot: { ...feeding, shown: { board: 10 } } }), null);
+    for (const shown of [0, 2.5, BOARD_SIZE + 1]) assert.match(savesProblem({ slot: { ...feeding, shown: { board: shown } } }) ?? "", /shown/);
+    assert.match(savesProblem({ slot: { ...feeding, shown: { elsewhere: 10 } } }) ?? "", /doesn't feed/);
+    assert.equal(gamesProblem({ game: { bounds: { maxScorePerRun: 1, maxRunsPerMinute: 1, maxGainPerDay: 1 }, ranking: "best", shown: 10 } }), null);
+    assert.match(gamesProblem({ game: { bounds: { maxScorePerRun: 1, maxRunsPerMinute: 1, maxGainPerDay: 1 }, ranking: "best", shown: 0 } }) ?? "", /shown/);
   });
 });
 

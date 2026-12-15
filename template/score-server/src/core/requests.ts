@@ -1,5 +1,4 @@
 import type { AccessChange } from "./accessStore.ts";
-import { BOARD_SIZE } from "./board.ts";
 import { isRefused, type Refused, refuse } from "./refusals.ts";
 import type { RunClaim } from "./runs.ts";
 
@@ -69,7 +68,7 @@ export function readBoardRequest(body: unknown): BoardRequest | Refused {
   const { token, game, limit = DEFAULT_BOARD_ROWS } = fields as Fields & Signed;
   if (typeof game !== "string") return refuse("bad-request", "game");
   if (!Number.isInteger(limit) || (limit as number) < 1) return refuse("bad-request", "limit");
-  return { token, game, limit: Math.min(limit as number, BOARD_SIZE) };
+  return { token, game, limit: limit as number };
 }
 
 export interface SaveBoardRequest {
@@ -82,7 +81,7 @@ export function readSaveBoardRequest(body: unknown): SaveBoardRequest | Refused 
   const { board, limit = DEFAULT_BOARD_ROWS } = body as Fields;
   if (typeof board !== "string") return refuse("bad-request", "board");
   if (!Number.isInteger(limit) || (limit as number) < 1) return refuse("bad-request", "limit");
-  return { board, limit: Math.min(limit as number, BOARD_SIZE) };
+  return { board, limit: limit as number };
 }
 
 export function readLoadRequest(body: unknown): LoadRequest | Refused {

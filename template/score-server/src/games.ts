@@ -56,11 +56,13 @@ export const GAMES: Readonly<Record<string, GameDefinition>> = {
   "echo-lights": {
     bounds: { maxScorePerRun: LONGEST_ECHO, maxRunsPerMinute: 6, maxGainPerDay: 2_000 },
     ranking: "best",
+    shown: 10,
     replay: echoLights,
   },
   "drop-and-merge": {
     bounds: { maxScorePerRun: 200_000, maxRunsPerMinute: 4, maxGainPerDay: 2_000_000 },
     ranking: "best",
+    shown: 10,
     replay: (seed, inputs) => replayRun(DROP_AND_MERGE, seed, inputs),
   },
 };

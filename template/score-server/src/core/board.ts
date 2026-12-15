@@ -1,5 +1,11 @@
 export const BOARD_SIZE = 100;
 
+// a world's `shown` for a board: how many of its top rows any read answers, whatever limit the caller asks
+export const isShown = (shown: unknown): boolean =>
+  shown === undefined || (Number.isInteger(shown) && (shown as number) >= 1 && (shown as number) <= BOARD_SIZE);
+
+export const shownRows = (shown: number | undefined, limit: number): number => Math.min(limit, shown ?? BOARD_SIZE);
+
 export interface BoardEntry {
   player: string;
   name: string;

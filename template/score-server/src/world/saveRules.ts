@@ -11,6 +11,8 @@ export interface SaveDefinition {
   check?: SaveCheck;
   // boards the server ranks from this slot's kept saves, by board name; no page-sent number reaches them
   boards?: Readonly<Record<string, BoardScore>>;
+  // the most rows a read of each board answers, by board name, 1 to 100, all by default; a page showing ten doesn't stop a caller asking for more
+  shown?: Readonly<Record<string, number>>;
 }
 
 export interface Projection {

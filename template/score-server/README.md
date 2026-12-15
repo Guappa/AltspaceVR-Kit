@@ -54,7 +54,10 @@ good for 30 minutes and counts for one player only. `savedAt` (from `/save` and 
 server's clock in milliseconds since the epoch, so `now - savedAt` is how long the slot has gone unsaved, measured
 without the device's clock, which a player can set to anything. A player keeps up to 16 save slots (`MOST_SAVE_SLOTS` in
 `src/core/keeper.ts`), and a day's gain is counted over the last 24 hours, hour by hour. Board names arrive stripped of
-control and bidi characters; show them as plain text, never as HTML or rich text.
+control and bidi characters; show them as plain text, never as HTML or rich text. A board answers at most its `shown`
+rows (a game's `shown` in `src/games.ts`, a save board's in its slot's `shown` in `src/world/saves.ts`, 1 to 100, all
+100 when left out), whatever `limit` asks: a page showing a top 10 doesn't stop a caller asking for more, so the server
+decides. Rows carry a rank, a name and a score, never an account id; a player's own place comes from the token.
 
 ### Access lists
 

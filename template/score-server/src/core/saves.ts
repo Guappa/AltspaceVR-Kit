@@ -1,3 +1,4 @@
+import { BOARD_SIZE, isShown } from "./board.ts";
 import { type Refused, refuse } from "./refusals.ts";
 import { SLOT } from "./requests.ts";
 import { definedAs } from "./route.ts";
@@ -23,8 +24,19 @@ export function savesProblem(saves: SaveDefinitions): string | null {
       if (boards.has(board)) return `save board "${board}" in src/world/saves.ts is fed by two slots`;
       boards.add(board);
     }
+    for (const [board, shown] of Object.entries(definition.shown ?? {})) {
+      if (!Object.hasOwn(definition.boards ?? {}, board))
+        return `save slot "${slot}" in src/world/saves.ts sets shown for "${board}", a board it doesn't feed`;
+      if (!isShown(shown)) return `save board "${board}" in src/world/saves.ts has a shown that isn't a whole number from 1 to ${BOARD_SIZE}`;
+    }
   }
   return null;
+}
+
+// how many rows a read of the save board answers at most, by the world's `shown` for it
+export function savedBoardShown(saves: SaveDefinitions, board: string): number | undefined {
+  const feeding = Object.values(saves).find((definition) => Object.hasOwn(definition.boards ?? {}, board));
+  return feeding ? definedAs(feeding.shown ?? {}, board) : undefined;
 }
 
 // The world's check on a save against the one stored; a refusal leaves the stored save as it was.
