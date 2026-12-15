@@ -135,7 +135,8 @@ export async function wireEnvironment(
   let record = restingAt(Date.now());
   // when the current record's fade began on this page's clock
   let startedAt = 0;
-  let ownsHere = false;
+  // null until the app answers
+  let ownsHere: boolean | null = null;
   const lanes: Record<ReturnType<typeof laneName>, Lane> = {
     switch: { asked: null, waiting: [] },
     effect: { asked: null, waiting: [] },
@@ -150,7 +151,8 @@ export async function wireEnvironment(
   let disposed = false;
   const me = (): string => room.me() ?? "";
 
-  void ownsWorld(scene).then((owns) => {
+  const ownership = ownsWorld(scene);
+  void ownership.then((owns) => {
     ownsHere = owns;
   });
 
@@ -241,6 +243,7 @@ export async function wireEnvironment(
     tag: `${options.tag}:ask`,
     read: (message) => readEnvironmentRequest(message, names),
     needsAdmin: true,
+    ownership,
     // a switch pressed again, or a press given up on, needs sending no more
     answered: (request) => request !== lanes[laneName(request.want)].asked?.request || environmentAnswered(request, record, me()),
   });
@@ -326,7 +329,9 @@ export async function wireEnvironment(
     tenure.mark();
     publishResting();
     restoreAuthority();
-    for (const lane of Object.values(lanes)) if (lane.asked && now - lane.asked.at >= ASK_LAPSES_MS) lane.asked = null;
+    // the host's own press waits in the queue for the ownership answer, so its ask lapses only once that has come
+    const lapses = ownsHere !== null || !room.isHost();
+    for (const lane of Object.values(lanes)) if (lapses && lane.asked && now - lane.asked.at >= ASK_LAPSES_MS) lane.asked = null;
     drain();
     followSchedule(now);
   }, CHECK_MS);
@@ -335,7 +340,7 @@ export async function wireEnvironment(
     console.log(explanation);
     return { sent: false, refusal, explanation };
   };
-  const mayAsk = (): boolean => maySwitch(policy, { uid: me(), owner: ownsHere }, record);
+  const mayAsk = (): boolean => maySwitch(policy, { uid: me(), owner: ownsHere === true }, record);
   const press = (next: EnvironmentPress): EnvironmentAnswer => {
     const lane = lanes[laneName(next.want)];
     // only the last look pressed matters, so a switch replaces one still waiting; every effect and grant goes in turn
@@ -344,7 +349,7 @@ export async function wireEnvironment(
     return { sent: true };
   };
   const askGrant = (want: "grant" | "revoke", uid: string): EnvironmentAnswer => {
-    if (!ownsHere) return refuse("ownerOnly", TEXT.environments.ownerOnly);
+    if (ownsHere !== true) return refuse("ownerOnly", TEXT.environments.ownerOnly);
     if (policy.ownerGrants !== true) return refuse("noGrants", TEXT.environments.noGrants);
     return press({ want, uid });
   };

@@ -22,6 +22,8 @@ export interface RequestChannel<Request> {
   dropped?(request: Request): void;
   // the host serves its own presses only once the app says whether it owns the world, as the channel's handler decides by it
   needsAdmin?: boolean;
+  // the answer the channel's feature acts on, so the feature and its queue never disagree on who owns the world
+  ownership?: Promise<boolean>;
 }
 
 export interface RequestPacing {
@@ -146,7 +148,7 @@ export function wireRequests<Request extends object>(
         settleOwnership(false);
       }, PRESS_KEPT_MS - HOST_CHECK_MS)
     : null;
-  void ownsWorld(scene).then((owns) => {
+  void (channel.ownership ?? ownsWorld(scene)).then((owns) => {
     if (ownershipDeadline !== null) clearTimeout(ownershipDeadline);
     settleOwnership(owns);
   });

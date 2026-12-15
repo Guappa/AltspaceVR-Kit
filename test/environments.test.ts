@@ -326,27 +326,48 @@ describe("the room's look", () => {
     assert.deepEqual(presets(world), ["night", "night"]);
   });
 
-  it("holds the host owner's own switch until its page's ownership answer arrives, then applies it", async () => {
+  // a two-page room whose host answers its first `prompt` ownership asks at once and holds the rest until `answer`
+  const ownershipHeldPlaza = async (
+    owner: number,
+    prompt: number,
+    extra: Partial<EnvironmentOptions> = {},
+  ): Promise<Plaza & { answer: () => void }> => {
     const network = await arcadeRoom(2);
-    network.owner = playerOf(0).uid;
+    network.owner = playerOf(owner).uid;
     const pages = [0, 1].map((index) => network.page(playerOf(index).uid));
     const world: Plaza = { network, pages, looks: [], graph: new Map(), effectsHeard: new Map() };
     const host = pages[0]!.scene as unknown as { GetRoomInfo(): Promise<unknown> };
     const answered = host.GetRoomInfo();
     let asks = 0;
-    let answer = (): void => {};
-    // the feature's own lookup answers at once, the request queue's comes later
+    const held: Array<() => void> = [];
     host.GetRoomInfo = () => {
       asks += 1;
-      return asks === 1 ? answered : new Promise((resolve) => (answer = () => resolve(answered)));
+      return asks <= prompt ? answered : new Promise((resolve) => held.push(() => resolve(answered)));
     };
-    for (const page of pages) world.looks.push(await wire(world, page, {}));
-    const sent = await act(pages[0]!, () => world.looks[0]!.switchTo("night"));
+    for (const page of pages) world.looks.push(await wire(world, page, extra));
+    const answer = (): void => {
+      for (const release of held) release();
+    };
+    return { ...world, answer };
+  };
+
+  it("serves the host owner's own switch on the one ownership answer the feature and its queue share", async () => {
+    const world = await ownershipHeldPlaza(0, 1);
+    const sent = await act(world.pages[0]!, () => world.looks[0]!.switchTo("night"));
     assert.deepEqual(sent, { sent: true });
-    await advance(500);
+    setTimeout(world.answer, 8000);
+    await advance(9000);
+    assert.deepEqual(presets(world), ["night", "night"]);
+  });
+
+  it("keeps a named host's switch asked while ownership takes 8 s, then applies it once confirmed", async () => {
+    const world = await ownershipHeldPlaza(1, 0, { switchers: { uids: [playerOf(0).uid] } });
+    const sent = await act(world.pages[0]!, () => world.looks[0]!.switchTo("night"));
+    assert.deepEqual(sent, { sent: true });
+    setTimeout(world.answer, 8000);
+    await advance(7500);
     assert.deepEqual(presets(world), ["day", "day"]);
-    answer();
-    await advance(500);
+    await advance(1000);
     assert.deepEqual(presets(world), ["night", "night"]);
   });
 
