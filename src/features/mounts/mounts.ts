@@ -433,7 +433,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     for (const mount of mounts) {
       // every mount's free record is written and awaited, so a release still on its way lands before the page may close
       if (room.isHost()) released.push(freed(mount));
-      sentHomeAfter[mount] = records[mount]!.ride;
+      // the graph may act on this home before its seat lets go and ignore it, so the host's idle home stays due as a retry
       sentHome.push(unseated.then(() => tell(mount, "home", 1)));
     }
     const [landed] = await Promise.all([Promise.all(released), Promise.all(sentHome)]);

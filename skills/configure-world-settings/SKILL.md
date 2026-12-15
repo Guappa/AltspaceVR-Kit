@@ -33,8 +33,10 @@ them. Read Settings before building something a setting already does.
   (`altspacevr-kit/features`) pushes them on along the way they last moved, `glide.start(direction, speed)`, with a
   velocity change each tenth of a second that eases out to nothing over about 1.5 s; `glide.stop()` on leaving the
   zone or steering again. The page works out the direction and speed (from the player's position a moment apart);
-  only the local player is pushed. It needs Scripts may change physics set to Any script, and warns once when the app
-  refuses (`AddPlayerForce`,
+  only the local player is pushed. The world must set Scripts may change physics to Any script
+  ([World Settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/settings/overview.md#scripts-may-change-physics)):
+  otherwise the app ignores every push, and as `AddPlayerForce` settles once sent and the page can't read that setting,
+  the glide can't tell (`AddPlayerForce`,
   [scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md)). Tune
   `pushPerSecond` against the app's own braking in the app, and keep the glide short: being moved without steering is
   a comfort cost ([design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md)).

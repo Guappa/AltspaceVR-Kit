@@ -863,14 +863,19 @@ still asking; `riding()` names the mount this player rides, and
 Not yet confirmed in the app: a new host also takes on a free record its predecessor wrote at the ride it saw, the
 host writes every record again every `timing.resendSeconds` (10), and `await mounts.newVisit()`, in the world's
 `resetGame`, gets this page's player off, drops a ride it is still asking for (a late grant is handed back), has the
-host free every ridden record and sends each graph `${graph}:home`, settling once those writes and messages land so a
-leaving page stays alive for them. A call during a running reset gets that same reset. It resolves `true`, or `false`
+host free every ridden record and sends each graph `${graph}:home`, settling once those writes land and the messages
+are sent so a leaving page stays alive for them. `SendToVisualScripting` settles once a message is sent, not once the
+graph acts, and a graph whose seat is still taken may ignore that home, so the host's idle home `homeAfterSeconds`
+after the record went free sends it again. A call during a running reset gets that same reset. It resolves `true`, or `false`
 with one warning when the app turned a free record down twice, so the mount may stay held until the next host's resend.
 
 Not yet confirmed in the app: `iceGlide(scene, shape)` pushes the local player with `AddPlayerForce` (a velocity
 change) along a level direction: `start(direction, speed)` pushes every `stepSeconds` (0.1) for `seconds` (1.5), each
 push `speed × pushPerSecond × stepSeconds` eased out by `glideShare`, and `stop()` ends it. `glidePushes(speed, shape)`
-lists the pushes. A refused push (the world doesn't let scripts change physics) stops the glide and warns once.
+lists the pushes. The world needs Scripts may change physics set to Any script
+([World Settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/settings/overview.md#scripts-may-change-physics)):
+otherwise the app ignores each push, and as `AddPlayerForce` settles once sent and the page can't read that setting,
+the glide can't tell.
 
 `watchControls(scene, { scheme, onChange })` turns the app's `key-press`, `key-release`, `button-pressed`,
 `button-released`, `controller-axis-update` and `trigger-axis-update` events (only the first two with

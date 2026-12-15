@@ -153,7 +153,7 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   SDK with the registry's newest: every SDK name the kit and the world use must survive, the docs' changes are listed,
   and each entry of `sdk-workarounds.json` (a gap the SDK leaves and how the kit or a world covers it, with search
   terms) whose terms the new docs mention is flagged as possibly solved natively. `sdk-assumptions.json` lists each
-  documented value the kit relies on with its page and words, which `scripts/sdk-shape.mjs` checks, with `bs.ts`'s
+  documented value or script behaviour the kit relies on with its file and words, which `scripts/sdk-shape.mjs` checks, with `bs.ts`'s
   shapes, against the SDK the skills are checked against.
 
 ## Rules every area keeps

@@ -849,8 +849,21 @@ describe("a new visit", () => {
     );
     await advance(1000);
     assert.equal(mounts[0]!.view(0).rider, null);
-    await advance(TIMING.homeAfterSeconds * 1000);
-    assert.equal(sent(world, pages[0]!, "mount-a:home").length, 1, "not sent home a second time for the same ride");
+  });
+
+  it("sends a mount home again on the host's later tend, as a graph whose seat was still taken ignores the first", async () => {
+    const world = await mounted(2, 1);
+    const { pages, mounts } = world;
+    crash(world.network, pages[1]!.uid);
+    await act(pages[0]!, () => mounts[0]!.newVisit());
+    const freedAt = elapsed();
+    await advance((TIMING.homeAfterSeconds + 3) * 1000);
+    const homes = sent(world, pages[0]!, "mount-a:home");
+    assert.equal(homes.length, 2);
+    assert.ok(homes[1]!.at - freedAt >= TIMING.homeAfterSeconds * 1000, "the retry waits out the idle time");
+    await advance(TIMING.homeAfterSeconds * 2000);
+    assert.equal(sent(world, pages[0]!, "mount-a:home").length, 2, "the retry is sent once for the ride");
+    assert.equal(sent(world, pages[0]!, "mount-b:home").length, 1, "a mount nobody rode gets only the visit's home");
   });
 
   it("gets this page's own rider off first, so the graph's home finds the seat empty", async () => {

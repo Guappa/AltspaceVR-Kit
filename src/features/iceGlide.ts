@@ -1,6 +1,3 @@
-import { errorCode } from "../sdk/errors.ts";
-import { TEXT } from "../text.ts";
-
 export interface GlideShape {
   // how long a glide lasts after the player stops steering
   seconds: number;
@@ -38,23 +35,19 @@ export interface IceGlide {
 // The SDK has no player friction, so ice is a decaying push on the local player along where they last moved.
 export function iceGlide(scene: Pick<BS.Scene, "AddPlayerForce">, shape: GlideShape = ICE_GLIDE): IceGlide {
   let timer: ReturnType<typeof setInterval> | null = null;
-  let refused = false;
   const stop = (): void => {
     if (timer !== null) clearInterval(timer);
     timer = null;
   };
+  // the SDK settles a push once sent, so a world that refuses script physics never rejects one here
   const push = (east: number, north: number): void => {
-    scene.AddPlayerForce(new BS.Vector3(east, 0, north), BS.ForceMode.VelocityChange).catch((error: unknown) => {
-      stop();
-      if (!refused) console.warn(TEXT.iceGlide.refused(errorCode(error)));
-      refused = true;
-    });
+    void scene.AddPlayerForce(new BS.Vector3(east, 0, north), BS.ForceMode.VelocityChange);
   };
   return {
     start(direction, speed) {
       stop();
       const length = Math.hypot(direction.x, direction.z);
-      if (refused || length === 0 || !(speed > 0)) return;
+      if (length === 0 || !(speed > 0)) return;
       const startedAt = Date.now();
       // timed by the clock rather than by steps, so a page that stalls resumes without pushing past the glide's end
       const next = (): void => {

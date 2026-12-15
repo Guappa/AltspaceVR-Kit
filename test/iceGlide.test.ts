@@ -33,12 +33,12 @@ const run = (milliseconds: number): void => {
     mock.timers.tick(Math.min(left, ICE_GLIDE.stepSeconds * 1000));
 };
 
-const pusher = (refuse = false) => {
+const pusher = () => {
   const pushes: { force: Vector3; mode: number }[] = [];
   const scene = {
     AddPlayerForce(force: BS.Vector3, mode: number): Promise<void> {
       pushes.push({ force: force as unknown as Vector3, mode });
-      return refuse ? Promise.reject({ code: "physics_locked" }) : Promise.resolve();
+      return Promise.resolve();
     },
   };
   return { pushes, glide: iceGlide(scene) };
@@ -104,20 +104,5 @@ describe("an ice glide", () => {
     glide.start({ x: 1, z: 0 }, 0);
     run(5000);
     assert.deepEqual(pushes, []);
-  });
-
-  it("warns once and glides no more when the world's settings refuse script physics", async () => {
-    const { pushes, glide } = pusher(true);
-    const warnings: string[] = [];
-    const warn = mock.method(console, "warn", (line: string) => warnings.push(line));
-    glide.start({ x: 1, z: 0 }, 2);
-    await Promise.resolve();
-    run(5000);
-    glide.start({ x: 1, z: 0 }, 2);
-    run(5000);
-    warn.mock.restore();
-    assert.equal(pushes.length, 1);
-    assert.equal(warnings.length, 1);
-    assert.match(warnings[0]!, /Scripts may change physics/);
   });
 });

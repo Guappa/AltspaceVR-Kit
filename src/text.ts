@@ -413,10 +413,6 @@ export const TEXT = {
     resetUnwritten: (unwritten: readonly number[]): string =>
       `Mounts: the app turned down the free record of mount ${unwritten.join(", ")} twice during the new visit's reset, so shared state may still name the last rider and the mount may stay held until the next host's resend.`,
   },
-  iceGlide: {
-    refused: (code: string): string =>
-      `Ice glide: the app refused to push the player (${code}), so ice zones don't glide. Set Scripts may change physics to Any script on the world's altvr.app settings page, then reload.`,
-  },
   wheels: {
     badShape: (problems: readonly string[]): string =>
       `Steering wheels: the shape can't map a wheel's angle to steering, so nothing was wired. ${problems.join(" ")}`,
