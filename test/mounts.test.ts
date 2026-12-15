@@ -531,6 +531,15 @@ describe("a mount's rider lock through trouble", () => {
     assert.deepEqual([mounts[1]!.view(0).rider, mounts[2]!.view(0).rider], [pages[2]!.uid, pages[2]!.uid]);
   });
 
+  it("keeps a ride the old host granted as it handed over, after the new host's resend had come due", async () => {
+    const world = await stable(3);
+    const { pages, mounts } = world;
+    await advance(18_700);
+    await handOverAfter(world, () => mounts[2]!.ride(0));
+    assert.equal(mounts[2]!.riding(), 0);
+    assert.deepEqual([mounts[1]!.view(0).rider, mounts[2]!.view(0).rider], [pages[2]!.uid, pages[2]!.uid]);
+  });
+
   it("gives the mount to a player who clicks it just after its rider left the world", async () => {
     const world = await mounted(3, 1);
     const { network, pages, mounts } = world;

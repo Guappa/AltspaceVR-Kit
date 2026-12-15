@@ -18,13 +18,15 @@ export function glideShare(elapsedSeconds: number, seconds: number): number {
   return left > 0 ? left * left : 0;
 }
 
-// the velocity change each step adds along the glide, in metres a second, for a player who was moving at `speed`
+// the velocity change one step adds `elapsedSeconds` into the glide, in metres a second, for a player who was moving at `speed`
+function glidePush(speed: number, elapsedSeconds: number, shape: GlideShape): number {
+  return speed * shape.pushPerSecond * shape.stepSeconds * glideShare(elapsedSeconds, shape.seconds);
+}
+
+// the velocity change each step adds along the glide, for a player who was moving at `speed`
 export function glidePushes(speed: number, shape: GlideShape = ICE_GLIDE): number[] {
   const steps = Math.ceil(shape.seconds / shape.stepSeconds - 1e-9);
-  return Array.from(
-    { length: steps },
-    (_unused, step) => speed * shape.pushPerSecond * shape.stepSeconds * glideShare(step * shape.stepSeconds, shape.seconds),
-  );
+  return Array.from({ length: steps }, (_unused, step) => glidePush(speed, step * shape.stepSeconds, shape));
 }
 
 export interface IceGlide {
@@ -53,15 +55,15 @@ export function iceGlide(scene: Pick<BS.Scene, "AddPlayerForce">, shape: GlideSh
       stop();
       const length = Math.hypot(direction.x, direction.z);
       if (refused || length === 0 || !(speed > 0)) return;
-      const pushes = glidePushes(speed, shape);
-      let step = 0;
+      const startedAt = Date.now();
+      // timed by the clock rather than by steps, so a page that stalls resumes without pushing past the glide's end
       const next = (): void => {
-        const size = pushes[step];
-        step += 1;
-        if (size === undefined) {
+        const elapsedSeconds = (Date.now() - startedAt) / 1000;
+        if (elapsedSeconds >= shape.seconds - 1e-9) {
           stop();
           return;
         }
+        const size = glidePush(speed, elapsedSeconds, shape);
         push((direction.x / length) * size, (direction.z / length) * size);
       };
       next();

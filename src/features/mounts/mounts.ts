@@ -357,7 +357,8 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   // a write the app gave up on leaves the room on an older record, so the host sends its own again on this beat
   let resentAt = bootedAt;
   const resend = (now: number): void => {
-    if (now - resentAt < timing.resendSeconds * 1000) return;
+    // a new host's records may still lag its predecessor's last write, which is yet to land and be adopted
+    if (tenure.justTookOver() || now - resentAt < timing.resendSeconds * 1000) return;
     resentAt = now;
     for (const mount of mounts) void owned.write(keys[mount]!, records[mount]);
   };
