@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { hookMessages } from "./hook-messages.mjs";
+import { UNITY_PACKAGE } from "./kit-status.mjs";
 
 const CACHE_FILE = ".agents/altspacevr-kit/update-check.json";
 const CHECK_EVERY_MS = 24 * 60 * 60 * 1000;
@@ -62,14 +63,23 @@ function changesBetween(changelog, installed, latest) {
     .join("\n\n");
 }
 
-async function updateNote(pin, installed) {
+// the world's Unity tools pin moved to the release the page moves to, or null for a world without them
+function unityBump(world, latest) {
+  const file = path.join(world, "Packages", "manifest.json");
+  if (!existsSync(file)) return null;
+  const ref = JSON.parse(readFileSync(file, "utf8")).dependencies?.[UNITY_PACKAGE];
+  return typeof ref === "string" ? `"${UNITY_PACKAGE}": "${ref.replace(/#.*$/, "")}#v${latest}"` : null;
+}
+
+async function updateNote(world, pin, installed) {
   const [, owner, repo] = GITHUB_PIN.exec(pin) ?? [];
   if (!owner) return null;
   const latest = await latestRelease(owner, repo);
   if (!latest || !newer(latest, installed)) return null;
   const changelog = await (await fetched(`https://raw.githubusercontent.com/${owner}/${repo}/v${latest}/CHANGELOG.md`)).text();
   const bump = `npm install ${pin.replace(/#.*$/, "")}#v${latest}`;
-  return hookMessages.kitUpdate({ installed, latest, bump, changes: changesBetween(changelog, installed, latest) });
+  const unity = unityBump(world, latest);
+  return hookMessages.kitUpdate({ installed, latest, bump, unity, changes: changesBetween(changelog, installed, latest) });
 }
 
 // Offline, rate-limited or any other failure says nothing; the next check is a day later either way.
@@ -83,7 +93,7 @@ export async function kitUpdateCheck(world, page, installed, now = Date.now()) {
   let note = null;
   try {
     const pin = JSON.parse(readFileSync(path.join(page, "package.json"), "utf8")).dependencies?.["altspacevr-kit"];
-    if (typeof pin === "string") note = await updateNote(pin, installed);
+    if (typeof pin === "string") note = await updateNote(world, pin, installed);
   } catch {
     note = null;
   }

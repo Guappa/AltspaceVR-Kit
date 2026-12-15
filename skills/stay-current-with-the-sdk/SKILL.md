@@ -41,8 +41,9 @@ metadata:
 - The kit's session-start hook checks at most once a day whether a newer kit release is out than the one `page/` pins.
   When one is, it hands over every CHANGELOG release between the two: tell the creator in plain words what's new
   across all of them, name each Breaking change with its migration steps, and offer the update. On their yes, in
-  `page/`: `npm install` with the pin moved to the new tag, `npx --no altspacevr-kit-skills`, the world's checks, and
-  a fresh session in the world root so the new skills and hooks load. An offline or failed check stays silent until
-  the next day.
+  `page/`: `npm install` with the pin moved to the new tag; where the world has the Unity tools, the
+  `com.altspacevr-kit.creator-tools` git URL in `Packages/manifest.json` moved to the same `#vX.Y.Z`; then
+  `npx --no altspacevr-kit-skills` in `page/`, the world's checks, and a fresh session in the world root so the new
+  skills and hooks load. An offline or failed check stays silent until the next day.
 - This is the creator's kit, not the players' world: `versionBoard` and `watchForUpdates`
   ([publish-a-world](../publish-a-world/SKILL.md)) tell players in the room that a newer build of the world is up.

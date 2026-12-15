@@ -7,6 +7,8 @@ import { hookMessages } from "./hook-messages.mjs";
 // .agents/skills serves Codex, Gemini CLI, Copilot and Cursor; .claude/skills serves Claude Code.
 export const SKILL_HOMES = [".agents/skills", ".claude/skills"];
 export const SKILLS_MANIFEST = ".altspacevr-kit-skills.json";
+// the kit's Unity tools in the world's Packages/manifest.json, pinned to the same release as the page
+export const UNITY_PACKAGE = "com.altspacevr-kit.creator-tools";
 // a world is a folder the kit has synced its rules into
 export const WORLD_MARK = ".agents/altspacevr-kit/RULES.md";
 

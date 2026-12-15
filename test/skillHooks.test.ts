@@ -314,6 +314,21 @@ describe("the kit update check at session start", () => {
     assert.match(start(root, preload), /a kit update is out/);
   });
 
+  it("moves the Unity package to the same release when the world has it", () => {
+    const tags = [kitVersion, later[0]].map((version) => ({ name: `v${version}` }));
+    const responses = { [api]: { body: JSON.stringify(tags) }, [raw(later[0]!)]: { body: changelog } };
+    const unityGit = "https://github.com/example/AltspaceVR-Kit.git?path=/unity";
+    const root = pinnedWorld();
+    put(
+      root,
+      "Packages/manifest.json",
+      JSON.stringify({ dependencies: { "com.altspacevr-kit.creator-tools": `${unityGit}#v${kitVersion}` } }),
+    );
+    const text = start(root, fakeFetch(tempFolder(), responses));
+    assert.ok(text.includes(`"com.altspacevr-kit.creator-tools": "${unityGit}#v${later[0]}"`), text);
+    assert.doesNotMatch(start(pinnedWorld(), fakeFetch(tempFolder(), responses)), /manifest\.json/);
+  });
+
   it("says nothing when the world has the latest release or the check can't reach GitHub", () => {
     const current = fakeFetch(tempFolder(), { [api]: { body: JSON.stringify([{ name: `v${kitVersion}` }]) } });
     assert.doesNotMatch(start(pinnedWorld(), current), /kit update/);

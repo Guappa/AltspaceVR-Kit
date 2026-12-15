@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { wireHooks } from "./hook-agents.mjs";
 import { hookMessages } from "./hook-messages.mjs";
-import { kitStatus, placeOf, SKILL_HOMES, SKILLS_MANIFEST as MANIFEST, statusReport } from "./kit-status.mjs";
+import { kitStatus, placeOf, SKILL_HOMES, SKILLS_MANIFEST as MANIFEST, statusReport, UNITY_PACKAGE } from "./kit-status.mjs";
 import { kitVersion, pageRoot, runHook, skillHooksOn } from "./skill-hooks.mjs";
 import { leavesWorld } from "./world-links.mjs";
 
@@ -193,7 +193,7 @@ function checkInstall(root, version, names) {
   const manifest = packageManifest(root);
   const docsRoot = installedDocs(root, manifest);
   const homes = SKILL_HOMES.map((home) => checkHome(root, home, version, names, docsRoot)).filter(Boolean);
-  const ref = manifest?.dependencies?.["com.altspacevr-kit.creator-tools"];
+  const ref = manifest?.dependencies?.[UNITY_PACKAGE];
   const unity = typeof ref === "string" ? UNITY_PIN.exec(ref)?.[1] : undefined;
   const skew = [
     homes.length && `${homes.join("; ")}; review any local edits, then run npx --no -- altspacevr-kit-skills in page/`,

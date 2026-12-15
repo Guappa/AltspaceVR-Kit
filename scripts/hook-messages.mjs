@@ -5,6 +5,9 @@ const OFF_SETTING = '"altspacevr-kit": { "skillHooks": false } in page/package.j
 
 const restartCommands = (world) => `cd "${world}" && claude (Claude Code) or cd "${world}" && codex (Codex)`;
 
+const unityStep = (unity) =>
+  unity ? `in the world's Packages/manifest.json, ${unity}, so the Unity tools move to the same release; ` : "";
+
 const listed = (entries) => entries.map(({ name, file }) => `- ${name}: ${file}`).join("\n");
 
 export const hookMessages = {
@@ -33,13 +36,14 @@ export const hookMessages = {
     "it is wired (the skill's section on it says), and offer it beside building their own. Then follow the creator's " +
     `choice.\n${offers.map(({ feature, entry, skill, ask }) => `- \`${feature}\` (\`${entry}\`), skill ${skill}: for "${ask}"`).join("\n")}`,
 
-  kitUpdate: ({ installed, latest, bump, changes }) =>
+  kitUpdate: ({ installed, latest, bump, unity, changes }) =>
     `${PREFIX}: a kit update is out. This world's page has ${installed}; the latest release is ${latest}. Early in this ` +
     "session, tell the creator in plain words for someone who doesn't code: there is a kit update, what's new across " +
     "every version between theirs and the latest (summarize the releases below, all of them), and whether anything is " +
     "Breaking, each breaking change named with its migration steps. Then offer to update and follow their answer. " +
-    `The update is, in page/: ${bump}, then npx --no altspacevr-kit-skills, then the world's checks, then a fresh ` +
-    `session so the new skills and hooks load.\n\nReleases after ${installed}, from the ${latest} CHANGELOG:\n\n${changes}`,
+    `The update is: in page/, ${bump}; ${unityStep(unity)}` +
+    "then in page/, npx --no altspacevr-kit-skills; then the world's checks; then a fresh session so the new skills " +
+    `and hooks load.\n\nReleases after ${installed}, from the ${latest} CHANGELOG:\n\n${changes}`,
 
   statusLine: (version, items) => `${PREFIX} ${version}: ${items.join("; ")}.`,
 
