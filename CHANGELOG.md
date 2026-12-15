@@ -6,6 +6,18 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Fixed
+
+- A world written against 0.62.0 typechecks on this release again:
+  - `guardOwned(...).write` resolves `Promise<void>`; `writeLanded(key, value)` resolves whether the value reached the
+    room, which the mounts' reset waits on.
+  - A `wireRequests` handler's `fromAdmin` takes `boolean | null`, null read as not the owner's. The queue itself
+    passes a boolean, as in 0.63.0.
+  - `BS.TransformValue#localRotation` is optional, so a harness building `{ position, rotation }` compiles; a steering
+    wheel skips a reading without it.
+  - `wireMounts` takes `bodies` optionally: left out, no mount hears its rider leave the seat, as before 0.63.0.
+  - `MountTiming#resendSeconds` is optional, 10 when left out.
+
 ## [0.63.0] - 2026-12-15
 
 ### Added
