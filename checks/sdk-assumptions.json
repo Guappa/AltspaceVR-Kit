@@ -117,7 +117,7 @@
     "id": "rigidbody-is-kinematic",
     "page": "Docs/components/physics.md",
     "text": "| `isKinematic` | boolean | false |",
-    "where": "kit src/sdk/bs.ts Rigidbody#isKinematic (a property the script sets from outside the class)"
+    "where": "kit src/sdk/bs.ts Rigidbody#isKinematic (a field, which check:sdk-shape only marks unconfirmed when gone)"
   },
   {
     "id": "box-collider-trigger",
