@@ -66,6 +66,8 @@ export interface Mounts {
   riding(): number | null;
   // hears this page's player get on (the mount) and off (null), however it happened; returns the unsubscribe
   onRidingChange(listener: (mount: number | null) => void): () => void;
+  // for the world's resetGame: mounts left out from an earlier visit go home now, and the host frees their records
+  newVisit(): void;
   dispose(): void;
 }
 
@@ -159,7 +161,9 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   const fromPredecessor = (mount: number, value: unknown): boolean => {
     if (!tenure.justTookOver()) return false;
     const record = readMountRecord(value);
-    return record !== null && record.ride > records[mount]!.ride;
+    const own = records[mount]!;
+    // a free record ends its own ride as well as any older one, so it is taken whatever ride this host saw last
+    return record !== null && (record.ride > own.ride || (record.rider === null && record.ride === own.ride));
   };
 
   const keys: OwnedKey[] = mounts.map((mount) => ({
@@ -350,11 +354,21 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     }
   };
 
+  // a write the app gave up on leaves the room on an older record, so the host sends its own again on this beat
+  let resentAt = bootedAt;
+  const resend = (now: number): void => {
+    if (now - resentAt < timing.resendSeconds * 1000) return;
+    resentAt = now;
+    for (const mount of mounts) void owned.write(keys[mount]!, records[mount]);
+  };
+
   const checkTimer = setInterval(() => {
     const now = Date.now();
     tenure.mark();
     settleDoubt(now);
-    if (room.isHost()) tend(now);
+    if (!room.isHost()) return;
+    tend(now);
+    resend(now);
   }, CHECK_MS);
   const beatTimer = setInterval(beat, timing.beatSeconds * 1000);
 
@@ -395,6 +409,17 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     onRidingChange(listener) {
       ridingListeners.add(listener);
       return () => ridingListeners.delete(listener);
+    },
+    newVisit() {
+      if (disposed) return;
+      console.log(TEXT.mounts.newVisit(mounts.length));
+      leave(getOff());
+      for (const mount of mounts) {
+        const record = records[mount]!;
+        if (room.isHost() && record.rider !== null) apply(mount, freeMount(record.ride));
+        sentHomeAfter[mount] = record.ride;
+        tell(mount, "home", 1);
+      }
     },
     dispose() {
       leave(getOff());

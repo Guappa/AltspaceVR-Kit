@@ -154,6 +154,17 @@ async function mounted(count: number, riderIndex: number, options: Partial<Mount
   return world;
 }
 
+// player 2 acts just before the host leaves, and the record reaches player 1, who hosts next, only after the handover
+async function handOverAfter(world: Stable, work: () => unknown): Promise<void> {
+  const { network, pages } = world;
+  network.stateDelays = (page, path) => (page === pages[1] && path.startsWith("stable.mounts") ? 300 : 0);
+  await act(pages[2]!, work);
+  await advance(50);
+  await leave(network, pages[0]!.uid);
+  await advance(5000);
+  assert.equal(pages[1]!.game.host, pages[1]!.uid);
+}
+
 describe("a mount's rider lock", () => {
   it("is granted through the host, shown on every page, and gets the rider on through the mount's graph", async () => {
     const world = await mounted(3, 1);
@@ -514,13 +525,8 @@ describe("a mount's rider lock through trouble", () => {
 
   it("keeps a ride the old host granted as it handed over", async () => {
     const world = await stable(3);
-    const { network, pages, mounts } = world;
-    network.stateDelays = (page, path) => (page === pages[1] && path.startsWith("stable.mounts") ? 300 : 0);
-    await act(pages[2]!, () => mounts[2]!.ride(0));
-    await advance(50);
-    await leave(network, pages[0]!.uid);
-    await advance(5000);
-    assert.equal(pages[1]!.game.host, pages[1]!.uid);
+    const { pages, mounts } = world;
+    await handOverAfter(world, () => mounts[2]!.ride(0));
     assert.equal(mounts[2]!.riding(), 0);
     assert.deepEqual([mounts[1]!.view(0).rider, mounts[2]!.view(0).rider], [pages[2]!.uid, pages[2]!.uid]);
   });
@@ -663,5 +669,59 @@ describe("the rider's desktop keys", () => {
     await act(rider, () => rider.scene.emit("key-press", { key: KEY_CODES.UpArrow }));
     await advance(500);
     assert.deepEqual(sent(world, rider, "mount-a:moveY"), []);
+  });
+});
+
+describe("a mount's record kept current by the host", () => {
+  it("is freed on every page when the old host freed it as it handed over", async () => {
+    const world = await mounted(3, 2);
+    const { mounts } = world;
+    await handOverAfter(world, () => mounts[2]!.dismount());
+    assert.deepEqual([mounts[1]!.view(0).rider, mounts[2]!.view(0).rider], [null, null]);
+  });
+
+  it("reaches the room on the host's next resend when the app gave up on its write", async () => {
+    const world = await stable(2, { timing: { ...TIMING, resendSeconds: 4 } });
+    const { network, pages, mounts } = world;
+    let refused = false;
+    network.stateError = (page, path) => {
+      if (refused || page !== pages[0] || path !== "stable.mounts.0") return null;
+      refused = true;
+      return "server_error";
+    };
+    await act(pages[1]!, () => mounts[1]!.ride(0));
+    await advance(3000);
+    assert.equal(mounts[1]!.riding(), null, "the grant never reached the room");
+    await advance(4000);
+    assert.equal(mounts[1]!.riding(), 0);
+    assert.equal(network.valueAt("stable.mounts.0.rider"), pages[1]!.uid);
+  });
+});
+
+describe("a new visit", () => {
+  it("sends every mount home through this page's graph and frees any record left ridden", async () => {
+    const world = await mounted(2, 1);
+    const { pages, mounts } = world;
+    crash(world.network, pages[1]!.uid);
+    await act(pages[0]!, () => mounts[0]!.newVisit());
+    assert.deepEqual(
+      GRAPHS.map((graph) => sent(world, pages[0]!, `${graph}:home`).map((message) => message.data)),
+      [[1], [1]],
+    );
+    await advance(1000);
+    assert.equal(mounts[0]!.view(0).rider, null);
+    await advance(TIMING.homeAfterSeconds * 1000);
+    assert.equal(sent(world, pages[0]!, "mount-a:home").length, 1, "not sent home a second time for the same ride");
+  });
+
+  it("gets this page's own rider off first, so the graph's home finds the seat empty", async () => {
+    const world = await mounted(2, 0);
+    const { pages, mounts } = world;
+    await act(pages[0]!, () => mounts[0]!.newVisit());
+    assert.equal(mounts[0]!.riding(), null);
+    const order = world.graph.get(pages[0]!.uid)!.map((message) => [message.id, message.data]);
+    assert.ok(
+      order.findIndex(([id, data]) => id === "mount-a:ride" && data === 0) < order.findIndex(([id]) => id === "mount-a:home"),
+    );
   });
 });

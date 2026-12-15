@@ -7,9 +7,16 @@ export interface MountTiming {
   silentReleaseAfterSeconds: number;
   // a mount nobody has ridden for this long goes back to its home marker
   homeAfterSeconds: number;
+  // the host writes every mount's record again this often, as the app may give up on a write; well under the silent release
+  resendSeconds: number;
 }
 
-export const MOUNT_TIMING: MountTiming = { beatSeconds: 5, silentReleaseAfterSeconds: 20, homeAfterSeconds: 90 };
+export const MOUNT_TIMING: MountTiming = {
+  beatSeconds: 5,
+  silentReleaseAfterSeconds: 20,
+  homeAfterSeconds: 90,
+  resendSeconds: 10,
+};
 
 const SECOND_MS = 1000;
 

@@ -25,6 +25,21 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   `watchControls` of the page's own.
 - `Mounts#onRidingChange` hears this page's player get on and off a mount, however it happened.
 - `watchTransform` returns a stop for its handler; the object's other watchers keep hearing.
+- *Not yet confirmed in the app.* Skill `make-grabbables-and-seats`: mounts climb slopes on a high body collider over a
+  short round foot, driving along the ground plane a ray down finds, gravity's pull along the slope cancelled and the
+  sideways grip level, with no hidden ramps.
+- *Not yet confirmed in the app.* Skill `make-grabbables-and-seats`: mounts stop at water, by a water volume the drive
+  graph reads or a page zone.
+- *Not yet confirmed in the app.* Skill `make-grabbables-and-seats`: a mount left free to tip rights itself from its
+  drive graph.
+- *Not yet confirmed in the app.* Mounts: a new host takes on its predecessor's free record at the ride it saw too,
+  and the host writes every record again every `timing.resendSeconds` (10), so a write the app gave up on is put right.
+- *Not yet confirmed in the app.* `Mounts#newVisit()`, for the world's `resetGame`, sends every mount home at once and
+  frees any record left ridden, as mounts stay where the last visit left them.
+- *Not yet confirmed in the app.* Ice glide: `iceGlide(scene)` (`altspacevr-kit/features`) pushes the local player on
+  along their last move with a velocity change that eases out over about 1.5 s (`glideShare`, `glidePushes`,
+  `ICE_GLIDE`), as the SDK has no player friction; it needs Scripts may change physics set to Any script. The
+  configure-world-settings skill says when to start and stop it.
 
 ### Changed
 

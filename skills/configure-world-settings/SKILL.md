@@ -1,6 +1,6 @@
 ---
 name: configure-world-settings
-description: "Use when a world needs settings that live on altvr.app rather than in Unity or the page: zones, player physics (how high players jump, how fast they walk, gravity), whether scripts may move players, and anti-cheat for signed changes (stop players cheating by changing values)."
+description: "Use when a world needs settings that live on altvr.app rather than in Unity or the page: zones, player physics (how high players jump, how fast they walk, gravity), ice players slide on, whether scripts may move players, and anti-cheat for signed changes (stop players cheating by changing values)."
 metadata:
   category: "world"
   sdk-checked: "4.0.46"
@@ -28,6 +28,16 @@ them. Read Settings before building something a setting already does.
   while the local player stands in the zone and off as they leave, which puts the world's own values back
   ([Player Physics in Play](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/settings/player-physics.md)). It
   needs Scripts may change physics set to Any script, and logs why when the app refuses it.
+- *Not yet confirmed in the app.* Ice that glides: lower acceleration alone makes ice slow to start, not slippery to
+  stop. While the local player stands in an ice zone and lets go of the stick, the kit's `iceGlide(scene)`
+  (`altspacevr-kit/features`) pushes them on along the way they last moved, `glide.start(direction, speed)`, with a
+  velocity change each tenth of a second that eases out to nothing over about 1.5 s; `glide.stop()` on leaving the
+  zone or steering again. The page works out the direction and speed (from the player's position a moment apart);
+  only the local player is pushed. It needs Scripts may change physics set to Any script, and warns once when the app
+  refuses (`AddPlayerForce`,
+  [scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md)). Tune
+  `pushPerSecond` against the app's own braking in the app, and keep the glide short: being moved without steering is
+  a comfort cost ([design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md)).
 - **Scripts may move players** must be on for any page that calls `TeleportTo` (a lift's carry included); the
   anti-cheat page recommends turning it off when nothing needs it.
 - **Settings from the page:** change one with `SetSomeSettings`, which leaves the rest alone, rather than a second

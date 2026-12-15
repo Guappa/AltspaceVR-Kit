@@ -398,6 +398,12 @@ export const TEXT = {
       `Mounts: sendsPerSecond is ${value}, and it must be a positive finite number of intent sends a second. Leave it out for the default of 10, or pass something like 10.`,
     sentHome: (mount: number, seconds: number): string =>
       `Mount ${mount}: nobody has ridden it for ${seconds} s, so its graph takes it back to its home marker.`,
+    newVisit: (count: number): string =>
+      `Mounts: a new visit began (the room was empty), so all ${count} go back to their home markers and nobody rides them.`,
+  },
+  iceGlide: {
+    refused: (code: string): string =>
+      `Ice glide: the app refused to push the player (${code}), so ice zones don't glide. Set Scripts may change physics to Any script on the world's altvr.app settings page, then reload.`,
   },
   wheels: {
     badShape: (problems: readonly string[]): string =>

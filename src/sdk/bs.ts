@@ -126,6 +126,12 @@ declare global {
     const KeyCode: Readonly<Record<string, number>>;
     const ButtonType: Readonly<Record<string, number>>;
     const HandSide: { readonly LEFT: number; readonly RIGHT: number };
+    const ForceMode: {
+      readonly Force: number;
+      readonly Impulse: number;
+      readonly VelocityChange: number;
+      readonly Acceleration: number;
+    };
 
     interface ToastOptions {
       // seconds
@@ -267,6 +273,8 @@ declare global {
       SendToVisualScripting(returnId: string, data: unknown): Promise<void>;
       // moves the local player, turned to `yaw` degrees, their own movement stopped when `stop` holds
       TeleportTo(position: Vector3, yaw: number, stop: boolean): Promise<void>;
+      // pushes the local player, refused unless the world lets any script change physics
+      AddPlayerForce(force: Vector3, mode: number): Promise<void>;
     }
 
     class GameObject {

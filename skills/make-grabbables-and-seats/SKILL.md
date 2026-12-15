@@ -325,6 +325,41 @@ const wheels = wireSteeringWheels({ mounts, wheels: [{ mount: 0, wheel: cartWhee
 - With two players ([test-multiplayer-locally](../test-multiplayer-locally/SKILL.md)): both click one mount at once,
   the rider leaves mid-ride, a third joins while it moves, and the mount goes home only after the idle time.
 
+### Not yet confirmed in the app
+
+Candidate lessons, worked out but not yet seen working in the app. Each bullet stands alone and starts with the same
+mark, so one can be confirmed (mark removed, folded in above) or dropped without touching the others.
+
+- *Not yet confirmed in the app.* Slopes: a low, barrel-shaped body collider meets the rise ahead and stops on any
+  slope. Carry the body's solid collider high, clear of the slope ahead, on a short round foot (a sphere or a short
+  upright capsule under it) that rides up the rise; once confirmed this replaces the capsule laid along the body
+  above. On Fixed Update a short ray down finds the ground and its normal: drive along the ground plane (the body's
+  forward projected onto it), not the level forward, cancel gravity's pull along the slope (gravity minus its part
+  along the normal, times the mass, pushed the other way) so a standing mount neither rolls back nor runs away
+  downhill, and apply the sideways grip on the horizontal axis only, so it never fights the climb
+  ([physics](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/physics.md)). Never help it with
+  hidden ramps: players walk into them, and the ground they see stops matching the ground the mount drives on.
+- *Not yet confirmed in the app.* Water: a mount stops at water rather than walking into it. A trigger volume over the
+  water on a layer of its own, which the drive graph reads (On Trigger Enter and Exit on the body, or a short ray ahead
+  against that layer), sets a `water` flag that cuts the forward push to nothing (or to a slow wade) while the nose
+  points into it, leaving turning and backing out free
+  ([triggers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/triggers.md),
+  [layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)). A world that
+  would rather keep the rule on the page puts the same volume on a page zone and sends the graph its own message.
+- *Not yet confirmed in the app.* Self-righting: a mount whose X and Z rotation are left free (a boat on waves, a cart
+  that may tip) rights itself. On Fixed Update, while owned, the angle between the body's up and world up past a few
+  degrees adds a torque about their cross product toward upright, damped by the angular velocity, and past a tip
+  (about 60°) with the body slow, MoveRotation back to its yaw alone; a ridden mount does it too, as a rider can't
+  right it by hand ([physics](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/physics.md)).
+- *Not yet confirmed in the app.* Records the host keeps: a free record (the mount let go, its copy emptied) ends
+  its own ride as well as any older one, so a new host takes on its predecessor's free record even at the ride it saw
+  last, and the host writes every record again every `timing.resendSeconds` (10 s by default), so a write the app gave up on
+  doesn't leave the room showing a rider who left. `wireMounts` does both.
+- *Not yet confirmed in the app.* A new visit: mounts stay where the last visit left them, and a world whose
+  `resetGame` clears its state leaves them away from home with nothing to send them back. Call `mounts.newVisit()`
+  in `resetGame`: it gets this page's player off, has the host free every ridden record, and sends each mount's graph
+  `home` at once.
+
 ## SDK docs
 
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
@@ -334,6 +369,7 @@ The SDK's own pages are the source of truth for component fields, limits and API
 - [javascript-api/gameobject-api.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/gameobject-api.md)
 - [components/player-setup.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/player-setup.md)
 - [building-in-unity/seats.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/seats.md)
+- [building-in-unity/layers.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)
 - [javascript-api/scene-settings.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md)
 - [multiplayer/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md)
 - [visual-scripting/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md)

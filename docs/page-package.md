@@ -855,6 +855,15 @@ landing last; a page that rides nothing sends nothing. The graph takes these bes
 still asking; `riding()` names the mount this player rides, and
 `onRidingChange(listener)` hears them get on (the mount) and off (null) however it happened, returning its unsubscribe.
 
+Not yet confirmed in the app: a new host also takes on a free record its predecessor wrote at the ride it saw, the
+host writes every record again every `timing.resendSeconds` (10), and `newVisit()`, called from the world's
+`resetGame`, gets this page's player off, has the host free every ridden record and sends each graph `${graph}:home`.
+
+Not yet confirmed in the app: `iceGlide(scene, shape)` pushes the local player with `AddPlayerForce` (a velocity
+change) along a level direction: `start(direction, speed)` pushes every `stepSeconds` (0.1) for `seconds` (1.5), each
+push `speed × pushPerSecond × stepSeconds` eased out by `glideShare`, and `stop()` ends it. `glidePushes(speed, shape)`
+lists the pushes. A refused push (the world doesn't let scripts change physics) stops the glide and warns once.
+
 `watchControls(scene, { scheme, onChange })` turns the app's `key-press`, `key-release`, `button-pressed`,
 `button-released`, `controller-axis-update` and `trigger-axis-update` events (only the first two with
 `devices: "keyboard"`) into `ControlIntents`: `moveX`, `moveY` and `turn` from -1 to 1 in tenths, and `jump`, `action`
