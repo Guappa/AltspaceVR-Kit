@@ -44,7 +44,8 @@ export function accessRoutes(setup: AccessSetup, who: Identify): Record<string, 
       if (!list) return refuse("unknown-list");
       if (namedInSource(list, change.account)) {
         if (change.action === "remove") return refuse("listed-in-source");
-        return { list: change.list, account: change.account, listed: true, until: null, duplicate: false };
+        const first = change.eventId === null || store.remember(change.eventId, now());
+        return { list: change.list, account: change.account, listed: true, until: null, duplicate: !first };
       }
       const at = now();
       const applied = store.change(change, at);

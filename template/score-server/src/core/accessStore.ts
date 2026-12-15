@@ -21,12 +21,20 @@ export interface AccessStore {
   grants(account: string, now: number): Record<string, AccessGrant>;
   // false when the change's event was applied before, and nothing changes
   change(change: AccessChange, now: number): boolean;
+  // keeps an event acknowledged without a change, so its retry changes nothing either; false when seen before
+  remember(eventId: string, now: number): boolean;
 }
 
 const grantFrom = (row: Record<string, unknown>): AccessGrant => ({ until: row.until === null ? null : Number(row.until) });
 
 export function sqlAccess(database: SqlDatabase): AccessStore {
   createTables(database);
+  const firstSighting = (eventId: string, now: number): boolean => {
+    database.run("DELETE FROM access_events WHERE seen_at <= ?", now - EVENT_MEMORY_MS);
+    if (database.rows("SELECT 1 FROM access_events WHERE event = ?", eventId).length > 0) return false;
+    database.run("INSERT INTO access_events (event, seen_at) VALUES (?, ?)", eventId, now);
+    return true;
+  };
   return {
     grant(list, account, now) {
       const query = "SELECT until FROM access_entries WHERE list = ? AND account = ? AND (until IS NULL OR until > ?)";
@@ -40,14 +48,10 @@ export function sqlAccess(database: SqlDatabase): AccessStore {
     change({ list, account, action, until, eventId }, now) {
       let applied = true;
       database.inTransaction(() => {
-        database.run("DELETE FROM access_events WHERE seen_at <= ?", now - EVENT_MEMORY_MS);
         database.run("DELETE FROM access_entries WHERE until IS NOT NULL AND until <= ?", now);
-        if (eventId !== null) {
-          if (database.rows("SELECT 1 FROM access_events WHERE event = ?", eventId).length > 0) {
-            applied = false;
-            return;
-          }
-          database.run("INSERT INTO access_events (event, seen_at) VALUES (?, ?)", eventId, now);
+        if (eventId !== null && !firstSighting(eventId, now)) {
+          applied = false;
+          return;
         }
         if (action === "remove") database.run("DELETE FROM access_entries WHERE list = ? AND account = ?", list, account);
         else
@@ -59,6 +63,13 @@ export function sqlAccess(database: SqlDatabase): AccessStore {
           );
       });
       return applied;
+    },
+    remember(eventId, now) {
+      let first = true;
+      database.inTransaction(() => {
+        first = firstSighting(eventId, now);
+      });
+      return first;
     },
   };
 }

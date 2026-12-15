@@ -27,17 +27,20 @@ describe("access lists on the Node score server", () => {
   let unsecured: RunningServer;
   let clock = Date.now();
 
-  const start = (adminSecret: string | undefined): Promise<RunningServer> => {
+  const freshDataDir = (): string => {
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "score-server-access-"));
     dataDirs.push(dataDir);
-    return startServer({
+    return dataDir;
+  };
+  const start = (adminSecret: string | undefined, access = LISTS, dataDir = freshDataDir()): Promise<RunningServer> =>
+    startServer({
       worldId: WORLD_ID,
       worldOrigin: ORIGIN,
       games: {},
       ledger: LEDGER,
       deals: DEALS,
       saves: {},
-      access: LISTS,
+      access,
       accessAdminSecret: adminSecret,
       verifySignature: signer.verifySignature,
       dataDir,
@@ -46,7 +49,6 @@ describe("access lists on the Node score server", () => {
       limits: { burst: 10_000 },
       now: () => clock,
     });
-  };
   const tokenFor = async (subject: string, role = "visitor"): Promise<string> =>
     signer.sign(subject, String((await postTo(server, "/nonce", {})).body.nonce), undefined, role);
   const ask = async (subject: string, body: Body, role?: string): Promise<Body> =>
@@ -147,6 +149,23 @@ describe("access lists on the Node score server", () => {
     assert.equal((await ask("account-fay", { list: "backstage" })).allowed, false);
   });
 
+  it("remembers an add acknowledged while the source names the account, so its retry restores nothing once revoked", async () => {
+    const dataDir = freshDataDir();
+    const add = { list: "supporters", account: "account-founder", action: "add", eventId: "evt_sourced" };
+    const sourced = await start(ADMIN_SECRET, LISTS, dataDir);
+    assert.equal((await admin(add, undefined, sourced)).body.duplicate, false);
+    await sourced.close();
+    const unsourced = await start(ADMIN_SECRET, { ...LISTS, supporters: {} }, dataDir);
+    await admin(
+      { list: "supporters", account: "account-founder", action: "remove", eventId: "evt_revoked" },
+      undefined,
+      unsourced,
+    );
+    const retried = await admin(add, undefined, unsourced);
+    await unsourced.close();
+    assert.deepEqual([retried.body.duplicate, retried.body.listed], [true, false]);
+  });
+
   it("serves the page helper's access checks with the app's token", async () => {
     await admin({ list: "backstage", account: "account-gus", action: "add" });
     const page = scoreServer(appScene(signer.sign, "account-gus", "Gus"), { url: server.url, tell: assert.fail });
@@ -157,7 +176,7 @@ describe("access lists on the Node score server", () => {
 });
 
 describe("access list names that objects inherit", () => {
-  const plainStore: AccessStore = { grant: () => null, grants: () => ({}), change: () => true };
+  const plainStore: AccessStore = { grant: () => null, grants: () => ({}), change: () => true, remember: () => true };
   const routes = accessRoutes(
     { lists: { constructor: {}, toString: {} }, store: plainStore, adminSecret: undefined, now: () => 0 },
     async () => ({ player: "account-nobody", role: "visitor", staff: false }),
