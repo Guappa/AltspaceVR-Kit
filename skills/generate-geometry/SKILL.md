@@ -1,6 +1,6 @@
 ---
 name: generate-geometry
-description: "Use when building a world's shell, rooms, stairs or terrain from code, or setting up stair and step colliders players walk (players trip on the stairs): generated meshes, welded built-in forms, a generated skeleton with props as assets, texture families and trim sheets, and depth offset for printed marks."
+description: "Use when building a world's shell, rooms, stairs or terrain from code, or setting up stair and step colliders players walk (players trip on the stairs or bump their heads on a spiral stair): generated meshes, lightmap UVs on a rebuilt mesh (blade-shaped scratches across it), welded built-in forms, a generated skeleton with props as assets, texture families and trim sheets, and depth offset for printed marks."
 metadata:
   category: "world"
   sdk-checked: "4.0.46"
@@ -94,10 +94,10 @@ metadata:
 - Every step and stair, however small (a stair flight, a raised cockpit, a dais), gets a slope collider players walk
   instead: a plane through the step edges from the lower floor to the upper one, with the steps themselves visible but not
   solid. Steps as colliders catch feet on every riser and make climbing them awkward in VR.
-- Check a spiral stair by walking its colliders, not by looking: step round it in small angle steps (about 4 degrees) at
-  mid radius, ray down for the walking surface and up for headroom, and fail any rise a player can't step or any spot
-  with too little room overhead. Landing boxes cut as wedges overhang at mid radius into the flight below and steal its
-  headroom, so the up-ray finds them where a look from outside doesn't.
+- Check a spiral stair by walking its collider, not by looking: step round it in small angle steps (about 4 degrees)
+  at mid radius, ray down for the walking surface and up for headroom, and fail any rise or headroom outside the
+  sizes in [place-furniture-and-props](../place-furniture-and-props/SKILL.md). Landing boxes cut as wedges overhang
+  the flight below at mid radius and steal its headroom, so the up-ray finds them where a look from outside doesn't.
 - Scene report check for walkable mesh colliders: [test-in-play-mode](../test-in-play-mode/SKILL.md).
 - A generated structure writes its own collider boxes beside its mesh (centre plus three half-axes in the model's space),
   and the scene's hook-up attaches them under the placed model: rebuilding the model rebuilds its colliders, and a box on
@@ -217,10 +217,14 @@ A generated world splits in two: a skeleton a generator builds, and props that a
   Hang it on a long wall only, above the hand-height trim, with a small lamp of its own over it. Choose each spot by
   casting rays over the plaque's footprint from where its reader stands: every ray must reach the wall at one depth, so no
   rib, plate, sign or prop sits in front.
-- A generator that rebuilds an existing Mesh asset with `Clear()` can keep a stale UV2 channel of the right length, so
-  a "has lightmap UVs" check passes and the unwrap is skipped; the bake then samples random lightmap texels and the
-  mesh shows blade-shaped dark scratches. Drop the old UV channels on every rebuild, generate the lightmap UVs every
-  time, and fail the build if any UV2 falls outside 0 to 1.
+- A generator that rebuilds an existing Mesh asset with
+  [`Mesh.Clear()`](https://docs.unity3d.com/ScriptReference/Mesh.Clear.html) keeps its vertex layout, so the rebuilt
+  mesh still carries a UV2 channel of the right length that nothing wrote. A "has lightmap UVs" check then passes
+  and the unwrap is skipped; the bake samples random lightmap texels and the mesh shows blade-shaped dark scratches.
+  Rebuild with `Clear(false)`, run
+  [`Unwrapping.GenerateSecondaryUVSet`](https://docs.unity3d.com/ScriptReference/Unwrapping.GenerateSecondaryUVSet.html)
+  on every generated mesh before each bake whatever UV2 it already has, and fail the build if any UV2 falls outside
+  0 to 1.
 - A mesh made in code gets tangents (`RecalculateTangents`) whenever its material is normal-mapped: without them the
   lighting barely follows the surface, and a dent or bevel reads flat.
 - A printed face (a screen, a plan) is wound with its right as `(-toward_reader) × up`; the other way round it faces the

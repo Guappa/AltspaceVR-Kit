@@ -45,11 +45,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   grapple off that trigger while riding calls `scene.SetBlockLeftTrigger` itself.
 - `wireMounts` takes one control scheme and throws, naming the fix, when given a list: mounts steered another way take
   their own `wireMounts`.
-- Simple Lit materials made from code turn specular fully off (`_SpecColor` black, `_Smoothness` 0), so sunlit faces
-  keep their colour.
-- Spiral stairs are checked by walking their colliders at mid radius for step rise and headroom.
-- A generator that rebuilds a mesh drops its old UV channels and unwraps lightmap UVs every time, failing on any UV2
-  outside 0 to 1.
+- Skill `optimize-meshes-and-materials`: switching Simple Lit specular off from code also sets `_SpecColor` black and
+  `_Smoothness` 0, so sunlit faces keep their palette colour.
+- Skill `generate-geometry`: a spiral stair is checked by walking its collider round at mid radius for rise and
+  headroom, and a generator that rebuilds a mesh clears its vertex layout and unwraps lightmap UVs before every bake.
 
 ## [0.62.0] - 2026-12-14
 
