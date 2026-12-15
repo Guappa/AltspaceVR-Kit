@@ -217,6 +217,27 @@ describe("the host's own press", () => {
   });
 });
 
+describe("a page that becomes host", () => {
+  it("does not serve a press the old host turned down when ownership resolves before the next check", async () => {
+    const network = await roomOf(2);
+    const asker = network.page(ASKER.uid);
+    const scene = asker.scene as unknown as BS.Scene;
+    let settle: (owns: boolean) => void = () => {};
+    const ownership = new Promise<boolean>((resolve) => {
+      settle = resolve;
+    });
+    const channel = { tag: "takeover-test", read: () => null, answered: () => false, needsAdmin: true, ownership };
+    const requests = await runAs(asker, () => wireRequests(scene, asker.game, channel));
+    const served: boolean[] = [];
+    requests.serve((_request, _by, fromAdmin) => served.push(fromAdmin));
+    await runAs(asker, () => requests.send({ want: "press" }));
+    await advance(10_000);
+    asker.game.host = ASKER.uid;
+    await runAs(asker, () => settle(true));
+    assert.deepEqual(served, []);
+  });
+});
+
 describe("a rough network", () => {
   // a press lost on all three sends is gone by design and a woken host serves its backlog, so the room is judged by what it holds
   it("with delay, loss and reordering settles on one game through a join, a leave and a silent host", async () => {

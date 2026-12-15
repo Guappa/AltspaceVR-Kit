@@ -139,7 +139,10 @@ export function wireRequests<Request extends object>(
   const resendHorizonMs = (confirmWithinSeconds * (resendsToSameHost + 1) + 1) * 1000;
   const settleOwnership = (owns: boolean): void => {
     ownsHere = owns;
-    if (game.isHost()) serveQueuedHere(owns);
+    if (!game.isHost()) return;
+    // a host change since the last tick drops the presses the old host turned down before these are served
+    catchUpHost(Date.now());
+    serveQueuedHere(owns);
   };
   // the lookup can outlast a held press, which is better served as anyone's than dropped unanswered
   const ownershipDeadline = channel.needsAdmin
@@ -226,14 +229,18 @@ export function wireRequests<Request extends object>(
     letGo((entry) => entry.sentTo === null || entry.pressedAt >= before);
     for (const entry of pressed) entry.sentTo = null;
   };
-  setInterval(() => {
-    const now = Date.now();
+  const catchUpHost = (now: number): void => {
     letGo(stillWanted(now));
     const host = game.host;
     if (host !== askedHost) {
       askedHost = host;
       followHostChange();
     } else if (host !== null) lastHeard = heartbeat ? heartbeat.heardAt() : now;
+  };
+  setInterval(() => {
+    const now = Date.now();
+    catchUpHost(now);
+    const host = game.host;
     if (host === null) return;
     if (game.isHost()) {
       const owns = ownershipHere();
