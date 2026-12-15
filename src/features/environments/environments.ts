@@ -294,7 +294,7 @@ export async function wireEnvironment(
   requests.serve((request, by, fromAdmin) => {
     if (disposed) return;
     const now = Date.now();
-    const asker = { uid: by, owner: fromAdmin };
+    const asker = { uid: by, owner: fromAdmin === true };
     const outcome = servedEnvironment(withAuthority(record), request, asker, { policy, book, progress: progressAt(now), now });
     if (typeof outcome === "string") {
       console.log(TEXT.environments.turnedDown(request.want, room.nameOf(by), TEXT.environments.refusals[outcome]));

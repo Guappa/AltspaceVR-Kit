@@ -5,8 +5,8 @@ import { sameStoredValue } from "../sdk/store.ts";
 import { TEXT } from "../text.ts";
 import type { HostedRoom, HostHeartbeat } from "./room.ts";
 
-// `fromAdmin` is the one-shot's word that the world's owner sent it; on the host's own page the app's answer to whether it owns the world
-type RequestHandler<Request> = (request: Request, by: string, fromAdmin: boolean) => void;
+// `fromAdmin` is the one-shot's word that the world's owner sent it, on the host's own page whether it owns the world; null, never passed here, reads as not the owner's
+type RequestHandler<Request> = (request: Request, by: string, fromAdmin: boolean | null) => void;
 
 export interface Requests<Request> {
   send(request: Request): void;

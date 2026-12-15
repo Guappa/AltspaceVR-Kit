@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { type BuildStamp, PRESS_KEPT_MS, wireRequests } from "../src/net/index.ts";
+import { type BuildStamp, PRESS_KEPT_MS, type Requests, wireRequests } from "../src/net/index.ts";
 import { seededRandom } from "../src/math/index.ts";
 import {
   advance,
@@ -169,9 +169,9 @@ describe("the host's own press", () => {
   };
 
   // an owner-only request, served only when the app vouches that the world's owner made it
-  const hostPressServed = async (owner: Player): Promise<boolean> => {
+  const hostPressServed = async (owner: Player): Promise<boolean | null> => {
     const host = await soleHost(owner);
-    let served = false;
+    let served: boolean | null = null;
     host.requests.serve((_request, _by, fromAdmin) => {
       served = fromAdmin;
     });
@@ -188,13 +188,13 @@ describe("the host's own press", () => {
   });
 
   // a channel wired on the host's page while the app's room info fails, so the token lookup asks again for a minute
-  const hostWithSlowLookup = async (needsAdmin: boolean): Promise<boolean[]> => {
+  const hostWithSlowLookup = async (needsAdmin: boolean): Promise<(boolean | null)[]> => {
     const host = await soleHost(HOST);
     const scene = host.scene as unknown as BS.Scene;
     scene.GetRoomInfo = () => Promise.resolve({ ok: false, error: "timeout" });
     const channel = { tag: "lookup-test", read: () => null, answered: () => false, needsAdmin };
     const requests = await runAs(host, () => wireRequests(scene, host.game, channel));
-    const served: boolean[] = [];
+    const served: (boolean | null)[] = [];
     requests.serve((_request, _by, fromAdmin) => served.push(fromAdmin));
     await runAs(host, () => requests.send({ want: "press" }));
     return served;
@@ -228,7 +228,7 @@ describe("a page that becomes host", () => {
     });
     const channel = { tag: "takeover-test", read: () => null, answered: () => false, needsAdmin: true, ownership };
     const requests = await runAs(asker, () => wireRequests(scene, asker.game, channel));
-    const served: boolean[] = [];
+    const served: (boolean | null)[] = [];
     requests.serve((_request, _by, fromAdmin) => served.push(fromAdmin));
     await runAs(asker, () => requests.send({ want: "press" }));
     await advance(10_000);
@@ -304,5 +304,22 @@ describe("a rough network", () => {
     crash(network, THIRD.uid);
     await advance(5000);
     assert.equal(servedTimes(network, "a1"), 1);
+  });
+});
+
+describe("a request handler", () => {
+  it("takes null for fromAdmin, as a world's own fake queue passes it, and reads it as not the owner's", () => {
+    type Press = { want: string };
+    const held: { handler?: Parameters<Requests<Press>["serve"]>[0] } = {};
+    const fakeQueue: Requests<Press> = {
+      send() {},
+      serve(handler) {
+        held.handler = handler;
+      },
+    };
+    const owners: boolean[] = [];
+    fakeQueue.serve((_request, _by, fromAdmin) => owners.push(fromAdmin === true));
+    held.handler?.({ want: "press" }, HOST.uid, null);
+    assert.deepEqual(owners, [false]);
   });
 });
