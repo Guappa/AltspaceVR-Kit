@@ -3,8 +3,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
+import { build } from "esbuild";
 import { bundleStampReport } from "../checks/bundle-stamp.ts";
-import { buildBanner } from "../src/net/index.ts";
+import { buildBanner, readBuildBanner } from "../src/net/index.ts";
 import { TEXT } from "../src/text.ts";
 
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), "bundle-stamp-"));
@@ -37,5 +38,36 @@ describe("the bundle's build stamp, an optional report before an upload", () => 
   it("says when there is no bundle to check", () => {
     const missing = path.join(folder, "missing.js");
     assert.equal(bundleStampReport(missing), TEXT.checks.bundleMissing(missing));
+  });
+});
+
+describe("the kit's credit under the stamp", () => {
+  const stamp = { id: "a1b2c3d", builtAt: 1000, compatibility: 1, version: "1.0.0" };
+  const kit = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  const credit = `/*! Built with AltspaceVR-Kit v${kit.version} · github.com/Guappa/AltspaceVR-Kit */`;
+  const minified = async (banner: string): Promise<string> => {
+    const entry = bundle("entry.js", "export const greeting = () => console.log('hi');\n");
+    const result = await build({
+      entryPoints: [entry],
+      bundle: true,
+      minify: true,
+      format: "iife",
+      write: false,
+      banner: { js: banner },
+    });
+    return result.outputFiles[0]?.text ?? "";
+  };
+
+  it("sits on the line after the stamp of a minified bundle, which still reads as stamped", async () => {
+    const lines = (await minified(buildBanner(stamp))).split("\n");
+    assert.deepEqual(readBuildBanner(lines.join("\n")), stamp);
+    assert.equal(lines[1], credit);
+    assert.equal(bundleStampReport(bundle("credited.js", lines.join("\n"))), "");
+  });
+
+  it("is left out when the world turns it off", async () => {
+    const text = await minified(buildBanner(stamp, { credit: false }));
+    assert.doesNotMatch(text, /AltspaceVR-Kit/);
+    assert.deepEqual(readBuildBanner(text), stamp);
   });
 });

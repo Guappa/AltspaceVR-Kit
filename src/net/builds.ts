@@ -1,5 +1,7 @@
+import kitPackage from "../../package.json" with { type: "json" };
 import { stateWriteProblem } from "../sdk/stateKeys.ts";
 import { type Store, sameStoredValue } from "../sdk/store.ts";
+import { TEXT } from "../text.ts";
 import type { HostedRoom } from "./room.ts";
 
 export interface BuildStamp {
@@ -16,8 +18,19 @@ export const BUILD_BANNER = "// build ";
 
 const TEXT_LENGTH_LIMIT = 64;
 
-export function buildBanner(stamp: BuildStamp): string {
-  return `${BUILD_BANNER}${JSON.stringify(stamp)}`;
+export interface BannerOptions {
+  credit?: boolean;
+}
+
+// a legal comment, which minifiers keep
+function kitCredit(): string {
+  const link = kitPackage.repository.url.replace(/^git\+https?:\/\//, "").replace(/\.git$/, "");
+  return TEXT.updates.kitCredit(kitPackage.version, link);
+}
+
+export function buildBanner(stamp: BuildStamp, { credit = true }: BannerOptions = {}): string {
+  const stampLine = `${BUILD_BANNER}${JSON.stringify(stamp)}`;
+  return credit ? `${stampLine}\n${kitCredit()}` : stampLine;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
