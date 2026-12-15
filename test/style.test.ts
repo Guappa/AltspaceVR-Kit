@@ -129,10 +129,13 @@ describe("kit feature report", () => {
       "void scene.OneShot({ request: true });",
     ]);
     assert.deepEqual(reimplementsKitFeature(folder, [file]), [
-      "page.ts:2 wireVisibility (altspacevr-kit/features; skill share-state-and-sessions)",
-      "page.ts:5 wireRequests (altspacevr-kit/net; skill share-state-and-sessions)",
+      "page.ts:2: the kit has wireVisibility (altspacevr-kit/features) for this; see skill share-state-and-sessions",
+      "page.ts:5: the kit has wireRequests (altspacevr-kit/net) for this; see skill share-state-and-sessions",
     ]);
-    assert.match(kitFeatureReport(folder, [file]), /^Kit features \(optional report\): 2 line[\s\S]*page\.ts:5 wireRequests/);
+    assert.match(
+      kitFeatureReport(folder, [file]),
+      /^Kit features \(optional suggestion\): 2 line[\s\S]*page\.ts:5: the kit has wireRequests/,
+    );
   });
 
   it("stays quiet where the page uses the feature, the check is far from SetActive, or a comment says why", (context) => {

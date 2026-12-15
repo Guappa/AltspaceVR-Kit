@@ -1,0 +1,94 @@
+// Every sentence the skill hooks and their wiring show an agent or a creator.
+const PREFIX = "AltspaceVR-Kit";
+const RULES_FILE = ".agents/altspacevr-kit/RULES.md";
+const OFF_SETTING = '"altspacevr-kit": { "skillHooks": false } in page/package.json';
+
+const restartCommands = (world) => `cd "${world}" && claude (Claude Code) or cd "${world}" && codex (Codex)`;
+
+const listed = (entries) => entries.map(({ name, file }) => `- ${name}: ${file}`).join("\n");
+
+export const hookMessages = {
+  sessionStart: (coreRule) =>
+    `${PREFIX}: ${coreRule} The world rules, the kit feature catalogue and the skill index are in ${RULES_FILE}.`,
+
+  inWorldFolder: (world, command) =>
+    `${PREFIX}: this session started in ${world.from}, inside the world at ${world.root}, so the world's skills, rules ` +
+    "and hooks may not have loaded. Before building anything, tell the creator to end this session and start a fresh " +
+    `one in the world root: cd "${world.root}" && ${command}.`,
+
+  aboveWorlds: (worlds, command) =>
+    `${PREFIX}: this session started in a folder that holds ${worlds.length === 1 ? "the world" : "the worlds"} ` +
+    `${worlds.join(", ")}, so no world's skills, rules or hooks loaded. Before building anything, tell the creator to ` +
+    `end this session and start a fresh one in the world they mean: cd "<world>" && ${command}.`,
+
+  promptSkills: (entries) =>
+    `${PREFIX}: these skills match this request. Open each whole with your file-read tool before acting on it:\n` +
+    listed(entries),
+
+  promptInline: (name, file, body) => `--- ${name} (${file}), already here; no need to open it ---\n${body.trim()}`,
+
+  promptFeatures: (offers) =>
+    `${PREFIX}: the kit already has a solution for this. Before building anything of your own, tell the creator ` +
+    "there's a solution in the kit: name the feature and its skill, explain in a sentence or two what it does and how " +
+    "it is wired (the skill's section on it says), and offer it beside building their own. Then follow the creator's " +
+    `choice.\n${offers.map(({ feature, entry, skill, ask }) => `- \`${feature}\` (\`${entry}\`), skill ${skill}: for "${ask}"`).join("\n")}`,
+
+  kitUpdate: ({ installed, latest, bump, changes }) =>
+    `${PREFIX}: a kit update is out. This world's page has ${installed}; the latest release is ${latest}. Early in this ` +
+    "session, tell the creator in plain words for someone who doesn't code: there is a kit update, what's new across " +
+    "every version between theirs and the latest (summarize the releases below, all of them), and whether anything is " +
+    "Breaking, each breaking change named with its migration steps. Then offer to update and follow their answer. " +
+    `The update is, in page/: ${bump}, then npx --no altspacevr-kit-skills, then the world's checks, then a fresh ` +
+    `session so the new skills and hooks load.\n\nReleases after ${installed}, from the ${latest} CHANGELOG:\n\n${changes}`,
+
+  statusLine: (version, items) => `${PREFIX} ${version}: ${items.join("; ")}.`,
+
+  showStatus: (line) => `Show the creator this line at the start of your first reply, as it is: ${line}`,
+
+  statusNoWorld: (place) =>
+    place.below.length > 0
+      ? `session started outside the world folder: restart in ${place.below.join(" or ")}`
+      : `no world here: ${place.from} is not a folder the kit has synced into; run npx --no altspacevr-kit-skills in the world's page/`,
+
+  statusNotSynced: (home) => `skills not synced into ${home}: run npx --no altspacevr-kit-skills in page/`,
+
+  statusSkew: (home, kit) =>
+    `skills in ${home} came from kit ${kit}, not the installed one: run npx --no altspacevr-kit-skills in page/`,
+
+  statusNotWired: () => "hooks not wired: run npx --no altspacevr-kit-skills in page/, then start a fresh session",
+
+  statusOutsideRoot: (root) => `session started outside the world root: restart in ${root}`,
+
+  statusSkills: (kit) => `skills synced from kit ${kit}`,
+
+  statusHooks: (on, wired, sessionAgent) => {
+    if (!on) return "hooks off (skillHooks: false in page/package.json)";
+    if (wired.length === 0) return "hooks on but not wired";
+    const active = sessionAgent ? `, active in this ${sessionAgent} session` : "";
+    return `hooks wired for ${wired.join(" and ")}${active}`;
+  },
+
+  statusFolderOk: () => "working folder is the world root",
+
+  failedOpen: (reason) =>
+    `${PREFIX} skill hook could not read this event (${reason}), so it added nothing and the session goes on. ` +
+    "Run npx --no altspacevr-kit-skills in page/ to rewire it; if it keeps failing, report it with the event that broke it.",
+
+  unreadableSettings: (file, error) =>
+    `${file} is not valid JSON (${error}), so the kit could not add its skill hooks there and wrote nothing to it. ` +
+    "Fix the JSON there (a trailing comma or a missing quote is the usual cause), then run npx --no altspacevr-kit-skills again.",
+
+  wired: (files) =>
+    `Skill hooks wired into ${files.join(" and ")}: each session starts with the kit's rules, and each request gets the ` +
+    "skills and kit features that match it. Codex runs a project's hooks only once the project is trusted and the hooks " +
+    `are reviewed in /hooks. To turn them off, set ${OFF_SETTING} and sync again.`,
+
+  unwired: (files) =>
+    files.length > 0
+      ? `Skill hooks are off (${OFF_SETTING}), so the kit's wiring was removed from ${files.join(" and ")}.`
+      : `Skill hooks are off (${OFF_SETTING}); there was no wiring to remove.`,
+
+  restart: (world) =>
+    "Agents read skills, rules and hooks when a session starts in the world folder, so a session already running, or " +
+    `one started in a parent folder, works without them. Start a fresh session in the world root: ${restartCommands(world)}.`,
+};

@@ -91,6 +91,7 @@
   ],
   "make-grabbables-and-seats": [
     { "ask": "things players can pick up and throw" },
+    { "ask": "seats players sit on" },
     { "ask": "a horse players can ride", "feature": "wireMounts" },
     { "ask": "custom buttons to steer a cart", "feature": "rebindControls" },
     { "ask": "a rider stuck after jumping off a horse", "feature": "wireMounts" },
@@ -138,6 +139,7 @@
   ],
   "share-state-and-sessions": [
     { "ask": "show a menu only to the owner", "feature": "wireVisibility" },
+    { "ask": "an admin-only menu", "feature": "wireVisibility" },
     { "ask": "my admin panel shows to everyone", "feature": "wireVisibility" },
     { "ask": "save progress", "feature": "scoreServer" },
     { "ask": "a leaderboard players can't cheat", "feature": "scoreServer" },
@@ -183,6 +185,7 @@
   "write-the-page-script": [
     { "ask": "a timed event everyone sees", "feature": "runSharedEvent" },
     { "ask": "a countdown that starts at the same time for everyone", "feature": "timesSharedEvent" },
+    { "ask": "show huge numbers like 12.5M or a billion", "feature": "formatBigNumber" },
     { "ask": "say hello when someone joins", "feature": "watchJoins" },
     { "ask": "a menu with buttons", "feature": "menu" },
     { "ask": "a button that does something when pressed", "feature": "button" },

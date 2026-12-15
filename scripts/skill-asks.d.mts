@@ -10,7 +10,6 @@ export interface Ask {
   entry?: string;
   area?: string;
 }
-export function wordsOf(text: string): string[];
 export function kitFeatures(root?: string): Map<string, KitFeature>;
 export function asksProblems(
   registry: Record<string, { ask: string; feature?: string }[]>,
@@ -18,7 +17,3 @@ export function asksProblems(
   features: Map<string, KitFeature>,
 ): string[];
 export function readAsks(skills: { name: string }[], root?: string): Ask[];
-export function skillsFor(
-  ask: string,
-  skills: { name: string; description: string }[],
-): { name: string; matched: string[]; score: number }[];

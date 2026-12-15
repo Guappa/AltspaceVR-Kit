@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Copies the kit's skills and world rules into a world where agents look for them; --check reports version skew instead.
+// Copies the kit's skills, world rules and skill hooks into a world where agents look for them; --check reports version skew instead, and hook answers an agent's hook.
 import { execFileSync } from "node:child_process";
 import {
   cpSync,
@@ -15,12 +15,14 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { wireHooks } from "./hook-agents.mjs";
+import { hookMessages } from "./hook-messages.mjs";
+import { kitStatus, placeOf, SKILL_HOMES, SKILLS_MANIFEST as MANIFEST, statusReport } from "./kit-status.mjs";
+import { kitVersion, pageRoot, runHook, skillHooksOn } from "./skill-hooks.mjs";
 
-const kitRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const kitScript = fileURLToPath(import.meta.url);
+const kitRoot = path.join(path.dirname(kitScript), "..");
 const kitSkills = path.join(kitRoot, "skills");
-// .agents/skills serves Codex, Gemini CLI, Copilot and Cursor; .claude/skills serves Claude Code.
-const SKILL_HOMES = [".agents/skills", ".claude/skills"];
-const MANIFEST = ".altspacevr-kit-skills.json";
 const RULES_HOME = ".agents/altspacevr-kit";
 const RULES_FILE = `${RULES_HOME}/RULES.md`;
 // each agent's own instruction file at the world's root, from the kit's template: AGENTS.md for most, CLAUDE.md and GEMINI.md import it
@@ -228,14 +230,20 @@ function checkInstall(root, version, names) {
   process.exit(1);
 }
 
-const names = readdirSync(kitSkills, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
-  .map((entry) => entry.name)
-  .sort();
-const { version } = JSON.parse(readFileSync(path.join(kitRoot, "package.json"), "utf8"));
-const root = worldRoot();
-if (process.argv.includes("--check")) checkInstall(root, version, names);
-else {
+function syncHooks(root) {
+  const enabled = skillHooksOn(pageRoot(root));
+  const script = path.relative(root, kitScript).split(path.sep).join("/");
+  let touched;
+  try {
+    touched = wireHooks(root, script, enabled);
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
+  console.log(enabled ? hookMessages.wired(touched) : hookMessages.unwired(touched));
+}
+
+function syncWorld(root, names, version) {
   const docsRoot = installedDocs(root, packageManifest(root));
   const homes = SKILL_HOMES.map((home) => path.join(root, home));
   const linkedOut = [...homes, path.join(root, RULES_HOME)].filter((home) => leavesWorld(root, home));
@@ -261,4 +269,26 @@ else {
       `${unpointed.join(", ")}: no mention of ${RULES_FILE}, so an agent reading only that file misses the kit's rules ` +
         `and skill index. Add a line telling agents to read ${RULES_FILE} (CLAUDE.md and GEMINI.md can import it with @${RULES_FILE}).`,
     );
+  syncHooks(root);
+  console.log(hookMessages.restart(root));
+}
+
+function printStatus(root) {
+  const version = kitVersion();
+  const status = kitStatus(placeOf(root), version, { hooksOn: skillHooksOn(pageRoot(root)) });
+  console.log(statusReport(version, status));
+  if (status.problems.length > 0) process.exit(1);
+}
+
+if (process.argv[2] === "hook") process.stdout.write(await runHook(process.argv[3], readFileSync(0, "utf8")));
+else if (process.argv[2] === "status") printStatus(worldRoot());
+else {
+  const names = readdirSync(kitSkills, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+  const { version } = JSON.parse(readFileSync(path.join(kitRoot, "package.json"), "utf8"));
+  const root = worldRoot();
+  if (process.argv.includes("--check")) checkInstall(root, version, names);
+  else syncWorld(root, names, version);
 }

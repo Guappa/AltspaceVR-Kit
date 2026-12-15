@@ -1,0 +1,802 @@
+{
+  "skills": [
+    {
+      "name": "add-fire-v-player",
+      "description": "Use when a world wants a shared YouTube player everyone watches together (videos, a movie night), a playlist players vote on, or a karaoke night: getting Fire-V-Player, the community player many worlds use, and setting it up from its own guide; what trips an agent up with it (placing it by its settings, not its GameObject, one per world, script-tag examples versus the snippet, second screens, a room that keeps its playlist, its log); keeping any YouTube screen playing on Quest (retries, a fallback) and what an always-on browser costs."
+    },
+    {
+      "name": "build-a-board-game",
+      "description": "Use when adding a table or arcade game: a board game such as chess (pieces, rules, turns, shared state), seated players taking turns with a deadline at several tables, each hosted by its own players, hidden hands dealt by a server or sealed by the table's host, or machines players claim and play while everyone watches (deterministic sessions, 2D circle physics, a drop-and-merge template, runs a score server replays). Asked as: a chess or card table, an arcade machine, a match others watch."
+    },
+    {
+      "name": "build-a-large-world",
+      "description": "Use when a world is bigger than a few hundred metres (a map several kilometres across), or wants a ready-made feature (a video player, a leaderboard, a jukebox) without writing script: the SDK's large-world support and snippets."
+    },
+    {
+      "name": "build-a-low-poly-landscape",
+      "description": "Use when making an outdoor world or landscape: big simple faces, mesas, paths and props for detail, and the sky, fog, far scenery, far clipping plane and shadows outdoors; mesh ground or Terrain, scatter budgets, impostors and wayfinding (landmarks, paths and light that lead the eye). Also when the horizon looks cut off or empty."
+    },
+    {
+      "name": "build-characters",
+      "description": "Use when making a character or creature: modelling, rigging, poses, animation, colliders a hand stops at, skinning and animation cost, and checking it against its reference. Asked as: a creature that walks around, an NPC, a pet."
+    },
+    {
+      "name": "build-for-each-device",
+      "description": "Use when a world must look right and fit on every device: a Quest version by default with an optional richer PC version from the same scene, the SDK's BS and Mobile shaders, mirrors, Gaussian splats, the Quest 2 and Quest 3 platform filter, the Builder's checks (leftover APV data, the Bundle Analyzer) and the bundle size limit. Also when it looks different on Quest and PC, or the bundle is too big to upload."
+    },
+    {
+      "name": "build-game-props-and-effects",
+      "description": "Use when a game needs aimed props, things players build during play, a transition for every visible change of state (Animator states, particle effects ending, tints), shots and hit effects, or pools of enemies and particles and what they cost. Asked as: a blaster or bow that shoots, hit effects, waves of enemies."
+    },
+    {
+      "name": "build-inventory-objects",
+      "description": "Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation, see-through bodies, and objects that find and read each other (link tags)."
+    },
+    {
+      "name": "capture-photos-and-recordings",
+      "description": "Use when a world takes photos or recordings of players, offers a photo spot or photo booth, or shows players' photos on a wall, board or gallery (a photo board, a hall of fame): the SDK's photo and recording calls and its Photo Wall."
+    },
+    {
+      "name": "configure-world-settings",
+      "description": "Use when a world needs settings that live on altvr.app rather than in Unity or the page: zones, player physics (how high players jump, how fast they walk, gravity), ice players slide on, whether scripts may move players, and anti-cheat for signed changes (stop players cheating by changing values)."
+    },
+    {
+      "name": "cull-what-cannot-be-seen",
+      "description": "Use when a world has rooms or areas hidden from each other: occlusion culling (and Unity deprecating its baked form), occluder settings outdoors, and drawing only what can be seen from where the player stands. Also when rooms the player can't see still cost frames."
+    },
+    {
+      "name": "design-for-comfort-and-access",
+      "description": "Use when designing how a world feels and who can use it: comfort and motion sickness (players feel sick, slopes, stair layout, walls, ceilings, rides; stair colliders are in generate-geometry), accessibility (make it work for seated and one-handed players, colour-blind players, text contrast, captions and subtitles, hit targets), spawn and arrival, wayfinding from the arrival point, and safety and moderation by design. Holds the comfort settings each player chooses (snap turning, steady flashing) and the comfort pass a test run checks against."
+    },
+    {
+      "name": "drive-unity-with-mcp",
+      "description": "Use when an agent inspects, edits or tests a Unity project through MCP for Unity or Creator Works MCP: check the project, choose supported tools, recover a pending or timed-out command without running it twice, and keep the editor from hanging: checks that only read, one call at a time, long work time-sliced or headless, batched asset writes, and keeping Editor.log. Also when an MCP call timed out or the editor freezes."
+    },
+    {
+      "name": "find-visual-glitches",
+      "description": "Use when checking a scene for z-fighting (surfaces that flicker where they overlap), flicker or ground the player can see through, or comparing views against stored visual baselines after a change (an optimization, a rebake, a regenerated area)."
+    },
+    {
+      "name": "generate-geometry",
+      "description": "Use when building a world's shell, rooms, stairs or terrain from code, or setting up stair and step colliders players walk (players trip on the stairs or bump their heads on a spiral stair): generated meshes, lightmap UVs on a rebuilt mesh (blade-shaped scratches across it), welded built-in forms, a generated skeleton with props as assets, texture families and trim sheets, and depth offset for printed marks."
+    },
+    {
+      "name": "generate-models",
+      "description": "Use when generating 3D models from a text prompt or a picture (Tripo and similar) and preparing them for a world."
+    },
+    {
+      "name": "import-assets",
+      "description": "Use when bringing third-party or downloaded models, textures and packs into a world: where they live, what stays out of git, and import settings. Sound files are in make-sounds. Asked as: an asset pack the creator downloaded, where bought models go."
+    },
+    {
+      "name": "keep-players-in-bounds",
+      "description": "Use when players must not leave an area, walk out of the play area, fall off the map or teleport where they shouldn't: guards that send them back to the spawn."
+    },
+    {
+      "name": "light-a-world",
+      "description": "Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also probe layout, light leaks, checking a bake, albedo ranges, and flicker or strobe limits for comfort."
+    },
+    {
+      "name": "make-doors-and-lifts",
+      "description": "Use when adding doors players open, lifts and elevators that carry them between floors, or rides and shows everyone sees at the same moment (a tour past scenery, a sky show), including a ride that stays comfortable (constant speed, a cage, a fade for long drops, the world moving past a rider who stands still)."
+    },
+    {
+      "name": "make-grabbables-and-seats",
+      "description": "Use when adding objects players pick up and throw, seats they sit in, or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph, a steering wheel the rider grabs and turns, and the page's rider lock and controls. Asked as: a horse to ride, custom buttons to steer a cart, steer with a wheel."
+    },
+    {
+      "name": "make-scene-transitions",
+      "description": "Use when players travel between areas or worlds: fades to black, loading covers and indicators, travel effects and walk-through portals. Asked as: fade to black when players teleport, a portal to another area."
+    },
+    {
+      "name": "make-sounds",
+      "description": "Use when a world needs sound effects (footsteps, doors, hits), music, voices or ambience: generating them with ElevenLabs and sending numbered previews, levels and loudness (music too loud), replacing or importing a sound, import settings and what playback costs on Quest; rolloff curves, a world's own mixer (ducking, snapshots per area), variation pools, voice priority, ambience beds and sounds players can locate."
+    },
+    {
+      "name": "measure-performance",
+      "description": "Use before and after adding content, to see what limits a frame and measure its cost in the editor. Asked as: the world stutters or drops frames on Quest, what makes the frame rate drop."
+    },
+    {
+      "name": "onboard-a-new-creator",
+      "description": "Use first, when someone new to Unity or world building wants to make an Altspace world, or a computer has never built one (set up this computer): what to install and at which versions, starting the first world, connecting the services the creator chooses, and the check that it all works."
+    },
+    {
+      "name": "optimize-meshes-and-materials",
+      "description": "Use when a world adds props or materials, or the Builder warns about its budget: merging, colliders, probes for tiny props, decimation, cheap shaders, vertex channels, texture compression, texel density and Read/Write, and lightmaps. Also when there are too many draw calls, textures are too big, or sunlit colours wash out pale."
+    },
+    {
+      "name": "place-furniture-and-props",
+      "description": "Use when furnishing a room or placing props and scenery players can touch: placement, seats, solidity, real-world plausibility and standard dimensions (a chair or table the wrong size), and a modular grid with pivot conventions."
+    },
+    {
+      "name": "port-udon-behaviour",
+      "description": "Use when moving a VRChat world, Udon, UdonSharp or other existing Unity behaviour to Altspace: preserve authored values, choose supported Creator SDK equivalents, and verify events, ownership and late joins separately."
+    },
+    {
+      "name": "publish-a-world",
+      "description": "Use before building or uploading a world (is it ready to upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the right target world, and the pre-release gate a release passes first. Also a board in the world showing what's new in this version (patch notes), and telling players in the room a new version is up."
+    },
+    {
+      "name": "set-up-creation-services",
+      "description": "Use when a creator starts out or a task needs a service the agent can't reach yet: Unity editor control, a Blender MCP server, generated sound (ElevenLabs) or generated 3D models (Tripo). Says what the kit needs from each, where the provider's own setup guide is, and how to check the service answers. Also when the agent can't reach one of them."
+    },
+    {
+      "name": "share-state-and-sessions",
+      "description": "Use when a world shares more than a simple game: keys only the owner may write, an owner-only admin panel or menu (shown only to the owner, an admin panel that shows to everyone), room-admin tools or tools for players the owner grants, hidden from everyone else (and from a private instance's creator), server-run matches, private instances and room info, world state every instance shares, XP rewards, saved progress, files a world saves, leaderboards and saves players can't fake or cheat (a score server of the world's own), play credits or coins players stake and win, secrets the server deals each player, a clock every player agrees on, verifying who hosts and who takes over when the host leaves, a player's press the host decides on, keeping bots out, or limiting how fast each player's requests are served."
+    },
+    {
+      "name": "show-the-outdoors-through-windows",
+      "description": "Use when an indoor world shows an outside view through windows (what players see out the window): skyboxes, backdrops, snow and keeping it cheap."
+    },
+    {
+      "name": "start-a-world",
+      "description": "Use when creating a new Altspace world (an empty world project) or checking the platform's hard limits: Unity version, SDK registry, URP, layers, upload rules, Quest budgets, object-id limits."
+    },
+    {
+      "name": "stay-current-with-the-sdk",
+      "description": "Use at the start of a working session, before a build, or when the user pastes an SDK changelog: read the SDK docs, check for a newer SDK and, on the creator's yes, bump this world's SDK pin."
+    },
+    {
+      "name": "switch-the-world-look",
+      "description": "Use when a world changes its whole look in play: named presets (day, night, winter, a party) the room fades between, one-shot effects for an event (fireworks, confetti), who may switch (the owner, named players, players the owner grants, a schedule by time of day or date), the stock environment graph that fades fog, ambient, sun, global shader values, the sky and particles, the shader coat (snow on upward faces, wet, tint, glow) a world's own shaders take, night for a baked world by tinting its baked light, and snowfall that follows each player. Also what a look can't reach (players' own objects and avatars) and its Quest budgets."
+    },
+    {
+      "name": "test-in-play-mode",
+      "description": "Use when testing a world in the Unity editor's Play mode: the page running in the editor, Visual Scripting graphs, scene checks (the kit's scene report, a kit rules check, accepting a finding) and what Play mode can't show. For the real app see test-in-the-app; for several players see test-multiplayer-locally."
+    },
+    {
+      "name": "test-in-the-app",
+      "description": "Use when a world must be tested where Play mode can't reach it (testing on a Quest): in the real Windows or Quest app, driven by an agent through the app's own MCP server (move, look, click, grab, read state and snapshots), with QA hooks in the page and the app's log."
+    },
+    {
+      "name": "test-multiplayer-locally",
+      "description": "Use when players see different things, or when testing what players share (synced objects and ownership, one-shots, space and user state, seats and attachments, late joiners) with up to four players on one computer in the Unity editor, before publishing: a test matrix of who acts when, and testing under lag and packet loss."
+    },
+    {
+      "name": "use-the-blender-pipeline",
+      "description": "Use when modelling in Blender for a world: running Blender from scripts, modelling to the kit's rules (real-world forms, welded built-ins, triangle budgets), checking a model, weighted normals on hard surfaces, and exporting FBX to Unity at the right scale. Asked as: model a detailed prop in Blender, the FBX comes in at the wrong scale."
+    },
+    {
+      "name": "write-the-page-script",
+      "description": "Use when writing a world's page script (index.html / script.js, the BS API) and anything players press, read or share through it: shared state packed into small records, late joiners seeing the game as it is now, a game that resets when the room was empty, players on different versions of the page in one room, timed events and countdowns everyone sees at once, a hello when someone joins, trigger zones and player controls; menus, buttons, settings panels with sliders, on and off switches, floating panels, spot menus that face players, radial menu buttons, cards of choices that open and close, headings, a shop with items to buy, showing what the player is holding, scoreboards and info boards with live numbers and text that fits (long names, painted frames, web page boards with rows of cards), menus in the world's own colours, words in the player's language, and what the page can reach."
+    }
+  ],
+  "asks": [
+    {
+      "ask": "a YouTube player everyone watches together",
+      "skill": "add-fire-v-player"
+    },
+    {
+      "ask": "karaoke night with a playlist players vote on",
+      "skill": "add-fire-v-player"
+    },
+    {
+      "ask": "a chess table",
+      "skill": "build-a-board-game",
+      "feature": "wireTables",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "a card game where the server deals hidden hands",
+      "skill": "build-a-board-game",
+      "feature": "serverDeals",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "arcade machines players claim and play",
+      "skill": "build-a-board-game",
+      "feature": "wireStations",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "a drop and merge arcade game",
+      "skill": "build-a-board-game",
+      "feature": "dropAndMergeGame",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "players click on an arcade machine's screen",
+      "skill": "build-a-board-game",
+      "feature": "wireScreenClicks",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "a match everyone watches that the score server replays",
+      "skill": "build-a-board-game",
+      "feature": "wireSessions",
+      "entry": "altspacevr-kit/net"
+    },
+    {
+      "ask": "my world is several kilometres across",
+      "skill": "build-a-large-world"
+    },
+    {
+      "ask": "drop in a ready-made jukebox without writing script",
+      "skill": "build-a-large-world"
+    },
+    {
+      "ask": "an outdoor landscape with hills and mesas",
+      "skill": "build-a-low-poly-landscape"
+    },
+    {
+      "ask": "the horizon looks cut off",
+      "skill": "build-a-low-poly-landscape"
+    },
+    {
+      "ask": "make a creature that walks around",
+      "skill": "build-characters"
+    },
+    {
+      "ask": "rig and animate a character",
+      "skill": "build-characters"
+    },
+    {
+      "ask": "it looks different on Quest and PC",
+      "skill": "build-for-each-device"
+    },
+    {
+      "ask": "the bundle is too big to upload",
+      "skill": "build-for-each-device"
+    },
+    {
+      "ask": "a blaster that shoots with hit effects",
+      "skill": "build-game-props-and-effects"
+    },
+    {
+      "ask": "waves of enemies without the frame rate dropping",
+      "skill": "build-game-props-and-effects"
+    },
+    {
+      "ask": "an item players keep in their inventory",
+      "skill": "build-inventory-objects"
+    },
+    {
+      "ask": "two inventory objects that find each other",
+      "skill": "build-inventory-objects"
+    },
+    {
+      "ask": "a photo booth",
+      "skill": "capture-photos-and-recordings"
+    },
+    {
+      "ask": "a wall that shows players' photos",
+      "skill": "capture-photos-and-recordings"
+    },
+    {
+      "ask": "change how high players jump and how fast they walk",
+      "skill": "configure-world-settings"
+    },
+    {
+      "ask": "stop players cheating by changing values",
+      "skill": "configure-world-settings"
+    },
+    {
+      "ask": "players slide on ice",
+      "skill": "configure-world-settings",
+      "feature": "iceGlide",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "don't draw rooms the player can't see",
+      "skill": "cull-what-cannot-be-seen"
+    },
+    {
+      "ask": "set up occlusion culling",
+      "skill": "cull-what-cannot-be-seen"
+    },
+    {
+      "ask": "players feel sick on the ramps",
+      "skill": "design-for-comfort-and-access"
+    },
+    {
+      "ask": "make it work for seated and one-handed players",
+      "skill": "design-for-comfort-and-access"
+    },
+    {
+      "ask": "let players choose snap or smooth turning",
+      "skill": "design-for-comfort-and-access",
+      "feature": "comfortSettings",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "the Unity MCP call timed out",
+      "skill": "drive-unity-with-mcp"
+    },
+    {
+      "ask": "the editor freezes when the agent runs a command",
+      "skill": "drive-unity-with-mcp"
+    },
+    {
+      "ask": "surfaces flicker where they overlap",
+      "skill": "find-visual-glitches"
+    },
+    {
+      "ask": "I can see through the ground",
+      "skill": "find-visual-glitches"
+    },
+    {
+      "ask": "build the rooms and walls from code",
+      "skill": "generate-geometry"
+    },
+    {
+      "ask": "players trip on the stairs",
+      "skill": "generate-geometry"
+    },
+    {
+      "ask": "players bump their heads on the spiral stairs",
+      "skill": "generate-geometry"
+    },
+    {
+      "ask": "blade-shaped scratches across a generated mesh",
+      "skill": "generate-geometry"
+    },
+    {
+      "ask": "generate a 3D model from a picture",
+      "skill": "generate-models"
+    },
+    {
+      "ask": "make a model from a text prompt",
+      "skill": "generate-models"
+    },
+    {
+      "ask": "add this asset pack I downloaded",
+      "skill": "import-assets"
+    },
+    {
+      "ask": "where do bought models and textures go",
+      "skill": "import-assets"
+    },
+    {
+      "ask": "players fall off the map",
+      "skill": "keep-players-in-bounds"
+    },
+    {
+      "ask": "stop people walking out of the play area",
+      "skill": "keep-players-in-bounds"
+    },
+    {
+      "ask": "the room is too dark after baking",
+      "skill": "light-a-world"
+    },
+    {
+      "ask": "light leaks through the walls",
+      "skill": "light-a-world"
+    },
+    {
+      "ask": "a TV that glows on the wall behind it",
+      "skill": "light-a-world"
+    },
+    {
+      "ask": "a door that opens",
+      "skill": "make-doors-and-lifts"
+    },
+    {
+      "ask": "an elevator between floors",
+      "skill": "make-doors-and-lifts"
+    },
+    {
+      "ask": "a sky show everyone watches at the same moment",
+      "skill": "make-doors-and-lifts",
+      "feature": "runShow",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "things players can pick up and throw",
+      "skill": "make-grabbables-and-seats"
+    },
+    {
+      "ask": "seats players sit on",
+      "skill": "make-grabbables-and-seats"
+    },
+    {
+      "ask": "a horse players can ride",
+      "skill": "make-grabbables-and-seats",
+      "feature": "wireMounts",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "custom buttons to steer a cart",
+      "skill": "make-grabbables-and-seats",
+      "feature": "rebindControls",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "a rider stuck after jumping off a horse",
+      "skill": "make-grabbables-and-seats",
+      "feature": "wireMounts",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "steer a cart with a wheel",
+      "skill": "make-grabbables-and-seats",
+      "feature": "wireSteeringWheels",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "grab the wheel to drive",
+      "skill": "make-grabbables-and-seats",
+      "feature": "wireSteeringWheels",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "only the player who spawned a horse may ride it",
+      "skill": "make-grabbables-and-seats",
+      "feature": "wireMounts",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "fade to black when players teleport",
+      "skill": "make-scene-transitions",
+      "feature": "travelVeil",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "a portal to another area",
+      "skill": "make-scene-transitions",
+      "feature": "wireAreaTravel",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "add footstep and door sounds",
+      "skill": "make-sounds"
+    },
+    {
+      "ask": "the background music is too loud",
+      "skill": "make-sounds"
+    },
+    {
+      "ask": "the world stutters on Quest",
+      "skill": "measure-performance"
+    },
+    {
+      "ask": "what is making the frame rate drop",
+      "skill": "measure-performance"
+    },
+    {
+      "ask": "I'm new to Unity, where do I start",
+      "skill": "onboard-a-new-creator"
+    },
+    {
+      "ask": "set up this computer to build worlds",
+      "skill": "onboard-a-new-creator"
+    },
+    {
+      "ask": "too many draw calls",
+      "skill": "optimize-meshes-and-materials"
+    },
+    {
+      "ask": "textures are too big",
+      "skill": "optimize-meshes-and-materials"
+    },
+    {
+      "ask": "sunlit colours look washed out and pale",
+      "skill": "optimize-meshes-and-materials"
+    },
+    {
+      "ask": "furnish this room",
+      "skill": "place-furniture-and-props"
+    },
+    {
+      "ask": "the chair is the wrong size",
+      "skill": "place-furniture-and-props"
+    },
+    {
+      "ask": "port my VRChat world",
+      "skill": "port-udon-behaviour"
+    },
+    {
+      "ask": "convert UdonSharp scripts",
+      "skill": "port-udon-behaviour"
+    },
+    {
+      "ask": "is the world ready to upload",
+      "skill": "publish-a-world"
+    },
+    {
+      "ask": "a board showing what's new in this version",
+      "skill": "publish-a-world",
+      "feature": "versionBoard",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "tell players in the room a new version is up",
+      "skill": "publish-a-world",
+      "feature": "watchForUpdates",
+      "entry": "altspacevr-kit/net"
+    },
+    {
+      "ask": "hook up ElevenLabs or Tripo for the agent",
+      "skill": "set-up-creation-services"
+    },
+    {
+      "ask": "the agent can't reach Blender",
+      "skill": "set-up-creation-services"
+    },
+    {
+      "ask": "show a menu only to the owner",
+      "skill": "share-state-and-sessions",
+      "feature": "wireVisibility",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "an admin-only menu",
+      "skill": "share-state-and-sessions",
+      "feature": "wireVisibility",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "my admin panel shows to everyone",
+      "skill": "share-state-and-sessions",
+      "feature": "wireVisibility",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "save progress",
+      "skill": "share-state-and-sessions",
+      "feature": "scoreServer",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "a leaderboard players can't cheat",
+      "skill": "share-state-and-sessions",
+      "feature": "scoreServer",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "coins players stake and win",
+      "skill": "share-state-and-sessions",
+      "feature": "creditLedger",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "give players XP",
+      "skill": "share-state-and-sessions",
+      "feature": "wireXpRewards",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "players can overwrite keys only the host should write",
+      "skill": "share-state-and-sessions",
+      "feature": "guardOwned",
+      "entry": "altspacevr-kit/net"
+    },
+    {
+      "ask": "a player presses a button and the host decides",
+      "skill": "share-state-and-sessions",
+      "feature": "wireRequests",
+      "entry": "altspacevr-kit/net"
+    },
+    {
+      "ask": "who runs the game when the host leaves",
+      "skill": "share-state-and-sessions",
+      "feature": "wireRoom",
+      "entry": "altspacevr-kit/net"
+    },
+    {
+      "ask": "what players see out the windows",
+      "skill": "show-the-outdoors-through-windows"
+    },
+    {
+      "ask": "snow falling outside the window",
+      "skill": "show-the-outdoors-through-windows"
+    },
+    {
+      "ask": "make a new empty world project",
+      "skill": "start-a-world"
+    },
+    {
+      "ask": "what are the platform's hard limits",
+      "skill": "start-a-world"
+    },
+    {
+      "ask": "is there a newer SDK",
+      "skill": "stay-current-with-the-sdk"
+    },
+    {
+      "ask": "the SDK changelog came out, bump it",
+      "skill": "stay-current-with-the-sdk"
+    },
+    {
+      "ask": "switch between day and night",
+      "skill": "switch-the-world-look",
+      "feature": "wireEnvironment",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "fireworks for a party",
+      "skill": "switch-the-world-look"
+    },
+    {
+      "ask": "try it in the editor's Play mode",
+      "skill": "test-in-play-mode"
+    },
+    {
+      "ask": "check this scene against the kit's rules",
+      "skill": "test-in-play-mode"
+    },
+    {
+      "ask": "test it on my Quest",
+      "skill": "test-in-the-app"
+    },
+    {
+      "ask": "the agent should click around in the real app",
+      "skill": "test-in-the-app"
+    },
+    {
+      "ask": "where is the app's log",
+      "skill": "test-in-the-app"
+    },
+    {
+      "ask": "players see different things",
+      "skill": "test-multiplayer-locally"
+    },
+    {
+      "ask": "test with several players on one computer",
+      "skill": "test-multiplayer-locally"
+    },
+    {
+      "ask": "model a detailed prop in Blender",
+      "skill": "use-the-blender-pipeline"
+    },
+    {
+      "ask": "the FBX comes into Unity at the wrong scale",
+      "skill": "use-the-blender-pipeline"
+    },
+    {
+      "ask": "a timed event everyone sees",
+      "skill": "write-the-page-script",
+      "feature": "runSharedEvent",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "a countdown that starts at the same time for everyone",
+      "skill": "write-the-page-script",
+      "feature": "timesSharedEvent",
+      "entry": "altspacevr-kit/net"
+    },
+    {
+      "ask": "show huge numbers like 12.5M or a billion",
+      "skill": "write-the-page-script",
+      "feature": "formatBigNumber",
+      "entry": "altspacevr-kit/math"
+    },
+    {
+      "ask": "say hello when someone joins",
+      "skill": "write-the-page-script",
+      "feature": "watchJoins",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "a menu with buttons",
+      "skill": "write-the-page-script",
+      "feature": "menu",
+      "entry": "altspacevr-kit/ui"
+    },
+    {
+      "ask": "a button that does something when pressed",
+      "skill": "write-the-page-script",
+      "feature": "button",
+      "entry": "altspacevr-kit/ui"
+    },
+    {
+      "ask": "a settings panel with a slider",
+      "skill": "write-the-page-script",
+      "feature": "slider",
+      "entry": "altspacevr-kit/ui"
+    },
+    {
+      "ask": "an on and off switch in a panel",
+      "skill": "write-the-page-script",
+      "feature": "toggle",
+      "entry": "altspacevr-kit/ui"
+    },
+    {
+      "ask": "a panel that floats beside the player",
+      "skill": "write-the-page-script",
+      "feature": "floatingPanel",
+      "entry": "altspacevr-kit/ui"
+    },
+    {
+      "ask": "a menu that turns to face players around a spot",
+      "skill": "write-the-page-script",
+      "feature": "spotMenu",
+      "entry": "altspacevr-kit/ui"
+    },
+    {
+      "ask": "buttons in the radial menu",
+      "skill": "write-the-page-script",
+      "feature": "radialMenu",
+      "entry": "altspacevr-kit/ui"
+    },
+    {
+      "ask": "a scoreboard that shows live numbers",
+      "skill": "write-the-page-script",
+      "feature": "readout",
+      "entry": "altspacevr-kit/ui"
+    },
+    {
+      "ask": "a heading on a card that counts something",
+      "skill": "write-the-page-script",
+      "feature": "title",
+      "entry": "altspacevr-kit/ui"
+    },
+    {
+      "ask": "a card of choices that opens and closes",
+      "skill": "write-the-page-script",
+      "feature": "card",
+      "entry": "altspacevr-kit/ui"
+    },
+    {
+      "ask": "a shop with items to buy",
+      "skill": "write-the-page-script",
+      "feature": "offerCard",
+      "entry": "altspacevr-kit/ui"
+    },
+    {
+      "ask": "show what the player is holding",
+      "skill": "write-the-page-script",
+      "feature": "heldItemPanel",
+      "entry": "altspacevr-kit/ui"
+    },
+    {
+      "ask": "an info board with text that fits",
+      "skill": "write-the-page-script",
+      "feature": "board",
+      "entry": "altspacevr-kit/ui"
+    },
+    {
+      "ask": "long player names overflow the board",
+      "skill": "write-the-page-script",
+      "feature": "fitBoard",
+      "entry": "altspacevr-kit/ui"
+    },
+    {
+      "ask": "the words run into the board's painted frame",
+      "skill": "write-the-page-script",
+      "feature": "boardCanvas",
+      "entry": "altspacevr-kit/ui"
+    },
+    {
+      "ask": "a web page board with rows of cards",
+      "skill": "write-the-page-script",
+      "feature": "pageCardRow",
+      "entry": "altspacevr-kit/ui"
+    },
+    {
+      "ask": "menus in my world's own colours",
+      "skill": "write-the-page-script",
+      "feature": "themeWith",
+      "entry": "altspacevr-kit/ui"
+    },
+    {
+      "ask": "text in the player's language",
+      "skill": "write-the-page-script",
+      "feature": "pageWords",
+      "entry": "altspacevr-kit/ui"
+    },
+    {
+      "ask": "the game resets when the room was empty",
+      "skill": "write-the-page-script",
+      "feature": "wireAliveStamp",
+      "entry": "altspacevr-kit/net"
+    },
+    {
+      "ask": "players on different versions of the page in one room",
+      "skill": "write-the-page-script",
+      "feature": "wireBuilds",
+      "entry": "altspacevr-kit/net"
+    },
+    {
+      "ask": "pack shared state into a small record",
+      "skill": "write-the-page-script",
+      "feature": "packRecord",
+      "entry": "altspacevr-kit/net"
+    },
+    {
+      "ask": "late joiners see the game as it is now",
+      "skill": "write-the-page-script",
+      "feature": "wireSnapshots",
+      "entry": "altspacevr-kit/net"
+    }
+  ]
+}

@@ -301,7 +301,10 @@ export const reimplementsKitFeature: StyleRule = (root, files) =>
       check
         .lines(code, raw)
         .filter((index) => !allowed(index))
-        .map((index) => `${where(root, file, index)} ${check.feature} (${check.entry}; skill ${check.skill})`),
+        .map(
+          (index) =>
+            `${where(root, file, index)}: the kit has ${check.feature} (${check.entry}) for this; see skill ${check.skill}`,
+        ),
     );
   });
 

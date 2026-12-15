@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ASKS_PER_SKILL, asksProblems, kitFeatures, readAsks, skillsFor, wordsOf } from "../scripts/skill-asks.mjs";
+import { ASKS_PER_SKILL, asksProblems, kitFeatures, readAsks } from "../scripts/skill-asks.mjs";
 import { readSkills } from "../scripts/skill-files.mjs";
+import { skillsFor, wordsOf } from "../scripts/skill-words.mjs";
 
 const skills = readSkills();
 const asks = readAsks(skills);
@@ -27,7 +28,11 @@ describe("creator asks reach their skill", () => {
   it("names a kit feature for every area of the features, net and ui entries", () => {
     const areaOf = (entry?: string, area?: string): string => `${entry}/${area}`;
     const covered = new Set(asks.filter((ask) => ask.feature).map((ask) => areaOf(ask.entry, ask.area)));
-    const areas = new Set([...kitFeatures().values()].map((feature) => areaOf(feature.entry, feature.area)));
+    const areas = new Set(
+      [...kitFeatures().values()]
+        .filter((feature) => feature.entry !== "altspacevr-kit/math")
+        .map((feature) => areaOf(feature.entry, feature.area)),
+    );
     assert.deepEqual(
       [...areas].filter((area) => !covered.has(area)),
       [],

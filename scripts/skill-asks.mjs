@@ -1,37 +1,14 @@
-// Reads skills/asks.json, the creator asks each skill owns and the kit feature that does each, and matches an ask's words to skill descriptions.
+// Reads skills/asks.json, the creator asks each skill owns and the kit feature that does each.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { kitRoot } from "./skill-files.mjs";
+import { wordsOf } from "./skill-words.mjs";
 
 const ASKS_FILE = "skills/asks.json";
 // a skill needs this many asks so an agent finds it from more than one wording
 export const ASKS_PER_SKILL = 2;
-// the page package entries whose exports are features a world's page wires
-const FEATURE_ENTRIES = ["features", "net", "ui"];
-const STOP_WORDS = new Set(
-  "a add after an and are as at be by can do does for from get how i i'm in into is it it's its make me my need of on or our so some something that the their them then there they this to too up use want we what when where which who why will with you your".split(
-    " ",
-  ),
-);
-
-const stem = (word) =>
-  word
-    .replace(/'s$/, "")
-    .replace(/ies$/, "y")
-    .replace(/(?<=(?:s|x|ch|sh))es$/, "")
-    .replace(/(?<=\w{2}[^s])s$/, "")
-    .replace(/(?<=\w{3})(?:ing|ed)$/, "")
-    .replace(/(?<=\w{2})e$/, "");
-
-export function wordsOf(text) {
-  const words = text
-    .toLowerCase()
-    .replace(/[’]/g, "'")
-    .split(/[^a-z0-9']+/)
-    .map((word) => word.replace(/^'+|'+$/g, ""))
-    .filter((word) => word && !STOP_WORDS.has(word));
-  return [...new Set(words.map(stem))];
-}
+// the page package entries whose exports are features a world's page wires; the maths are named only where an ask needs one
+const FEATURE_ENTRIES = ["features", "net", "ui", "math"];
 
 // Every value a feature entry exports, with its entry and its area: the file or folder under the entry that holds it.
 export function kitFeatures(root = kitRoot) {
@@ -80,7 +57,7 @@ export function asksProblems(registry, skills, features) {
       if (owner && owner !== skill) problems.push(`"${ask}" is claimed by ${owner} and ${skill}; an ask has one owner.`);
       owners.set(key, skill);
       if (feature !== undefined && !features.has(feature))
-        problems.push(`${skill}: "${ask}" names ${feature}, which altspacevr-kit/features, net and ui don't export.`);
+        problems.push(`${skill}: "${ask}" names ${feature}, which altspacevr-kit/features, net, ui and math don't export.`);
     }
   }
   for (const name of names) {
@@ -99,21 +76,4 @@ export function readAsks(skills, root = kitRoot) {
   return Object.entries(registry).flatMap(([skill, asks]) =>
     asks.map(({ ask, feature }) => ({ ask, skill, feature, ...(feature ? features.get(feature) : {}) })),
   );
-}
-
-// Skills ranked by the ask's words in their description, each word weighted by how few descriptions hold it.
-export function skillsFor(ask, skills) {
-  const described = skills.map((skill) => ({ name: skill.name, words: new Set(wordsOf(skill.description)) }));
-  const rarity = (word) => {
-    const holding = described.filter((skill) => skill.words.has(word)).length;
-    return holding === 0 ? 0 : Math.log(described.length / holding);
-  };
-  const askWords = wordsOf(ask);
-  return described
-    .map(({ name, words }) => {
-      const matched = askWords.filter((word) => words.has(word));
-      return { name, matched, score: matched.reduce((sum, word) => sum + rarity(word), 0) };
-    })
-    .filter((ranked) => ranked.score > 0)
-    .sort((left, right) => right.score - left.score || left.name.localeCompare(right.name));
 }

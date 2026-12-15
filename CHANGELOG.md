@@ -8,6 +8,22 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- Skill hooks for Claude Code and Codex, from one program in the kit (`altspacevr-kit-skills hook`):
+  `npx --no altspacevr-kit-skills` wires them into a world's `.claude/settings.json` and `.codex/hooks.json`, merged
+  with the world's own hooks and settings. A session starts with the kit's status line and core rule; each request
+  gets the skills that match it and, where a kit feature fits, an instruction to tell the creator the kit has a
+  solution, what it does and how it is wired, and let them choose. They never block a tool, and a hook that can't
+  read its input adds nothing and says so in one line. `"altspacevr-kit": { "skillHooks": false }` in
+  `page/package.json` turns them off on the next sync.
+- `npx --no altspacevr-kit-skills status` prints the kit version, the version the skills came from, which agents
+  have the hooks wired, and what is missing with its fix; the session's start line is the same check, plus whether
+  the session started in the world root.
+- At most once a day, the session start checks the release tags of the repository `page/` pins the kit from and,
+  when a newer release is out, hands the agent every CHANGELOG release in between, Breaking entries with their
+  migration lines, to summarize for the creator with the update steps. Offline or failed checks say nothing.
+- The world rules list the kit's features one line per area (an ask each answers, the features, their entry and
+  skill), generated from `skills/asks.json` by `npm run skills`, so an agent without hooks sees them too.
+- Asks for an admin-only menu, big numbers (`formatBigNumber`, `altspacevr-kit/math`) and seats.
 - `watchControls` takes `devices: "keyboard"` to hear the desktop keys alone.
 - Mounts: a drive graph's Send Page Message `<graph>:left` on the mount's body gets its rider off, lifts every block
   and frees the mount, as the seat tells the page nothing when a rider jumps off.
@@ -61,6 +77,12 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Changed
 
+- The world rules ask agents to tell the creator about a kit feature that fits and let them choose, rather than use
+  it unasked; `kitFeatureReport` words each line as a suggestion ("the kit has `wireVisibility` for this; see skill
+  share-state-and-sessions").
+- The sync, onboarding and start-a-world end by telling the creator to start a fresh session in the world root
+  (`cd <world> && claude`, `cd <world> && codex`), since agents load skills, rules and hooks only when a session
+  starts there.
 - **Breaking:** a mount's drive graph reads the rider's VR controller itself, and `wireMounts` reads and sends only the
   scheme's desktop keys (and whatever the world passes to `mounts.steer`), so the ride has no page lag or send-on-change
   gap. VR schemes no longer drive from the page: a page that fed `mounts.steer` from `watchControls` sends the ride

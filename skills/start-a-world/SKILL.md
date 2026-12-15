@@ -61,6 +61,12 @@ a copy ([installation](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/g
 - The Builder's checklist is the source of truth before any build; how and when to run it, from code too, is in
   [publish-a-world](../publish-a-world/SKILL.md).
 
+## Work in the world root
+
+After the first `npx --no altspacevr-kit-skills` in `page/`, the world is built only from a fresh session in its root,
+`cd <world> && claude` or `cd <world> && codex`; [onboard-a-new-creator](../onboard-a-new-creator/SKILL.md) (First-run
+check) says why.
+
 ## SDK docs
 
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.

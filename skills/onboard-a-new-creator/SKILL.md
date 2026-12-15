@@ -89,9 +89,16 @@ Report each line as passed or failed with what to do:
 - The SDK's Builder checklist runs on the saved scene ([publish-a-world](../publish-a-world/SKILL.md)).
 - The kit's skills are in `.agents/skills/` and `.claude/skills/`, and the world's `AGENTS.md`, `CLAUDE.md` and
   `GEMINI.md` lead to `.agents/altspacevr-kit/RULES.md`.
+- `npx --no altspacevr-kit-skills status` in `page/` names the kit, the skills' version and the hook wiring with no
+  problem listed.
 - Each chosen service passes its check.
 
-Then suggest a small first goal (a room with a light, a seat and a door) and the skills it will use.
+Then end the setup by telling the creator to close this session and start a fresh one in the world root:
+`cd <world> && claude` for Claude Code, `cd <world> && codex` for Codex. Both read skills, rules files and hooks from
+the folder a session starts in, when it starts, so a session started elsewhere, or the one that just synced the kit,
+works without some of them (Codex runs the world's hooks only once the folder is trusted and the hooks are reviewed in
+`/hooks`). The new session opens with the kit's status line; a problem it names comes with its fix. Suggest a small
+first goal for that session (a room with a light, a seat and a door) and the skills it will use.
 
 ## SDK docs
 

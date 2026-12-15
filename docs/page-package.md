@@ -931,6 +931,16 @@ Then copy that tag's skills into the world, where agents look for them, and agai
 npx --no altspacevr-kit-skills
 ```
 
+The same command wires the kit's skill hooks into the world's `.claude/settings.json` (Claude Code) and
+`.codex/hooks.json` (Codex), merged with the world's own hooks and settings. At the start of a session they add the
+kit's status line, its core rule and, at most once a day, news of a newer kit release; with each request they add the
+skills that match it and, where a kit feature fits, an instruction to offer that feature to the creator before building
+anything. They never block a tool. Agents load hooks and skills when a session starts in the world root, so start a
+fresh session there after the first sync. `npx --no altspacevr-kit-skills status` prints the same status line at any
+time. To turn the hooks off, set `"altspacevr-kit": { "skillHooks": false }` in `page/package.json` and sync again;
+the sync takes out the kit's wiring and leaves the world's own. Codex runs a project's hooks only once the project is
+trusted and the hooks are reviewed in `/hooks`.
+
 
 The world's checks build on the kit's:
 
@@ -941,7 +951,8 @@ The world's checks build on the kit's:
   It may also log the optional reports, which never fail it: `deviceClockReport` (Shared events, above) and
   `kitFeatureReport`, one block naming each line of page code that hand-rolls a kit feature (an owner check beside
   `SetActive` instead of `wireVisibility`, a one-shot request loop that writes shared state instead of `wireRequests`),
-  with the feature, its entry and the skill that teaches it; `kit-feature-exception: <why>` allows a line.
+  as a suggestion ("the kit has `wireVisibility` for this; see skill share-state-and-sessions") that the agent passes
+  to the creator to choose; `kit-feature-exception: <why>` allows a line.
   `reimplementsKitFeature` is the rule under it. `npm run check` runs the test, so both show before every upload.
 - `node node_modules/altspacevr-kit/checks/check-boot.mjs src --entry src/main.ts --bundle <built script>` loads every module
   without `BS` under Node's type stripper, then evaluates the bundle against a stub window.

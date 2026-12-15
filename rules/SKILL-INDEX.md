@@ -151,6 +151,7 @@ close to a row, open that skill and use that feature before writing the page's o
 | an elevator between floors | [make-doors-and-lifts](../skills/make-doors-and-lifts/SKILL.md) |  |
 | a sky show everyone watches at the same moment | [make-doors-and-lifts](../skills/make-doors-and-lifts/SKILL.md) | `runShow` (`altspacevr-kit/features`) |
 | things players can pick up and throw | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) |  |
+| seats players sit on | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) |  |
 | a horse players can ride | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireMounts` (`altspacevr-kit/features`) |
 | custom buttons to steer a cart | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `rebindControls` (`altspacevr-kit/features`) |
 | a rider stuck after jumping off a horse | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireMounts` (`altspacevr-kit/features`) |
@@ -162,6 +163,7 @@ close to a row, open that skill and use that feature before writing the page's o
 | port my VRChat world | [port-udon-behaviour](../skills/port-udon-behaviour/SKILL.md) |  |
 | convert UdonSharp scripts | [port-udon-behaviour](../skills/port-udon-behaviour/SKILL.md) |  |
 | show a menu only to the owner | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `wireVisibility` (`altspacevr-kit/features`) |
+| an admin-only menu | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `wireVisibility` (`altspacevr-kit/features`) |
 | my admin panel shows to everyone | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `wireVisibility` (`altspacevr-kit/features`) |
 | save progress | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `scoreServer` (`altspacevr-kit/features`) |
 | a leaderboard players can't cheat | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `scoreServer` (`altspacevr-kit/features`) |
@@ -172,6 +174,7 @@ close to a row, open that skill and use that feature before writing the page's o
 | who runs the game when the host leaves | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `wireRoom` (`altspacevr-kit/net`) |
 | a timed event everyone sees | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `runSharedEvent` (`altspacevr-kit/features`) |
 | a countdown that starts at the same time for everyone | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `timesSharedEvent` (`altspacevr-kit/net`) |
+| show huge numbers like 12.5M or a billion | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `formatBigNumber` (`altspacevr-kit/math`) |
 | say hello when someone joins | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `watchJoins` (`altspacevr-kit/features`) |
 | a menu with buttons | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `menu` (`altspacevr-kit/ui`) |
 | a button that does something when pressed | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `button` (`altspacevr-kit/ui`) |

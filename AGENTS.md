@@ -15,12 +15,19 @@ Do these in order, whichever agent you are. Every step is reading files, plus co
    Unity tools: `npm install altspacevr-kit@git+https://github.com/<account>/AltspaceVR-Kit.git#vX.Y.Z`, with the
    account and tag from the link you were given.
 3. In `page/`, run `npx --no altspacevr-kit-skills` (again after every pin move). It copies the skills into
-   `.agents/skills/` and `.claude/skills/`, the world rules and skill index into `.agents/altspacevr-kit/RULES.md`, and
-   adds an `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` that point at those rules where the world has none.
-4. Read `.agents/altspacevr-kit/RULES.md` whole. From then on, before every task, open each skill whose index line or
-   Asked for row matches it (the index links each skill's file), and say which skill and kit feature you are using,
-   or that none fits and why.
-5. No shell, only this link (a chat, a project that reads the repository)? Read [rules/WORLD.md](rules/WORLD.md) and
+   `.agents/skills/` and `.claude/skills/`, the world rules and skill index into `.agents/altspacevr-kit/RULES.md`,
+   adds an `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` that point at those rules where the world has none, and wires the
+   kit's hooks for Claude Code (`.claude/settings.json`) and Codex (`.codex/hooks.json`), merged with the world's own.
+4. Tell the creator to start a fresh session in the world root before building anything: `cd <world> && claude` or
+   `cd <world> && codex`. Agents read skills, rules files and hooks from the folder a session starts in, when it
+   starts, so this session, which synced the kit partway through, and any session started in a parent folder, run
+   without some of them.
+5. In that session, read `.agents/altspacevr-kit/RULES.md` whole. The hooks open each session with a status line to
+   show the creator; without hooks, run `npx --no altspacevr-kit-skills status` in `page/` and show its line instead.
+   Before every task, open each skill whose index line or Asked for row matches it (the index links each skill's
+   file). When a kit feature does what the creator asks, tell them the kit has a solution, what it does and how it is
+   wired, and let them choose before building anything of your own.
+6. No shell, only this link (a chat, a project that reads the repository)? Read [rules/WORLD.md](rules/WORLD.md) and
    [rules/SKILL-INDEX.md](rules/SKILL-INDEX.md) here, open each matching `skills/<name>/SKILL.md` straight from this
    repository, and give the creator steps 2 and 3 to run.
 <!-- /agent-steps -->
@@ -54,6 +61,9 @@ Do these in order, whichever agent you are. Every step is reading files, plus co
   `.agents/altspacevr-kit/RULES.md`, linking each skill to the installed SDK's own docs where the world has them. A
   world missing `AGENTS.md`, `CLAUDE.md` or `GEMINI.md` gets the template's, which point at those rules; a world's own
   is left as it is, and named when it never mentions the rules.
+  The sync also wires the kit's skill hooks for Claude Code and Codex ([docs/page-package.md](docs/page-package.md), Using
+  it from a world, says what they add and how to turn them off); `npx --no altspacevr-kit-skills status` shows what
+  loaded.
   `npx --no -- altspacevr-kit-skills --check` fails when the page's kit, the synced skills and the Unity package disagree.
   `--no` runs only the kit installed in `page/`, never a package of that name fetched from the registry, and `--` keeps
   npm from taking the flags after it as its own.

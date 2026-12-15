@@ -1,0 +1,290 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, describe, it } from "node:test";
+import { fakeFetch } from "./support/fakeFetch.ts";
+
+const kitRoot = path.resolve(import.meta.dirname, "..");
+const script = path.join(kitRoot, "scripts", "sync-skills.mjs");
+const kitVersion: string = JSON.parse(fs.readFileSync(path.join(kitRoot, "package.json"), "utf8")).version;
+const made: string[] = [];
+
+type Agent = "claude" | "codex";
+
+function tempFolder(): string {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "kit-hooks-"));
+  made.push(folder);
+  return folder;
+}
+
+function put(root: string, name: string, text: string): void {
+  fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
+  fs.writeFileSync(path.join(root, name), text);
+}
+
+// a world the kit has synced its rules into, which is all the hooks look for
+function bareWorld(parent = tempFolder()): string {
+  const root = path.join(parent, "world");
+  put(root, ".agents/altspacevr-kit/RULES.md", "rules\n");
+  return root;
+}
+
+function syncedWorld(): string {
+  const root = bareWorld();
+  const synced = spawnSync(process.execPath, [script, "--to", root], { encoding: "utf8" });
+  assert.equal(synced.status, 0, synced.stderr);
+  return root;
+}
+
+// each agent's own input shape, as its hooks docs give it
+function hookInput(agent: Agent, event: string, cwd: string, extra: Record<string, string> = {}): string {
+  const common = { session_id: "session-1", transcript_path: path.join(cwd, "t.jsonl"), cwd, hook_event_name: event };
+  const own = agent === "claude" ? { permission_mode: "default" } : { model: "a-model", turn_id: "turn-1" };
+  return JSON.stringify({ ...common, ...own, ...extra });
+}
+
+function hook(agent: Agent, input: string, preload: string[] = []): { status: number | null; stdout: string } {
+  const run = spawnSync(process.execPath, [...preload, script, "hook", agent], { input, encoding: "utf8" });
+  return { status: run.status, stdout: run.stdout };
+}
+
+function context(agent: Agent, input: string, preload: string[] = []): string {
+  const { status, stdout } = hook(agent, input, preload);
+  assert.equal(status, 0);
+  return stdout === "" ? "" : JSON.parse(stdout).hookSpecificOutput.additionalContext;
+}
+
+function status(root: string): { status: number | null; stdout: string } {
+  return spawnSync(process.execPath, [script, "status", "--to", root], { encoding: "utf8" });
+}
+
+afterEach(() => {
+  for (const folder of made.splice(0)) fs.rmSync(folder, { recursive: true, force: true });
+});
+
+const ASKS: { prompt: string; feature: string | null; skill: string }[] = [
+  { prompt: "I want players to ride a horse", feature: "wireMounts", skill: "make-grabbables-and-seats" },
+  { prompt: "make an admin-only menu", feature: "wireVisibility", skill: "share-state-and-sessions" },
+  { prompt: "save the players' progress", feature: "scoreServer", skill: "share-state-and-sessions" },
+  { prompt: "add a leaderboard", feature: "scoreServer", skill: "share-state-and-sessions" },
+  { prompt: "a timed event everyone sees at once", feature: "runSharedEvent", skill: "write-the-page-script" },
+  { prompt: "let them steer with a steering wheel", feature: "wireSteeringWheels", skill: "make-grabbables-and-seats" },
+  { prompt: "add a door to the kitchen", feature: null, skill: "make-doors-and-lifts" },
+  { prompt: "show big numbers like a billion coins", feature: "formatBigNumber", skill: "write-the-page-script" },
+  { prompt: "make the floor icy so players slide", feature: "iceGlide", skill: "configure-world-settings" },
+  { prompt: "add seats players can sit on", feature: null, skill: "make-grabbables-and-seats" },
+];
+
+describe("the prompt hook offers the kit's own solution", () => {
+  for (const agent of ["claude", "codex"] as const) {
+    for (const { prompt, feature, skill } of ASKS) {
+      it(`${agent}: "${prompt}" names ${feature ?? "no feature"} and ${skill}`, () => {
+        const root = bareWorld();
+        const text = context(agent, hookInput(agent, "UserPromptSubmit", root, { prompt }));
+        assert.ok(text.includes(`skills/${skill}/SKILL.md`) || text.includes(`--- ${skill} `), text);
+        if (feature) {
+          assert.ok(text.includes(`\`${feature}\``), text);
+          assert.match(text, /tell the creator there's a solution in the kit/);
+        } else assert.doesNotMatch(text, /solution in the kit/);
+      });
+    }
+  }
+
+  it("adds nothing to a request no skill covers", () => {
+    assert.equal(context("claude", hookInput("claude", "UserPromptSubmit", bareWorld(), { prompt: "commit this" })), "");
+  });
+
+  it("keeps the added context under the agents' cut-off", () => {
+    const text = context(
+      "codex",
+      hookInput("codex", "UserPromptSubmit", bareWorld(), { prompt: "a horse with a steering wheel" }),
+    );
+    assert.ok(text.length < 10_000, `${text.length} characters`);
+  });
+
+  it("passes events it doesn't handle and fails open on input it can't read, in one line", () => {
+    const root = bareWorld();
+    assert.deepEqual(hook("claude", hookInput("claude", "PreToolUse", root, { tool_name: "Write" })), { status: 0, stdout: "" });
+    for (const input of ["not json", "{}", JSON.stringify({ hook_event_name: "UserPromptSubmit", cwd: root })]) {
+      const { status: code, stdout } = hook("codex", input);
+      assert.equal(code, 0);
+      const { systemMessage } = JSON.parse(stdout);
+      assert.match(systemMessage, /could not read this event/);
+      assert.doesNotMatch(systemMessage, /\n/);
+    }
+  });
+});
+
+describe("the session start line", () => {
+  it("reports everything in order for a session at the synced world's root", () => {
+    const root = syncedWorld();
+    const text = context("claude", hookInput("claude", "SessionStart", root, { source: "startup" }));
+    assert.match(text, new RegExp(`AltspaceVR-Kit ${kitVersion}: skills synced from kit ${kitVersion}`));
+    assert.match(
+      text,
+      /hooks wired for Claude Code and Codex, active in this Claude Code session; working folder is the world root\./,
+    );
+    assert.match(text, /Before any task, open every skill/);
+    assert.doesNotMatch(text, /restart/);
+  });
+
+  it("tells a session in the folder above a world to restart in it", () => {
+    const parent = tempFolder();
+    const root = bareWorld(parent);
+    const text = context("codex", hookInput("codex", "SessionStart", parent, { source: "startup" }));
+    assert.ok(text.includes(`session started outside the world folder: restart in ${root}`), text);
+    assert.match(text, /cd "<world>" && codex/);
+  });
+
+  it("tells a session in a world's subfolder to restart at the world root", () => {
+    const root = syncedWorld();
+    const page = path.join(root, "page");
+    fs.mkdirSync(page, { recursive: true });
+    const text = context("claude", hookInput("claude", "SessionStart", page, { source: "startup" }));
+    assert.ok(text.includes(`session started outside the world root: restart in ${root}`), text);
+    assert.ok(text.includes(`cd "${root}" && claude`), text);
+  });
+});
+
+describe("the status command", () => {
+  it("names the kit, the skills' version and both agents' wiring in a synced world", () => {
+    const result = status(syncedWorld());
+    assert.equal(result.status, 0);
+    assert.equal(
+      result.stdout.trim(),
+      `AltspaceVR-Kit ${kitVersion}: skills synced from kit ${kitVersion}; hooks wired for Claude Code and Codex.`,
+    );
+  });
+
+  it("names each missing piece with its fix", () => {
+    const unsynced = status(bareWorld());
+    assert.equal(unsynced.status, 1);
+    assert.match(unsynced.stdout, /skills not synced into \.agents\/skills: run npx --no altspacevr-kit-skills in page\//);
+    assert.match(unsynced.stdout, /hooks not wired: run npx --no altspacevr-kit-skills in page\/, then start a fresh session/);
+
+    const stale = syncedWorld();
+    put(stale, ".claude/skills/.altspacevr-kit-skills.json", JSON.stringify({ kit: "0.0.1", skills: [] }));
+    assert.match(status(stale).stdout, /skills in \.claude\/skills came from kit 0\.0\.1, not the installed one/);
+  });
+});
+
+describe("wiring the hooks into a world", () => {
+  it("merges into the world's own settings, replaces only its own on a resync, and leaves when switched off", () => {
+    const root = bareWorld();
+    const own = {
+      permissions: { allow: ["Bash(ls)"] },
+      hooks: { SessionStart: [{ hooks: [{ type: "command", command: "echo own" }] }] },
+    };
+    put(root, ".claude/settings.json", JSON.stringify(own));
+    for (let run = 0; run < 2; run++) assert.equal(spawnSync(process.execPath, [script, "--to", root]).status, 0);
+    const claude = JSON.parse(fs.readFileSync(path.join(root, ".claude/settings.json"), "utf8"));
+    assert.deepEqual(claude.permissions, own.permissions);
+    assert.equal(claude.hooks.SessionStart.length, 2);
+    assert.deepEqual(claude.hooks.SessionStart[0], own.hooks.SessionStart[0]);
+    assert.deepEqual(claude.hooks.SessionStart[1].hooks[0].args.slice(1), ["hook", "claude"]);
+    assert.equal(claude.hooks.UserPromptSubmit.length, 1);
+    const codex = JSON.parse(fs.readFileSync(path.join(root, ".codex/hooks.json"), "utf8"));
+    assert.match(codex.hooks.UserPromptSubmit[0].hooks[0].command, /^node "\$\(git rev-parse --show-toplevel\)\/.+" hook codex$/);
+
+    put(root, "page/package.json", JSON.stringify({ "altspacevr-kit": { skillHooks: false } }));
+    const off = spawnSync(process.execPath, [script, "--to", root], { encoding: "utf8" });
+    assert.match(off.stdout, /Skill hooks are off/);
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, ".claude/settings.json"), "utf8")), own);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(root, ".codex/hooks.json"), "utf8")).hooks, undefined);
+  });
+
+  it("writes nothing to a settings file it can't read and says how to fix it", () => {
+    const root = bareWorld();
+    put(root, ".codex/hooks.json", "{ broken");
+    const result = spawnSync(process.execPath, [script, "--to", root], { encoding: "utf8" });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /hooks\.json is not valid JSON/);
+    assert.equal(fs.readFileSync(path.join(root, ".codex/hooks.json"), "utf8"), "{ broken");
+  });
+
+  it("prints how to start a fresh session in the world root after a sync", () => {
+    const root = bareWorld();
+    const result = spawnSync(process.execPath, [script, "--to", root], { encoding: "utf8" });
+    assert.ok(
+      result.stdout.includes(`cd "${root.split(path.sep).join("/")}" && claude`) ||
+        result.stdout.includes(`cd "${root}" && claude`),
+    );
+    assert.match(result.stdout, /&& codex/);
+  });
+});
+
+describe("the kit update check at session start", () => {
+  const [major, minor] = kitVersion.split(".").map(Number);
+  const later = [1, 2, 3].map((step) => `${major}.${minor! + step}.0`);
+  const api = "https://api.github.com/repos/example/AltspaceVR-Kit/tags?per_page=100";
+  const raw = (version: string): string => `https://raw.githubusercontent.com/example/AltspaceVR-Kit/v${version}/CHANGELOG.md`;
+  const changelog = [
+    "# Changelog",
+    "",
+    "## [Unreleased]",
+    "",
+    `## [${later[2]}] - 2027-01-03`,
+    "",
+    "### Added",
+    "",
+    "- Third release adds fireworks.",
+    "",
+    `## [${later[1]}] - 2027-01-02`,
+    "",
+    "### Changed",
+    "",
+    "- **Breaking:** `wireThing` takes `bodies`.",
+    "  To migrate: pass the bodies.",
+    "",
+    `## [${later[0]}] - 2027-01-01`,
+    "",
+    "### Fixed",
+    "",
+    "- First release fixes the stairs.",
+    "",
+    `## [${kitVersion}] - 2026-12-14`,
+    "",
+    "- The installed release.",
+  ].join("\n");
+
+  function pinnedWorld(): string {
+    const root = bareWorld();
+    put(
+      root,
+      "page/package.json",
+      JSON.stringify({ dependencies: { "altspacevr-kit": `git+https://github.com/example/AltspaceVR-Kit.git#v${kitVersion}` } }),
+    );
+    return root;
+  }
+
+  const start = (root: string, preload: string[]): string =>
+    context("claude", hookInput("claude", "SessionStart", root, { source: "startup" }), preload);
+
+  it("reports every skipped release with its breaking change and migration, then waits a day", () => {
+    const root = pinnedWorld();
+    const tags = [kitVersion, ...later].map((version) => ({ name: `v${version}` }));
+    const preload = fakeFetch(tempFolder(), { [api]: { body: JSON.stringify(tags) }, [raw(later[2]!)]: { body: changelog } });
+    const text = start(root, preload);
+    assert.match(text, /a kit update is out/);
+    for (const version of later) assert.ok(text.includes(`## [${version}]`), version);
+    assert.ok(!text.includes(`## [${kitVersion}]`));
+    assert.match(text, /\*\*Breaking:\*\* `wireThing` takes `bodies`\.\n {2}To migrate: pass the bodies\./);
+    assert.ok(text.includes(`npm install git+https://github.com/example/AltspaceVR-Kit.git#v${later[2]}`));
+    assert.doesNotMatch(start(root, preload), /kit update/);
+
+    const cache = path.join(root, ".agents/altspacevr-kit/update-check.json");
+    fs.writeFileSync(cache, JSON.stringify({ checkedAt: Date.now() - 25 * 60 * 60 * 1000 }));
+    assert.match(start(root, preload), /a kit update is out/);
+  });
+
+  it("says nothing when the world has the latest release or the check can't reach GitHub", () => {
+    const current = fakeFetch(tempFolder(), { [api]: { body: JSON.stringify([{ name: `v${kitVersion}` }]) } });
+    assert.doesNotMatch(start(pinnedWorld(), current), /kit update/);
+    const offline = fakeFetch(tempFolder(), {});
+    const root = pinnedWorld();
+    assert.doesNotMatch(start(root, offline), /kit update/);
+    assert.ok(fs.existsSync(path.join(root, ".agents/altspacevr-kit/update-check.json")));
+  });
+});

@@ -3,18 +3,91 @@
 Synced into each world by `npx --no altspacevr-kit-skills` (in `page/`) with the kit's skills, so a world's rules follow its kit pin.
 A world's own `AGENTS.md` adds what only that world needs.
 
+## Start in the world root
+
+Agents read skills, rules and hooks from the folder a session starts in, when it starts. Work on this world only in a
+session started at its root (the folder holding `page/`, `Assets/` and `.agents/`): `cd <world> && claude` for Claude
+Code, `cd <world> && codex` for Codex. A session started in a parent folder or a subfolder of the world, or one that
+ran `npx --no altspacevr-kit-skills` for the first time partway through, runs without some of them: tell the creator
+so, name the world root, and ask them to start a fresh session there before building anything.
+
+Show the creator the kit's status line at the start of your first reply: the hooks give it at the start of each
+session; without them (another agent, or hooks off) run `npx --no altspacevr-kit-skills status` in `page/` and show its
+output. It names the kit version, the skills' version, the hook wiring and the working folder, or what is missing with
+its fix.
+
 ## Skills
 
 The kit's skills sit in `.agents/skills/<name>/SKILL.md` (and a copy in `.claude/skills/`). Each starts with a one-line
 description of when to read it, and the Skill index at the end of this file lists them all by topic, with each
-skill's file. Before any task, open every skill whose line in the index matches it, by reading its file: no agent's
-skill loader is needed. They are synced from the pinned kit and git-ignored; this world's own skills sit beside them
-and are tracked.
+skill's file. <!-- core-rule -->Before any task, open every skill whose line in the index matches it, by reading its
+file, and when a kit feature does what the creator asks, tell them about it and how it works before building anything
+of your own.<!-- /core-rule --> No agent's skill loader is needed. They are synced from the pinned kit and git-ignored;
+this world's own skills sit beside them and are tracked.
 
-Before writing any page feature (anything players see, press, share or are timed by), name the skill and the kit
-feature that does it, from the index's Asked for table or the skill itself, or say that none fits and why. When one
-fits, use the kit's feature: one written again by hand misses what the kit already handles (a room not yet known, a
-host that changes, a clock another player doesn't share).
+Before writing any page feature (anything players see, press, share or are timed by), look for the kit's feature for
+it in the list below, the index's Asked for table or the skill itself. When one fits, tell the creator there's a
+solution in the kit: name the feature and its skill, say in a sentence or two what it does and how it is wired, and
+what it already handles that a version written by hand would miss (a room not yet known, a host that changes, a clock
+another player doesn't share). Then let the creator choose, and follow their choice. When none fits, say so and why.
+
+Kit features by what creators ask (each line: an ask it answers, the features, their entry, the skill that explains
+them):
+
+<!-- kit-features -->
+- players slide on ice: `iceGlide` (`altspacevr-kit/features`), [configure-world-settings](../skills/configure-world-settings/SKILL.md)
+- let players choose snap or smooth turning: `comfortSettings` (`altspacevr-kit/features`), [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md)
+- switch between day and night: `wireEnvironment` (`altspacevr-kit/features`), [switch-the-world-look](../skills/switch-the-world-look/SKILL.md)
+- a chess table: `wireTables`, `serverDeals` (`altspacevr-kit/features`), [build-a-board-game](../skills/build-a-board-game/SKILL.md)
+- arcade machines players claim and play: `wireStations` (`altspacevr-kit/features`), [build-a-board-game](../skills/build-a-board-game/SKILL.md)
+- a drop and merge arcade game: `dropAndMergeGame` (`altspacevr-kit/features`), [build-a-board-game](../skills/build-a-board-game/SKILL.md)
+- players click on an arcade machine's screen: `wireScreenClicks` (`altspacevr-kit/features`), [build-a-board-game](../skills/build-a-board-game/SKILL.md)
+- a match everyone watches that the score server replays: `wireSessions` (`altspacevr-kit/net`), [build-a-board-game](../skills/build-a-board-game/SKILL.md)
+- a sky show everyone watches at the same moment: `runShow` (`altspacevr-kit/features`), [make-doors-and-lifts](../skills/make-doors-and-lifts/SKILL.md)
+- a horse players can ride: `wireMounts`, `wireSteeringWheels` (`altspacevr-kit/features`), [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md)
+- custom buttons to steer a cart: `rebindControls` (`altspacevr-kit/features`), [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md)
+- fade to black when players teleport: `travelVeil` (`altspacevr-kit/features`), [make-scene-transitions](../skills/make-scene-transitions/SKILL.md)
+- a portal to another area: `wireAreaTravel` (`altspacevr-kit/features`), [make-scene-transitions](../skills/make-scene-transitions/SKILL.md)
+- show a menu only to the owner: `wireVisibility` (`altspacevr-kit/features`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
+- save progress: `scoreServer` (`altspacevr-kit/features`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
+- coins players stake and win: `creditLedger` (`altspacevr-kit/features`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
+- give players XP: `wireXpRewards` (`altspacevr-kit/features`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
+- players can overwrite keys only the host should write: `guardOwned` (`altspacevr-kit/net`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
+- a player presses a button and the host decides: `wireRequests` (`altspacevr-kit/net`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
+- who runs the game when the host leaves: `wireRoom` (`altspacevr-kit/net`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
+- a timed event everyone sees: `runSharedEvent` (`altspacevr-kit/features`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- a countdown that starts at the same time for everyone: `timesSharedEvent` (`altspacevr-kit/net`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- show huge numbers like 12.5M or a billion: `formatBigNumber` (`altspacevr-kit/math`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- say hello when someone joins: `watchJoins` (`altspacevr-kit/features`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- a menu with buttons: `menu` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- a button that does something when pressed: `button` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- a settings panel with a slider: `slider` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- an on and off switch in a panel: `toggle` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- a panel that floats beside the player: `floatingPanel` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- a menu that turns to face players around a spot: `spotMenu` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- buttons in the radial menu: `radialMenu` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- a scoreboard that shows live numbers: `readout` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- a heading on a card that counts something: `title` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- a card of choices that opens and closes: `card` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- a shop with items to buy: `offerCard` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- show what the player is holding: `heldItemPanel` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- an info board with text that fits: `board` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- long player names overflow the board: `fitBoard` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- the words run into the board's painted frame: `boardCanvas` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- a web page board with rows of cards: `pageCardRow` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- menus in my world's own colours: `themeWith` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- text in the player's language: `pageWords` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- the game resets when the room was empty: `wireAliveStamp` (`altspacevr-kit/net`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- players on different versions of the page in one room: `wireBuilds` (`altspacevr-kit/net`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- pack shared state into a small record: `packRecord` (`altspacevr-kit/net`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- late joiners see the game as it is now: `wireSnapshots` (`altspacevr-kit/net`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- a board showing what's new in this version: `versionBoard` (`altspacevr-kit/features`), [publish-a-world](../skills/publish-a-world/SKILL.md)
+- tell players in the room a new version is up: `watchForUpdates` (`altspacevr-kit/net`), [publish-a-world](../skills/publish-a-world/SKILL.md)
+<!-- /kit-features -->
+
+In Claude Code and Codex, the kit's hooks add the same at the start of each session and with each request: the
+matching skills, and the kit features to offer. They run from the world root only after a fresh session there; a
+creator who wants them off sets `"altspacevr-kit": { "skillHooks": false }` in `page/package.json` and syncs again.
 
 A skill keeps the method; the SDK's docs keep every fact the SDK owns (versions, limits, sizes, layers, menus, APIs), and
 a world's own skills and notes follow the same rule. Before relying on a component field, limit, layer rule or
