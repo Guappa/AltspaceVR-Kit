@@ -3,6 +3,8 @@ import { isRefused, type Refused, refuse } from "./refusals.ts";
 export const ROLE_TOKEN_ISSUER = "https://altvr.app";
 export const ROLE_TOKEN_KEYS = "https://altvr.app/sq/v2/worlds/role-token/jwks";
 export const ROLE_TOKEN_TYPE = "sq-world-role+jwt";
+// SideQuest's clock and the host's may differ by a few seconds, so a token issued just now isn't refused as not yet valid
+export const CLOCK_SKEW_SECONDS = 60;
 
 // jose checks expiry with the signature, and names an expired token by this code
 const JOSE_EXPIRED = "ERR_JWT_EXPIRED";
@@ -40,10 +42,11 @@ function signatureRefusal(error: unknown): Refused {
 function readClaims(payload: unknown, worldId: string, nowSeconds: number): (Identity & { nonce: string }) | Refused {
   if (typeof payload !== "object" || payload === null) return refuse("token-invalid");
   const claims = payload as Record<string, unknown>;
-  const { iss, aud, exp, sub, role, staff, nonce } = claims;
+  const { iss, aud, exp, nbf, sub, role, staff, nonce } = claims;
   if (iss !== ROLE_TOKEN_ISSUER || typeof sub !== "string" || sub === "" || !isRole(role)) return refuse("token-invalid");
   const audiences = Array.isArray(aud) ? aud : [aud];
   if (!audiences.includes(`sq-world:${worldId}`)) return refuse("token-wrong-world");
+  if (nbf !== undefined && (typeof nbf !== "number" || nbf - CLOCK_SKEW_SECONDS > nowSeconds)) return refuse("token-invalid");
   if (typeof exp !== "number" || exp <= nowSeconds) return refuse("token-expired");
   if (typeof nonce !== "string") return refuse("nonce-unknown");
   return { player: sub, role, staff: staff === true, nonce };

@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { type BoardEntry, placeOnBoard, rankOf } from "../template/score-server/src/core/board.ts";
-import { identify, ROLE_TOKEN_ISSUER, type TokenChecks } from "../template/score-server/src/core/claims.ts";
+import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
+import { identify, ROLE_TOKEN_ISSUER, ROLE_TOKEN_TYPE, type TokenChecks } from "../template/score-server/src/core/claims.ts";
 import { declaredLengthRefusal } from "../template/score-server/src/core/keeper.ts";
 import { NONCE_LIFE_MS, nonceBook, RUN_LIFE_MS, type SpentNonces } from "../template/score-server/src/core/nonces.ts";
 import { exactOrigin } from "../template/score-server/src/core/origin.ts";
 import { boardName, readRunRequest, readSaveRequest, SAVE_CAP_BYTES } from "../template/score-server/src/core/requests.ts";
 import { countRun, emptyRecord, type GameDefinition, type PlayerRecord } from "../template/score-server/src/core/runs.ts";
+import { signatureVerifier } from "../template/score-server/src/roleKeys.ts";
 
 const NOW = Date.UTC(2026, 11, 10, 12);
 const SECRET = "a-test-secret-of-at-least-32-characters";
@@ -170,6 +172,25 @@ describe("the role token", () => {
     assert.deepEqual(await identify("token", checksFor(claims({ exp: NOW / 1000 - 1 }))), { refused: "token-expired" });
     const forged = { ...checksFor(claims()), verifySignature: () => Promise.reject(new Error("signature verification failed")) };
     assert.deepEqual(await identify("token", forged), { refused: "token-invalid" });
+  });
+
+  it("refuses a token not yet valid past a minute's clock skew, and takes one within it", async () => {
+    assert.deepEqual(await identify("token", checksFor(claims({ nbf: NOW / 1000 + 300 }))), { refused: "token-invalid" });
+    assert.deepEqual(await identify("token", checksFor(claims({ nbf: "soon" }))), { refused: "token-invalid" });
+    assert.equal("refused" in (await identify("token", checksFor(claims({ nbf: NOW / 1000 + 10 })))), false);
+  });
+
+  it("verifies a signed token whose issuer's clock runs a few seconds ahead of the server's", async () => {
+    const { publicKey, privateKey } = await generateKeyPair("ES256");
+    const keys = createLocalJWKSet({ keys: [{ ...(await exportJWK(publicKey)), kid: "ahead", alg: "ES256" }] });
+    const ahead = Math.floor(Date.now() / 1000) + 10;
+    const token = await new SignJWT({ nonce: "n1" })
+      .setProtectedHeader({ alg: "ES256", typ: ROLE_TOKEN_TYPE, kid: "ahead" })
+      .setNotBefore(ahead)
+      .setIssuedAt(ahead)
+      .setExpirationTime(ahead + 300)
+      .sign(privateKey);
+    assert.equal(((await signatureVerifier(keys)(token)) as { nonce: string }).nonce, "n1");
   });
 
   it("tells keys it couldn't fetch from a forged token, so the page may try again", async () => {
