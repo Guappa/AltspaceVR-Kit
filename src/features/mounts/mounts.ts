@@ -237,7 +237,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   // a page loaded mid-ride finds the seat taken and the graph's inputs where the last page left them
   const letGoFromBefore = (mount: number, ride: number): void => {
     console.log(TEXT.mounts.notAsked(mount));
-    void tell(mount, "ride", 0);
+    unseated = tell(mount, "ride", 0);
     for (const intent of DRIVE_INTENTS) void tell(mount, intent, 0);
     requests.send({ mount, want: "leave", ride });
   };

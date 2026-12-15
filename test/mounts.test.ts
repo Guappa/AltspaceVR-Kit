@@ -23,6 +23,8 @@ import {
 } from "./support/fakeRoom.ts";
 import { type GraphMessage, recordGraphMessages } from "./support/graphMessages.ts";
 
+type SendToGraph = (id: string, data: unknown) => Promise<void>;
+
 const TIMING = { beatSeconds: 2, silentReleaseAfterSeconds: 8, homeAfterSeconds: 30 };
 const GRAPHS = ["mount-a", "mount-b"];
 const KEY_CODES = {
@@ -88,7 +90,13 @@ const BLOCKERS = [
 const STEER_BLOCKS = ["SetBlockLeftThumbstick", "SetBlockRightPrimary", "SetBlockRightSecondary"];
 
 // the app's side of one page's scene: the graphs it messages and the blocks it holds, minus any setter an older app lacks
-function wire(world: Stable, page: FakePage, options: Partial<MountOptions> = {}, lacking: string[] = []): Promise<Mounts> {
+function wire(
+  world: Stable,
+  page: FakePage,
+  options: Partial<MountOptions> = {},
+  lacking: string[] = [],
+  around: (send: SendToGraph) => SendToGraph = (send) => send,
+): Promise<Mounts> {
   world.graph.set(page.uid, []);
   world.blocked.set(page.uid, new Set());
   world.blockCalls.set(page.uid, []);
@@ -106,7 +114,7 @@ function wire(world: Stable, page: FakePage, options: Partial<MountOptions> = {}
     },
   ]);
   Object.assign(page.scene, {
-    SendToVisualScripting: recordGraphMessages(world.graph.get(page.uid)!),
+    SendToVisualScripting: around(recordGraphMessages(world.graph.get(page.uid)!)),
     ...Object.fromEntries(setters),
   });
   for (const setter of lacking) Reflect.deleteProperty(page.scene, setter);
@@ -133,13 +141,13 @@ async function stable(count: number, options: Partial<MountOptions> = {}): Promi
 }
 
 // the player's page loads again while they stay in the world, as a reload does
-async function reload(world: Stable, index: number): Promise<void> {
+async function reload(world: Stable, index: number, around?: (send: SendToGraph) => SendToGraph): Promise<void> {
   const old = world.pages[index]!;
   old.dead = true;
   world.network.members = world.network.members.filter((member) => member.uid !== old.uid);
   const page = await join(world.network, playerOf(index), BUILD);
   world.pages[index] = page;
-  world.mounts[index] = await wire(world, page);
+  world.mounts[index] = await wire(world, page, {}, [], around);
 }
 
 const act = (page: FakePage, work: () => unknown): Promise<unknown> => runAs(page, work);
@@ -746,6 +754,13 @@ describe("a new visit", () => {
     assertUnseatedBeforeHome(world);
   });
 
+  it("waits on the unseating a page loaded mid-ride sends, and settles after both", async () => {
+    const world = await mounted(2, 1);
+    await reload(world, 1, slowRides);
+    assert.deepEqual(await resetSettles(world, 0, 500, 1000, 1), [false, true]);
+    assertUnseatedBeforeHome(world, 1);
+  });
+
   it("settles only once the host's freed record has landed, so resetGame can keep a leaving page alive for it", async () => {
     const world = await mounted(2, 1);
     crash(world.network, world.pages[1]!.uid);
@@ -792,11 +807,17 @@ describe("a new visit", () => {
 });
 
 // resets the host's visit with its mount writes delayed, and says whether the reset settled before and after they land
-async function resetSettles(world: Stable, delayMs: number, beforeMs: number, afterMs: number): Promise<[boolean, boolean]> {
+async function resetSettles(
+  world: Stable,
+  delayMs: number,
+  beforeMs: number,
+  afterMs: number,
+  index = 0,
+): Promise<[boolean, boolean]> {
   const { network, pages, mounts } = world;
   network.writeDelay = (page, path) => (page === pages[0] && path.startsWith("stable.mounts") ? delayMs : 0);
   let settled = false;
-  void act(pages[0]!, () => mounts[0]!.newVisit()).then(() => {
+  void act(pages[index]!, () => mounts[index]!.newVisit()).then(() => {
     settled = true;
   });
   await advance(beforeMs);
@@ -805,17 +826,20 @@ async function resetSettles(world: Stable, delayMs: number, beforeMs: number, af
   return [early, settled];
 }
 
-// holds every ride message to the host's graph back a second, as a busy app might
+// holds every ride message to a graph back a second, as a busy app might
+const slowRides =
+  (send: SendToGraph): SendToGraph =>
+  (id, data) =>
+    id.endsWith(":ride") ? new Promise((resolve) => setTimeout(() => resolve(send(id, data)), 1000)) : send(id, data);
+
 function delayRideMessages(world: Stable): void {
-  const record = recordGraphMessages(world.graph.get(world.pages[0]!.uid)!);
   Object.assign(world.pages[0]!.scene, {
-    SendToVisualScripting: (id: string, data: unknown): Promise<void> =>
-      id.endsWith(":ride") ? new Promise((resolve) => setTimeout(() => resolve(record(id, data)), 1000)) : record(id, data),
+    SendToVisualScripting: slowRides(recordGraphMessages(world.graph.get(world.pages[0]!.uid)!)),
   });
 }
 
-function assertUnseatedBeforeHome(world: Stable): void {
-  const order = world.graph.get(world.pages[0]!.uid)!.map((message) => [message.id, message.data]);
+function assertUnseatedBeforeHome(world: Stable, index = 0): void {
+  const order = world.graph.get(world.pages[index]!.uid)!.map((message) => [message.id, message.data]);
   const unseated = order.findIndex(([id, data]) => id === "mount-a:ride" && data === 0);
   assert.ok(unseated >= 0 && unseated < order.findIndex(([id]) => id === "mount-a:home"));
 }
