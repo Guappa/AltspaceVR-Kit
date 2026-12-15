@@ -15,6 +15,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   range, steps), `withWheel` and `wheelShapeProblems`, with `conjugate` and `twistDegrees` in `altspacevr-kit/math`.
   The make-grabbables-and-seats skill has a Steering wheel section for the prefab, the hinge and testing.
 - `Mounts#onRidingChange` hears this page's player get on and off a mount, however it happened.
+- `watchTransform` returns a stop for its handler; the object's other watchers keep hearing.
 
 ## [0.62.0] - 2026-12-14
 

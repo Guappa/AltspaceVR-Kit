@@ -110,8 +110,8 @@ one-shot, the one thing about a sender a host can trust, and null for a press ma
 shows. A space still loading refuses the role token, so `ownsWorld` asks again for up to a minute before it answers no.
 
 Lookups hand every caller the same object for a name, and the SDK keeps one transform watch per object, so a page watches
-through `watchTransform(object, properties, handler)`, which shares it; the `watchesTransformDirectly` style rule fails a
-direct `WatchTransform` call. A click reaches the page only on the object holding the collider, and only if it carries a
+through `watchTransform(object, properties, handler)`, which shares it and returns a stop for that handler alone; the
+`watchesTransformDirectly` style rule fails a direct `WatchTransform` call. A click reaches the page only on the object holding the collider, and only if it carries a
 BS Object Id; `childrenOf(scene, object)` lists the children that do, for a control whose colliders sit on its parts.
 
 A snapshot is declared once as a schema, a field per key with its rounding and its check, and packing and reading both

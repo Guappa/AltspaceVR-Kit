@@ -36,7 +36,7 @@ interface WheelState {
   parts: SteeringWheelParts;
   // the wheel's rotation in its column's space, one reading, so the mount turning moves none of it
   local: Quat | null;
-  watched: boolean;
+  stopWatching: (() => void) | null;
   // the local player's hands on this wheel, by BS.HandSide
   hands: Set<number>;
 }
@@ -46,7 +46,7 @@ export function wireSteeringWheels({ mounts, wheels, shape: shapeChanges }: Stee
   const shape = { ...WHEEL_SHAPE, ...shapeChanges };
   const problems = wheelShapeProblems(shape);
   if (problems.length > 0) throw new Error(TEXT.wheels.badShape(problems));
-  const states: WheelState[] = wheels.map((parts) => ({ parts, local: null, watched: false, hands: new Set() }));
+  const states: WheelState[] = wheels.map((parts) => ({ parts, local: null, stopWatching: null, hands: new Set() }));
   let controls: ControlIntents = NEUTRAL_INTENTS;
   let turn: number | null = null;
   let releaseWarned = false;
@@ -60,8 +60,28 @@ export function wireSteeringWheels({ mounts, wheels, shape: shapeChanges }: Stee
   };
   const heldState = (): WheelState | undefined => states.find((state) => state.hands.size > 0);
 
+  const read = (state: WheelState): void => {
+    if (disposed || state.hands.size === 0 || !state.local) return;
+    setTurn(wheelSteer(wheelAngle(state.local, state.parts.axis ?? FORWARD), shape));
+  };
+
+  // watched only while the rider holds it, so pages of players who aren't driving stream nothing
+  const watch = (state: WheelState): void => {
+    if (state.stopWatching) return;
+    state.stopWatching = watchTransform(state.parts.wheel, [BS.PN.localRotation], ({ localRotation }) => {
+      state.local = localRotation;
+      read(state);
+    });
+  };
+  const unwatch = (state: WheelState): void => {
+    state.stopWatching?.();
+    state.stopWatching = null;
+    state.local = null;
+  };
+
   const letGo = (state: WheelState): void => {
     state.hands.clear();
+    unwatch(state);
     const wheel: WheelObject = state.parts.wheel;
     if (wheel.ReleaseGrab) void wheel.ReleaseGrab();
     else if (!releaseWarned) {
@@ -79,21 +99,6 @@ export function wireSteeringWheels({ mounts, wheels, shape: shapeChanges }: Stee
     }
   });
 
-  const read = (state: WheelState): void => {
-    if (disposed || state.hands.size === 0 || !state.local) return;
-    setTurn(wheelSteer(wheelAngle(state.local, state.parts.axis ?? FORWARD), shape));
-  };
-
-  // watched from the rider's first grab, so pages of players who never drive stream nothing
-  const watch = (state: WheelState): void => {
-    if (state.watched) return;
-    state.watched = true;
-    watchTransform(state.parts.wheel, [BS.PN.localRotation], ({ localRotation }) => {
-      state.local = localRotation;
-      read(state);
-    });
-  };
-
   const handlers = states.map((state) => {
     const grab = (event: CustomEvent<{ side: number }>): void => {
       if (disposed) return;
@@ -108,7 +113,9 @@ export function wireSteeringWheels({ mounts, wheels, shape: shapeChanges }: Stee
     };
     const drop = (event: CustomEvent<{ side: number }>): void => {
       state.hands.delete(event.detail.side);
-      if (!disposed && state.hands.size === 0 && !heldState()) setTurn(null);
+      if (state.hands.size > 0) return;
+      unwatch(state);
+      if (!disposed && !heldState()) setTurn(null);
     };
     state.parts.wheel.On("grab", grab);
     state.parts.wheel.On("drop", drop);
@@ -122,6 +129,8 @@ export function wireSteeringWheels({ mounts, wheels, shape: shapeChanges }: Stee
     },
     turn: () => turn,
     dispose() {
+      for (const state of states) if (state.hands.size > 0) letGo(state);
+      setTurn(null);
       disposed = true;
       stopHearingRides();
       for (const { state, grab, drop } of handlers) {

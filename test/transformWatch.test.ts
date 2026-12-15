@@ -42,3 +42,27 @@ it("keeps the watchers of different objects apart", () => {
   first.move();
   assert.deepEqual(heard, ["first"]);
 });
+
+it("stops telling a watcher that stopped, and keeps telling the rest", () => {
+  const { object, move } = watchedObject();
+  const heard: string[] = [];
+  const stopYard = watchTransform(object, [position], () => heard.push("yard"));
+  watchTransform(object, [position], () => heard.push("harbour"));
+  stopYard();
+  stopYard();
+  move();
+  assert.deepEqual(heard, ["harbour"]);
+});
+
+it("forwards nothing once the last watcher stops, and watches afresh for the next one", () => {
+  const { object, move, watched } = watchedObject();
+  const heard: string[] = [];
+  const stop = watchTransform(object, [position], () => heard.push("first"));
+  stop();
+  move();
+  assert.equal(heard.length, 0);
+  watchTransform(object, [rotation], () => heard.push("next"));
+  move();
+  assert.deepEqual(heard, ["next"]);
+  assert.deepEqual(watched(), [rotation]);
+});
