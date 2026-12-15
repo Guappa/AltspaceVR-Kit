@@ -127,17 +127,14 @@ export function wireRequests<Request extends object>(
   let firstSends: number[] = [];
   let askedHost = game.host;
   let lastHeard = Date.now();
-  // null until the app answers; the host's own presses wait for it, so the owner's are never served as anyone's
+  // null until the app answers; the host's own presses wait in the queue for it, so the owner's are never served as anyone's
   let ownsHere: boolean | null = null;
-  let heldHere: Request[] = [];
-  void ownsWorld(scene).then((owns) => {
-    ownsHere = owns;
-    const held = heldHere;
-    heldHere = [];
-    for (const request of held) send(request);
-  });
   // a press goes at most this long after it was first sent, so the host remembers it that long to know its resends
   const resendHorizonMs = (confirmWithinSeconds * (resendsToSameHost + 1) + 1) * 1000;
+  void ownsWorld(scene).then((owns) => {
+    ownsHere = owns;
+    if (game.isHost()) serveQueuedHere(owns);
+  });
   const withinCap = capPerSender(game, requestsPerSecond, resendHorizonMs, resendsToSameHost);
   scene.On("one-shot", (event) => {
     if (!game.isHost() || !handler) return;
@@ -167,21 +164,26 @@ export function wireRequests<Request extends object>(
     pressed = pressed.filter(keep);
     for (const entry of dropped) channel.dropped?.(entry.request);
   };
-  const handleHere = (request: Request): void => {
-    if (ownsHere === null) {
-      heldHere = [...heldHere, request];
-      return;
-    }
+  const handleHere = (request: Request, owns: boolean): void => {
     const me = game.me();
-    if (me && handler) handler(request, me, ownsHere);
+    if (me && handler) handler(request, me, owns);
+  };
+  const stillWanted =
+    (now: number) =>
+    (entry: Pressed<Request>): boolean =>
+      !game.watchOnly && now - entry.pressedAt < PRESS_KEPT_MS && !channel.answered(entry.request);
+  const serveQueuedHere = (owns: boolean): void => {
+    letGo(stillWanted(Date.now()));
+    for (const entry of pressed) handleHere(entry.request, owns);
+    letGo(() => false);
   };
   const send = (request: Request): void => {
     if (game.watchOnly) {
       console.warn(TEXT.requests.watchOnly);
       return;
     }
-    if (game.isHost()) {
-      handleHere(request);
+    if (game.isHost() && ownsHere !== null) {
+      handleHere(request, ownsHere);
       return;
     }
     const now = Date.now();
@@ -196,6 +198,7 @@ export function wireRequests<Request extends object>(
     };
     letGo((kept) => now - kept.pressedAt < PRESS_KEPT_MS);
     pressed = [...pressed, entry];
+    if (game.isHost()) return;
     if (game.host === null) console.warn(TEXT.requests.choosingHost);
     else deliverPaced(entry, game.host, now);
   };
@@ -207,7 +210,7 @@ export function wireRequests<Request extends object>(
   };
   setInterval(() => {
     const now = Date.now();
-    letGo((entry) => !game.watchOnly && now - entry.pressedAt < PRESS_KEPT_MS && !channel.answered(entry.request));
+    letGo(stillWanted(now));
     const host = game.host;
     if (host !== askedHost) {
       askedHost = host;
@@ -215,9 +218,7 @@ export function wireRequests<Request extends object>(
     } else if (host !== null) lastHeard = heartbeat ? heartbeat.heardAt() : now;
     if (host === null) return;
     if (game.isHost()) {
-      if (ownsHere === null) return;
-      for (const entry of pressed) handleHere(entry.request);
-      letGo(() => false);
+      if (ownsHere !== null) serveQueuedHere(ownsHere);
       return;
     }
     for (const entry of pressed) {

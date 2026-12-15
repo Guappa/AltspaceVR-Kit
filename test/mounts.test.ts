@@ -198,6 +198,29 @@ describe("a mount's rider lock", () => {
     assert.equal(linesSince(from, "Mount 0: the host turned down").length, 1, "turned down once, never asked again");
   });
 
+  it("seats the host on the mount they asked for last while the app has yet to say who owns the world", async () => {
+    const network = await arcadeRoom(1);
+    const host = network.page(playerOf(0).uid);
+    let answerOwner: (info: { ok: true; world: { isOwner: boolean } }) => void = () => {};
+    host.scene.GetRoomInfo = () => new Promise((resolve) => (answerOwner = resolve));
+    const world: Stable = {
+      network,
+      pages: [host],
+      mounts: [],
+      graph: new Map(),
+      blocked: new Map(),
+      blockCalls: new Map(),
+      bodies: new Map(),
+    };
+    world.mounts.push(await wire(world, host));
+    await act(host, () => world.mounts[0]!.ride(0));
+    await act(host, () => world.mounts[0]!.ride(1));
+    answerOwner({ ok: true, world: { isOwner: false } });
+    await advance(3000);
+    assert.equal(world.mounts[0]!.riding(), 1);
+    assert.deepEqual([world.mounts[0]!.view(0).rider, world.mounts[0]!.view(1).rider], [null, host.uid]);
+  });
+
   it("doesn't ask for a mount the page sees ridden, nor a second mount for a rider", async () => {
     const world = await mounted(3, 1);
     const { network, pages, mounts } = world;
