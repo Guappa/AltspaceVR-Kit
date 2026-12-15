@@ -325,7 +325,9 @@ What a list entry can say, and when to use each:
 
 Gating in the page, with the kit's own pieces: `wireVisibility` takes `who: { access: "<list>" }`, and
 `wireAccess(scene, scores, visibility)` passes the server's answer to it once now, when the local player joins and
-every five minutes (`refresh()` asks again at once, say after the player has just joined the platform). The same rule
+every five minutes (`refresh()` asks again at once, say after the player has just joined the platform). A timed place
+closes at its `until` by the server's clock even while the server is out of reach; one without an `until` stays until
+an answer drops it. The same rule
 shows an object or a menu, opens a door, or makes a grab work only for members: grabbing works on colliders on the
 Grabbable layer ([VR interaction](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/vr-interaction.md)),
 so the rule moves the grip's collider onto it, and `ReleaseGrab` on `grab` lets go of anything a non-member still

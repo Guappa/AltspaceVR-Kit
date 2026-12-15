@@ -94,6 +94,12 @@ export interface AccessAnswer extends AccessGrant {
   allowed: boolean;
 }
 
+export interface AccessListsAnswer {
+  lists: Record<string, AccessGrant>;
+  // the server's clock as it answered, so a page can time each until without trusting its own clock
+  now: number;
+}
+
 export interface ScoreServer {
   // for a game the server replays: a run id and the seed to play, issued by the server
   startRun(): Promise<ServerAnswer<RunStart>>;
@@ -107,7 +113,7 @@ export interface ScoreServer {
   // whether the server's list in src/world/access.ts holds this player, verified by the role token alone
   hasAccess(list: string): Promise<ServerAnswer<AccessAnswer>>;
   // every list the server holds this player on, in one request
-  accessLists(): Promise<ServerAnswer<Record<string, AccessGrant>>>;
+  accessLists(): Promise<ServerAnswer<AccessListsAnswer>>;
 }
 
 export const newRunId = (): string => crypto.randomUUID();
@@ -155,12 +161,12 @@ function readAccessAnswer(value: Fields): AccessAnswer | null {
   return typeof allowed === "boolean" && untilOrNull(until) ? { allowed, until } : null;
 }
 
-function readAccessLists(value: Fields): Record<string, AccessGrant> | null {
+function readAccessLists(value: Fields): AccessListsAnswer | null {
   const lists = fieldsOf(value.lists);
-  if (!lists) return null;
+  if (!lists || !isNumber(value.now)) return null;
   const grants = Object.entries(lists).map(([name, grant]) => [name, fieldsOf(grant)?.until] as const);
   return grants.every(([, until]) => untilOrNull(until))
-    ? Object.fromEntries(grants.map(([name, until]) => [name, { until: until as number | null }]))
+    ? { lists: Object.fromEntries(grants.map(([name, until]) => [name, { until: until as number | null }])), now: value.now }
     : null;
 }
 

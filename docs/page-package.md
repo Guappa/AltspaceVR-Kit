@@ -348,7 +348,8 @@ is checked on every save and may feed save boards: `readSaveBoard(board)` reads 
 the page the player's own place after each save.
 
 The same server answers which access lists the world keeps a player on (a VIP area, a members' perk), from the role
-token alone: `hasAccess(list)` answers `{ allowed, until }` and `accessLists()` every list in one request. The lists
+token alone: `hasAccess(list)` answers `{ allowed, until }` and `accessLists()` every list in one request with the
+server's `now`. The lists
 live in the server's `src/world/access.ts` and its `/access/admin` route, which an admin or a membership platform's
 webhook fills. `wireVisibility` takes `who: { access: "<list>" }`, and `wireAccess(scene, scores, visibility)` hands
 it the server's answer now, when the local player joins and every five minutes (`refresh()` for at once). Hiding

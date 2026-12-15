@@ -127,8 +127,9 @@ describe("access lists on the Node score server", () => {
     await admin({ list: "backstage", account: "account-founder", action: "add", until: clock + 5_000 });
     assert.deepEqual(await ask("account-founder", {}), {
       lists: { supporters: { until: null }, backstage: { until: clock + 5_000 } },
+      now: clock,
     });
-    assert.deepEqual(await ask("account-stranger", {}), { lists: {} });
+    assert.deepEqual(await ask("account-stranger", {}), { lists: {}, now: clock });
   });
 
   it("keeps an account the world's source names, and says to edit the source to remove it", async () => {
@@ -151,7 +152,7 @@ describe("access lists on the Node score server", () => {
     const page = scoreServer(appScene(signer.sign, "account-gus", "Gus"), { url: server.url, tell: assert.fail });
     assert.deepEqual(await page.hasAccess("backstage"), { ok: true, value: { allowed: true, until: null } });
     assert.deepEqual(await page.hasAccess("vip"), { ok: true, value: { allowed: false, until: null } });
-    assert.deepEqual(await page.accessLists(), { ok: true, value: { backstage: { until: null } } });
+    assert.deepEqual(await page.accessLists(), { ok: true, value: { lists: { backstage: { until: null } }, now: clock } });
   });
 });
 
@@ -173,6 +174,6 @@ describe("access list names that objects inherit", () => {
       allowed: false,
       until: null,
     });
-    assert.deepEqual(await routes["/access"]!({ token: "t" }, new Headers()), { lists: {} });
+    assert.deepEqual(await routes["/access"]!({ token: "t" }, new Headers()), { lists: {}, now: 0 });
   });
 });

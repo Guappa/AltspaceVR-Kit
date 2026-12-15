@@ -33,7 +33,7 @@ export function accessRoutes(setup: AccessSetup, who: Identify): Record<string, 
         const grant = grantOf(list, identity, definedAs(held, name) ?? null);
         if (grant) on[name] = grant;
       }
-      return { lists: on };
+      return { lists: on, now: at };
     },
     "/access/admin": async (body, headers) => {
       if (!usableAdminSecret(adminSecret)) return refuse("admin-unset");

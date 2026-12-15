@@ -1,8 +1,10 @@
-import type { ScoreServer } from "./scoreServer.ts";
+import type { AccessGrant, ScoreServer } from "./scoreServer.ts";
 import type { Visibility } from "./visibility.ts";
 
 // a lapsed membership or one just bought shows within this long without the player rejoining
 export const ACCESS_CHECK_MS = 5 * 60_000;
+// setTimeout fires at once for a longer delay, so a far-off until is timed in steps of this
+const LONGEST_TIMER_MS = 2 ** 31 - 1;
 
 export interface AccessOptions {
   everyMs?: number;
@@ -23,12 +25,26 @@ export function wireAccess(
 ): AccessWiring {
   let disposed = false;
   let asked = 0;
+  let held: Readonly<Record<string, AccessGrant>> = {};
+  let serverAhead = 0;
+  let lapse: ReturnType<typeof setTimeout> | undefined;
+  // a timed place closes at its until by the server's clock, so one the server can't renew while unreachable still lapses
+  const showHeld = (): void => {
+    clearTimeout(lapse);
+    const now = Date.now() + serverAhead;
+    const open = Object.entries(held).filter(([, { until }]) => until === null || until > now);
+    visibility.setAccess(open.map(([name]) => name));
+    const untils = open.flatMap(([, { until }]) => (until === null ? [] : [until]));
+    if (untils.length > 0) lapse = setTimeout(showHeld, Math.min(Math.min(...untils) - now, LONGEST_TIMER_MS));
+  };
   const refresh = async (): Promise<void> => {
     const ask = ++asked;
     const answer = await server.accessLists();
     // an older ask that lands after a newer one says less about the player than the newer one
     if (disposed || ask !== asked || !answer.ok) return;
-    visibility.setAccess(Object.keys(answer.value));
+    held = answer.value.lists;
+    serverAhead = answer.value.now - Date.now();
+    showHeld();
   };
   const joined = (event: CustomEvent<BS.UserData>): void => {
     if (event.detail.isLocal) void refresh();
@@ -41,6 +57,7 @@ export function wireAccess(
     dispose() {
       disposed = true;
       clearInterval(timer);
+      clearTimeout(lapse);
       scene.Off("user-joined", joined);
     },
   };

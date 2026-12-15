@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import {
+  type AccessListsAnswer,
   type ServerAnswer,
   type VisibilityOptions,
   type VisibilityRule,
@@ -421,15 +422,9 @@ describe("visibility by who and where", () => {
     assert.deepEqual([owner.objects.eventStage.active, grip.layers.at(-1)], [false, false], "a lapsed place hides it again");
   });
 
-  it("passes the lists the server answers to setAccess now, on the local player's join and on its interval, until disposed", async () => {
-    mock.timers.enable({ apis: ["setInterval"] });
-    const answers: ServerAnswer<Record<string, { until: number | null }>>[] = [
-      { ok: true, value: { vip: { until: null } } },
-      { ok: false, reason: "unreachable", message: "down" },
-      { ok: true, value: {} },
-      { ok: true, value: { vip: { until: 5 } } },
-    ];
-    const server = { accessLists: async () => answers.shift() ?? { ok: true as const, value: {} } };
+  // a wireAccess on a scene whose server answers each ask with the next of answers
+  function accessRig(answers: ServerAnswer<AccessListsAnswer>[], everyMs: number) {
+    const server = { accessLists: async () => answers.shift() ?? { ok: true as const, value: { lists: {}, now: 0 } } };
     const handlers = new Set<(event: CustomEvent<BS.UserData>) => void>();
     const scene = {
       On: (_event: string, handler: (event: CustomEvent<BS.UserData>) => void) => handlers.add(handler),
@@ -440,13 +435,25 @@ describe("visibility by who and where", () => {
       for (const handler of handlers) handler({ detail: { isLocal } } as CustomEvent<BS.UserData>);
       await settle();
     };
-    const wiring = wireAccess(scene, server, { setAccess: (names) => lists.push(names) }, { everyMs: 1_000 });
+    const wiring = wireAccess(scene, server, { setAccess: (names) => lists.push(names) }, { everyMs });
+    return { handlers, lists, join, wiring };
+  }
+
+  it("passes the lists the server answers to setAccess now, on the local player's join and on its interval, until disposed", async () => {
+    mock.timers.enable({ apis: ["setInterval"] });
+    const answers: ServerAnswer<AccessListsAnswer>[] = [
+      { ok: true, value: { lists: { vip: { until: null } }, now: 0 } },
+      { ok: false, reason: "unreachable", message: "down" },
+      { ok: true, value: { lists: {}, now: 0 } },
+      { ok: true, value: { lists: { vip: { until: null } }, now: 0 } },
+    ];
+    const { handlers, lists, join, wiring } = accessRig(answers, 1_000);
     await settle();
     assert.deepEqual(lists, [["vip"]]);
     await join(false);
     assert.equal(answers.length, 3, "another player joining asks nothing");
     await join(true);
-    assert.deepEqual(lists, [["vip"]], "a failed ask leaves the last answer standing");
+    assert.deepEqual(lists, [["vip"]], "a failed ask leaves an untimed place standing");
     mock.timers.tick(1_000);
     await settle();
     assert.deepEqual(lists.at(-1), []);
@@ -455,6 +462,29 @@ describe("visibility by who and where", () => {
     await join(true);
     assert.equal(answers.length, 1, "nothing is asked once disposed");
     assert.equal(handlers.size, 0);
+    mock.timers.reset();
+  });
+
+  it("closes a timed place at its until by the server's clock while the server can't renew it", async () => {
+    mock.timers.enable({ apis: ["setInterval", "setTimeout", "Date"], now: 1_000 });
+    const serverNow = 50_000;
+    const answers: ServerAnswer<AccessListsAnswer>[] = [
+      { ok: true, value: { lists: { vip: { until: null }, members: { until: serverNow + 500 } }, now: serverNow } },
+      { ok: false, reason: "unreachable", message: "down" },
+      { ok: false, reason: "unreachable", message: "down" },
+    ];
+    const { lists, join, wiring } = accessRig(answers, 60_000);
+    await settle();
+    assert.deepEqual(lists, [["vip", "members"]]);
+    mock.timers.tick(400);
+    await join(true);
+    assert.deepEqual(lists.at(-1), ["vip", "members"], "the place holds until its time");
+    mock.timers.tick(100);
+    await settle();
+    assert.deepEqual(lists.at(-1), ["vip"], "the lapsed place closes though the device clock is far behind the server's");
+    await join(true);
+    assert.deepEqual(lists.at(-1), ["vip"], "a failed ask never reopens it");
+    wiring.dispose();
     mock.timers.reset();
   });
 
