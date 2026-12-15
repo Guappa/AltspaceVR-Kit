@@ -408,6 +408,8 @@ export const TEXT = {
       `Mount ${mount}: nobody has ridden it for ${seconds} s, so its graph takes it back to its home marker.`,
     newVisit: (count: number): string =>
       `Mounts: a new visit began (the room was empty), so all ${count} go back to their home markers and nobody rides them.`,
+    resetUnwritten: (unwritten: readonly number[]): string =>
+      `Mounts: the app turned down the free record of mount ${unwritten.join(", ")} twice during the new visit's reset, so shared state may still name the last rider and the mount may stay held until the next host's resend.`,
   },
   iceGlide: {
     refused: (code: string): string =>

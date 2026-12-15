@@ -68,8 +68,8 @@ export interface Mounts {
   riding(): number | null;
   // hears this page's player get on (the mount) and off (null), however it happened; returns the unsubscribe
   onRidingChange(listener: (mount: number | null) => void): () => void;
-  // for the world's resetGame to await: mounts left out from an earlier visit go home, and the host frees their records
-  newVisit(): Promise<void>;
+  // for the world's resetGame to await: mounts go home and the host frees their records; false when a record failed to land
+  newVisit(): Promise<boolean>;
   dispose(): void;
 }
 
@@ -307,7 +307,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     getOff();
   };
 
-  const apply = (mount: number, next: MountRecord): Promise<void> => {
+  const apply = (mount: number, next: MountRecord): Promise<boolean> => {
     const previous = records[mount]!;
     records[mount] = next;
     sync(mount, previous, "host");
@@ -389,8 +389,8 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
 
   // a write the app gave up on leaves the room on an older record, so the host sends its own again on this beat
   let resentAt = bootedAt;
-  // a resend queued over a reset's release would settle the reset before its write lands
-  let resetting = false;
+  // one reset at a time: a second one's writes would replace the first's, and a resend queued over a reset's release would settle the reset before its write lands
+  let resetting: Promise<boolean> | null = null;
   const resend = (now: number): void => {
     // a new host's records may still lag its predecessor's last write, which is yet to land and be adopted
     if (resetting || tenure.justTookOver() || now - resentAt < timing.resendSeconds * 1000) return;
@@ -410,6 +410,31 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   const claimTimer = setInterval(() => {
     if (riding) void tell(riding.mount, "claim", 1);
   }, CLAIM_EVERY_MS);
+
+  // a free record the app turned down or a later write replaced is written once more before the reset gives up on it
+  const freed = async (mount: number): Promise<boolean> =>
+    (await apply(mount, freeMount(records[mount]!.ride))) || owned.write(keys[mount]!, records[mount]);
+
+  const resetVisit = async (): Promise<boolean> => {
+    console.log(TEXT.mounts.newVisit(mounts.length));
+    leave(getOff());
+    cancelledAsk = asked;
+    asked = null;
+    dropped = null;
+    const released: Promise<boolean>[] = [];
+    const sentHome: Promise<void>[] = [];
+    for (const mount of mounts) {
+      // every mount's free record is written and awaited, so a release still on its way lands before the page may close
+      if (room.isHost()) released.push(freed(mount));
+      sentHomeAfter[mount] = records[mount]!.ride;
+      sentHome.push(unseated.then(() => tell(mount, "home", 1)));
+    }
+    const [landed] = await Promise.all([Promise.all(released), Promise.all(sentHome)]);
+    const unwritten = mounts.filter((mount) => landed[mount] === false);
+    if (unwritten.length === 0) return true;
+    console.warn(TEXT.mounts.resetUnwritten(unwritten));
+    return false;
+  };
 
   return {
     ride(mount) {
@@ -453,27 +478,12 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
       ridingListeners.add(listener);
       return () => ridingListeners.delete(listener);
     },
-    async newVisit() {
-      if (disposed) return;
-      console.log(TEXT.mounts.newVisit(mounts.length));
-      resetting = true;
-      leave(getOff());
-      cancelledAsk = asked;
-      asked = null;
-      dropped = null;
-      const landed: Promise<void>[] = [];
-      for (const mount of mounts) {
-        const record = records[mount]!;
-        // every mount's free record is written and awaited, so a release still on its way lands before the page may close
-        if (room.isHost()) landed.push(apply(mount, freeMount(record.ride)));
-        sentHomeAfter[mount] = record.ride;
-        landed.push(unseated.then(() => tell(mount, "home", 1)));
-      }
-      try {
-        await Promise.all(landed);
-      } finally {
-        resetting = false;
-      }
+    newVisit() {
+      if (disposed) return Promise.resolve(true);
+      resetting ??= resetVisit().finally(() => {
+        resetting = null;
+      });
+      return resetting;
     },
     dispose() {
       leave(getOff());

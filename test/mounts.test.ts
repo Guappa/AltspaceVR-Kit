@@ -929,6 +929,42 @@ describe("a new visit", () => {
       [],
     );
   });
+
+  it("shares one reset between calls that overlap, so neither settles before the rider is freed", async () => {
+    const world = await mounted(2, 1, { timing: { ...TIMING, resendSeconds: 4 } });
+    const { network, pages, mounts } = world;
+    network.writeDelay = (page, path) => (page === pages[0] && path.startsWith("stable.mounts") ? 15_000 : 0);
+    // a resend goes out meanwhile, so each reset's free record waits behind it in the app's write queue
+    await advance(4000);
+    const settled = [false, false];
+    for (const call of [0, 1]) {
+      void act(pages[0]!, () => mounts[0]!.newVisit()).then(() => {
+        settled[call] = true;
+      });
+      await advance(100);
+    }
+    while (network.valueAt("stable.mounts.0.rider") !== null) {
+      assert.deepEqual(settled, [false, false]);
+      await advance(100);
+    }
+    await advance(30_000);
+    assert.deepEqual(settled, [true, true]);
+  });
+
+  it("tries a release the app refuses once more, then warns once and settles false", async () => {
+    const world = await mounted(2, 1);
+    const { network, pages, mounts } = world;
+    crash(network, pages[1]!.uid);
+    network.stateError = (page, path) => (page === pages[0] && path === "stable.mounts.0" ? "server_error" : null);
+    const from = elapsed();
+    let landed: unknown;
+    await act(pages[0]!, async () => {
+      landed = await mounts[0]!.newVisit();
+    });
+    assert.equal(landed, false);
+    assert.equal(linesSince(from, "turned down the free record of mount 0 twice").length, 1);
+    assert.equal(network.valueAt("stable.mounts.0.rider"), pages[1]!.uid);
+  });
 });
 
 // resets the host's visit with its mount writes delayed, and says whether the reset settled before and after they land

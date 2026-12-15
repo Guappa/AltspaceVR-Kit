@@ -377,7 +377,8 @@ mark, so one can be confirmed (mark removed, folded in above) or dropped without
   `resetGame` clears its state leaves them away from home with nothing to send them back. `await mounts.newVisit()`
   in `resetGame`: it gets this page's player off, drops a ride still being asked for, has the host free every ridden
   record, and sends each mount's graph `home` at once. Await it, as a leaving page stays alive only until resetGame
-  settles, and the freed records go with it otherwise.
+  settles, and the freed records go with it otherwise. It resolves `false` (and warns once) when a free record failed
+  twice, so the mount may stay held until the next host's resend.
 
 ## SDK docs
 

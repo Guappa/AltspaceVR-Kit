@@ -864,7 +864,8 @@ Not yet confirmed in the app: a new host also takes on a free record its predece
 host writes every record again every `timing.resendSeconds` (10), and `await mounts.newVisit()`, in the world's
 `resetGame`, gets this page's player off, drops a ride it is still asking for (a late grant is handed back), has the
 host free every ridden record and sends each graph `${graph}:home`, settling once those writes and messages land so a
-leaving page stays alive for them.
+leaving page stays alive for them. A call during a running reset gets that same reset. It resolves `true`, or `false`
+with one warning when the app turned a free record down twice, so the mount may stay held until the next host's resend.
 
 Not yet confirmed in the app: `iceGlide(scene, shape)` pushes the local player with `AddPlayerForce` (a velocity
 change) along a level direction: `start(direction, speed)` pushes every `stepSeconds` (0.1) for `seconds` (1.5), each
