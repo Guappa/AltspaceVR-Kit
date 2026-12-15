@@ -927,11 +927,15 @@ describe("a new visit", () => {
   });
 
   it("drops a ride asked for before it, so the host's late grant leaves the player standing and the mount free", async () => {
-    await assertLateGrantDropped(1);
+    await assertLateGrantDropped([0]);
   });
 
   it("keeps a ride an earlier reset dropped across a later one, so its late grant still leaves the mount free", async () => {
-    await assertLateGrantDropped(2);
+    await assertLateGrantDropped([0, null]);
+  });
+
+  it("keeps each ride two resets dropped on different mounts, so both late grants leave their mounts free", async () => {
+    await assertLateGrantDropped([0, 1]);
   });
 
   it("turns down a ride asked for while it settles, so no grant lands on the mount it reports free", async () => {
@@ -1010,22 +1014,26 @@ function delayHostWrites(world: Stable, delayMs: number): void {
   world.network.writeDelay = (page, path) => (page === world.pages[0] && path.startsWith("stable.mounts") ? delayMs : 0);
 }
 
-// a player asks to ride, resets their visit before the host's slowed grant lands, and is left standing with the mount free
-async function assertLateGrantDropped(visits: number): Promise<void> {
+// a player asks for each mount given (none for null), resetting their visit after each before the host's slowed grant lands, and is left standing with every mount free
+async function assertLateGrantDropped(asks: (number | null)[]): Promise<void> {
   const world = await stable(2);
   const { pages, mounts } = world;
   delayHostWrites(world, 1000);
-  await act(pages[1]!, () => mounts[1]!.ride(0));
-  await advance(200);
-  for (let visit = 0; visit < visits; visit++) await act(pages[1]!, () => mounts[1]!.newVisit());
-  assert.equal(mounts[1]!.view(0).asking, false);
+  for (const mount of asks) {
+    if (mount !== null) await act(pages[1]!, () => mounts[1]!.ride(mount));
+    await advance(200);
+    await act(pages[1]!, () => mounts[1]!.newVisit());
+  }
+  assert.deepEqual(
+    [...GRAPHS.keys()].map((mount) => mounts[1]!.view(mount).asking),
+    [false, false],
+  );
   await advance(5000);
   assert.equal(mounts[1]!.riding(), null);
-  assert.deepEqual(riders(world, 0), [null, null]);
-  assert.deepEqual(
-    sent(world, pages[1]!, "mount-a:ride").map((message) => message.data),
-    [],
-  );
+  for (const [mount, graph] of GRAPHS.entries()) {
+    assert.deepEqual(riders(world, mount), [null, null]);
+    assert.deepEqual(sent(world, pages[1]!, `${graph}:ride`), []);
+  }
 }
 
 // resets the host's visit with its mount writes delayed, and says whether the reset settled before and after they land

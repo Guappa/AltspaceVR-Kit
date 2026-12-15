@@ -122,8 +122,8 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   let unseated: Promise<void> = Promise.resolve();
   const ridingListeners = new Set<(mount: number | null) => void>();
   let asked: MountRequest | null = null;
-  // an ask a new visit cancelled, whose grant landing late is handed back instead of seating the player
-  let cancelledAsk: MountRequest | null = null;
+  // asks a reset cancelled, by mount, each kept until its grant is let go or a later ride passes it
+  const cancelledAsks = new Map<number, number>();
   let exitHeld = false;
   let controls: ControlIntents = NEUTRAL_INTENTS;
   let heldTurn: number | null = null;
@@ -282,8 +282,8 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   };
 
   const followUnasked = (mount: number, ride: number, source: RecordSource): void => {
-    if (cancelledAsk?.mount === mount && cancelledAsk.ride === ride) {
-      cancelledAsk = null;
+    if (cancelledAsks.get(mount) === ride) {
+      cancelledAsks.delete(mount);
       requests.send({ mount, want: "leave", ride });
     } else if (dropped?.mount === mount && dropped.ride === ride) getOn(mount, ride);
     else if (source === "boot") letGoFromBefore(mount, ride);
@@ -298,7 +298,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
       if (record.rider === null) freeSince[mount] = now;
     }
     if (dropped?.mount === mount && record.ride !== dropped.ride) dropped = null;
-    if (cancelledAsk?.mount === mount && record.ride > cancelledAsk.ride) cancelledAsk = null;
+    if (record.ride > (cancelledAsks.get(mount) ?? Number.POSITIVE_INFINITY)) cancelledAsks.delete(mount);
     if (riding?.mount === mount) followOwnRide(record, riding, source, now);
     if (asked?.mount === mount) followAsk(mount, record, previous, asked);
     if (record.rider === room.me() && riding?.mount !== mount) followUnasked(mount, record.ride, source);
@@ -442,8 +442,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   const resetVisit = async (): Promise<boolean> => {
     console.log(TEXT.mounts.newVisit(mounts.length));
     leave(getOff());
-    // a later reset with nothing new to cancel keeps the cancellation a delayed grant still has to meet
-    cancelledAsk = asked ?? cancelledAsk;
+    if (asked) cancelledAsks.set(asked.mount, asked.ride);
     asked = null;
     dropped = null;
     // the graph may act on this home before its seat lets go and ignore it, so the host's idle home stays due as a retry
