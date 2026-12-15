@@ -142,6 +142,8 @@
     { "ask": "an admin-only menu", "feature": "wireVisibility" },
     { "ask": "my admin panel shows to everyone", "feature": "wireVisibility" },
     { "ask": "save progress", "feature": "scoreServer" },
+    { "ask": "a VIP area only supporters can enter", "feature": "wireAccess" },
+    { "ask": "only paying members can use this", "feature": "wireAccess" },
     { "ask": "a leaderboard players can't cheat", "feature": "scoreServer" },
     { "ask": "coins players stake and win", "feature": "creditLedger" },
     { "ask": "give players XP", "feature": "wireXpRewards" },

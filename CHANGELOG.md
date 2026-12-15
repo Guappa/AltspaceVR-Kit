@@ -8,6 +8,12 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- Gate a VIP area, supporters-only content or a paid perk on the score server's verified answer. The template's
+  `src/world/access.ts` names the world's lists (accounts, and the owner or moderators by role); `/access` answers
+  for the role token's player alone; `/access/admin` adds and removes accounts with the host's `ACCESS_ADMIN_SECRET`,
+  with an optional `until` when a place lapses and an `eventId` so a webhook delivered twice applies once.
+  `scoreServer` gains `hasAccess(list)` and `accessLists()`, `wireVisibility` takes `who: { access: "<list>" }`, and
+  `wireAccess` keeps it in step with the server. `share-state-and-sessions` says how far a page's gate holds.
 - Inspect a selected object's Script Machines from `Tools/AltspaceVR-Kit/Inspect Selected Script Graphs`. See every
   machine's connection counts first, then page through its nodes, ports and connections without editing the graph.
 

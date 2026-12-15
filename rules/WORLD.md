@@ -50,6 +50,7 @@ them):
 - a portal to another area: `wireAreaTravel` (`altspacevr-kit/features`), [make-scene-transitions](../skills/make-scene-transitions/SKILL.md)
 - show a menu only to the owner: `wireVisibility` (`altspacevr-kit/features`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
 - save progress: `scoreServer` (`altspacevr-kit/features`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
+- a VIP area only supporters can enter: `wireAccess` (`altspacevr-kit/features`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
 - coins players stake and win: `creditLedger` (`altspacevr-kit/features`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
 - give players XP: `wireXpRewards` (`altspacevr-kit/features`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
 - players can overwrite keys only the host should write: `guardOwned` (`altspacevr-kit/net`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)

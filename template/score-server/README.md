@@ -3,7 +3,7 @@
 A world's own server for leaderboards, saves, play credits and dealt secrets players can't fake. The page proves who its player is with a role token
 for a nonce this server issued; the server checks the token, works out each run's score and totals itself, and keys
 everything by the token's subject. The kit's page helpers in `altspacevr-kit/features` talk to it: `scoreServer` for runs, boards and saves,
-`creditLedger` for play credits, `serverDeals` for dealt secrets.
+`creditLedger` for play credits, `serverDeals` for dealt secrets. The same proof answers which access lists a player is on, for a VIP area or a members' perk.
 
 Copy this folder into the world's repo (beside `page/`), list the world's games in `src/games.ts`, and run it on one
 of the hosts below. Both serve the same endpoints and allow calls only from the world's own page origin (`WORLD_ORIGIN`).
@@ -12,7 +12,7 @@ of the hosts below. Both serve the same endpoints and allow calls only from the 
 | --- | --- |
 | `src/games.ts` | The world's games: each one's bounds, ranking and optional `replay(seed, inputs)`. |
 | `src/ledger.ts` | The world's play credits: the start balance, the ceiling, the top-up and its daily cap, and each game's stake window and outcome table. |
-| `src/world/` | The world's own pure save code, shared with its page: `saves.ts` lists the slots the server checks, each with a `check` and the `boards` its saves feed, built from the rules in `saveRules.ts`. Imports nothing outside the folder, so the page keeps a byte-for-byte copy (`npm run check:world`). |
+| `src/world/` | The world's own pure save code, shared with its page: `saves.ts` lists the slots the server checks, each with a `check` and the `boards` its saves feed, built from the rules in `saveRules.ts`; `access.ts` lists the world's access lists. Imports nothing outside the folder, so the page keeps a byte-for-byte copy (`npm run check:world`). |
 | `src/deals.ts` | The world's piles the server shuffles and deals a seat at a time: the items, the hand, the most one ask draws, the most a seat holds, the seats. |
 | `src/kit/` | The kit's pure code a replay or a deal runs (the drop-and-merge example, its circle physics, `replayRun`, the fair draw and shuffle), copied byte for byte from the kit's `src/` at the tag the page pins. Copy it again with every pin move, or the server scores runs the page played differently. |
 | `src/core/` | Everything both hosts share: token checks, nonces, bounds, replay, run ids, the board, saves, the endpoints. |
@@ -36,6 +36,8 @@ with its HTTP status (`src/core/refusals.ts` lists them).
 | `/save` | `slot`, `data` (a string), `name?` | `{ savedAt, boards: { <board>: { rank, score } } }`, the player's place on each board the slot feeds |
 | `/save-board` | `board`, `limit?`, no token | `{ rows: [{ rank, name, score }], refreshedAt }` |
 | `/account` | none | `{ account }`, the token's account id |
+| `/access` | `list?` | `{ list, allowed, until }`; with no `list`, `{ lists: { <list>: { until } } }`, every list the player is on |
+| `/access/admin` | `list`, `account`, `action` (`"add"` or `"remove"`), `until?`, `eventId?`; no token, `Authorization: Bearer <ACCESS_ADMIN_SECRET>` | `{ list, account, listed, until, duplicate }` |
 | `/ledger/balance` | none | `{ balance, topUp: { amount, below, left, nextAt } or "off", games: { <game>: [{ pick, chance, pays, returns }] } }` |
 | `/ledger/top-up` | none | as `/ledger/balance` |
 | `/ledger/round` | `game` | `{ roundId, closesAt }` |
@@ -53,6 +55,26 @@ server's clock in milliseconds since the epoch, so `now - savedAt` is how long t
 without the device's clock, which a player can set to anything. A player keeps up to 16 save slots (`MOST_SAVE_SLOTS` in
 `src/core/keeper.ts`), and a day's gain is counted over the last 24 hours, hour by hour. Board names arrive stripped of
 control and bidi characters; show them as plain text, never as HTML or rich text.
+
+### Access lists
+
+`src/world/access.ts` names the world's lists, each admitting the accounts it names, the roles it names (`"owner"`,
+`"moderator"`) from the role token, and whatever `/access/admin` has added. `/access` answers only for the token's
+player: an account id or a name in the body changes nothing. `until` is when a place lapses, in milliseconds since the
+epoch by the server's clock; `null` never lapses. `/access/admin` takes a change only with the host's
+`ACCESS_ADMIN_SECRET` as a bearer token, compared in constant time; without that setting it refuses every change
+(`admin-unset`) and `/access` still answers from the file. An `eventId` makes a change apply once: the same id again
+answers `duplicate: true` and changes nothing, for 30 days. An account the file names can't be removed by a call
+(`listed-in-source`); take it out of the file.
+
+A membership or payment platform fills a list through `/access/admin`. Call it only from a server, never from a page.
+A platform whose webhook can send a custom header and a JSON body calls it as is. One that signs its deliveries its
+own way (an HMAC of the body in a header, say) gets a small adapter in front: a function on any host that verifies the
+platform's signature over the raw body with the platform's signing secret, refuses a delivery that fails, and only
+then maps the event to `{ list, account, action, until, eventId }` (the platform's event id as `eventId`, the end of
+the paid period as `until`) and posts it here with `ACCESS_ADMIN_SECRET`. Never trust a delivery's body without that
+check where the platform signs. The account id comes from the player: a panel in the world shows their `/account`
+answer, and the platform's checkout asks for it.
 
 ### Save checks and save boards
 
@@ -140,7 +162,7 @@ seat stay undealt and can stand that player up. A host can name an account of it
 player's `/deal/items` is then refused with `not-your-seat`, so the player's page knows the deal isn't fair and
 says so rather than playing it.
 
-The server checks `src/ledger.ts` and `src/deals.ts` as it starts: the Node host stops with the problem, and a Worker
+The server checks `src/ledger.ts`, `src/deals.ts`, `src/world/saves.ts` and `src/world/access.ts` as it starts: the Node host stops with the problem, and a Worker
 logs it and answers every request with `rules-invalid`.
 
 A replay runs on the server's CPU, so a replayed game caps its ticks (`mostTicks` in `src/games.ts`): the example's
@@ -155,6 +177,7 @@ check it before listing a long replayed game there.
 | `WORLD_ID` | The world's id, from `GetRoleToken`'s `worldId` or `BS.PersistFileBridge.info(scene)`. |
 | `WORLD_ORIGIN` | The world's page origin as its address shows it, `https://<address>.<world host>` with no trailing slash or path (the Builder shows the address). |
 | `NONCE_SECRET` | A secret of 32 or more random characters that signs the nonces, such as the output of `openssl rand -hex 32`. Keep it out of the repo, and enter it yourself in the host's secret prompt or settings rather than on a command line an agent runs, where it would land in a shell history and a transcript. Changing it voids the nonces and run ids already issued. |
+| `ACCESS_ADMIN_SECRET` | Optional: a secret of 32 or more random characters that `/access/admin` takes as a bearer token, for a world whose access lists an admin or a webhook fills. Keep it out of the repo and the page, and enter it as `NONCE_SECRET` is entered. Left unset, `/access/admin` refuses every change. |
 | `DATA_DIR` | Node only: a folder that survives restarts. Defaults to `data` (git ignores it). |
 | `PORT` | Node only. Defaults to 3000. |
 | `TRUST_PROXY` | Node only: `1` behind a reverse proxy, so the per-address limit reads each caller's address from the `X-Forwarded-For` the proxy adds rather than counting every request as the proxy's. The header is read only from a request that arrives from a loopback or private address, where a proxy sits. Leave it unset when nothing sits in front. |
@@ -172,7 +195,8 @@ Node also closes a request that hasn't arrived whole within 15 seconds.
 1. `npm install`
 2. Set `WORLD_ID` and `WORLD_ORIGIN` under `vars` in `wrangler.jsonc`.
 3. `npx wrangler login`, then `npx wrangler secret put NONCE_SECRET` and paste the secret. For `npm run dev`, put
-   `NONCE_SECRET=<the secret>` in `.dev.vars` (git ignores it).
+   `NONCE_SECRET=<the secret>` in `.dev.vars` (git ignores it). Add `ACCESS_ADMIN_SECRET` the same way if an admin or
+   a webhook fills the world's access lists.
 4. `npm run deploy`.
 5. Put the Worker's address in the page: `scoreServer(scene, { url: "https://score-server.<account>.workers.dev", tell })`.
 
@@ -202,7 +226,7 @@ A VPS or a machine of your own runs the Node host as it is, no container needed:
 3. `npm start`, under whatever keeps it running (a systemd unit, pm2).
 4. Put it behind HTTPS with a reverse proxy (Caddy, nginx) on the same machine and set `TRUST_PROXY=1`; the server then
    listens on `127.0.0.1` alone, so every caller comes through the proxy. The page only calls `https://`.
-5. Back up `DATA_DIR` regularly: it holds every board, run and save.
+5. Back up `DATA_DIR` regularly: it holds every board, run, save and access list.
 
 ## Check it
 

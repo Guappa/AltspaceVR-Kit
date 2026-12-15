@@ -347,6 +347,14 @@ the player was away without trusting the device's clock. A slot the world lists 
 is checked on every save and may feed save boards: `readSaveBoard(board)` reads one with no token, and `onSaved` hands
 the page the player's own place after each save.
 
+The same server answers which access lists the world keeps a player on (a VIP area, a members' perk), from the role
+token alone: `hasAccess(list)` answers `{ allowed, until }` and `accessLists()` every list in one request. The lists
+live in the server's `src/world/access.ts` and its `/access/admin` route, which an admin or a membership platform's
+webhook fills. `wireVisibility` takes `who: { access: "<list>" }`, and `wireAccess(scene, scores, visibility)` hands
+it the server's answer now, when the local player joins and every five minutes (`refresh()` for at once). Hiding
+something in the page only tidies each player's own view; whatever is worth protecting is served by the server
+(`share-state-and-sessions`, Access for some players).
+
 Play credits and secrets dealt a seat at a time ride on the same server and the same proof. The server keeps every
 balance and draws every outcome from the world's own tables (`src/ledger.ts`, `src/deals.ts` in the template), and the
 page only names what it wants:
