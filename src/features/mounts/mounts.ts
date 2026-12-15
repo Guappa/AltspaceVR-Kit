@@ -422,8 +422,6 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
       if (disposed) return;
       console.log(TEXT.mounts.newVisit(mounts.length));
       resetting = true;
-      // read before leaving: a host rider's own leave frees its record here, and that release must land too
-      const held = new Set(mounts.filter((mount) => records[mount]!.rider !== null));
       leave(getOff());
       cancelledAsk = asked;
       asked = null;
@@ -431,7 +429,8 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
       const landed: Promise<void>[] = [];
       for (const mount of mounts) {
         const record = records[mount]!;
-        if (room.isHost() && held.has(mount)) landed.push(apply(mount, freeMount(record.ride)));
+        // every mount's free record is written and awaited, so a release still on its way lands before the page may close
+        if (room.isHost()) landed.push(apply(mount, freeMount(record.ride)));
         sentHomeAfter[mount] = record.ride;
         landed.push(tell(mount, "home", 1));
       }
