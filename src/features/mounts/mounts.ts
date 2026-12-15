@@ -60,6 +60,8 @@ export interface Mounts {
   view(mount: number): MountView;
   // the mount this page's player rides, if any
   riding(): number | null;
+  // hears this page's player get on (the mount) and off (null), however it happened; returns the unsubscribe
+  onRidingChange(listener: (mount: number | null) => void): () => void;
   dispose(): void;
 }
 
@@ -104,6 +106,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   const freeSince = mounts.map(() => bootedAt);
   const sentHomeAfter: (number | null)[] = mounts.map(() => null);
   let riding: Riding | null = null;
+  const ridingListeners = new Set<(mount: number | null) => void>();
   let asked: MountRequest | null = null;
   let exitHeld = false;
   // when the room's record stopped showing this page's ride, before the host had a chance to put it back
@@ -195,6 +198,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     tell(mount, "ride", 1);
     block(true);
     beat();
+    for (const listener of ridingListeners) listener(mount);
   };
 
   const getOff = (): Riding | null => {
@@ -205,6 +209,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     link.reset();
     tell(was.mount, "ride", 0);
     block(false);
+    for (const listener of ridingListeners) listener(null);
     return was;
   };
 
@@ -372,6 +377,10 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
       };
     },
     riding: () => riding?.mount ?? null,
+    onRidingChange(listener) {
+      ridingListeners.add(listener);
+      return () => ridingListeners.delete(listener);
+    },
     dispose() {
       leave(getOff());
       asked = null;

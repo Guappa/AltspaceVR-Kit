@@ -90,7 +90,9 @@
     { "ask": "things players can pick up and throw" },
     { "ask": "a horse players can ride", "feature": "wireMounts" },
     { "ask": "custom buttons to steer a cart", "feature": "rebindControls" },
-    { "ask": "a rider stuck after jumping off a horse", "feature": "wireMounts" }
+    { "ask": "a rider stuck after jumping off a horse", "feature": "wireMounts" },
+    { "ask": "steer a cart with a wheel", "feature": "wireSteeringWheels" },
+    { "ask": "grab the wheel to drive", "feature": "wireSteeringWheels" }
   ],
   "make-scene-transitions": [
     { "ask": "fade to black when players teleport", "feature": "travelVeil" },

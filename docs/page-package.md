@@ -110,8 +110,8 @@ one-shot, the one thing about a sender a host can trust, and null for a press ma
 shows. A space still loading refuses the role token, so `ownsWorld` asks again for up to a minute before it answers no.
 
 Lookups hand every caller the same object for a name, and the SDK keeps one transform watch per object, so a page watches
-through `watchTransform(object, properties, handler)`, which shares it; the `watchesTransformDirectly` style rule fails a
-direct `WatchTransform` call. A click reaches the page only on the object holding the collider, and only if it carries a
+through `watchTransform(object, properties, handler)`, which shares it and returns a stop for that handler alone; the
+`watchesTransformDirectly` style rule fails a direct `WatchTransform` call. A click reaches the page only on the object holding the collider, and only if it carries a
 BS Object Id; `childrenOf(scene, object)` lists the children that do, for a control whose colliders sit on its parts.
 
 A snapshot is declared once as a schema, a field per key with its rounding and its check, and packing and reading both
@@ -850,7 +850,8 @@ rider holds) can call too, passes `moveX`, `moveY`, `turn`, `jump` and `action` 
 `${graph}:<intent>`, each only when it changes and at most `sendsPerSecond` (10) times a second, the latest value
 landing last; a page that rides nothing sends nothing. The graph takes these beside its own controller read.
 `view(mount)` gives the ride count, the rider and their name, whether this page's player rides it and whether it is
-still asking; `riding()` names the mount this player rides.
+still asking; `riding()` names the mount this player rides, and
+`onRidingChange(listener)` hears them get on (the mount) and off (null) however it happened, returning its unsubscribe.
 
 `watchControls(scene, { scheme, onChange })` turns the app's `key-press`, `key-release`, `button-pressed`,
 `button-released`, `controller-axis-update` and `trigger-axis-update` events (only the first two with
@@ -864,6 +865,26 @@ act on `TRIGGER_ACTION` (the right hand's only in `throttle`) or F, and get off 
 the entries named. `APP_DESKTOP_KEYS` names the app's own desktop keys and what it does on each, and the mapper throws
 on a scheme binding one (`appKeyBindings(scheme)` lists them), naming each key, its intent and the app's use. The mapper underneath (`createIntentMapper`) is pure, so anything else a player steers
 can take the same intents.
+
+```ts
+import { watchControls, wireSteeringWheels } from "altspacevr-kit/features";
+
+const wheels = wireSteeringWheels({ mounts, wheels: [{ mount: 0, wheel: cartWheel }] });
+watchControls(scene, { scheme: "throttle", onChange: (intents) => wheels.steer(intents) });
+```
+
+`wireSteeringWheels({ mounts, wheels, shape })` steers a mount from a wheel its rider grabs and turns. Each wheel names
+its `mount` and the grabbable `wheel` on its hinge, a child of a column fixed to the mount at the wheel's centred
+rotation, and optionally the hinge's `axis` in the column's space (default +Z). The rule: the axis points away from the
+rider, and the rim's top turning to their right steers right. While this page's player rides that mount and holds the
+wheel (either hand, or both), the page watches the wheel's local rotation, which the mount turning leaves alone, reads
+its twist about the axis (`wheelAngle`) and maps it to a `turn` from -1 to 1 (`wheelSteer`): nothing inside
+`deadZoneDegrees` (5), full at `rangeDegrees` (135, under 180, the hinge's limit), in steps of one over
+`stepsPerUnit` (10). `steer(intents)` takes the controls' intents and
+hands them to `mounts.steer` with the wheel's turn in place of theirs (`withWheel`), so throttle and buttons stay
+the scheme's and the mounts' rate cap still applies; once the rider lets go the controls steer again. A grab from a
+player not riding that mount is let go at once (`ReleaseGrab`) and steers nothing, and a rider who gets off holding
+the wheel lets go of it, by exit, `dismount()` or anything else (`onRidingChange`). `turn()` gives the wheel's current turn, or null while nobody on this page holds it.
 
 The kit ships as built JavaScript with type declarations (`prepare` runs `tsc` on install, since Node won't strip types
 inside `node_modules`). A world pins a tag, so a kit change reaches it only when the world moves its pin. Use the newest tag

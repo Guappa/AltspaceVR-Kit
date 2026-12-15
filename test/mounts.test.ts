@@ -221,6 +221,24 @@ describe("a mount's rider lock", () => {
     assert.deepEqual(riders(world, 0), [pages[2]!.uid, pages[2]!.uid, pages[2]!.uid], "the next player can ride");
   });
 
+  it("tells the rider's page each time its player gets on or off, by dismount or by exit", async () => {
+    const world = await stable(2);
+    const { pages, mounts } = world;
+    const heard: (number | null)[] = [];
+    const stopHearing = mounts[1]!.onRidingChange((mount) => heard.push(mount));
+    await act(pages[1]!, () => mounts[1]!.ride(0));
+    await advance(3000);
+    await act(pages[1]!, () => mounts[1]!.dismount());
+    await advance(3000);
+    await act(pages[1]!, () => mounts[1]!.ride(0));
+    await advance(3000);
+    await act(pages[1]!, () => mounts[1]!.steer({ ...NEUTRAL_INTENTS, exit: true }));
+    stopHearing();
+    await act(pages[1]!, () => mounts[1]!.ride(0));
+    await advance(3000);
+    assert.deepEqual(heard, [0, null, 0, null]);
+  });
+
   it("gets the rider off when they press exit", async () => {
     const world = await mounted(2, 1);
     const { pages, mounts } = world;

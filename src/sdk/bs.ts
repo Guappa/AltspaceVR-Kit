@@ -34,13 +34,19 @@ declare global {
     interface TransformValue {
       position: VectorValue;
       rotation: QuaternionValue;
+      localRotation: QuaternionValue;
     }
 
     interface PropertyName {
       readonly propertyName: unique symbol;
     }
 
-    const PN: { readonly position: PropertyName; readonly rotation: PropertyName; readonly localScale: PropertyName };
+    const PN: {
+      readonly position: PropertyName;
+      readonly rotation: PropertyName;
+      readonly localRotation: PropertyName;
+      readonly localScale: PropertyName;
+    };
 
     interface ComponentTypes {
       readonly AudioSource: { readonly componentType: "AudioSource" };
@@ -281,6 +287,8 @@ declare global {
       SetLocalScale(scale: Vector3): Promise<void>;
       // with `worldPositionStays` false the object keeps its local pose, now measured from the new parent
       SetParent(parent: GameObject, worldPositionStays: boolean): Promise<void>;
+      // makes the local player let go of this object; false when they don't hold it, another player's grab included
+      ReleaseGrab(): Promise<boolean>;
       GetComponent(type: ComponentTypes["AudioSource"]): AudioSource | null;
       GetComponent(type: ComponentTypes["Rigidbody"]): Rigidbody | null;
       GetComponent(type: ComponentTypes["Light"]): Light | null;
