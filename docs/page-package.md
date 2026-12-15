@@ -140,6 +140,11 @@ The notice names the newer build's version. Only pages on the room's highest com
 only once it has heard the game it would carry on, and only if it is the build the live script serves: any page can
 write an announcement, so one newer than the live build goes to the back of the line of hosts. Every interval and limit is a parameter with a named default.
 
+Under the stamp, `buildBanner` adds one line crediting the kit, its version and repository read from the installed
+kit's `package.json`: `/*! Built with AltspaceVR-Kit v<version> · github.com/Guappa/AltspaceVR-Kit */`. It is a legal
+comment, so a minifier keeps it, and the stamp stays the first line every reader takes. A world that wants no credit
+builds with `buildBanner(stamp, { credit: false })`.
+
 Every build shows its version on a board, over a few notes in players' words from a hand-written notes file keyed by
 minor version. A patch keeps its minor's notes and adds at most one line; a pre-release version (`0.3.0-test.<id>`)
 previews the newest notes, the draft of the release it leads up to. One `versionStatus` drives the board and any notice

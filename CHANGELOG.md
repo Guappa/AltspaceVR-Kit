@@ -6,6 +6,11 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- Every page bundle built with `buildBanner(stamp)` carries one line under its stamp crediting the kit by version and
+  repository, a legal comment a minifier keeps. `buildBanner(stamp, { credit: false })` leaves it out.
+
 ### Fixed
 
 - The skill hook reads an event a Windows shell leads with a byte-order mark, rather than adding nothing to the

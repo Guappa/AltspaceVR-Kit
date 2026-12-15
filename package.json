@@ -8,6 +8,10 @@
   },
   "description": "What every world's page script stands on: the SDK layer, sync, UI, shared features and maths, with the checks each world runs.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Guappa/AltspaceVR-Kit.git"
+  },
   "sideEffects": false,
   "exports": {
     "./sdk": {
@@ -82,6 +86,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
     "@types/node": "^26.6.11",
+    "esbuild": "0.28.2",
     "jose": "^6.3.1",
     "jscpd": "^5.4.2",
     "knip": "^6.52.0",
