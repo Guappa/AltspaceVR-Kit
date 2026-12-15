@@ -332,6 +332,12 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
 
   requests.serve((request, by) => {
     if (disposed) return;
+    // a ride granted while a reset settles would seat a player on a mount the reset reports free
+    if (resetting && request.want === "ride") {
+      console.log(TEXT.mounts.resetting(request.mount));
+      if (by === room.me()) endAsk(request);
+      return;
+    }
     if (request.want === "ride" && !mayRide(request.mount, by)) {
       console.log(TEXT.mounts.notTheirs(request.mount, room.nameOf(by)));
       if (by === room.me()) endAsk(request);
@@ -418,7 +424,8 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   const resetVisit = async (): Promise<boolean> => {
     console.log(TEXT.mounts.newVisit(mounts.length));
     leave(getOff());
-    cancelledAsk = asked;
+    // a later reset with nothing new to cancel keeps the cancellation a delayed grant still has to meet
+    cancelledAsk = asked ?? cancelledAsk;
     asked = null;
     dropped = null;
     const released: Promise<boolean>[] = [];
@@ -438,6 +445,10 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
 
   return {
     ride(mount) {
+      if (resetting) {
+        console.log(TEXT.mounts.resetting(mount));
+        return;
+      }
       const record = records[mount]!;
       if (riding) {
         console.log(TEXT.mounts.ridesAnother(mount, riding.mount));

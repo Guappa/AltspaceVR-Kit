@@ -914,20 +914,29 @@ describe("a new visit", () => {
   });
 
   it("drops a ride asked for before it, so the host's late grant leaves the player standing and the mount free", async () => {
+    await assertLateGrantDropped(1);
+  });
+
+  it("keeps a ride an earlier reset dropped across a later one, so its late grant still leaves the mount free", async () => {
+    await assertLateGrantDropped(2);
+  });
+
+  it("turns down a ride asked for while it settles, so no grant lands on the mount it reports free", async () => {
     const world = await stable(2);
-    const { network, pages, mounts } = world;
-    network.writeDelay = (page, path) => (page === pages[0] && path.startsWith("stable.mounts") ? 1000 : 0);
+    const { pages, mounts } = world;
+    delayHostWrites(world, 1000);
+    let landed: unknown;
+    const reset = act(pages[0]!, async () => {
+      landed = await mounts[0]!.newVisit();
+    });
+    await advance(100);
     await act(pages[1]!, () => mounts[1]!.ride(0));
-    await advance(200);
-    await act(pages[1]!, () => mounts[1]!.newVisit());
-    assert.equal(mounts[1]!.view(0).asking, false);
-    await advance(5000);
+    // a grant written during the reset lands a write delay after it settles, before the ask's resend could be served
+    await advance(2400);
+    await reset;
+    assert.equal(landed, true);
     assert.equal(mounts[1]!.riding(), null);
     assert.deepEqual(riders(world, 0), [null, null]);
-    assert.deepEqual(
-      sent(world, pages[1]!, "mount-a:ride").map((message) => message.data),
-      [],
-    );
   });
 
   it("shares one reset between calls that overlap, so neither settles before the rider is freed", async () => {
@@ -966,6 +975,28 @@ describe("a new visit", () => {
     assert.equal(network.valueAt("stable.mounts.0.rider"), pages[1]!.uid);
   });
 });
+
+function delayHostWrites(world: Stable, delayMs: number): void {
+  world.network.writeDelay = (page, path) => (page === world.pages[0] && path.startsWith("stable.mounts") ? delayMs : 0);
+}
+
+// a player asks to ride, resets their visit before the host's slowed grant lands, and is left standing with the mount free
+async function assertLateGrantDropped(visits: number): Promise<void> {
+  const world = await stable(2);
+  const { pages, mounts } = world;
+  delayHostWrites(world, 1000);
+  await act(pages[1]!, () => mounts[1]!.ride(0));
+  await advance(200);
+  for (let visit = 0; visit < visits; visit++) await act(pages[1]!, () => mounts[1]!.newVisit());
+  assert.equal(mounts[1]!.view(0).asking, false);
+  await advance(5000);
+  assert.equal(mounts[1]!.riding(), null);
+  assert.deepEqual(riders(world, 0), [null, null]);
+  assert.deepEqual(
+    sent(world, pages[1]!, "mount-a:ride").map((message) => message.data),
+    [],
+  );
+}
 
 // resets the host's visit with its mount writes delayed, and says whether the reset settled before and after they land
 async function resetSettles(

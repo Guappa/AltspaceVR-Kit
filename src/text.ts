@@ -402,6 +402,8 @@ export const TEXT = {
       `Mount ${mount}: the world lets only certain players ride it (its mayRide option, such as whoever spawned it), and this player isn't one, so the page didn't ask. Ride a mount of your own.`,
     neverLetOn: (mount: number): string =>
       `Mount ${mount}: the host never let this player on (the world's mayRide may not let them ride it, or the host had not yet heard who spawned it), so the page stopped asking. Ride it again to retry.`,
+    resetting: (mount: number): string =>
+      `Mount ${mount}: the world is resetting its visit, so no ride starts until every mount is free and home; ride it once the reset ends.`,
     notTheirs: (mount: number, name: string): string =>
       `Mount ${mount}: the host turned down ${name}'s ride, as the world's mayRide option doesn't let them ride it (it may be someone else's).`,
     sentHome: (mount: number, seconds: number): string =>
