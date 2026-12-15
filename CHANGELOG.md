@@ -19,6 +19,14 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Changed
 
+- Score server: a board answers at most its `shown` rows, whatever `limit` a caller asks: a game's `shown` in
+  `src/games.ts`, a save board's in its slot's `shown` in `src/world/saves.ts` (1 to 100, all 100 when left out). The
+  template's example games show 10.
+- Score server: every route that takes a token limits the token's player (`PLAYER_LIMITS` in `src/core/keeper.ts`), on
+  top of each host's per-address limit, and answers `player-rate-limited` past it.
+- Score server: a role token's `nbf` is checked on every host with a minute's clock skew.
+- `share-state-and-sessions` says the server decides how much a board shows, takes per-player data from the token
+  alone, needs the secret on admin routes and leaks nothing in errors.
 - `write-the-page-script` says to raise an SDK call the kit's types lack as an issue or pull request on the kit,
   rather than patching the kit in `node_modules` or redeclaring its types in a world.
 

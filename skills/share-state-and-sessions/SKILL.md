@@ -229,8 +229,15 @@ Security on every host, the Worker included:
 - Verify the role token on the server, as
   [World Roles](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/world-roles.md) says, and take
   the player only from it; a role or a player the page names proves nothing.
-- Limit how fast each player and each address is served: the template limits runs per player, and requests per
-  address on both hosts (a Workers rate-limiting binding, or a token bucket on Node).
+- The server decides how much a board shows: a page showing a top 10 doesn't stop a caller asking for more, so set
+  `shown` per game (`src/games.ts`) or per save board (the slot's `shown` in `src/world/saves.ts`). Rows carry a
+  name and a score, never an account id.
+- Per-player data (a rank, a save, a balance, a place on a list, a seat's items) comes only from the token's player;
+  no route takes an account id to read someone else's.
+- Admin routes (`/access/admin`) need the host's secret in an `Authorization` header, sent from a server, never a page.
+- Errors say what to fix and nothing more: no token, secret, account id or internal detail in an answer or a log.
+- Limit how fast each player and each address is served: the template limits every token request per player, runs per
+  player per game, and requests per address on both hosts (a Workers rate-limiting binding, or a token bucket on Node).
 - Secrets (the template's `NONCE_SECRET`, signing keys, API keys) live in the host's environment, never in the page or
   the repo.
 - Validate and size-cap every input, and count each run id once, so a retry never counts twice.
