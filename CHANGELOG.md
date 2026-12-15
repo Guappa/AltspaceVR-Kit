@@ -112,6 +112,9 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   `_Smoothness` 0, so sunlit faces keep their palette colour.
 - Skill `generate-geometry`: a spiral stair is checked by walking its collider round at mid radius for rise and
   headroom, and a generator that rebuilds a mesh clears its vertex layout and unwraps lightmap UVs before every bake.
+- A rider who teleports off a mount within two seconds of getting on gets off: while settling, only a teleport near
+  where the seat put them counts as the seat's own (`wireMounts`), so their movement is released and the lock
+  freed.
 
 ## [0.62.0] - 2026-12-14
 

@@ -83,8 +83,10 @@ const FEATURE = "Mount";
 const CHECK_MS = 1000;
 // the rider's graph takes the body's ownership again this often, as a claim made while the seat settles can be lost
 const CLAIM_EVERY_MS = 1000;
-// a seat's own teleport on sitting lands within this, so only a later one means the rider was moved off
+// a seat's own teleport on sitting lands within this; another teleport in it moves the rider off only if it lands away from the seat
 const SIT_SETTLE_MS = 2000;
+// a teleport landing within this of where the seat put the rider is the seat's own settling, not a move off it
+const SEAT_REACH_METRES = 1.5;
 // any player can write space state and the host puts its own record back within this, so a rider gets off only once it stays
 const RESTORE_WAIT_MS = 2000;
 // a page joining an abandoned room reads the last host from the key and claims the role only once the room settles
@@ -94,7 +96,11 @@ interface Riding {
   mount: number;
   ride: number;
   since: number;
+  // where the seat's own teleport put the rider, once it has
+  seatedAt: BS.VectorValue | null;
 }
+
+const distance = (from: BS.VectorValue, to: BS.VectorValue): number => Math.hypot(from.x - to.x, from.y - to.y, from.z - to.z);
 
 // Mounts one player rides at a time, the lock held through the host; the ride itself is the mount's own graph's.
 export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom, options: MountOptions): Promise<Mounts> {
@@ -229,7 +235,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   };
 
   const getOn = (mount: number, ride: number): void => {
-    riding = { mount, ride, since: Date.now() };
+    riding = { mount, ride, since: Date.now(), seatedAt: null };
     asked = null;
     doubtedAt = null;
     dropped = null;
@@ -373,8 +379,17 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     return { body, heard };
   });
 
-  const movedOff = (): void => {
-    if (!riding || Date.now() - riding.since < SIT_SETTLE_MS) return;
+  // the first teleport while settling is the seat's own; one landing away from it, or any after settling, moves the rider off
+  const movedOff = (event: CustomEvent<BS.TeleportDetail>): void => {
+    if (!riding) return;
+    const landed = event.detail.position;
+    if (Date.now() - riding.since < SIT_SETTLE_MS) {
+      if (riding.seatedAt === null) {
+        riding.seatedAt = landed;
+        return;
+      }
+      if (distance(landed, riding.seatedAt) <= SEAT_REACH_METRES) return;
+    }
     console.log(TEXT.mounts.movedOff(riding.mount));
     leave(getOff());
   };

@@ -333,6 +333,28 @@ describe("a mount's rider lock", () => {
     assert.equal(mounts[1]!.view(0).rider, null);
   });
 
+  it("gets the rider off when a teleport just after getting on lands away from the seat", async () => {
+    const world = await stable(2);
+    const { pages, mounts } = world;
+    const at = (eastMetres: number) => ({
+      position: { x: eastMetres, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      isSpawn: false,
+    });
+    await act(pages[1]!, () => mounts[1]!.ride(0));
+    await advance(600);
+    assert.equal(mounts[1]!.riding(), 0);
+    await act(pages[1]!, () => pages[1]!.scene.emit("player-teleported", at(0)));
+    await act(pages[1]!, () => pages[1]!.scene.emit("player-teleported", at(1)));
+    assert.equal(mounts[1]!.riding(), 0, "a teleport near the seat while settling is the seat's own");
+    await advance(300);
+    await act(pages[1]!, () => pages[1]!.scene.emit("player-teleported", at(10)));
+    assert.equal(mounts[1]!.riding(), null, "a teleport 10 m off the seat moves the rider off");
+    assert.deepEqual([...world.blocked.get(pages[1]!.uid)!], [], "every control the ride blocked is released");
+    await advance(3000);
+    assert.deepEqual(riders(world, 0), [null, null]);
+  });
+
   it("gets the rider off when a teleport moves them, but not for the seat's own on getting on", async () => {
     const world = await stable(2);
     const { pages, mounts } = world;
