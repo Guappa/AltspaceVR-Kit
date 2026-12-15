@@ -25,12 +25,12 @@ export function accessRoutes(setup: AccessSetup, who: Identify): Record<string, 
       const at = now();
       const held = store.grants(identity.player, at);
       if (request.list !== undefined) {
-        const grant = grantOf(lists[request.list]!, identity, held[request.list] ?? null);
+        const grant = grantOf(lists[request.list]!, identity, definedAs(held, request.list) ?? null);
         return { list: request.list, allowed: grant !== null, until: grant?.until ?? null };
       }
       const on: Record<string, AccessGrant> = {};
       for (const [name, list] of Object.entries(lists)) {
-        const grant = grantOf(list, identity, held[name] ?? null);
+        const grant = grantOf(list, identity, definedAs(held, name) ?? null);
         if (grant) on[name] = grant;
       }
       return { lists: on };

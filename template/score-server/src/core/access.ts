@@ -17,6 +17,8 @@ const BEARER = /^Bearer (.+)$/;
 export function accessProblem(lists: AccessLists): string | null {
   for (const [name, list] of Object.entries(lists)) {
     if (!ACCESS_LIST.test(name)) return `access list "${name}" in src/world/access.ts isn't 1 to 40 letters, digits, - or _`;
+    if (name in Object.prototype)
+      return `access list "${name}" in src/world/access.ts shares its name with a property every object has; rename it`;
     if (list.accounts?.some((account) => typeof account !== "string" || account === ""))
       return `access list "${name}" in src/world/access.ts names an account that isn't a non-empty account id`;
     if (list.roles?.some((role) => !ADMITTED_ROLES.has(role)))

@@ -4,6 +4,9 @@ import os from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { scoreServer } from "../src/features/scoreServer.ts";
+import { accessProblem } from "../template/score-server/src/core/access.ts";
+import { accessRoutes } from "../template/score-server/src/core/accessRoutes.ts";
+import type { AccessStore } from "../template/score-server/src/core/accessStore.ts";
 import { DEALS } from "../template/score-server/src/deals.ts";
 import { LEDGER } from "../template/score-server/src/ledger.ts";
 import { type RunningServer, startServer } from "../template/score-server/src/node/server.ts";
@@ -149,5 +152,27 @@ describe("access lists on the Node score server", () => {
     assert.deepEqual(await page.hasAccess("backstage"), { ok: true, value: { allowed: true, until: null } });
     assert.deepEqual(await page.hasAccess("vip"), { ok: true, value: { allowed: false, until: null } });
     assert.deepEqual(await page.accessLists(), { ok: true, value: { backstage: { until: null } } });
+  });
+});
+
+describe("access list names that objects inherit", () => {
+  const plainStore: AccessStore = { grant: () => null, grants: () => ({}), change: () => true };
+  const routes = accessRoutes(
+    { lists: { constructor: {}, toString: {} }, store: plainStore, adminSecret: undefined, now: () => 0 },
+    async () => ({ player: "account-nobody", role: "visitor", staff: false }),
+  );
+
+  it("refuses a list named like a property every object inherits, before the host serves it", () => {
+    assert.match(accessProblem({ constructor: {} }) ?? "", /"constructor"/);
+    assert.match(accessProblem({ toString: {} }) ?? "", /"toString"/);
+  });
+
+  it("holds no player on such a list by the store's inherited property", async () => {
+    assert.deepEqual(await routes["/access"]!({ list: "constructor", token: "t" }, new Headers()), {
+      list: "constructor",
+      allowed: false,
+      until: null,
+    });
+    assert.deepEqual(await routes["/access"]!({ token: "t" }, new Headers()), { lists: {} });
   });
 });
