@@ -115,6 +115,17 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   const tenure = hostTenure(room);
   let blockWarned = false;
   let disposed = false;
+  const steer = (intents: ControlIntents): void => {
+    const exitPressed = intents.exit && !exitHeld;
+    exitHeld = intents.exit;
+    if (exitPressed && riding) {
+      leave(getOff());
+      return;
+    }
+    if (riding) link.set(intents);
+  };
+  // watched before anything else is installed, as a scheme on the app's own keys throws here and must leave nothing running
+  const keyboard = options.controller === "graph" ? watchControls(scene, { scheme, devices: "keyboard", onChange: steer }) : null;
 
   const tell = (mount: number, message: MountGraphMessage, value: number): void => {
     void app.SendToVisualScripting(`${options.graphs[mount]}:${message}`, value);
@@ -333,17 +344,6 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     if (room.isHost()) tend(now);
   }, CHECK_MS);
   const beatTimer = setInterval(beat, timing.beatSeconds * 1000);
-
-  const steer = (intents: ControlIntents): void => {
-    const exitPressed = intents.exit && !exitHeld;
-    exitHeld = intents.exit;
-    if (exitPressed && riding) {
-      leave(getOff());
-      return;
-    }
-    if (riding) link.set(intents);
-  };
-  const keyboard = options.controller === "graph" ? watchControls(scene, { scheme, devices: "keyboard", onChange: steer }) : null;
 
   return {
     ride(mount) {

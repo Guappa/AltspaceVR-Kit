@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it, type TestContext } from "node:test";
-import { type MountOptions, type Mounts, NEUTRAL_INTENTS, wireMounts } from "../src/features/index.ts";
+import {
+  CONTROL_SCHEMES,
+  type MountOptions,
+  type Mounts,
+  NEUTRAL_INTENTS,
+  rebindControls,
+  wireMounts,
+} from "../src/features/index.ts";
 import { arcadeRoom, BUILD, playerOf } from "./support/arcadeRoom.ts";
 import {
   advance,
@@ -592,6 +599,21 @@ describe("a mount whose drive graph reads the VR controller", () => {
     assert.deepEqual(sent(world, rider, "mount-a:jump"), [], "so is the A button");
     await act(rider, () => rider.scene.emit("key-press", { key: KEY_CODES.Backspace }));
     assert.equal(world.mounts[1]!.riding(), null, "the exit key still gets the rider off");
+  });
+
+  it("turns down a scheme on the app's own keys and leaves nothing running", async (context) => {
+    withAppNames(context);
+    const world = await mounted(2, 1);
+    const [host, rider] = world.pages as [FakePage, FakePage];
+    await act(rider, () => world.mounts[1]!.dismount());
+    await act(host, () => world.mounts[0]!.dispose());
+    const scheme = rebindControls(CONTROL_SCHEMES.steer, { keyButtons: { jump: ["Space"] } });
+    await assert.rejects(
+      wire(world, host, { controller: "graph", scheme }),
+      /"Space" \(bound to jump\) is the app's own desktop key/,
+    );
+    await advance((TIMING.homeAfterSeconds + 5) * 1000);
+    assert.deepEqual(world.graph.get(host.uid), [], "the host's page sends its graphs nothing, home included");
   });
 
   it("stops reading the keys once the page disposes its mounts", async (context) => {

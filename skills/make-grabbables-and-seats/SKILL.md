@@ -167,10 +167,12 @@ with the Builder's checklist on
   force holding it to its heading: leave it out and a turn swings the nose round while the body drifts on the way it
   was going, and no turn holds
   ([physics](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/physics.md)).
-- Steer by curvature, not a fixed rate: yaw rate = `turn` × max(standTurn, min(speed / k, grip / speed)), speed being
-  the horizontal speed. standTurn (radians a second) is the slow turn in place, k (metres) the tightest circle it turns
-  at walking speed, and grip (metres a second squared) the most sideways pull it takes: at speed the rate falls as
-  grip / speed, so speed × yaw rate never passes grip and a galloping mount can't spin out.
+- Steer by curvature, not a fixed rate, so it turns in place slowly, tighter with speed, and never past its grip: yaw
+  rate = `turn` × min(max(standTurn, speed / k), grip / speed) while moving, and `turn` × standTurn standing still,
+  speed being the horizontal speed. standTurn (radians a second) is the slow turn in place, k (metres) the tightest
+  circle it turns at walking speed, and grip (metres a second squared) the most sideways pull it takes: the grip cap
+  comes last, so at speed the rate falls as grip / speed, speed × yaw rate never passes grip and a galloping mount
+  can't spin out.
 - Jump: on `jump` turning 1, a short ray down checks the ground and a cooldown stops a second jump in the air; then one
   upward velocity change (AddForce, VelocityChange). Never write the whole velocity, which throws away the speed the
   body had ([physics](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/physics.md)).
