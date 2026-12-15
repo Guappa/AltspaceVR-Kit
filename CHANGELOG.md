@@ -6,6 +6,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.63.2] - 2026-12-15
+
 ### Fixed
 
 - A `wireRequests` channel that sets neither `needsAdmin` nor `ownership` serves the host's own press at once with
