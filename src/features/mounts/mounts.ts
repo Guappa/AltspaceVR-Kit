@@ -90,6 +90,11 @@ interface Riding {
   since: number;
 }
 
+// the graph's seat empties only once its ride:0 lands, which anything relying on a free seat awaits
+interface Dismounted extends Riding {
+  unseated: Promise<void>;
+}
+
 // Mounts one player rides at a time, the lock held through the host; the ride itself is the mount's own graph's.
 export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom, options: MountOptions): Promise<Mounts> {
   const timing = { ...MOUNT_TIMING, ...options.timing };
@@ -216,16 +221,16 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     for (const listener of ridingListeners) listener(mount);
   };
 
-  const getOff = (): Riding | null => {
+  const getOff = (): Dismounted | null => {
     const was = riding;
     if (!was) return null;
     riding = null;
     doubtedAt = null;
     link.reset();
-    void tell(was.mount, "ride", 0);
+    const unseated = tell(was.mount, "ride", 0);
     block(false);
     for (const listener of ridingListeners) listener(null);
-    return was;
+    return { ...was, unseated };
   };
 
   const leave = (was: Riding | null): void => {
@@ -422,7 +427,9 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
       if (disposed) return;
       console.log(TEXT.mounts.newVisit(mounts.length));
       resetting = true;
-      leave(getOff());
+      const dismounted = getOff();
+      leave(dismounted);
+      const unseated = dismounted?.unseated ?? Promise.resolve();
       cancelledAsk = asked;
       asked = null;
       dropped = null;
@@ -432,7 +439,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
         // every mount's free record is written and awaited, so a release still on its way lands before the page may close
         if (room.isHost()) landed.push(apply(mount, freeMount(record.ride)));
         sentHomeAfter[mount] = record.ride;
-        landed.push(tell(mount, "home", 1));
+        landed.push(unseated.then(() => tell(mount, "home", 1)));
       }
       try {
         await Promise.all(landed);

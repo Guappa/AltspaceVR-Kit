@@ -731,6 +731,19 @@ describe("a new visit", () => {
     );
   });
 
+  it("sends home only once its rider's unseating has landed, and settles after both", async () => {
+    const world = await hostRiding();
+    const record = recordGraphMessages(world.graph.get(world.pages[0]!.uid)!);
+    Object.assign(world.pages[0]!.scene, {
+      SendToVisualScripting: (id: string, data: unknown): Promise<void> =>
+        id.endsWith(":ride") ? new Promise((resolve) => setTimeout(() => resolve(record(id, data)), 1000)) : record(id, data),
+    });
+    assert.deepEqual(await resetSettles(world, 0, 500, 1000), [false, true]);
+    const order = world.graph.get(world.pages[0]!.uid)!.map((message) => [message.id, message.data]);
+    const unseated = order.findIndex(([id, data]) => id === "mount-a:ride" && data === 0);
+    assert.ok(unseated >= 0 && unseated < order.findIndex(([id]) => id === "mount-a:home"));
+  });
+
   it("settles only once the host's freed record has landed, so resetGame can keep a leaving page alive for it", async () => {
     const world = await mounted(2, 1);
     crash(world.network, world.pages[1]!.uid);
