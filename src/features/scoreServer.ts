@@ -85,6 +85,15 @@ export interface LoadedSave {
   now: number;
 }
 
+export interface AccessGrant {
+  // when the player's place on the list lapses, by the server's clock in ms since the epoch; null for one that doesn't
+  until: number | null;
+}
+
+export interface AccessAnswer extends AccessGrant {
+  allowed: boolean;
+}
+
 export interface ScoreServer {
   // for a game the server replays: a run id and the seed to play, issued by the server
   startRun(): Promise<ServerAnswer<RunStart>>;
@@ -95,6 +104,10 @@ export interface ScoreServer {
   // a board the server scores from players' saves: no token, and the server answers from a list it rebuilds every few minutes
   readSaveBoard(board: string, options?: { limit?: number }): Promise<ServerAnswer<SaveBoard>>;
   flushSaves(): Promise<void>;
+  // whether the server's list in src/world/access.ts holds this player, verified by the role token alone
+  hasAccess(list: string): Promise<ServerAnswer<AccessAnswer>>;
+  // every list the server holds this player on, in one request
+  accessLists(): Promise<ServerAnswer<Record<string, AccessGrant>>>;
 }
 
 export const newRunId = (): string => crypto.randomUUID();
@@ -133,6 +146,22 @@ const isBoardPlace = (place: Fields | null): boolean =>
 function readSaveAnswer(value: Fields): Record<string, SaveBoardPlace> | null {
   const boards = fieldsOf(value.boards ?? {});
   return boards && Object.values(boards).map(fieldsOf).every(isBoardPlace) ? (boards as Record<string, SaveBoardPlace>) : null;
+}
+
+const untilOrNull = (value: unknown): value is number | null => value === null || isNumber(value);
+
+function readAccessAnswer(value: Fields): AccessAnswer | null {
+  const { allowed, until } = value;
+  return typeof allowed === "boolean" && untilOrNull(until) ? { allowed, until } : null;
+}
+
+function readAccessLists(value: Fields): Record<string, AccessGrant> | null {
+  const lists = fieldsOf(value.lists);
+  if (!lists) return null;
+  const grants = Object.entries(lists).map(([name, grant]) => [name, fieldsOf(grant)?.until] as const);
+  return grants.every(([, until]) => untilOrNull(until))
+    ? Object.fromEntries(grants.map(([name, until]) => [name, { until: until as number | null }]))
+    : null;
 }
 
 function parsedSave(slot: string, data: string | null): unknown {
@@ -219,6 +248,8 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
       timer = setTimeout(() => void flushSaves(), options.saveAfterMs ?? SAVE_AFTER_MS);
     },
     flushSaves,
+    hasAccess: (list) => link.read("/access", { list }, readAccessAnswer),
+    accessLists: () => link.read("/access", {}, readAccessLists),
     async readSaveBoard(board, { limit } = {}) {
       const answer = await link.post("/save-board", { board, limit });
       if (!answer.ok) return link.warnOnce(answer);

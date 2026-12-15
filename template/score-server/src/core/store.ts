@@ -4,10 +4,10 @@ import type { PlayerRecord } from "./runs.ts";
 
 // The few calls both hosts' SQLite give alike; every call is synchronous, so a request's reads and writes never interleave.
 export interface SqlDatabase {
-  run(query: string, ...values: Array<string | number>): void;
-  rows(query: string, ...values: Array<string | number>): Array<Record<string, unknown>>;
+  run(query: string, ...values: Array<string | number | null>): void;
+  rows(query: string, ...values: Array<string | number | null>): Array<Record<string, unknown>>;
   // one row at a time off the cursor, for reads too large to hold whole
-  each(query: string, ...values: Array<string | number>): Iterable<Record<string, unknown>>;
+  each(query: string, ...values: Array<string | number | null>): Iterable<Record<string, unknown>>;
   inTransaction(work: () => void): void;
 }
 
@@ -51,6 +51,10 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS deals (game TEXT NOT NULL, deal TEXT NOT NULL, dealer TEXT NOT NULL, record TEXT NOT NULL, dealt_at INTEGER NOT NULL, PRIMARY KEY (game, deal))",
   "CREATE INDEX IF NOT EXISTS deals_dealt_at ON deals (dealt_at)",
   "CREATE INDEX IF NOT EXISTS deals_dealer ON deals (dealer, dealt_at)",
+  "CREATE TABLE IF NOT EXISTS access_entries (list TEXT NOT NULL, account TEXT NOT NULL, until INTEGER, PRIMARY KEY (list, account))",
+  "CREATE INDEX IF NOT EXISTS access_entries_account ON access_entries (account)",
+  "CREATE TABLE IF NOT EXISTS access_events (event TEXT PRIMARY KEY, seen_at INTEGER NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS access_events_seen_at ON access_events (seen_at)",
 ];
 
 export const firstText = (rows: Array<Record<string, unknown>>, column: string): string | null => {

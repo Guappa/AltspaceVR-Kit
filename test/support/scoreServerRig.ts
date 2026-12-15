@@ -15,7 +15,7 @@ export const NONCE_SECRET = "a-test-secret-of-at-least-32-characters";
 const KEY_ID = "test-key";
 
 export type Body = Record<string, unknown>;
-export type Signer = (subject: string, nonce: string, audience?: string) => Promise<string>;
+export type Signer = (subject: string, nonce: string, audience?: string, role?: string) => Promise<string>;
 export interface Posted {
   status: number;
   body: Body;
@@ -26,8 +26,8 @@ export interface Posted {
 export async function localSigner(): Promise<{ sign: Signer; verifySignature: NodeServerOptions["verifySignature"] }> {
   const { publicKey, privateKey } = await generateKeyPair("ES256");
   const jwk = { ...(await exportJWK(publicKey)), kid: KEY_ID, alg: "ES256" };
-  const sign: Signer = (subject, nonce, audience = `sq-world:${WORLD_ID}`) =>
-    new SignJWT({ role: "visitor", staff: false, nonce })
+  const sign: Signer = (subject, nonce, audience = `sq-world:${WORLD_ID}`, role = "visitor") =>
+    new SignJWT({ role, staff: false, nonce })
       .setProtectedHeader({ alg: "ES256", typ: ROLE_TOKEN_TYPE, kid: KEY_ID })
       .setIssuer(ROLE_TOKEN_ISSUER)
       .setAudience(audience)

@@ -119,10 +119,29 @@ export const REFUSALS = {
     status: 404,
     detail: "this player holds no seat in the deal; ask for a seat's items first.",
   },
+  "unknown-list": {
+    status: 404,
+    detail: "the server has no access list by that name; add it to src/world/access.ts and deploy.",
+  },
+  "admin-refused": {
+    status: 401,
+    detail:
+      "the request carries no Authorization: Bearer header or not the server's ACCESS_ADMIN_SECRET; send the secret the host's environment holds, from a server or an adapter, never from a page.",
+  },
+  "admin-unset": {
+    status: 503,
+    detail:
+      "the server's ACCESS_ADMIN_SECRET is missing or shorter than 32 characters, so it takes no access changes; set a long random one in the host's secrets and deploy again.",
+  },
+  "listed-in-source": {
+    status: 409,
+    detail:
+      "the account is named on this list in src/world/access.ts, which no admin call overrides; take it out of the file and deploy to remove it.",
+  },
   "rules-invalid": {
     status: 500,
     detail:
-      "the server's src/ledger.ts or src/deals.ts breaks a rule the server keeps (its log names which); fix it and deploy again.",
+      "the server's src/ledger.ts, src/deals.ts, src/world/saves.ts or src/world/access.ts breaks a rule the server keeps (its log names which); fix it and deploy again.",
   },
   "replay-needs-inputs": {
     status: 400,

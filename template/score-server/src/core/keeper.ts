@@ -1,3 +1,6 @@
+import { type AccessLists, accessProblem } from "./access.ts";
+import { accessRoutes } from "./accessRoutes.ts";
+import type { AccessStore } from "./accessStore.ts";
 import { placeOnBoard, rankOf } from "./board.ts";
 import { identify } from "./claims.ts";
 import { dealRoutes } from "./dealRoutes.ts";
@@ -38,6 +41,10 @@ export interface KeeperSetup {
   dealStore: DealStore;
   // the world's save slots the server checks, and the boards their saves feed (src/world/saves.ts)
   saves: SaveDefinitions;
+  // the world's access lists (src/world/access.ts), where places added by the admin route are kept, and the secret it takes
+  access?: AccessLists;
+  accessStore: AccessStore;
+  accessAdminSecret?: string;
   nonces: NonceBook;
   verifySignature(token: string): Promise<unknown>;
   now?(): number;
@@ -53,9 +60,9 @@ const ISSUED_ID_BYTES = 16;
 // each slot holds up to SAVE_CAP_BYTES, so the slots a player may fill bound what one account can store
 export const MOST_SAVE_SLOTS = 16;
 
-// What's wrong with the world's own ledger, deals or saves, for a host to stop on rather than serve them.
-export const rulesProblem = (setup: Pick<KeeperSetup, "ledger" | "deals" | "saves">): string | null =>
-  ledgerRulesProblem(setup.ledger) ?? dealsProblem(setup.deals) ?? savesProblem(setup.saves);
+// What's wrong with the world's own ledger, deals, saves or access lists, for a host to stop on rather than serve them.
+export const rulesProblem = (setup: Pick<KeeperSetup, "ledger" | "deals" | "saves" | "access">): string | null =>
+  ledgerRulesProblem(setup.ledger) ?? dealsProblem(setup.deals) ?? savesProblem(setup.saves) ?? accessProblem(setup.access ?? {});
 
 function routes(setup: KeeperSetup): Record<string, Route> {
   const { games, store, nonces } = setup;
@@ -164,6 +171,7 @@ function routes(setup: KeeperSetup): Record<string, Route> {
     },
     ...ledgerRoutes({ rules: setup.ledger, store: setup.ledgerStore, randomBelow, newId, now }, who),
     ...dealRoutes({ deals: setup.deals, store: setup.dealStore, randomBelow, newId, now }, who),
+    ...accessRoutes({ lists: setup.access ?? {}, store: setup.accessStore, adminSecret: setup.accessAdminSecret, now }, who),
   };
 }
 
@@ -221,7 +229,7 @@ export function scoreKeeper(setup: KeeperSetup): (request: Request) => Promise<R
     if (request.method !== "POST" || !route) return reply(refuse("no-such-route"));
     try {
       const body = await readBody(request);
-      return reply(body.read ? await route(body.body) : body.refusal);
+      return reply(body.read ? await route(body.body, request.headers) : body.refusal);
     } catch (error) {
       console.error(error);
       return reply(refuse("server-fault"));

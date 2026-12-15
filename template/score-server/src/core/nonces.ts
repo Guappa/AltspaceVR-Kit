@@ -41,7 +41,7 @@ const hex = (bytes: Uint8Array): string => Array.from(bytes, (byte) => byte.toSt
 
 export const randomHex = (bytes: number): string => hex(crypto.getRandomValues(new Uint8Array(bytes)));
 
-function sameText(first: string, second: string): boolean {
+export function sameText(first: string, second: string): boolean {
   if (first.length !== second.length) return false;
   let difference = 0;
   for (let index = 0; index < first.length; index++) difference |= first.charCodeAt(index) ^ second.charCodeAt(index);

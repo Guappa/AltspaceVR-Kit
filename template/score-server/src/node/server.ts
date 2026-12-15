@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { sqlAccess } from "../core/accessStore.ts";
 import { addressKey } from "../core/addresses.ts";
 import { sqlDeals } from "../core/dealStore.ts";
 import { type KeeperSetup, refusalResponse, scoreKeeper } from "../core/keeper.ts";
@@ -24,7 +25,9 @@ const MOST_HEADERS_MS = 10_000;
 const TIMEOUT_CHECKS_PER_LIMIT = 3;
 
 export interface NodeServerOptions
-  extends Pick<KeeperSetup, "worldId" | "worldOrigin" | "games" | "ledger" | "deals" | "saves" | "verifySignature" | "randomBelow" | "now"> {
+  extends Pick<KeeperSetup, 
+    "worldId" | "worldOrigin" | "games" | "ledger" | "deals" | "saves" | "access" | "accessAdminSecret" | "verifySignature" | "randomBelow" | "now"
+  > {
   // a folder that outlives a restart; the runs, boards and saves live in one SQLite file there
   dataDir: string;
   port: number;
@@ -108,13 +111,13 @@ async function send(response: Response, outgoing: ServerResponse): Promise<void>
   outgoing.end(Buffer.from(await response.arrayBuffer()));
 }
 
-// Runs, boards, saves, credits, deals and spent nonces go to disk, so a sleeping app wakes with them and takes no token twice.
+// Runs, boards, saves, credits, deals, access lists and spent nonces go to disk, so a sleeping app wakes with them and takes no token twice.
 export async function startServer(options: NodeServerOptions): Promise<RunningServer> {
   mkdirSync(options.dataDir, { recursive: true });
   const database = new DatabaseSync(path.join(options.dataDir, "scores.sqlite"));
   const sql = fileSql(database);
   const nonces = nonceBook(options.nonceSecret, sqlSpentNonces(sql));
-  const handle = scoreKeeper({ ...options, store: sqlStore(sql), ledgerStore: sqlLedger(sql), dealStore: sqlDeals(sql), nonces });
+  const handle = scoreKeeper({ ...options, store: sqlStore(sql), ledgerStore: sqlLedger(sql), dealStore: sqlDeals(sql), accessStore: sqlAccess(sql), nonces });
   const limits = { ...NODE_LIMITS, ...options.limits };
   const allow = addressLimiter(limits);
   const trustedHops = options.trustProxy ? (options.trustedHops ?? 1) : 0;

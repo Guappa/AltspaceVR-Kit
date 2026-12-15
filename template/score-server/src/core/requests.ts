@@ -1,3 +1,4 @@
+import type { AccessChange } from "./accessStore.ts";
 import { BOARD_SIZE } from "./board.ts";
 import { isRefused, type Refused, refuse } from "./refusals.ts";
 import type { RunClaim } from "./runs.ts";
@@ -183,4 +184,32 @@ export function readSaveRequest(body: unknown): SaveRequest | Refused {
   if (typeof data !== "string") return refuse("bad-request", "data");
   if (new TextEncoder().encode(data).length > SAVE_CAP_BYTES) return refuse("save-too-large");
   return { ...load, data, name: typeof name === "string" ? boardName(name) : "" };
+}
+
+export interface AccessRequest extends Signed {
+  // one list to ask about; left out, every list the player is on
+  list?: string;
+}
+
+export function readAccessRequest(body: unknown): AccessRequest | Refused {
+  const fields = signed(body);
+  if (isRefused(fields)) return fields;
+  const { token, list } = fields as Fields & Signed;
+  if (list === undefined) return { token };
+  return typeof list === "string" ? { token, list } : refuse("bad-request", "list");
+}
+
+const ACCOUNT = /^[\x21-\x7e]{1,128}$/;
+const EVENT_ID = /^[\x21-\x7e]{1,200}$/;
+const ACCESS_ACTIONS: ReadonlySet<unknown> = new Set(["add", "remove"]);
+
+export function readAccessChange(body: unknown): AccessChange | Refused {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) return refuse("bad-request", "body");
+  const { list, account, action, until, eventId } = body as Fields;
+  if (typeof list !== "string") return refuse("bad-request", "list");
+  if (!matches(account, ACCOUNT)) return refuse("bad-request", "account");
+  if (!ACCESS_ACTIONS.has(action)) return refuse("bad-request", "action");
+  if (until !== undefined && until !== null && !(Number.isSafeInteger(until) && (until as number) > 0)) return refuse("bad-request", "until");
+  if (eventId !== undefined && eventId !== null && !matches(eventId, EVENT_ID)) return refuse("bad-request", "eventId");
+  return { list, account, action: action as AccessChange["action"], until: (until as number | undefined) ?? null, eventId: (eventId as string | undefined) ?? null };
 }
