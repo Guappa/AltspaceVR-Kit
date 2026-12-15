@@ -123,7 +123,8 @@ function userPromptSubmit(input) {
 }
 
 function parsed(text) {
-  const input = JSON.parse(text);
+  // a Windows shell can lead the piped event with a byte-order mark, which JSON.parse refuses
+  const input = JSON.parse(text.replace(/^\uFEFF/, ""));
   if (typeof input !== "object" || input === null) throw new Error("the input is not a JSON object");
   if (typeof input.hook_event_name !== "string") throw new Error("the input names no hook_event_name");
   if (typeof input.cwd !== "string") throw new Error("the input names no cwd");

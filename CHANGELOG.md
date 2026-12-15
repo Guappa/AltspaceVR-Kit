@@ -6,6 +6,11 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Fixed
+
+- The skill hook reads an event a Windows shell leads with a byte-order mark, rather than adding nothing to the
+  session.
+
 ## [0.63.2] - 2026-12-15
 
 ### Fixed

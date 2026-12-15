@@ -104,6 +104,11 @@ describe("the prompt hook offers the kit's own solution", () => {
     assert.ok(text.length < 10_000, `${text.length} characters`);
   });
 
+  it("reads an event a Windows shell leads with a byte-order mark", () => {
+    const input = `\uFEFF${hookInput("codex", "UserPromptSubmit", bareWorld(), { prompt: "a horse players can ride" })}`;
+    assert.match(context("codex", input), /wireMounts/);
+  });
+
   it("passes events it doesn't handle and fails open on input it can't read, in one line", () => {
     const root = bareWorld();
     assert.deepEqual(hook("claude", hookInput("claude", "PreToolUse", root, { tool_name: "Write" })), { status: 0, stdout: "" });
