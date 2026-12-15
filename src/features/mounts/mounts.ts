@@ -90,11 +90,6 @@ interface Riding {
   since: number;
 }
 
-// the graph's seat empties only once its ride:0 lands, which anything relying on a free seat awaits
-interface Dismounted extends Riding {
-  unseated: Promise<void>;
-}
-
 // Mounts one player rides at a time, the lock held through the host; the ride itself is the mount's own graph's.
 export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom, options: MountOptions): Promise<Mounts> {
   const timing = { ...MOUNT_TIMING, ...options.timing };
@@ -117,6 +112,8 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   const freeSince = mounts.map(() => bootedAt);
   const sentHomeAfter: (number | null)[] = mounts.map(() => null);
   let riding: Riding | null = null;
+  // the graph's seat empties only once its ride:0 lands, which anything relying on a free seat awaits
+  let unseated: Promise<void> = Promise.resolve();
   const ridingListeners = new Set<(mount: number | null) => void>();
   let asked: MountRequest | null = null;
   // an ask a new visit cancelled, whose grant landing late is handed back instead of seating the player
@@ -221,16 +218,16 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     for (const listener of ridingListeners) listener(mount);
   };
 
-  const getOff = (): Dismounted | null => {
+  const getOff = (): Riding | null => {
     const was = riding;
     if (!was) return null;
     riding = null;
     doubtedAt = null;
     link.reset();
-    const unseated = tell(was.mount, "ride", 0);
+    unseated = tell(was.mount, "ride", 0);
     block(false);
     for (const listener of ridingListeners) listener(null);
-    return { ...was, unseated };
+    return was;
   };
 
   const leave = (was: Riding | null): void => {
@@ -427,9 +424,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
       if (disposed) return;
       console.log(TEXT.mounts.newVisit(mounts.length));
       resetting = true;
-      const dismounted = getOff();
-      leave(dismounted);
-      const unseated = dismounted?.unseated ?? Promise.resolve();
+      leave(getOff());
       cancelledAsk = asked;
       asked = null;
       dropped = null;

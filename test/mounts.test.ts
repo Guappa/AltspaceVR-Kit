@@ -733,15 +733,17 @@ describe("a new visit", () => {
 
   it("sends home only once its rider's unseating has landed, and settles after both", async () => {
     const world = await hostRiding();
-    const record = recordGraphMessages(world.graph.get(world.pages[0]!.uid)!);
-    Object.assign(world.pages[0]!.scene, {
-      SendToVisualScripting: (id: string, data: unknown): Promise<void> =>
-        id.endsWith(":ride") ? new Promise((resolve) => setTimeout(() => resolve(record(id, data)), 1000)) : record(id, data),
-    });
+    delayRideMessages(world);
     assert.deepEqual(await resetSettles(world, 0, 500, 1000), [false, true]);
-    const order = world.graph.get(world.pages[0]!.uid)!.map((message) => [message.id, message.data]);
-    const unseated = order.findIndex(([id, data]) => id === "mount-a:ride" && data === 0);
-    assert.ok(unseated >= 0 && unseated < order.findIndex(([id]) => id === "mount-a:home"));
+    assertUnseatedBeforeHome(world);
+  });
+
+  it("waits on an unseating a dismount just before it started, and settles after both", async () => {
+    const world = await hostRiding();
+    delayRideMessages(world);
+    await act(world.pages[0]!, () => world.mounts[0]!.dismount());
+    assert.deepEqual(await resetSettles(world, 0, 500, 1000), [false, true]);
+    assertUnseatedBeforeHome(world);
   });
 
   it("settles only once the host's freed record has landed, so resetGame can keep a leaving page alive for it", async () => {
@@ -801,6 +803,21 @@ async function resetSettles(world: Stable, delayMs: number, beforeMs: number, af
   const early = settled;
   await advance(afterMs);
   return [early, settled];
+}
+
+// holds every ride message to the host's graph back a second, as a busy app might
+function delayRideMessages(world: Stable): void {
+  const record = recordGraphMessages(world.graph.get(world.pages[0]!.uid)!);
+  Object.assign(world.pages[0]!.scene, {
+    SendToVisualScripting: (id: string, data: unknown): Promise<void> =>
+      id.endsWith(":ride") ? new Promise((resolve) => setTimeout(() => resolve(record(id, data)), 1000)) : record(id, data),
+  });
+}
+
+function assertUnseatedBeforeHome(world: Stable): void {
+  const order = world.graph.get(world.pages[0]!.uid)!.map((message) => [message.id, message.data]);
+  const unseated = order.findIndex(([id, data]) => id === "mount-a:ride" && data === 0);
+  assert.ok(unseated >= 0 && unseated < order.findIndex(([id]) => id === "mount-a:home"));
 }
 
 async function hostRiding(): Promise<Stable> {
