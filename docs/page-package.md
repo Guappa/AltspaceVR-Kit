@@ -106,7 +106,9 @@ the theme's `offerWordRows`, and leave painted boards at their frame's size.
 
 A request's handler gets `(request, by, fromAdmin)`. `fromAdmin` is the app's mark that the world's owner sent the
 one-shot, the one thing about a sender a host can trust. A press made on the host's own page is served there with
-`ownsWorld(scene)`'s answer in its place, so an owner-only check holds for the host as for anyone. `isSpaceAdmin` comes from each player's own app, so it decides only what a page
+`ownsWorld(scene)`'s answer in its place, so an owner-only check holds for the host as for anyone. A channel whose handler
+decides by `fromAdmin` sets `needsAdmin: true`, so the host's own presses wait for that answer (as a non-owner's once
+they would otherwise expire); every other channel serves them at once. `isSpaceAdmin` comes from each player's own app, so it decides only what a page
 shows. A space still loading refuses the role token, so `ownsWorld` asks again for up to a minute before it answers no.
 
 Lookups hand every caller the same object for a name, and the SDK keeps one transform watch per object, so a page watches

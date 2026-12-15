@@ -20,6 +20,8 @@ export interface RequestChannel<Request> {
   answered(request: Request): boolean;
   // a press leaving the queue, answered or not: its state appeared, the host turned it down, or it is too old to send
   dropped?(request: Request): void;
+  // the host serves its own presses only once the app says whether it owns the world, as the channel's handler decides by it
+  needsAdmin?: boolean;
 }
 
 export interface RequestPacing {
@@ -127,13 +129,26 @@ export function wireRequests<Request extends object>(
   let firstSends: number[] = [];
   let askedHost = game.host;
   let lastHeard = Date.now();
-  // null until the app answers; the host's own presses wait in the queue for it, so the owner's are never served as anyone's
+  // null until the app answers; an admin channel's own presses wait in the queue for it, so the owner's are never served as anyone's
   let ownsHere: boolean | null = null;
+  // what the host's own press is served with now, or null while it waits
+  const ownershipHere = (): boolean | null => (channel.needsAdmin ? ownsHere : (ownsHere ?? false));
   // a press goes at most this long after it was first sent, so the host remembers it that long to know its resends
   const resendHorizonMs = (confirmWithinSeconds * (resendsToSameHost + 1) + 1) * 1000;
-  void ownsWorld(scene).then((owns) => {
+  const settleOwnership = (owns: boolean): void => {
     ownsHere = owns;
     if (game.isHost()) serveQueuedHere(owns);
+  };
+  // the lookup can outlast a held press, which is better served as anyone's than dropped unanswered
+  const ownershipDeadline = channel.needsAdmin
+    ? setTimeout(() => {
+        console.warn(TEXT.requests.ownershipSlow(PRESS_KEPT_MS / SECOND_MS));
+        settleOwnership(false);
+      }, PRESS_KEPT_MS - HOST_CHECK_MS)
+    : null;
+  void ownsWorld(scene).then((owns) => {
+    if (ownershipDeadline !== null) clearTimeout(ownershipDeadline);
+    settleOwnership(owns);
   });
   const withinCap = capPerSender(game, requestsPerSecond, resendHorizonMs, resendsToSameHost);
   scene.On("one-shot", (event) => {
@@ -182,8 +197,9 @@ export function wireRequests<Request extends object>(
       console.warn(TEXT.requests.watchOnly);
       return;
     }
-    if (game.isHost() && ownsHere !== null) {
-      handleHere(request, ownsHere);
+    const owns = ownershipHere();
+    if (game.isHost() && owns !== null) {
+      handleHere(request, owns);
       return;
     }
     const now = Date.now();
@@ -218,7 +234,8 @@ export function wireRequests<Request extends object>(
     } else if (host !== null) lastHeard = heartbeat ? heartbeat.heardAt() : now;
     if (host === null) return;
     if (game.isHost()) {
-      if (ownsHere !== null) serveQueuedHere(ownsHere);
+      const owns = ownershipHere();
+      if (owns !== null) serveQueuedHere(owns);
       return;
     }
     for (const entry of pressed) {

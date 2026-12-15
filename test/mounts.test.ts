@@ -116,9 +116,7 @@ function wire(world: Stable, page: FakePage, options: Partial<MountOptions> = {}
   return runAs(page, () => wireMounts(page.scene as unknown as BS.Scene, page.store, page.game, all));
 }
 
-async function stable(count: number, options: Partial<MountOptions> = {}): Promise<Stable> {
-  const network = await arcadeRoom(count);
-  const pages = [...Array(count).keys()].map((index) => network.page(playerOf(index).uid));
+async function wiredOn(network: Network, pages: FakePage[], options: Partial<MountOptions> = {}): Promise<Stable> {
   const world: Stable = {
     network,
     pages,
@@ -129,6 +127,16 @@ async function stable(count: number, options: Partial<MountOptions> = {}): Promi
     bodies: new Map(),
   };
   for (const page of pages) world.mounts.push(await wire(world, page, options));
+  return world;
+}
+
+async function stable(count: number, options: Partial<MountOptions> = {}): Promise<Stable> {
+  const network = await arcadeRoom(count);
+  const world = await wiredOn(
+    network,
+    [...Array(count).keys()].map((index) => network.page(playerOf(index).uid)),
+    options,
+  );
   await advance(1000);
   return world;
 }
@@ -198,27 +206,15 @@ describe("a mount's rider lock", () => {
     assert.equal(linesSince(from, "Mount 0: the host turned down").length, 1, "turned down once, never asked again");
   });
 
-  it("seats the host on the mount they asked for last while the app has yet to say who owns the world", async () => {
+  it("seats the host at once while the app has yet to say who owns the world", async () => {
     const network = await arcadeRoom(1);
     const host = network.page(playerOf(0).uid);
-    let answerOwner: (info: { ok: true; world: { isOwner: boolean } }) => void = () => {};
-    host.scene.GetRoomInfo = () => new Promise((resolve) => (answerOwner = resolve));
-    const world: Stable = {
-      network,
-      pages: [host],
-      mounts: [],
-      graph: new Map(),
-      blocked: new Map(),
-      blockCalls: new Map(),
-      bodies: new Map(),
-    };
-    world.mounts.push(await wire(world, host));
-    await act(host, () => world.mounts[0]!.ride(0));
+    host.scene.GetRoomInfo = () => new Promise(() => {});
+    const world = await wiredOn(network, [host]);
     await act(host, () => world.mounts[0]!.ride(1));
-    answerOwner({ ok: true, world: { isOwner: false } });
-    await advance(3000);
+    await advance(500);
     assert.equal(world.mounts[0]!.riding(), 1);
-    assert.deepEqual([world.mounts[0]!.view(0).rider, world.mounts[0]!.view(1).rider], [null, host.uid]);
+    assert.equal(world.mounts[0]!.view(1).rider, host.uid);
   });
 
   it("doesn't ask for a mount the page sees ridden, nor a second mount for a rider", async () => {
@@ -632,6 +628,26 @@ describe("a mount's rider lock through trouble", () => {
     assert.equal(pages[1]!.game.host, pages[1]!.uid);
     assert.equal(mounts[2]!.riding(), 0);
     assert.deepEqual([mounts[1]!.view(0).rider, mounts[2]!.view(0).rider], [pages[2]!.uid, pages[2]!.uid]);
+  });
+
+  it("gives the host the mount of a rider who just left while the app has yet to say who owns the world", async () => {
+    const network = await arcadeRoom(2);
+    const pages = [0, 1].map((index) => network.page(playerOf(index).uid));
+    const host = pages[0]!;
+    let answerOwner: (info: { ok: true; world: { isOwner: boolean } }) => void = () => {};
+    host.scene.GetRoomInfo = () => new Promise((resolve) => (answerOwner = resolve));
+    const world = await wiredOn(network, pages);
+    await act(pages[1]!, () => world.mounts[1]!.ride(0));
+    await advance(3000);
+    crash(network, pages[1]!.uid);
+    await advance(50);
+    await act(host, () => world.mounts[0]!.ride(0));
+    answerOwner({ ok: true, world: { isOwner: false } });
+    await advance(50);
+    assert.equal(world.mounts[0]!.view(0).asking, true, "a seat the leaver still holds is no reason to stop asking");
+    await advance(3000);
+    assert.equal(world.mounts[0]!.riding(), 0);
+    assert.equal(world.mounts[0]!.view(0).rider, host.uid);
   });
 
   it("gives the mount to a player who clicks it just after its rider left the world", async () => {

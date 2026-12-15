@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import type { BuildStamp } from "../src/net/index.ts";
+import { type BuildStamp, PRESS_KEPT_MS, wireRequests } from "../src/net/index.ts";
 import { seededRandom } from "../src/math/index.ts";
 import {
   advance,
@@ -160,13 +160,17 @@ describe("a troll", () => {
 });
 
 describe("the host's own press", () => {
-  // an owner-only request, served only when the app vouches that the world's owner made it
-  const hostPressServed = async (owner: Player): Promise<boolean> => {
+  const soleHost = async (owner: Player): Promise<FakePage> => {
     const network = new Network(BUILD);
     network.owner = owner.uid;
     await join(network, HOST, BUILD);
     await advance(SETTLE_MS);
-    const host = network.page(HOST.uid);
+    return network.page(HOST.uid);
+  };
+
+  // an owner-only request, served only when the app vouches that the world's owner made it
+  const hostPressServed = async (owner: Player): Promise<boolean> => {
+    const host = await soleHost(owner);
     let served = false;
     host.requests.serve((_request, _by, fromAdmin) => {
       served = fromAdmin;
@@ -181,6 +185,35 @@ describe("the host's own press", () => {
 
   it("is refused for an owner-only request when the host does not own the world", async () => {
     assert.equal(await hostPressServed(ASKER), false);
+  });
+
+  // a channel wired on the host's page while the app's room info fails, so the token lookup asks again for a minute
+  const hostWithSlowLookup = async (needsAdmin: boolean): Promise<boolean[]> => {
+    const host = await soleHost(HOST);
+    const scene = host.scene as unknown as BS.Scene;
+    scene.GetRoomInfo = () => Promise.resolve({ ok: false, error: "timeout" });
+    const channel = { tag: "lookup-test", read: () => null, answered: () => false, needsAdmin };
+    const requests = await runAs(host, () => wireRequests(scene, host.game, channel));
+    const served: boolean[] = [];
+    requests.serve((_request, _by, fromAdmin) => served.push(fromAdmin));
+    await runAs(host, () => requests.send({ want: "press" }));
+    return served;
+  };
+
+  it("is served at once on an ordinary channel while the ownership lookup keeps failing", async () => {
+    const served = await hostWithSlowLookup(false);
+    await advance(100);
+    assert.deepEqual(served, [false]);
+  });
+
+  it("is refused as a non-owner's on an owner-only channel once the lookup outlasts the press, with one warning", async () => {
+    const from = elapsed();
+    const served = await hostWithSlowLookup(true);
+    await advance(PRESS_KEPT_MS / 2);
+    assert.deepEqual(served, [], "held while the press still lives");
+    await advance(PRESS_KEPT_MS);
+    assert.deepEqual(served, [false]);
+    assert.equal(linesSince(from, "hasn't said within 30 s whether this page owns the world").length, 1);
   });
 });
 

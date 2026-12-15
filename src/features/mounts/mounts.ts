@@ -189,6 +189,11 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
       riderPresent: rider !== null && room.room().has(rider),
     };
   };
+  const endAsk = (request: MountRequest): void => {
+    if (request !== asked) return;
+    asked = null;
+    console.log(TEXT.mounts.neverLetOn(request.mount));
+  };
   const requests = wireRequests(scene, room, {
     tag: `${options.tag}:ask`,
     read: (message) => readMountRequest(message, mounts.length),
@@ -196,11 +201,9 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     answered: (request) =>
       (request.want === "ride" && request !== asked) ||
       mountAnswered(request, records[request.mount]!, askerFacts(request.mount)),
-    // a ride the host turned down changes no record, so the ask ends when its press leaves the queue unanswered
+    // a ride the host turned down changes no record, so the ask ends when its press leaves the queue unanswered; the host's own ends as it serves it
     dropped: (request) => {
-      if (request !== asked) return;
-      asked = null;
-      console.log(TEXT.mounts.neverLetOn(request.mount));
+      if (!room.isHost()) endAsk(request);
     },
   });
 
@@ -320,6 +323,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     if (disposed) return;
     if (request.want === "ride" && !mayRide(request.mount, by)) {
       console.log(TEXT.mounts.notTheirs(request.mount, room.nameOf(by)));
+      if (by === room.me()) endAsk(request);
       return;
     }
     const next = servedMount(records[request.mount]!, request, by, ridesAnother(by, request.mount));

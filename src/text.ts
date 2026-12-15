@@ -89,6 +89,8 @@ export const TEXT = {
   },
   requests: {
     choosingHost: "Requests: the room is still choosing who runs the game; this press goes to them once they're chosen.",
+    ownershipSlow: (seconds: number): string =>
+      `Requests: the app hasn't said within ${seconds} s whether this page owns the world (its room info and role token are slow or failing), so this page's own owner-only presses, while it hosts, are served as a non-owner's and refused. Rejoin the world if the owner's controls should work here.`,
     hostUnreachable: (reason: string): string => `Requests: could not reach the host (${reason}); press again in a moment.`,
     resent: (seconds: number): string =>
       `Requests: what a press asked for hasn't appeared within ${seconds} s (a lost message or a slow host), so it goes to the host again.`,

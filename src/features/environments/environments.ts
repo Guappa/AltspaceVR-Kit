@@ -240,6 +240,7 @@ export async function wireEnvironment(
   const requests = wireRequests(scene, room, {
     tag: `${options.tag}:ask`,
     read: (message) => readEnvironmentRequest(message, names),
+    needsAdmin: true,
     // a switch pressed again, or a press given up on, needs sending no more
     answered: (request) => request !== lanes[laneName(request.want)].asked?.request || environmentAnswered(request, record, me()),
   });
