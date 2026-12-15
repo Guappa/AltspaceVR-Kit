@@ -15,6 +15,7 @@ function sceneRecording(): {
   const handlers: ((event: { detail: unknown }) => void)[] = [];
   const scene = {
     users: { "session-troll": { uid: "uid-troll", id: "session-troll", name: "Troll" } },
+    GetRoomInfo: async () => ({ ok: true, world: { isOwner: false } }),
     On: (_event: string, handler: (event: { detail: unknown }) => void) => handlers.push(handler),
     OneShot: async (message: Record<string, unknown>) => void sent.push(message),
   } as unknown as BS.Scene;

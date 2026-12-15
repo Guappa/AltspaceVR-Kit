@@ -242,11 +242,7 @@ const options = (extra: Partial<EnvironmentOptions> = {}): EnvironmentOptions =>
 async function wire(world: Plaza, page: FakePage, extra: Partial<EnvironmentOptions>): Promise<Environment> {
   world.graph.set(page.uid, []);
   world.effectsHeard.set(page.uid, []);
-  const owner = world.network.owner;
-  Object.assign(page.scene, {
-    SendToVisualScripting: recordGraphMessages(world.graph.get(page.uid)!),
-    GetRoomInfo: () => Promise.resolve({ ok: true, world: { isOwner: page.uid === owner } }),
-  });
+  Object.assign(page.scene, { SendToVisualScripting: recordGraphMessages(world.graph.get(page.uid)!) });
   const all = options({ onEffect: (effect) => world.effectsHeard.get(page.uid)!.push(effect), ...extra });
   return runAs(page, () => wireEnvironment(page.scene as unknown as BS.Scene, page.store, page.game, all));
 }
@@ -328,6 +324,66 @@ describe("the room's look", () => {
     await act(world.pages[0]!, () => world.looks[0]!.switchTo("night"));
     await advance(500);
     assert.deepEqual(presets(world), ["night", "night"]);
+  });
+
+  // a two-page room whose host answers its first `prompt` ownership asks at once and holds the rest until `answer`
+  const ownershipHeldPlaza = async (
+    owner: number,
+    prompt: number,
+    extra: Partial<EnvironmentOptions> = {},
+  ): Promise<Plaza & { answer: () => void }> => {
+    const network = await arcadeRoom(2);
+    network.owner = playerOf(owner).uid;
+    const pages = [0, 1].map((index) => network.page(playerOf(index).uid));
+    const world: Plaza = { network, pages, looks: [], graph: new Map(), effectsHeard: new Map() };
+    const host = pages[0]!.scene as unknown as { GetRoomInfo(): Promise<unknown> };
+    const answered = host.GetRoomInfo();
+    let asks = 0;
+    const held: Array<() => void> = [];
+    host.GetRoomInfo = () => {
+      asks += 1;
+      return asks <= prompt ? answered : new Promise((resolve) => held.push(() => resolve(answered)));
+    };
+    for (const page of pages) world.looks.push(await wire(world, page, extra));
+    const answer = (): void => {
+      for (const release of held) release();
+    };
+    return { ...world, answer };
+  };
+
+  it("serves the host owner's own switch on the one ownership answer the feature and its queue share", async () => {
+    const world = await ownershipHeldPlaza(0, 1);
+    const sent = await act(world.pages[0]!, () => world.looks[0]!.switchTo("night"));
+    assert.deepEqual(sent, { sent: true });
+    setTimeout(world.answer, 8000);
+    await advance(9000);
+    assert.deepEqual(presets(world), ["night", "night"]);
+  });
+
+  it("keeps a named host's switch asked while ownership takes 8 s, then applies it once confirmed", async () => {
+    const world = await ownershipHeldPlaza(1, 0, { switchers: { uids: [playerOf(0).uid] } });
+    const sent = await act(world.pages[0]!, () => world.looks[0]!.switchTo("night"));
+    assert.deepEqual(sent, { sent: true });
+    setTimeout(world.answer, 8000);
+    await advance(7500);
+    assert.deepEqual(presets(world), ["day", "day"]);
+    await advance(1000);
+    assert.deepEqual(presets(world), ["night", "night"]);
+  });
+
+  it("frees a named host's switch the queue drops after a suspension, so the next one applies while ownership still hangs", async () => {
+    const world = await ownershipHeldPlaza(1, 0, { switchers: { uids: [playerOf(0).uid] } });
+    await act(world.pages[0]!, () => world.looks[0]!.switchTo("night"));
+    // the whole room sleeps through it, so the host stays the host on waking
+    for (const page of world.pages) page.stalled = true;
+    await advance(31_000);
+    for (const page of world.pages) page.stalled = false;
+    await advance(1000);
+    assert.equal(world.pages[0]!.game.isHost(), true);
+    const sent = await act(world.pages[0]!, () => world.looks[0]!.switchTo("winter"));
+    assert.deepEqual(sent, { sent: true });
+    await advance(2000);
+    assert.deepEqual(presets(world), ["winter", "winter"]);
   });
 
   it("lands a late joiner on the blend everyone else sees and fades them on from there", async () => {

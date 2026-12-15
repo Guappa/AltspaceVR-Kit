@@ -586,14 +586,14 @@ export function shapeChanges(declared, before, after) {
 
 const normalised = (text) => text.replace(/\s+/g, " ");
 
-// Each value the kit relies on, whose page no longer says it in the words it was taken from.
+// Each value or behaviour the kit relies on, whose doc page or script no longer says it in the words it was taken from.
 export function assumptionProblems(assumptions, files) {
   return assumptions
-    .filter(({ page, text }) => !normalised(files.get(`Docs/${page}`) ?? "").includes(normalised(text)))
+    .filter(({ page, text }) => !normalised(files.get(page) ?? "").includes(normalised(text)))
     .map(({ id, page, text, where }) =>
-      files.has(`Docs/${page}`)
-        ? `${id}: Docs/${page} no longer says "${text}" (relied on in ${where}); read the page and update the kit or the entry.`
-        : `${id}: Docs/${page} is gone (relied on in ${where}); find where the SDK states it now.`,
+      files.has(page)
+        ? `${id}: ${page} no longer says "${text}" (relied on in ${where}); read it and update the kit or the entry.`
+        : `${id}: ${page} is gone (relied on in ${where}); find where the SDK states it now.`,
     );
 }
 

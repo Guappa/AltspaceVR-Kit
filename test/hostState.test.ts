@@ -34,7 +34,7 @@ async function roomWith(guests: readonly Player[]): Promise<{ network: Network; 
 
 const read = (page: FakePage, work: () => number | null): Promise<number | null> => runAs(page, work);
 
-function trackedPlots(host: FakePage): { seen: unknown[]; write(value: Record<string, number>): Promise<void> } {
+function trackedPlots(host: FakePage): { seen: unknown[]; write(value: Record<string, number>): Promise<boolean> } {
   const key = { path: PATHS.slots, feature: "Slots", current: () => host.board.slots };
   const owned = guardOwned(host.store, host.game, [key]);
   const seen: unknown[] = [];

@@ -34,13 +34,19 @@ declare global {
     interface TransformValue {
       position: VectorValue;
       rotation: QuaternionValue;
+      localRotation: QuaternionValue;
     }
 
     interface PropertyName {
       readonly propertyName: unique symbol;
     }
 
-    const PN: { readonly position: PropertyName; readonly rotation: PropertyName; readonly localScale: PropertyName };
+    const PN: {
+      readonly position: PropertyName;
+      readonly rotation: PropertyName;
+      readonly localRotation: PropertyName;
+      readonly localScale: PropertyName;
+    };
 
     interface ComponentTypes {
       readonly AudioSource: { readonly componentType: "AudioSource" };
@@ -120,6 +126,12 @@ declare global {
     const KeyCode: Readonly<Record<string, number>>;
     const ButtonType: Readonly<Record<string, number>>;
     const HandSide: { readonly LEFT: number; readonly RIGHT: number };
+    const ForceMode: {
+      readonly Force: number;
+      readonly Impulse: number;
+      readonly VelocityChange: number;
+      readonly Acceleration: number;
+    };
 
     interface ToastOptions {
       // seconds
@@ -261,6 +273,8 @@ declare global {
       SendToVisualScripting(returnId: string, data: unknown): Promise<void>;
       // moves the local player, turned to `yaw` degrees, their own movement stopped when `stop` holds
       TeleportTo(position: Vector3, yaw: number, stop: boolean): Promise<void>;
+      // pushes the local player, refused unless the world lets any script change physics
+      AddPlayerForce(force: Vector3, mode: number): Promise<void>;
     }
 
     class GameObject {
@@ -281,6 +295,8 @@ declare global {
       SetLocalScale(scale: Vector3): Promise<void>;
       // with `worldPositionStays` false the object keeps its local pose, now measured from the new parent
       SetParent(parent: GameObject, worldPositionStays: boolean): Promise<void>;
+      // makes the local player let go of this object; false when they don't hold it, another player's grab included
+      ReleaseGrab(): Promise<boolean>;
       GetComponent(type: ComponentTypes["AudioSource"]): AudioSource | null;
       GetComponent(type: ComponentTypes["Rigidbody"]): Rigidbody | null;
       GetComponent(type: ComponentTypes["Light"]): Light | null;
@@ -299,6 +315,8 @@ declare global {
       // the laser or mouse on a UI-layer collider of this object, at most once a frame and only once it has moved
       On(event: "pointer-enter" | "pointer-move", handler: (event: CustomEvent<PointerDetail>) => void): void;
       On(event: "pointer-exit", handler: (event: CustomEvent<{ side: number }>) => void): void;
+      // a graph's Send Page Message aimed at this object, its text as sent
+      On(event: "browser-message", handler: (event: CustomEvent<string>) => void): void;
       Off(event: string, handler: (event: never) => void): void;
     }
 

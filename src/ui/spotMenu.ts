@@ -7,7 +7,7 @@ const ORBIT_SMOOTHING = 0.2;
 // Where a menu belongs: the centre of what it serves, and the pose the scene gave it, which sets its distance and height.
 export interface Spot {
   centre: BS.VectorValue;
-  home: BS.TransformValue;
+  home: Pick<BS.TransformValue, "position" | "rotation">;
   // the panel hangs past the centre from the viewer, for a centre a player walks right up to (a sign), so it never fills the view
   beyond?: boolean;
 }

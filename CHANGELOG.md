@@ -6,8 +6,90 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- `watchControls` takes `devices: "keyboard"` to hear the desktop keys alone.
+- Mounts: a drive graph's Send Page Message `<graph>:left` on the mount's body gets its rider off, lifts every block
+  and frees the mount, as the seat tells the page nothing when a rider jumps off.
+- Skill `make-grabbables-and-seats`: a capsule collider along the body, steering by curvature, the sideways-slip force
+  a frictionless body needs, the graph reading the controller beside the page's intents and reporting the rider
+  leaving, speed eased on every copy and not capped below the sprint, and why getting on waits for the host's grant.
+- Steering wheels: `wireSteeringWheels` (`altspacevr-kit/features`) steers a mount from a wheel its rider grabs and
+  turns on a hinge, reading the wheel's rotation in its column on the rider's page alone and
+  sending it to the mount's drive graph as the `turn` intent, through `mounts.holdTurn` with the desktop keys' throttle
+  and buttons; a grab from anyone not riding is let go. The mapping is pure: `wheelAngle`, `wheelSteer` (dead zone,
+  range, steps), `withWheel` and `wheelShapeProblems`, with `conjugate` and `twistDegrees` in `altspacevr-kit/math`.
+  The make-grabbables-and-seats skill has a Steering wheel section for the prefab, the hinge and testing.
+- `Mounts#holdTurn` holds a turn that replaces the desktop keys' turn in every send `wireMounts` makes, so a held
+  wheel and the keys reach the graph as one intent; `wireSteeringWheels` steers through it and needs no
+  `watchControls` of the page's own.
+- `Mounts#onRidingChange` hears this page's player get on and off a mount, however it happened.
+- `watchTransform` returns a stop for its handler; the object's other watchers keep hearing.
+- *Not yet confirmed in the app.* Skill `make-grabbables-and-seats`: mounts climb slopes on a high body collider over a
+  short round foot, driving along the ground plane a ray down finds, gravity's pull along the slope cancelled and the
+  sideways grip level, with no hidden ramps.
+- *Not yet confirmed in the app.* Skill `make-grabbables-and-seats`: mounts stop at water, by a water volume the drive
+  graph reads or a page zone.
+- *Not yet confirmed in the app.* Skill `make-grabbables-and-seats`: a mount left free to tip rights itself from its
+  drive graph.
+- *Not yet confirmed in the app.* Mounts: a new host takes on its predecessor's free record at the ride it saw too,
+  and the host writes every record again every `timing.resendSeconds` (10), so a write the app gave up on is put right.
+- *Not yet confirmed in the app.* `await Mounts#newVisit()`, in the world's `resetGame`, sends every mount home at once,
+  frees any record left ridden and drops a ride still being asked for, as mounts stay where the last visit left them.
+  The host's idle home follows `homeAfterSeconds` later, for a graph that ignored the first while its seat was taken.
+  Calls that overlap share one reset, and it resolves `false` (with one warning) when a free record still fails after
+  a second try.
+- *Not yet confirmed in the app.* Ice glide: `iceGlide(scene)` (`altspacevr-kit/features`) pushes the local player on
+  along their last move with a velocity change that eases out over about 1.5 s (`glideShare`, `glidePushes`,
+  `ICE_GLIDE`), as the SDK has no player friction; it needs Scripts may change physics set to Any script, which the
+  page can't check, as `AddPlayerForce` settles once sent. The
+  configure-world-settings skill says when to start and stop it.
+- Mounts: `mayRide(mount, uid)` limits who may ride each mount (only whoever spawned it, say); a page doesn't ask for
+  one it may not ride, and the host turns down anyone who asks anyway.
+- Mounts: the rider's page sends its drive graph `<graph>:claim` once a second while riding, for the graph to take the
+  body's ownership again, as a claim made while the seat settles can be lost and the first ride stalls. A graph with no
+  `claim` handler ignores it.
+- Skill `make-grabbables-and-seats`, drive graph: declare every variable the page sends and reset them when nobody
+  rides ("Variable not found" stalls the drive in the app), zero every input on getting on and off, drive while
+  seated without waiting on Do I Own, and hoof or engine loops that play from load with only volume and pitch eased by
+  speed, the faster gait's band starting at a speed the mount reaches. `MountGraphMessage` is the list it points at.
+- Skill `test-in-the-app`: where the Windows app's log lives, and the order for something silent or dead in the app
+  (the log, then the room's saved switches, then what it shares with something that works).
+- Skill `switch-the-world-look`: snow by the true face normal with a threshold, roofs coated evenly, and glints sized
+  in screen space. Skill `build-game-props-and-effects`: an additive colour clip keys its alpha. Skill
+  `generate-geometry`: fold a surface away at a lip rather than tuck it with an offset.
+
+### Changed
+
+- **Breaking:** a mount's drive graph reads the rider's VR controller itself, and `wireMounts` reads and sends only the
+  scheme's desktop keys (and whatever the world passes to `mounts.steer`), so the ride has no page lag or send-on-change
+  gap. VR schemes no longer drive from the page: a page that fed `mounts.steer` from `watchControls` sends the ride
+  every key twice. To migrate: add On Controller Axis Update and On Controller Button Pressed and Released (On Trigger
+  Axis Update for `throttle`) to each drive graph, acting while riding and owned, into variables beside the page's
+  intents, each axis driven by whichever is further from zero (the skill's drive graph has the nodes); remove the
+  page's `watchControls` feeding `mounts.steer` and any `controller` option passed to `wireMounts`. The stick and A and
+  B blocks stay, since the app still acts on them while the graph reads them.
+- **Breaking:** `wireMounts` takes `bodies`, each mount's root object in the order of `graphs` (`null` for one not
+  found). To migrate: find the bodies (`findObjects(scene, graphs, "a mount's body")` from `altspacevr-kit/sdk`), pass
+  them, and have each drive graph send Send Page Message `<graph>:left` when its seat stands the rider while `riding`
+  (the skill's drive graph has the nodes). A count that doesn't match `graphs` throws.
+- **Breaking:** `wireMounts` no longer blocks a trigger the scheme reads (the `throttle` scheme's left), since a
+  blocked trigger stopped reaching the ride in the app. A world that relied on that block to keep held objects or the
+  grapple off that trigger while riding calls `scene.SetBlockLeftTrigger` itself.
+- `wireMounts` takes one control scheme and throws, naming the fix, when given a list: mounts steered another way take
+  their own `wireMounts`.
+- `wireMounts` sends the drive graph every intent at 0 on getting on and off, so a value left from the last ride never
+  drives the next.
+
 ### Fixed
 
+- `wireRequests` serves the host's own press with whether the host owns the world in place of `fromAdmin`, where it
+  passed null, so an owner-only request from the host was turned down. The look's own workaround for it is gone, its
+  behaviour unchanged.
+- Skill `optimize-meshes-and-materials`: switching Simple Lit specular off from code also sets `_SpecColor` black and
+  `_Smoothness` 0, so sunlit faces keep their palette colour.
+- Skill `generate-geometry`: a spiral stair is checked by walking its collider round at mid radius for rise and
+  headroom, and a generator that rebuilds a mesh clears its vertex layout and unwraps lightmap UVs before every bake.
 - A rider who teleports off a mount within two seconds of getting on gets off: while settling, only a teleport near
   where the seat put them counts as the seat's own (`wireMounts`), so their movement is released and the lock
   freed.

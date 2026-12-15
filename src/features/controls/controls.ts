@@ -15,6 +15,8 @@ export interface ControlOptions {
   onChange(intents: ControlIntents): void;
   // the app's numbers for each name; read from BS once the app has loaded unless given
   names?: InputNames;
+  // keyboard: only the desktop keys, for a mount whose drive graph reads the VR controller itself
+  devices?: "all" | "keyboard";
 }
 
 export interface Controls {
@@ -49,7 +51,7 @@ function appInputNames(): { names: InputNames; warned: boolean } {
 // The local player's controller and keyboard input as named intents, told to `onChange` only when one changes.
 export function watchControls(
   scene: ControlScene,
-  { scheme = DEFAULT_CONTROL_SCHEME, onChange, names }: ControlOptions,
+  { scheme = DEFAULT_CONTROL_SCHEME, onChange, names, devices = "all" }: ControlOptions,
 ): Controls {
   const app = names ? { names, warned: false } : appInputNames();
   const mapper = createIntentMapper(resolveScheme(scheme), app.names);
@@ -68,10 +70,12 @@ export function watchControls(
   };
   scene.On("key-press", handlers["key-press"]);
   scene.On("key-release", handlers["key-release"]);
-  scene.On("button-pressed", handlers["button-pressed"]);
-  scene.On("button-released", handlers["button-released"]);
-  scene.On("controller-axis-update", handlers["controller-axis-update"]);
-  scene.On("trigger-axis-update", handlers["trigger-axis-update"]);
+  if (devices === "all") {
+    scene.On("button-pressed", handlers["button-pressed"]);
+    scene.On("button-released", handlers["button-released"]);
+    scene.On("controller-axis-update", handlers["controller-axis-update"]);
+    scene.On("trigger-axis-update", handlers["trigger-axis-update"]);
+  }
   return {
     current: mapper.current,
     dispose() {

@@ -260,6 +260,21 @@ describe("watching the player's controls", () => {
     assert.deepEqual(warned, []);
   });
 
+  it("hears only the desktop keys when watching the keyboard alone", () => {
+    const { scene, emit } = inputScene();
+    const seen: ControlIntents[] = [];
+    watchControls(scene as unknown as Pick<BS.Scene, "On" | "Off">, {
+      names: NAMES,
+      devices: "keyboard",
+      onChange: (intents) => seen.push(intents),
+    });
+    emit("controller-axis-update", { hand: LEFT, x: 0, y: 0.5 });
+    emit("button-pressed", { button: BUTTONS.SECONDARY, side: RIGHT });
+    emit("trigger-axis-update", { hand: LEFT, value: 1 });
+    emit("key-press", { key: KEYS.Return });
+    assert.deepEqual(seen, [{ ...NEUTRAL_INTENTS, jump: true }]);
+  });
+
   it("warns once for each name the app doesn't know, and the rest of the scheme still works", () => {
     const { scene, emit } = inputScene();
     const seen: ControlIntents[] = [];

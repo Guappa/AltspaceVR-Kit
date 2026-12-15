@@ -62,6 +62,8 @@ metadata:
   neither needs a page loop that sets animation values each frame. A particle effect ends by a clip that ramps
   its emission to zero so the particles already out live out their life; switching the object off kills them at once.
   Where the app has the SDK's `BS.Unity.ParticleSystem`, the page's `Stop()` does the same with no clip.
+- A clip animating a colour on an additive material keys its alpha too (to 1, say): an unkeyed alpha goes into the
+  renderer's property block as zero, and an additive glow at zero alpha shows nothing.
 - Give the same object's Animator an exit state and keep it active until that state finishes. An enter/exit parameter
   with reversal transitions lets a closing object reopen without swapping meshes or snapping poses. A separate closing
   copy is only needed by an existing Legacy setup that switches objects, not by the page API. Keep any such copy under

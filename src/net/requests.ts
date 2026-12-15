@@ -1,11 +1,12 @@
 import { errorCode } from "../sdk/errors.ts";
 import { readTagged, senderOf } from "../sdk/oneShots.ts";
+import { ownsWorld } from "../sdk/roles.ts";
 import { sameStoredValue } from "../sdk/store.ts";
 import { TEXT } from "../text.ts";
 import type { HostedRoom, HostHeartbeat } from "./room.ts";
 
-// `fromAdmin` is the one-shot's word that the world's owner sent it, and null for a press made on the host's own page
-type RequestHandler<Request> = (request: Request, by: string, fromAdmin: boolean | null) => void;
+// `fromAdmin` is the one-shot's word that the world's owner sent it; on the host's own page the app's answer to whether it owns the world
+type RequestHandler<Request> = (request: Request, by: string, fromAdmin: boolean) => void;
 
 export interface Requests<Request> {
   send(request: Request): void;
@@ -19,6 +20,10 @@ export interface RequestChannel<Request> {
   answered(request: Request): boolean;
   // a press leaving the queue, answered or not: its state appeared, the host turned it down, or it is too old to send
   dropped?(request: Request): void;
+  // the host serves its own presses only once the app says whether it owns the world, as the channel's handler decides by it
+  needsAdmin?: boolean;
+  // the answer the channel's feature acts on, so the feature and its queue never disagree on who owns the world
+  ownership?: Promise<boolean>;
 }
 
 export interface RequestPacing {
@@ -126,8 +131,30 @@ export function wireRequests<Request extends object>(
   let firstSends: number[] = [];
   let askedHost = game.host;
   let lastHeard = Date.now();
+  // null until the app answers; an admin channel's own presses wait in the queue for it, so the owner's are never served as anyone's
+  let ownsHere: boolean | null = null;
+  // what the host's own press is served with now, or null while it waits
+  const ownershipHere = (): boolean | null => (channel.needsAdmin ? ownsHere : (ownsHere ?? false));
   // a press goes at most this long after it was first sent, so the host remembers it that long to know its resends
   const resendHorizonMs = (confirmWithinSeconds * (resendsToSameHost + 1) + 1) * 1000;
+  const settleOwnership = (owns: boolean): void => {
+    ownsHere = owns;
+    if (!game.isHost()) return;
+    // a host change since the last tick drops the presses the old host turned down before these are served
+    catchUpHost(Date.now());
+    serveQueuedHere(owns);
+  };
+  // the lookup can outlast a held press, which is better served as anyone's than dropped unanswered
+  const ownershipDeadline = channel.needsAdmin
+    ? setTimeout(() => {
+        console.warn(TEXT.requests.ownershipSlow(PRESS_KEPT_MS / SECOND_MS));
+        settleOwnership(false);
+      }, PRESS_KEPT_MS - HOST_CHECK_MS)
+    : null;
+  void (channel.ownership ?? ownsWorld(scene)).then((owns) => {
+    if (ownershipDeadline !== null) clearTimeout(ownershipDeadline);
+    settleOwnership(owns);
+  });
   const withinCap = capPerSender(game, requestsPerSecond, resendHorizonMs, resendsToSameHost);
   scene.On("one-shot", (event) => {
     if (!game.isHost() || !handler) return;
@@ -157,17 +184,27 @@ export function wireRequests<Request extends object>(
     pressed = pressed.filter(keep);
     for (const entry of dropped) channel.dropped?.(entry.request);
   };
-  const handleHere = (request: Request): void => {
+  const handleHere = (request: Request, owns: boolean): void => {
     const me = game.me();
-    if (me && handler) handler(request, me, null);
+    if (me && handler) handler(request, me, owns);
+  };
+  const stillWanted =
+    (now: number) =>
+    (entry: Pressed<Request>): boolean =>
+      !game.watchOnly && now - entry.pressedAt < PRESS_KEPT_MS && !channel.answered(entry.request);
+  const serveQueuedHere = (owns: boolean): void => {
+    letGo(stillWanted(Date.now()));
+    for (const entry of pressed) handleHere(entry.request, owns);
+    letGo(() => false);
   };
   const send = (request: Request): void => {
     if (game.watchOnly) {
       console.warn(TEXT.requests.watchOnly);
       return;
     }
-    if (game.isHost()) {
-      handleHere(request);
+    const owns = ownershipHere();
+    if (game.isHost() && owns !== null) {
+      handleHere(request, owns);
       return;
     }
     const now = Date.now();
@@ -182,6 +219,7 @@ export function wireRequests<Request extends object>(
     };
     letGo((kept) => now - kept.pressedAt < PRESS_KEPT_MS);
     pressed = [...pressed, entry];
+    if (game.isHost()) return;
     if (game.host === null) console.warn(TEXT.requests.choosingHost);
     else deliverPaced(entry, game.host, now);
   };
@@ -191,18 +229,22 @@ export function wireRequests<Request extends object>(
     letGo((entry) => entry.sentTo === null || entry.pressedAt >= before);
     for (const entry of pressed) entry.sentTo = null;
   };
-  setInterval(() => {
-    const now = Date.now();
-    letGo((entry) => !game.watchOnly && now - entry.pressedAt < PRESS_KEPT_MS && !channel.answered(entry.request));
+  const catchUpHost = (now: number): void => {
+    letGo(stillWanted(now));
     const host = game.host;
     if (host !== askedHost) {
       askedHost = host;
       followHostChange();
     } else if (host !== null) lastHeard = heartbeat ? heartbeat.heardAt() : now;
+  };
+  setInterval(() => {
+    const now = Date.now();
+    catchUpHost(now);
+    const host = game.host;
     if (host === null) return;
     if (game.isHost()) {
-      for (const entry of pressed) handleHere(entry.request);
-      letGo(() => false);
+      const owns = ownershipHere();
+      if (owns !== null) serveQueuedHere(owns);
       return;
     }
     for (const entry of pressed) {

@@ -305,7 +305,8 @@ choice in a surface shader over the baked maps; the page itself writes only ligh
 - Architecture and large fixed furniture are lightmapped and need a second UV set (Generate Lightmap UVs on FBX,
   `generateSecondaryUVSet` on glTF). A pack's own second UV set can overlap (a toilet seat's top and underside shared
   texels, so the shadow under the lid showed on top as a dark blotch): rasterise each lightmapped mesh's UV2 per facing and
-  turn on Generate Lightmap UVs for any model where faces facing different ways claim the same texels. glTFast skips that setting for a mesh that already carries a UV2: strip the pack's UV2 first (re-export, or clear `mesh.uv2` and call `Unwrapping.GenerateSecondaryUVSet` in a postprocessor).
+  turn on Generate Lightmap UVs for any model where faces facing different ways claim the same texels. glTFast skips that setting for a mesh that already carries a UV2: strip the pack's UV2 first (re-export, or clear `mesh.uv2` and call `Unwrapping.GenerateSecondaryUVSet` in a postprocessor). A generated mesh's UV2 follows
+  [generate-geometry](../generate-geometry/SKILL.md).
 - Layered cloth (bedding: duvet over sheet, pillows into a bolster) takes light from probes, not lightmaps: its surfaces
   lie on and through each other, the texels inside the other layers bake as shadow, and the bed shows torn dark patches
   with stair-step edges. Check a lightmapped change after the bake, from the player's view, not with a work light.

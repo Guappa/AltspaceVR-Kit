@@ -1,15 +1,18 @@
 import { guardOwned, hostTenure, type OwnedKey } from "../../net/owned.ts";
 import { wireRequests } from "../../net/requests.ts";
-import type { HostedRoom } from "../../net/room.ts";
+import { CLAIM_MS, type HostedRoom, ROOM_SETTLE_MS } from "../../net/room.ts";
 import { readTagged, senderOf } from "../../sdk/oneShots.ts";
 import type { Store } from "../../sdk/store.ts";
 import { TEXT } from "../../text.ts";
+import { watchControls } from "../controls/controls.ts";
+import { withWheel } from "../controls/wheel.ts";
 import {
   type AppControl,
   type ControlIntents,
   type ControlScheme,
   type ControlSchemeName,
   DEFAULT_CONTROL_SCHEME,
+  NEUTRAL_INTENTS,
   resolveScheme,
   takenControls,
 } from "../controls/schemes.ts";
@@ -18,7 +21,10 @@ import { DRIVE_INTENTS, type DriveIntent, INTENT_SENDS_PER_SECOND, linkIntents }
 import { freeMount, type MountRecord, type MountRequest, mountAnswered, readMountRecord, readMountRequest } from "./record.ts";
 
 // the messages a mount's drive graph listens for, each as the Return ID `${graph}:${message}`
-export type MountGraphMessage = "ride" | "home" | DriveIntent;
+export type MountGraphMessage = "ride" | "home" | "claim" | DriveIntent;
+
+// the text `${graph}:left` a drive graph sends the page with Send Page Message when its seat stands the rider on its own
+const RIDER_LEFT = "left";
 
 export interface MountOptions {
   // the space-state key under which the host keeps one rider lock per mount
@@ -27,12 +33,16 @@ export interface MountOptions {
   tag: string;
   // each mount's graph name, the start of every Return ID its drive graph listens for
   graphs: readonly string[];
+  // each mount's body, the object its drive graph is on, in the order of `graphs`; the page hears the rider leave from it
+  bodies: readonly (BS.GameObject | null)[];
   timing?: Partial<MountTiming>;
   sendsPerSecond?: number;
-  // the scheme the rider steers with (watchControls' own), so the app stops using the controls it takes over
+  // the one scheme every mount of this wiring is steered with: the page reads its desktop keys, the drive graph its VR controls
   scheme?: ControlSchemeName | ControlScheme;
-  // while riding, the app's own use of the scheme's sticks, A, B and throttle trigger is blocked; off leaves both at work
+  // while riding, the app's own use of the scheme's sticks, stick clicks, A and B is blocked; off leaves both at work
   blockWhileRiding?: boolean;
+  // who may ride each mount (its spawner, say), as every page and the host judge it; anyone when left out
+  mayRide?: (mount: number, uid: string) => boolean;
 }
 
 export interface MountView {
@@ -49,11 +59,17 @@ export interface MountView {
 export interface Mounts {
   ride(mount: number): void;
   dismount(): void;
-  // the player's intents, from watchControls or the world's own buttons; only the ridden mount's graph hears them
+  // intents from the world's own controls in place of the keys'; the ridden mount's graph takes them beside its own controller read
   steer(intents: ControlIntents): void;
+  // a held wheel's turn, which replaces the keys' turn in every send until it is null again
+  holdTurn(turn: number | null): void;
   view(mount: number): MountView;
   // the mount this page's player rides, if any
   riding(): number | null;
+  // hears this page's player get on (the mount) and off (null), however it happened; returns the unsubscribe
+  onRidingChange(listener: (mount: number | null) => void): () => void;
+  // for the world's resetGame to await: mounts go home and the host frees their records; false when a record failed to land
+  newVisit(): Promise<boolean>;
   dispose(): void;
 }
 
@@ -65,12 +81,16 @@ type RecordSource = "boot" | "host" | "room";
 
 const FEATURE = "Mount";
 const CHECK_MS = 1000;
+// the rider's graph takes the body's ownership again this often, as a claim made while the seat settles can be lost
+const CLAIM_EVERY_MS = 1000;
 // a seat's own teleport on sitting lands within this; another teleport in it moves the rider off only if it lands away from the seat
 const SIT_SETTLE_MS = 2000;
 // a teleport landing within this of where the seat put the rider is the seat's own settling, not a move off it
 const SEAT_REACH_METRES = 1.5;
 // any player can write space state and the host puts its own record back within this, so a rider gets off only once it stays
 const RESTORE_WAIT_MS = 2000;
+// a page joining an abandoned room reads the last host from the key and claims the role only once the room settles
+const HOST_SETTLE_MS = ROOM_SETTLE_MS + 2 * CLAIM_MS;
 
 interface Riding {
   mount: number;
@@ -87,10 +107,15 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   const timing = { ...MOUNT_TIMING, ...options.timing };
   const sendsPerSecond = options.sendsPerSecond ?? INTENT_SENDS_PER_SECOND;
   if (!(Number.isFinite(sendsPerSecond) && sendsPerSecond > 0)) throw new Error(TEXT.mounts.badSendsPerSecond(sendsPerSecond));
+  if (Array.isArray(options.scheme)) throw new Error(TEXT.mounts.oneScheme(options.scheme.length));
+  if (options.bodies.length !== options.graphs.length)
+    throw new Error(TEXT.mounts.bodiesPerGraph(options.bodies.length, options.graphs.length));
+  const scheme = options.scheme ?? DEFAULT_CONTROL_SCHEME;
   const blocking = options.blockWhileRiding ?? true;
-  const blockers = takenControls(resolveScheme(options.scheme ?? DEFAULT_CONTROL_SCHEME)).map(
-    (control) => `SetBlock${control}` as const,
-  );
+  // a trigger the scheme reads stays free: blocked, it stopped reaching the ride in the app
+  const blockers = takenControls(resolveScheme(scheme))
+    .filter((control) => !control.endsWith("Trigger"))
+    .map((control) => `SetBlock${control}` as const);
   const app: MountScene = scene;
   const mounts = [...options.graphs.keys()];
   const records: MountRecord[] = mounts.map(() => freeMount());
@@ -99,21 +124,49 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   const freeSince = mounts.map(() => bootedAt);
   const sentHomeAfter: (number | null)[] = mounts.map(() => null);
   let riding: Riding | null = null;
+  // the graph's seat empties only once its ride:0 lands, which anything relying on a free seat awaits
+  let unseated: Promise<void> = Promise.resolve();
+  const ridingListeners = new Set<(mount: number | null) => void>();
   let asked: MountRequest | null = null;
+  // asks a reset cancelled, by mount, each kept until its grant is let go or a later ride passes it
+  const cancelledAsks = new Map<number, number>();
   let exitHeld = false;
+  let controls: ControlIntents = NEUTRAL_INTENTS;
+  let heldTurn: number | null = null;
   // when the room's record stopped showing this page's ride, before the host had a chance to put it back
   let doubtedAt: number | null = null;
   // the ride this page got off once the room's record moved on, which the host putting it back gets the rider on again
   let dropped: { mount: number; ride: number } | null = null;
   const tenure = hostTenure(room);
   let blockWarned = false;
+  let hostlessWarned = false;
   let disposed = false;
-
-  const tell = (mount: number, message: MountGraphMessage, value: number): void => {
-    void app.SendToVisualScripting(`${options.graphs[mount]}:${message}`, value);
+  const send = (): void => {
+    if (riding) link.set(withWheel(controls, heldTurn));
   };
+  const steer = (intents: ControlIntents): void => {
+    const exitPressed = intents.exit && !exitHeld;
+    exitHeld = intents.exit;
+    controls = intents;
+    if (exitPressed && riding) {
+      leave(getOff());
+      return;
+    }
+    send();
+  };
+  // watched before anything else is installed, as a scheme on the app's own keys throws here and must leave nothing running
+  const keyboard = watchControls(scene, { scheme, devices: "keyboard", onChange: steer });
+
+  const tell = (mount: number, message: MountGraphMessage, value: number): Promise<void> =>
+    app.SendToVisualScripting(`${options.graphs[mount]}:${message}`, value);
+  // an intent left over from the last ride would drive the mount the moment it is ridden again
+  const zeroIntents = (mount: number): void => {
+    for (const intent of DRIVE_INTENTS) void tell(mount, intent, 0);
+  };
+  const mayRide = (mount: number, uid: string | undefined): boolean =>
+    uid !== undefined && (options.mayRide?.(mount, uid) ?? true);
   const link = linkIntents((intent, value) => {
-    if (riding) tell(riding.mount, intent, value);
+    if (riding) void tell(riding.mount, intent, value);
   }, sendsPerSecond);
   const block = (blocked: boolean): void => {
     if (!blocking) return;
@@ -130,7 +183,9 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   const fromPredecessor = (mount: number, value: unknown): boolean => {
     if (!tenure.justTookOver()) return false;
     const record = readMountRecord(value);
-    return record !== null && record.ride > records[mount]!.ride;
+    const own = records[mount]!;
+    // a free record ends its own ride as well as any older one, so it is taken whatever ride this host saw last
+    return record !== null && (record.ride > own.ride || (record.rider === null && record.ride === own.ride));
   };
 
   const keys: OwnedKey[] = mounts.map((mount) => ({
@@ -150,6 +205,11 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
       riderPresent: rider !== null && room.room().has(rider),
     };
   };
+  const endAsk = (request: MountRequest): void => {
+    if (request !== asked) return;
+    asked = null;
+    console.log(TEXT.mounts.neverLetOn(request.mount));
+  };
   const requests = wireRequests(scene, room, {
     tag: `${options.tag}:ask`,
     read: (message) => readMountRequest(message, mounts.length),
@@ -157,6 +217,10 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     answered: (request) =>
       (request.want === "ride" && request !== asked) ||
       mountAnswered(request, records[request.mount]!, askerFacts(request.mount)),
+    // a ride the host turned down changes no record, so the ask ends when its press leaves the queue unanswered; the host's own ends as it serves it
+    dropped: (request) => {
+      if (!room.isHost()) endAsk(request);
+    },
   });
 
   const beat = (): void => {
@@ -176,9 +240,11 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     doubtedAt = null;
     dropped = null;
     link.reset();
-    tell(mount, "ride", 1);
+    zeroIntents(mount);
+    void tell(mount, "ride", 1);
     block(true);
     beat();
+    for (const listener of ridingListeners) listener(mount);
   };
 
   const getOff = (): Riding | null => {
@@ -187,8 +253,10 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     riding = null;
     doubtedAt = null;
     link.reset();
-    tell(was.mount, "ride", 0);
+    unseated = tell(was.mount, "ride", 0);
+    zeroIntents(was.mount);
     block(false);
+    for (const listener of ridingListeners) listener(null);
     return was;
   };
 
@@ -199,8 +267,8 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   // a page loaded mid-ride finds the seat taken and the graph's inputs where the last page left them
   const letGoFromBefore = (mount: number, ride: number): void => {
     console.log(TEXT.mounts.notAsked(mount));
-    tell(mount, "ride", 0);
-    for (const intent of DRIVE_INTENTS) tell(mount, intent, 0);
+    unseated = tell(mount, "ride", 0);
+    zeroIntents(mount);
     requests.send({ mount, want: "leave", ride });
   };
 
@@ -220,7 +288,10 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   };
 
   const followUnasked = (mount: number, ride: number, source: RecordSource): void => {
-    if (dropped?.mount === mount && dropped.ride === ride) getOn(mount, ride);
+    if (cancelledAsks.get(mount) === ride) {
+      cancelledAsks.delete(mount);
+      requests.send({ mount, want: "leave", ride });
+    } else if (dropped?.mount === mount && dropped.ride === ride) getOn(mount, ride);
     else if (source === "boot") letGoFromBefore(mount, ride);
   };
 
@@ -233,6 +304,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
       if (record.rider === null) freeSince[mount] = now;
     }
     if (dropped?.mount === mount && record.ride !== dropped.ride) dropped = null;
+    if (record.ride > (cancelledAsks.get(mount) ?? Number.POSITIVE_INFINITY)) cancelledAsks.delete(mount);
     if (riding?.mount === mount) followOwnRide(record, riding, source, now);
     if (asked?.mount === mount) followAsk(mount, record, previous, asked);
     if (record.rider === room.me() && riding?.mount !== mount) followUnasked(mount, record.ride, source);
@@ -244,11 +316,11 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     getOff();
   };
 
-  const apply = (mount: number, next: MountRecord): void => {
+  const apply = (mount: number, next: MountRecord): Promise<boolean> => {
     const previous = records[mount]!;
     records[mount] = next;
     sync(mount, previous, "host");
-    void owned.write(keys[mount]!, next);
+    return owned.write(keys[mount]!, next);
   };
 
   block(false);
@@ -269,12 +341,23 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
 
   requests.serve((request, by) => {
     if (disposed) return;
+    // a ride granted while a reset settles would seat a player on a mount the reset reports free
+    if (resetting && request.want === "ride") {
+      console.log(TEXT.mounts.resetting(request.mount));
+      if (by === room.me()) endAsk(request);
+      return;
+    }
+    if (request.want === "ride" && !mayRide(request.mount, by)) {
+      console.log(TEXT.mounts.notTheirs(request.mount, room.nameOf(by)));
+      if (by === room.me()) endAsk(request);
+      return;
+    }
     const next = servedMount(records[request.mount]!, request, by, ridesAnother(by, request.mount));
     if (next === null) {
       console.log(TEXT.mounts.turnedDown(request.want, request.mount, room.nameOf(by)));
       return;
     }
-    apply(request.mount, next);
+    void apply(request.mount, next);
   });
 
   const hearBeat = (event: CustomEvent<BS.OneShotDetail>): void => {
@@ -285,6 +368,16 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     if (record && record.rider === sender.uid && record.ride === message.ride) heardAt[message.mount as number] = Date.now();
   };
   app.On("one-shot", hearBeat);
+
+  const leftSeat = options.bodies.map((body, mount) => {
+    const heard = (event: CustomEvent<string>): void => {
+      if (event.detail !== `${options.graphs[mount]}:${RIDER_LEFT}` || riding?.mount !== mount) return;
+      console.log(TEXT.mounts.leftSeat(mount));
+      leave(getOff());
+    };
+    body?.On("browser-message", heard);
+    return { body, heard };
+  });
 
   // the first teleport while settling is the seat's own; one landing away from it, or any after settling, moves the rider off
   const movedOff = (event: CustomEvent<BS.TeleportDetail>): void => {
@@ -308,26 +401,86 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
       const facts = { present: record.rider !== null && room.room().has(record.rider), silentMs: now - heardAt[mount]! };
       if (releaseDue(record, facts, timing)) {
         console.log(TEXT.mounts.released(mount, room.nameOf(record.rider!)));
-        apply(mount, freeMount(record.ride));
+        void apply(mount, freeMount(record.ride));
         continue;
       }
       if (!homeDue(record, { freeForMs: now - freeSince[mount]!, sentHomeAfter: sentHomeAfter[mount]! }, timing)) continue;
       sentHomeAfter[mount] = record.ride;
       console.log(TEXT.mounts.sentHome(mount, timing.homeAfterSeconds));
-      tell(mount, "home", 1);
+      void tell(mount, "home", 1);
     }
+  };
+
+  // a write the app gave up on leaves the room on an older record, so the host sends its own again on this beat
+  let resentAt = bootedAt;
+  // one reset at a time: a second one's writes would replace the first's, and a resend queued over a reset's release would settle the reset before its write lands
+  let resetting: Promise<boolean> | null = null;
+  const resend = (now: number): void => {
+    // a new host's records may still lag its predecessor's last write, which is yet to land and be adopted
+    if (resetting || tenure.justTookOver() || now - resentAt < timing.resendSeconds * 1000) return;
+    resentAt = now;
+    for (const mount of mounts) void owned.write(keys[mount]!, records[mount]);
   };
 
   const checkTimer = setInterval(() => {
     const now = Date.now();
     tenure.mark();
     settleDoubt(now);
-    if (room.isHost()) tend(now);
+    if (!room.isHost()) return;
+    tend(now);
+    resend(now);
   }, CHECK_MS);
   const beatTimer = setInterval(beat, timing.beatSeconds * 1000);
+  const claimTimer = setInterval(() => {
+    if (riding) void tell(riding.mount, "claim", 1);
+  }, CLAIM_EVERY_MS);
+
+  // a free record the app turned down or a later write replaced is written once more before the reset gives up on it
+  const freed = async (mount: number): Promise<boolean> =>
+    (await apply(mount, freeMount(records[mount]!.ride))) || owned.write(keys[mount]!, records[mount]);
+
+  const hostSettles = async (): Promise<boolean> => {
+    const until = Date.now() + HOST_SETTLE_MS;
+    while (room.host === null || !room.room().has(room.host)) {
+      if (Date.now() >= until) return false;
+      await new Promise((resolve) => setTimeout(resolve, CHECK_MS));
+    }
+    return true;
+  };
+  // only the host writes a free record, so a reset waits for one in the room and leaves the releases to it when it is another page
+  const release = async (): Promise<boolean[] | null> => {
+    if (!(await hostSettles())) return null;
+    if (!room.isHost()) return mounts.map(() => true);
+    return Promise.all(mounts.map(freed));
+  };
+
+  const resetVisit = async (): Promise<boolean> => {
+    console.log(TEXT.mounts.newVisit(mounts.length));
+    leave(getOff());
+    if (asked) cancelledAsks.set(asked.mount, asked.ride);
+    asked = null;
+    dropped = null;
+    // the graph may act on this home before its seat lets go and ignore it, so the host's idle home stays due as a retry
+    const sentHome = mounts.map((mount) => unseated.then(() => tell(mount, "home", 1)));
+    // every mount's free record is written and awaited, so a release still on its way lands before the page may close
+    const [landed] = await Promise.all([release(), Promise.all(sentHome)]);
+    if (landed === null) {
+      if (!hostlessWarned) console.warn(TEXT.mounts.resetHostless(HOST_SETTLE_MS / 1000));
+      hostlessWarned = true;
+      return false;
+    }
+    const unwritten = mounts.filter((mount) => landed[mount] === false);
+    if (unwritten.length === 0) return true;
+    console.warn(TEXT.mounts.resetUnwritten(unwritten));
+    return false;
+  };
 
   return {
     ride(mount) {
+      if (resetting) {
+        console.log(TEXT.mounts.resetting(mount));
+        return;
+      }
       const record = records[mount]!;
       if (riding) {
         console.log(TEXT.mounts.ridesAnother(mount, riding.mount));
@@ -337,19 +490,20 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
         console.log(TEXT.mounts.taken(mount, room.nameOf(record.rider)));
         return;
       }
+      if (!mayRide(mount, room.me())) {
+        console.log(TEXT.mounts.notYours(mount));
+        return;
+      }
       ask(mount, record.ride + 1);
     },
     dismount() {
       leave(getOff());
     },
-    steer(intents) {
-      const exitPressed = intents.exit && !exitHeld;
-      exitHeld = intents.exit;
-      if (exitPressed && riding) {
-        leave(getOff());
-        return;
-      }
-      if (riding) link.set(intents);
+    steer,
+    holdTurn(turn) {
+      if (turn === heldTurn) return;
+      heldTurn = turn;
+      send();
     },
     view(mount) {
       const record = records[mount]!;
@@ -363,14 +517,28 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
       };
     },
     riding: () => riding?.mount ?? null,
+    onRidingChange(listener) {
+      ridingListeners.add(listener);
+      return () => ridingListeners.delete(listener);
+    },
+    newVisit() {
+      if (disposed) return Promise.resolve(true);
+      resetting ??= resetVisit().finally(() => {
+        resetting = null;
+      });
+      return resetting;
+    },
     dispose() {
       leave(getOff());
       asked = null;
       disposed = true;
       clearInterval(checkTimer);
       clearInterval(beatTimer);
+      clearInterval(claimTimer);
       link.dispose();
+      keyboard.dispose();
       owned.dispose();
+      for (const { body, heard } of leftSeat) body?.Off("browser-message", heard);
       app.Off("one-shot", hearBeat);
       app.Off("player-teleported", movedOff);
     },

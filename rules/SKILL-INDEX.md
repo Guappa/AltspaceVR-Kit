@@ -15,9 +15,9 @@ others where they meet. Each link is the skill's file, relative to this one.
 
 - [build-a-large-world](../skills/build-a-large-world/SKILL.md): Use when a world is bigger than a few hundred metres (a map several kilometres across), or wants a ready-made feature (a video player, a leaderboard, a jukebox) without writing script: the SDK's large-world support and snippets.
 - [build-a-low-poly-landscape](../skills/build-a-low-poly-landscape/SKILL.md): Use when making an outdoor world or landscape: big simple faces, mesas, paths and props for detail, and the sky, fog, far scenery, far clipping plane and shadows outdoors; mesh ground or Terrain, scatter budgets, impostors and wayfinding (landmarks, paths and light that lead the eye). Also when the horizon looks cut off or empty.
-- [configure-world-settings](../skills/configure-world-settings/SKILL.md): Use when a world needs settings that live on altvr.app rather than in Unity or the page: zones, player physics (how high players jump, how fast they walk, gravity), whether scripts may move players, and anti-cheat for signed changes (stop players cheating by changing values).
+- [configure-world-settings](../skills/configure-world-settings/SKILL.md): Use when a world needs settings that live on altvr.app rather than in Unity or the page: zones, player physics (how high players jump, how fast they walk, gravity), ice players slide on, whether scripts may move players, and anti-cheat for signed changes (stop players cheating by changing values).
 - [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md): Use when designing how a world feels and who can use it: comfort and motion sickness (players feel sick, slopes, stair layout, walls, ceilings, rides; stair colliders are in generate-geometry), accessibility (make it work for seated and one-handed players, colour-blind players, text contrast, captions and subtitles, hit targets), spawn and arrival, wayfinding from the arrival point, and safety and moderation by design. Holds the comfort settings each player chooses (snap turning, steady flashing) and the comfort pass a test run checks against.
-- [generate-geometry](../skills/generate-geometry/SKILL.md): Use when building a world's shell, rooms, stairs or terrain from code, or setting up stair and step colliders players walk (players trip on the stairs): generated meshes, welded built-in forms, a generated skeleton with props as assets, texture families and trim sheets, and depth offset for printed marks.
+- [generate-geometry](../skills/generate-geometry/SKILL.md): Use when building a world's shell, rooms, stairs or terrain from code, or setting up stair and step colliders players walk (players trip on the stairs or bump their heads on a spiral stair): generated meshes, lightmap UVs on a rebuilt mesh (blade-shaped scratches across it), welded built-in forms, a generated skeleton with props as assets, texture families and trim sheets, and depth offset for printed marks.
 - [keep-players-in-bounds](../skills/keep-players-in-bounds/SKILL.md): Use when players must not leave an area, walk out of the play area, fall off the map or teleport where they shouldn't: guards that send them back to the spawn.
 - [place-furniture-and-props](../skills/place-furniture-and-props/SKILL.md): Use when furnishing a room or placing props and scenery players can touch: placement, seats, solidity, real-world plausibility and standard dimensions (a chair or table the wrong size), and a modular grid with pivot conventions.
 - [show-the-outdoors-through-windows](../skills/show-the-outdoors-through-windows/SKILL.md): Use when an indoor world shows an outside view through windows (what players see out the window): skyboxes, backdrops, snow and keeping it cheap.
@@ -45,7 +45,7 @@ others where they meet. Each link is the skill's file, relative to this one.
 - [cull-what-cannot-be-seen](../skills/cull-what-cannot-be-seen/SKILL.md): Use when a world has rooms or areas hidden from each other: occlusion culling (and Unity deprecating its baked form), occluder settings outdoors, and drawing only what can be seen from where the player stands. Also when rooms the player can't see still cost frames.
 - [find-visual-glitches](../skills/find-visual-glitches/SKILL.md): Use when checking a scene for z-fighting (surfaces that flicker where they overlap), flicker or ground the player can see through, or comparing views against stored visual baselines after a change (an optimization, a rebake, a regenerated area).
 - [measure-performance](../skills/measure-performance/SKILL.md): Use before and after adding content, to see what limits a frame and measure its cost in the editor. Asked as: the world stutters or drops frames on Quest, what makes the frame rate drop.
-- [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md): Use when a world adds props or materials, or the Builder warns about its budget: merging, colliders, probes for tiny props, decimation, cheap shaders, vertex channels, texture compression, texel density and Read/Write, and lightmaps. Also when there are too many draw calls or textures are too big.
+- [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md): Use when a world adds props or materials, or the Builder warns about its budget: merging, colliders, probes for tiny props, decimation, cheap shaders, vertex channels, texture compression, texel density and Read/Write, and lightmaps. Also when there are too many draw calls, textures are too big, or sunlit colours wash out pale.
 
 ### Interaction and games
 
@@ -54,7 +54,7 @@ others where they meet. Each link is the skill's file, relative to this one.
 - [build-game-props-and-effects](../skills/build-game-props-and-effects/SKILL.md): Use when a game needs aimed props, things players build during play, a transition for every visible change of state (Animator states, particle effects ending, tints), shots and hit effects, or pools of enemies and particles and what they cost. Asked as: a blaster or bow that shoots, hit effects, waves of enemies.
 - [capture-photos-and-recordings](../skills/capture-photos-and-recordings/SKILL.md): Use when a world takes photos or recordings of players, offers a photo spot or photo booth, or shows players' photos on a wall, board or gallery (a photo board, a hall of fame): the SDK's photo and recording calls and its Photo Wall.
 - [make-doors-and-lifts](../skills/make-doors-and-lifts/SKILL.md): Use when adding doors players open, lifts and elevators that carry them between floors, or rides and shows everyone sees at the same moment (a tour past scenery, a sky show), including a ride that stays comfortable (constant speed, a cage, a fade for long drops, the world moving past a rider who stands still).
-- [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md): Use when adding objects players pick up and throw, seats they sit in, or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph and the page's rider lock and controls. Asked as: a horse to ride, custom buttons to steer a cart.
+- [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md): Use when adding objects players pick up and throw, seats they sit in, or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph, a steering wheel the rider grabs and turns, and the page's rider lock and controls. Asked as: a horse to ride, custom buttons to steer a cart, steer with a wheel.
 - [make-scene-transitions](../skills/make-scene-transitions/SKILL.md): Use when players travel between areas or worlds: fades to black, loading covers and indicators, travel effects and walk-through portals. Asked as: fade to black when players teleport, a portal to another area.
 - [port-udon-behaviour](../skills/port-udon-behaviour/SKILL.md): Use when moving a VRChat world, Udon, UdonSharp or other existing Unity behaviour to Altspace: preserve authored values, choose supported Creator SDK equivalents, and verify events, ownership and late joins separately.
 
@@ -93,11 +93,14 @@ close to a row, open that skill and use that feature before writing the page's o
 | the horizon looks cut off | [build-a-low-poly-landscape](../skills/build-a-low-poly-landscape/SKILL.md) |  |
 | change how high players jump and how fast they walk | [configure-world-settings](../skills/configure-world-settings/SKILL.md) |  |
 | stop players cheating by changing values | [configure-world-settings](../skills/configure-world-settings/SKILL.md) |  |
+| players slide on ice | [configure-world-settings](../skills/configure-world-settings/SKILL.md) | `iceGlide` (`altspacevr-kit/features`) |
 | players feel sick on the ramps | [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md) |  |
 | make it work for seated and one-handed players | [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md) |  |
 | let players choose snap or smooth turning | [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md) | `comfortSettings` (`altspacevr-kit/features`) |
 | build the rooms and walls from code | [generate-geometry](../skills/generate-geometry/SKILL.md) |  |
 | players trip on the stairs | [generate-geometry](../skills/generate-geometry/SKILL.md) |  |
+| players bump their heads on the spiral stairs | [generate-geometry](../skills/generate-geometry/SKILL.md) |  |
+| blade-shaped scratches across a generated mesh | [generate-geometry](../skills/generate-geometry/SKILL.md) |  |
 | players fall off the map | [keep-players-in-bounds](../skills/keep-players-in-bounds/SKILL.md) |  |
 | stop people walking out of the play area | [keep-players-in-bounds](../skills/keep-players-in-bounds/SKILL.md) |  |
 | furnish this room | [place-furniture-and-props](../skills/place-furniture-and-props/SKILL.md) |  |
@@ -131,6 +134,7 @@ close to a row, open that skill and use that feature before writing the page's o
 | what is making the frame rate drop | [measure-performance](../skills/measure-performance/SKILL.md) |  |
 | too many draw calls | [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md) |  |
 | textures are too big | [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md) |  |
+| sunlit colours look washed out and pale | [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md) |  |
 | a YouTube player everyone watches together | [add-fire-v-player](../skills/add-fire-v-player/SKILL.md) |  |
 | karaoke night with a playlist players vote on | [add-fire-v-player](../skills/add-fire-v-player/SKILL.md) |  |
 | a chess table | [build-a-board-game](../skills/build-a-board-game/SKILL.md) | `wireTables` (`altspacevr-kit/features`) |
@@ -148,7 +152,11 @@ close to a row, open that skill and use that feature before writing the page's o
 | a sky show everyone watches at the same moment | [make-doors-and-lifts](../skills/make-doors-and-lifts/SKILL.md) | `runShow` (`altspacevr-kit/features`) |
 | things players can pick up and throw | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) |  |
 | a horse players can ride | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireMounts` (`altspacevr-kit/features`) |
-| custom buttons to steer a cart | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `watchControls` (`altspacevr-kit/features`) |
+| custom buttons to steer a cart | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `rebindControls` (`altspacevr-kit/features`) |
+| a rider stuck after jumping off a horse | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireMounts` (`altspacevr-kit/features`) |
+| steer a cart with a wheel | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireSteeringWheels` (`altspacevr-kit/features`) |
+| grab the wheel to drive | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireSteeringWheels` (`altspacevr-kit/features`) |
+| only the player who spawned a horse may ride it | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireMounts` (`altspacevr-kit/features`) |
 | fade to black when players teleport | [make-scene-transitions](../skills/make-scene-transitions/SKILL.md) | `travelVeil` (`altspacevr-kit/features`) |
 | a portal to another area | [make-scene-transitions](../skills/make-scene-transitions/SKILL.md) | `wireAreaTravel` (`altspacevr-kit/features`) |
 | port my VRChat world | [port-udon-behaviour](../skills/port-udon-behaviour/SKILL.md) |  |
@@ -194,5 +202,6 @@ close to a row, open that skill and use that feature before writing the page's o
 | check this scene against the kit's rules | [test-in-play-mode](../skills/test-in-play-mode/SKILL.md) |  |
 | test it on my Quest | [test-in-the-app](../skills/test-in-the-app/SKILL.md) |  |
 | the agent should click around in the real app | [test-in-the-app](../skills/test-in-the-app/SKILL.md) |  |
+| where is the app's log | [test-in-the-app](../skills/test-in-the-app/SKILL.md) |  |
 | players see different things | [test-multiplayer-locally](../skills/test-multiplayer-locally/SKILL.md) |  |
 | test with several players on one computer | [test-multiplayer-locally](../skills/test-multiplayer-locally/SKILL.md) |  |

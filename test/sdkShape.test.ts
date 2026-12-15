@@ -217,7 +217,9 @@ describe("reading a package's script", () => {
 });
 
 describe("documented values", () => {
-  const assumptions = [{ id: "key-part", page: "javascript-api/scene-api.md", text: "up to 64 characters", where: "stateKeys" }];
+  const assumptions = [
+    { id: "key-part", page: "Docs/javascript-api/scene-api.md", text: "up to 64 characters", where: "stateKeys" },
+  ];
 
   it("passes while the page still says it, line breaks aside, and names the entry once it doesn't", () => {
     assert.deepEqual(assumptionProblems(assumptions, files()), []);
@@ -240,7 +242,7 @@ describe("the kit against a package folder", () => {
     const result = checkPackage(read, {
       declared,
       required: ["Scene#Find"],
-      assumptions: [{ id: "gone", page: "missing.md", text: "x", where: "nowhere" }],
+      assumptions: [{ id: "gone", page: "Docs/missing.md", text: "x", where: "nowhere" }],
     });
     assert.deepEqual(result.mismatches, [
       "gone: Docs/missing.md is gone (relied on in nowhere); find where the SDK states it now.",
