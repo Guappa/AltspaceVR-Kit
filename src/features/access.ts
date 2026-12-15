@@ -25,6 +25,7 @@ export function wireAccess(
 ): AccessWiring {
   let disposed = false;
   let asked = 0;
+  let applied = 0;
   let held: Readonly<Record<string, AccessGrant>> = {};
   let serverAtAnswer = 0;
   let answeredAt = 0;
@@ -45,8 +46,9 @@ export function wireAccess(
     // the server's time is at least as late as the moment the ask went out, so a slow answer never lengthens a grant
     const askedAt = performance.now();
     const answer = await server.accessLists();
-    // an older ask that lands after a newer one says less about the player than the newer one
-    if (disposed || ask !== asked || !answer.ok) return;
+    // an older ask that lands after a newer one's answer says less about the player than that one
+    if (disposed || ask < applied || !answer.ok) return;
+    applied = ask;
     held = answer.value.lists;
     serverAtAnswer = answer.value.now;
     answeredAt = askedAt;

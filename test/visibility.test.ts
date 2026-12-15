@@ -448,6 +448,29 @@ describe("visibility by who and where", () => {
     };
   }
 
+  it("applies the newest answer when asks overlap because each takes longer than the interval", async () => {
+    const release: (() => void)[] = [];
+    const server = {
+      accessLists: () =>
+        new Promise<ServerAnswer<AccessListsAnswer>>((resolve) => {
+          release.push(() => resolve({ ok: true, value: { lists: { vip: { until: null } }, now: 0 } }));
+        }),
+    };
+    const scene = { On: () => undefined, Off: () => undefined } as unknown as BS.Scene;
+    const lists: (readonly string[])[] = [];
+    mock.timers.enable({ apis: ["setInterval"] });
+    const wiring = wireAccess(scene, server, { setAccess: (names) => lists.push(names) }, { everyMs: 10 });
+    // each answer lands only after the next ask has gone out
+    for (let round = 0; round < 3; round += 1) {
+      mock.timers.tick(10);
+      release.shift()?.();
+      await settle();
+    }
+    assert.deepEqual(lists.at(-1), ["vip"]);
+    wiring.dispose();
+    mock.timers.reset();
+  });
+
   it("passes the lists the server answers to setAccess now, on the local player's join and on its interval, until disposed", async () => {
     mock.timers.enable({ apis: ["setInterval"] });
     const answers: ServerAnswer<AccessListsAnswer>[] = [
