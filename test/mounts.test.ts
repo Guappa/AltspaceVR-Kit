@@ -973,6 +973,23 @@ describe("a new visit", () => {
     assert.deepEqual(settled, [true, true]);
   });
 
+  it("waits in an abandoned room for this page's claim to land, then frees the record its last rider left", async () => {
+    const world = await mounted(2, 1);
+    const { network, pages } = world;
+    crash(network, pages[1]!.uid);
+    crash(network, pages[0]!.uid);
+    const joiner = await join(network, playerOf(2), BUILD);
+    const mounts = await wire(world, joiner);
+    assert.equal(joiner.game.host, pages[0]!.uid);
+    let settled: [unknown, unknown] | null = null;
+    void act(joiner, () => mounts.newVisit()).then((landed) => {
+      settled = [landed, network.valueAt("stable.mounts.0.rider")];
+    });
+    await advance(10_000);
+    assert.equal(joiner.game.host, joiner.uid);
+    assert.deepEqual(settled, [true, null]);
+  });
+
   it("tries a release the app refuses once more, then warns once and settles false", async () => {
     const world = await mounted(2, 1);
     const { network, pages, mounts } = world;

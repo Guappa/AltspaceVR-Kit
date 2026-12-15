@@ -412,6 +412,8 @@ export const TEXT = {
       `Mounts: a new visit began (the room was empty), so all ${count} go back to their home markers and nobody rides them.`,
     resetUnwritten: (unwritten: readonly number[]): string =>
       `Mounts: the app turned down the free record of mount ${unwritten.join(", ")} twice during the new visit's reset, so shared state may still name the last rider and the mount may stay held until the next host's resend.`,
+    resetHostless: (seconds: number): string =>
+      `Mounts: no host settled in the room within ${seconds} s of the new visit's reset (the election is still running, or no page may host), so no free record was written and shared state may still name the last rider until a host frees it.`,
   },
   wheels: {
     badShape: (problems: readonly string[]): string =>

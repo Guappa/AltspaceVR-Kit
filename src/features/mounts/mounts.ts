@@ -1,6 +1,6 @@
 import { guardOwned, hostTenure, type OwnedKey } from "../../net/owned.ts";
 import { wireRequests } from "../../net/requests.ts";
-import type { HostedRoom } from "../../net/room.ts";
+import { CLAIM_MS, type HostedRoom, ROOM_SETTLE_MS } from "../../net/room.ts";
 import { readTagged, senderOf } from "../../sdk/oneShots.ts";
 import type { Store } from "../../sdk/store.ts";
 import { TEXT } from "../../text.ts";
@@ -87,6 +87,8 @@ const CLAIM_EVERY_MS = 1000;
 const SIT_SETTLE_MS = 2000;
 // any player can write space state and the host puts its own record back within this, so a rider gets off only once it stays
 const RESTORE_WAIT_MS = 2000;
+// a page joining an abandoned room reads the last host from the key and claims the role only once the room settles
+const HOST_SETTLE_MS = ROOM_SETTLE_MS + 2 * CLAIM_MS;
 
 interface Riding {
   mount: number;
@@ -131,6 +133,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   let dropped: { mount: number; ride: number } | null = null;
   const tenure = hostTenure(room);
   let blockWarned = false;
+  let hostlessWarned = false;
   let disposed = false;
   const send = (): void => {
     if (riding) link.set(withWheel(controls, heldTurn));
@@ -421,6 +424,21 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   const freed = async (mount: number): Promise<boolean> =>
     (await apply(mount, freeMount(records[mount]!.ride))) || owned.write(keys[mount]!, records[mount]);
 
+  const hostSettles = async (): Promise<boolean> => {
+    const until = Date.now() + HOST_SETTLE_MS;
+    while (room.host === null || !room.room().has(room.host)) {
+      if (Date.now() >= until) return false;
+      await new Promise((resolve) => setTimeout(resolve, CHECK_MS));
+    }
+    return true;
+  };
+  // only the host writes a free record, so a reset waits for one in the room and leaves the releases to it when it is another page
+  const release = async (): Promise<boolean[] | null> => {
+    if (!(await hostSettles())) return null;
+    if (!room.isHost()) return mounts.map(() => true);
+    return Promise.all(mounts.map(freed));
+  };
+
   const resetVisit = async (): Promise<boolean> => {
     console.log(TEXT.mounts.newVisit(mounts.length));
     leave(getOff());
@@ -428,15 +446,15 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     cancelledAsk = asked ?? cancelledAsk;
     asked = null;
     dropped = null;
-    const released: Promise<boolean>[] = [];
-    const sentHome: Promise<void>[] = [];
-    for (const mount of mounts) {
-      // every mount's free record is written and awaited, so a release still on its way lands before the page may close
-      if (room.isHost()) released.push(freed(mount));
-      // the graph may act on this home before its seat lets go and ignore it, so the host's idle home stays due as a retry
-      sentHome.push(unseated.then(() => tell(mount, "home", 1)));
+    // the graph may act on this home before its seat lets go and ignore it, so the host's idle home stays due as a retry
+    const sentHome = mounts.map((mount) => unseated.then(() => tell(mount, "home", 1)));
+    // every mount's free record is written and awaited, so a release still on its way lands before the page may close
+    const [landed] = await Promise.all([release(), Promise.all(sentHome)]);
+    if (landed === null) {
+      if (!hostlessWarned) console.warn(TEXT.mounts.resetHostless(HOST_SETTLE_MS / 1000));
+      hostlessWarned = true;
+      return false;
     }
-    const [landed] = await Promise.all([Promise.all(released), Promise.all(sentHome)]);
     const unwritten = mounts.filter((mount) => landed[mount] === false);
     if (unwritten.length === 0) return true;
     console.warn(TEXT.mounts.resetUnwritten(unwritten));
