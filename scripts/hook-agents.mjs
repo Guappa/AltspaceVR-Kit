@@ -5,8 +5,10 @@ import { hookMessages } from "./hook-messages.mjs";
 import { leavesWorld } from "./world-links.mjs";
 
 const HOOK_EVENTS = ["SessionStart", "UserPromptSubmit"];
-// a handler naming the kit's own script is the kit's, so a resync replaces it and leaves the world's own hooks alone
-const KIT_SCRIPT_NAME = "sync-skills.mjs";
+// a handler is the kit's only when it is exactly the call the sync writes, so a resync replaces it and leaves the world's own hooks alone
+const KIT_SCRIPT = /(?:^|\/)scripts\/sync-skills\.mjs$/;
+const CLAUDE_ROOT = `\${CLAUDE_PROJECT_DIR}/`;
+const CODEX_CALL = /^node "\$\(git rev-parse --show-toplevel\)\/(.+)" hook codex$/;
 // both agents cancel a hook past its timeout; the prompt hook reads a few files and needs well under this
 const TIMEOUT_SECONDS = 10;
 
@@ -19,9 +21,13 @@ export const AGENTS = {
     handler: (script) => ({
       type: "command",
       command: "node",
-      args: [`\${CLAUDE_PROJECT_DIR}/${script}`, "hook", "claude"],
+      args: [`${CLAUDE_ROOT}${script}`, "hook", "claude"],
       timeout: TIMEOUT_SECONDS,
     }),
+    scriptCalled: (handler) => {
+      const target = handler?.args?.[0];
+      return typeof target === "string" && target.startsWith(CLAUDE_ROOT) ? target.slice(CLAUDE_ROOT.length) : null;
+    },
   },
   codex: {
     label: "Codex",
@@ -33,6 +39,7 @@ export const AGENTS = {
       command: `node "$(git rev-parse --show-toplevel)/${script}" hook codex`,
       timeout: TIMEOUT_SECONDS,
     }),
+    scriptCalled: (handler) => (typeof handler?.command === "string" ? (CODEX_CALL.exec(handler.command)?.[1] ?? null) : null),
   },
 };
 
@@ -41,13 +48,19 @@ export const addContext = (event, text) => ({ hookSpecificOutput: { hookEventNam
 
 export const warning = (text) => ({ systemMessage: text });
 
-const isKitHandler = (handler) => JSON.stringify(handler).includes(KIT_SCRIPT_NAME);
+// the timeout is left out, so a handler an older kit wrote with another timeout is still the kit's
+const invocation = (handler) => JSON.stringify([handler?.type, handler?.command, handler?.args]);
 
-function withoutKitHooks(hooks) {
+function isKitHandler(agent, handler) {
+  const script = agent.scriptCalled(handler);
+  return script !== null && KIT_SCRIPT.test(script) && invocation(handler) === invocation(agent.handler(script));
+}
+
+function withoutKitHooks(agent, hooks) {
   const kept = {};
   for (const [event, groups] of Object.entries(hooks ?? {})) {
     const remaining = (Array.isArray(groups) ? groups : [])
-      .map((group) => ({ ...group, hooks: (group.hooks ?? []).filter((handler) => !isKitHandler(handler)) }))
+      .map((group) => ({ ...group, hooks: (group.hooks ?? []).filter((handler) => !isKitHandler(agent, handler)) }))
       .filter((group) => group.hooks.length > 0);
     if (remaining.length > 0) kept[event] = remaining;
   }
@@ -76,7 +89,7 @@ export function wireHooks(root, script, enabled) {
   const touched = [];
   for (const { agent, file, settings } of plans) {
     if (!enabled && settings === null) continue;
-    const hooks = withoutKitHooks(settings?.hooks);
+    const hooks = withoutKitHooks(agent, settings?.hooks);
     if (enabled) {
       for (const event of HOOK_EVENTS) hooks[event] = [...(hooks[event] ?? []), { hooks: [agent.handler(script)] }];
     }
@@ -97,7 +110,8 @@ export function agentsWired(root) {
       try {
         const settings = readSettings(path.join(root, agent.settingsFile));
         return Object.values(settings?.hooks ?? {}).some(
-          (groups) => Array.isArray(groups) && groups.some((group) => (group.hooks ?? []).some(isKitHandler)),
+          (groups) =>
+            Array.isArray(groups) && groups.some((group) => (group.hooks ?? []).some((handler) => isKitHandler(agent, handler))),
         );
       } catch {
         return false;

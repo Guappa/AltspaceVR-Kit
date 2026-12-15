@@ -195,6 +195,29 @@ describe("wiring the hooks into a world", () => {
     assert.equal(JSON.parse(fs.readFileSync(path.join(root, ".codex/hooks.json"), "utf8")).hooks, undefined);
   });
 
+  it("leaves a world's own hook running a script of the same name alone", () => {
+    const root = bareWorld();
+    const claudeOwn = { hooks: { SessionStart: [{ hooks: [{ type: "command", command: "node tools/sync-skills.mjs" }] }] } };
+    const codexOwn = {
+      hooks: {
+        SessionStart: [
+          { hooks: [{ type: "command", command: 'node "$(git rev-parse --show-toplevel)/tools/sync-skills.mjs" hook codex' }] },
+        ],
+      },
+    };
+    put(root, ".claude/settings.json", JSON.stringify(claudeOwn));
+    put(root, ".codex/hooks.json", JSON.stringify(codexOwn));
+    assert.equal(spawnSync(process.execPath, [script, "--to", root]).status, 0);
+    const claude = JSON.parse(fs.readFileSync(path.join(root, ".claude/settings.json"), "utf8"));
+    assert.deepEqual(claude.hooks.SessionStart[0], claudeOwn.hooks.SessionStart[0]);
+    assert.equal(claude.hooks.SessionStart.length, 2);
+
+    put(root, "page/package.json", JSON.stringify({ "altspacevr-kit": { skillHooks: false } }));
+    assert.equal(spawnSync(process.execPath, [script, "--to", root]).status, 0);
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, ".claude/settings.json"), "utf8")), claudeOwn);
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, ".codex/hooks.json"), "utf8")), codexOwn);
+  });
+
   it("writes nothing to a settings file it can't read and says how to fix it", () => {
     const root = bareWorld();
     put(root, ".codex/hooks.json", "{ broken");
