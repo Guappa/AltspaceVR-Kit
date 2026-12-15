@@ -204,6 +204,9 @@ export class FakeScene {
     if (this.page.dead) return;
     for (const handler of this.handlers[event] ?? []) handler({ detail });
   }
+  GetRoomInfo(): Promise<{ ok: true; world: { isOwner: boolean } }> {
+    return Promise.resolve({ ok: true, world: { isOwner: this.page.uid === this.network.owner } });
+  }
   OneShot(message: Record<string, unknown>): Promise<void> {
     if (!this.page.dead) this.network.oneShot(this.page as FakePage, message);
     return Promise.resolve();

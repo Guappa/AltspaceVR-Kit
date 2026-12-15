@@ -92,7 +92,8 @@
     { "ask": "custom buttons to steer a cart", "feature": "rebindControls" },
     { "ask": "a rider stuck after jumping off a horse", "feature": "wireMounts" },
     { "ask": "steer a cart with a wheel", "feature": "wireSteeringWheels" },
-    { "ask": "grab the wheel to drive", "feature": "wireSteeringWheels" }
+    { "ask": "grab the wheel to drive", "feature": "wireSteeringWheels" },
+    { "ask": "only the player who spawned a horse may ride it", "feature": "wireMounts" }
   ],
   "make-scene-transitions": [
     { "ask": "fade to black when players teleport", "feature": "travelVeil" },
@@ -164,7 +165,8 @@
   ],
   "test-in-the-app": [
     { "ask": "test it on my Quest" },
-    { "ask": "the agent should click around in the real app" }
+    { "ask": "the agent should click around in the real app" },
+    { "ask": "where is the app's log" }
   ],
   "test-multiplayer-locally": [
     { "ask": "players see different things" },

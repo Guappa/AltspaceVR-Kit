@@ -159,6 +159,31 @@ describe("a troll", () => {
   });
 });
 
+describe("the host's own press", () => {
+  // an owner-only request, served only when the app vouches that the world's owner made it
+  const hostPressServed = async (owner: Player): Promise<boolean> => {
+    const network = new Network(BUILD);
+    network.owner = owner.uid;
+    await join(network, HOST, BUILD);
+    await advance(SETTLE_MS);
+    const host = network.page(HOST.uid);
+    let served = false;
+    host.requests.serve((_request, _by, fromAdmin) => {
+      served = fromAdmin;
+    });
+    await press(host, "a1");
+    return served;
+  };
+
+  it("is served for an owner-only request when the host owns the world", async () => {
+    assert.equal(await hostPressServed(HOST), true);
+  });
+
+  it("is refused for an owner-only request when the host does not own the world", async () => {
+    assert.equal(await hostPressServed(ASKER), false);
+  });
+});
+
 describe("a rough network", () => {
   // a press lost on all three sends is gone by design and a woken host serves its backlog, so the room is judged by what it holds
   it("with delay, loss and reordering settles on one game through a join, a leave and a silent host", async () => {

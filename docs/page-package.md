@@ -105,8 +105,8 @@ paper surfaces, without clipping their canvas. Keep panel resolutions large enou
 the theme's `offerWordRows`, and leave painted boards at their frame's size.
 
 A request's handler gets `(request, by, fromAdmin)`. `fromAdmin` is the app's mark that the world's owner sent the
-one-shot, the one thing about a sender a host can trust, and null for a press made on the host's own page, where
-`ownsWorld(scene)` answers for the host. `isSpaceAdmin` comes from each player's own app, so it decides only what a page
+one-shot, the one thing about a sender a host can trust. A press made on the host's own page is served there with
+`ownsWorld(scene)`'s answer in its place, so an owner-only check holds for the host as for anyone. `isSpaceAdmin` comes from each player's own app, so it decides only what a page
 shows. A space still loading refuses the role token, so `ownsWorld` asks again for up to a minute before it answers no.
 
 Lookups hand every caller the same object for a name, and the SDK keeps one transform watch per object, so a page watches
@@ -831,10 +831,13 @@ const { rider, riderName, mine, asking } = mounts.view(mount);
 
 `ride` and `leave` go to the host as requests naming the ride they mean; the host keeps one record per mount under
 `${path}.${mount}` (`ride`, a count, and `rider`) as keys it owns, and serves a mount to one rider, one mount a rider.
-The granted page sends the mount's graph `${graph}:ride` 1 (the graph takes ownership and sits the player) and blocks
+The granted page sends the mount's graph every intent at 0, then `${graph}:ride` 1 (the graph takes ownership and
+sits the player), then `${graph}:claim` 1 once a second while riding (the graph takes ownership again), and blocks
 the app's own use of the controls its one `scheme` (the default `steer`) takes over, each the app has, except a trigger
-the scheme reads (`blockWhileRiding`, on by default); getting off sends `ride` 0 and lifts the blocks, as every load
-does first. A list of schemes throws: mounts steered another way take their own `wireMounts`. `bodies` holds each
+the scheme reads (`blockWhileRiding`, on by default); getting off sends `ride` 0 and every intent at 0 and lifts the blocks, as every load
+does first. `mayRide(mount, uid)`, left out for anyone, names who may ride each mount (its spawner, say): a page
+doesn't ask for one it may not ride and the host turns down anyone who asks anyway. `MountGraphMessage` is every
+message the page sends a drive graph, the intents among them in `DRIVE_INTENTS`. A list of schemes throws: mounts steered another way take their own `wireMounts`. `bodies` holds each
 mount's root object in the order of `graphs` (it must be as long; a missing one is `null`), and its drive graph's Send
 Page Message `${graph}:left` gets the rider off, as the seat tells the page nothing when they jump off. The lock is
 released when the rider gets off (`dismount()`, the `exit` intent or `${graph}:left`), leaves the world, sends no beat

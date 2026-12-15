@@ -22,6 +22,9 @@ metadata:
   triangle-overlap alone misses separated parallel faces; a 4 mm offset mutation must fail.
 - Split a material after assigning world-scale UV0. Check matching boundary edges for offset and density, including
   curved split pieces; a UV shift and a scale change must both fail. Different materials meet at construction lines.
+- Water or a surface that must hide at a lip folds its geometry away there (the edge row turned down under the lip),
+  never tucked with an offset: moving edge vertices while their neighbours stay fixed stretches every triangle joined
+  to them.
 - A dropped solid bulkhead closes from its underside to the room ceiling. Check watertightness, inward-origin rays
   against its back faces and any geometry inside, then export its simple collider bounds from the same layout.
 

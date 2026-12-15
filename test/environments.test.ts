@@ -242,11 +242,7 @@ const options = (extra: Partial<EnvironmentOptions> = {}): EnvironmentOptions =>
 async function wire(world: Plaza, page: FakePage, extra: Partial<EnvironmentOptions>): Promise<Environment> {
   world.graph.set(page.uid, []);
   world.effectsHeard.set(page.uid, []);
-  const owner = world.network.owner;
-  Object.assign(page.scene, {
-    SendToVisualScripting: recordGraphMessages(world.graph.get(page.uid)!),
-    GetRoomInfo: () => Promise.resolve({ ok: true, world: { isOwner: page.uid === owner } }),
-  });
+  Object.assign(page.scene, { SendToVisualScripting: recordGraphMessages(world.graph.get(page.uid)!) });
   const all = options({ onEffect: (effect) => world.effectsHeard.get(page.uid)!.push(effect), ...extra });
   return runAs(page, () => wireEnvironment(page.scene as unknown as BS.Scene, page.store, page.game, all));
 }

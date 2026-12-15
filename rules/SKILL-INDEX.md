@@ -152,6 +152,7 @@ close to a row, open that skill and use that feature before writing the page's o
 | a rider stuck after jumping off a horse | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireMounts` (`altspacevr-kit/features`) |
 | steer a cart with a wheel | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireSteeringWheels` (`altspacevr-kit/features`) |
 | grab the wheel to drive | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireSteeringWheels` (`altspacevr-kit/features`) |
+| only the player who spawned a horse may ride it | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireMounts` (`altspacevr-kit/features`) |
 | fade to black when players teleport | [make-scene-transitions](../skills/make-scene-transitions/SKILL.md) | `travelVeil` (`altspacevr-kit/features`) |
 | a portal to another area | [make-scene-transitions](../skills/make-scene-transitions/SKILL.md) | `wireAreaTravel` (`altspacevr-kit/features`) |
 | port my VRChat world | [port-udon-behaviour](../skills/port-udon-behaviour/SKILL.md) |  |
@@ -197,5 +198,6 @@ close to a row, open that skill and use that feature before writing the page's o
 | check this scene against the kit's rules | [test-in-play-mode](../skills/test-in-play-mode/SKILL.md) |  |
 | test it on my Quest | [test-in-the-app](../skills/test-in-the-app/SKILL.md) |  |
 | the agent should click around in the real app | [test-in-the-app](../skills/test-in-the-app/SKILL.md) |  |
+| where is the app's log | [test-in-the-app](../skills/test-in-the-app/SKILL.md) |  |
 | players see different things | [test-multiplayer-locally](../skills/test-multiplayer-locally/SKILL.md) |  |
 | test with several players on one computer | [test-multiplayer-locally](../skills/test-multiplayer-locally/SKILL.md) |  |

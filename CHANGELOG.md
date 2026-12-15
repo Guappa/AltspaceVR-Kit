@@ -25,6 +25,20 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   `watchControls` of the page's own.
 - `Mounts#onRidingChange` hears this page's player get on and off a mount, however it happened.
 - `watchTransform` returns a stop for its handler; the object's other watchers keep hearing.
+- Mounts: `mayRide(mount, uid)` limits who may ride each mount (only whoever spawned it, say); a page doesn't ask for
+  one it may not ride, and the host turns down anyone who asks anyway.
+- Mounts: the rider's page sends its drive graph `<graph>:claim` once a second while riding, for the graph to take the
+  body's ownership again, as a claim made while the seat settles can be lost and the first ride stalls. A graph with no
+  `claim` handler ignores it.
+- Skill `make-grabbables-and-seats`, drive graph: declare every variable the page sends and reset them when nobody
+  rides ("Variable not found" stalls the drive in the app), zero every input on getting on and off, drive while
+  seated without waiting on Do I Own, and hoof or engine loops that play from load with only volume and pitch eased by
+  speed, the faster gait's band starting at a speed the mount reaches. `MountGraphMessage` is the list it points at.
+- Skill `test-in-the-app`: where the Windows app's log lives, and the order for something silent or dead in the app
+  (the log, then the room's saved switches, then what it shares with something that works).
+- Skill `switch-the-world-look`: snow by the true face normal with a threshold, roofs coated evenly, and glints sized
+  in screen space. Skill `build-game-props-and-effects`: an additive colour clip keys its alpha. Skill
+  `generate-geometry`: fold a surface away at a lip rather than tuck it with an offset.
 
 ### Changed
 
@@ -45,6 +59,14 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   grapple off that trigger while riding calls `scene.SetBlockLeftTrigger` itself.
 - `wireMounts` takes one control scheme and throws, naming the fix, when given a list: mounts steered another way take
   their own `wireMounts`.
+- `wireMounts` sends the drive graph every intent at 0 on getting on and off, so a value left from the last ride never
+  drives the next.
+
+### Fixed
+
+- `wireRequests` serves the host's own press with whether the host owns the world in place of `fromAdmin`, where it
+  passed null, so an owner-only request from the host was turned down. The look's own workaround for it is gone, its
+  behaviour unchanged.
 
 ## [0.62.0] - 2026-12-14
 

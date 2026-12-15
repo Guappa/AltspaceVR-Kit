@@ -203,6 +203,12 @@ presets: {
   subgraph: a `.shadersubgraph` is Shader Graph's own serialized file, tied to its version, while the node reads the
   include directly ([Unity's Custom Function node](https://docs.unity3d.com/Packages/com.unity.shadergraph@17.0/manual/Custom-Function-Node.html)).
 - The coat is arithmetic only, no branches, and reads no texture but the optional noise.
+- Flat-shaded scenery passes the face's true normal (its own flat normals, never smoothed ones, which tilt a wall's
+  edges up) and keeps the snow a threshold (`_KitSnowAmount` at about 0.5 or less, a small softness), so a wall leaning
+  a few degrees takes none. Roofs take their own even coat, a snowed variant of the roof material swapped as in the
+  fallback below, since a slope mask leaves a pitched roof patchy.
+- Glints (snow sparkle) are sized in screen space, a fixed 1-2 px each (measured on SDK 4.0.46), fading out with distance. Glints on world-space
+  cells change size with distance: large blotches up close or none at all far off.
 
 ### Moving URP Lit materials to Coat Lit
 

@@ -145,6 +145,13 @@ async function reload(world: Stable, index: number): Promise<void> {
 const act = (page: FakePage, work: () => unknown): Promise<unknown> => runAs(page, work);
 const sent = (stable: Stable, page: FakePage, id: string): GraphMessage[] =>
   stable.graph.get(page.uid)!.filter((message) => message.id === id);
+// what steering sent, leaving out the zeros that go with every get on and off
+const steered = (stable: Stable, page: FakePage, id: string): GraphMessage[] => {
+  const all = stable.graph.get(page.uid)!;
+  const rideAt = new Set(all.filter((message) => message.id.endsWith(":ride")).map((message) => message.at));
+  return sent(stable, page, id).filter((message) => message.data !== 0 || !rideAt.has(message.at));
+};
+const DRIVE = ["moveX", "moveY", "turn", "jump", "action"];
 const riders = ({ mounts }: Stable, mount: number): (string | null)[] => mounts.map((each) => each.view(mount).rider);
 
 async function mounted(count: number, riderIndex: number, options: Partial<MountOptions> = {}): Promise<Stable> {
@@ -302,6 +309,38 @@ describe("a mount's rider lock", () => {
   });
 });
 
+describe("a mount only some may ride", () => {
+  // mount 0 is the third player's own, as a world that lets only a mount's spawner ride it would say
+  const spawnerOnly = (world: () => Stable) => (mount: number, uid: string) => mount !== 0 || uid === world().pages[2]!.uid;
+
+  it("goes to the player the world names, and another's page doesn't ask for it", async () => {
+    let world: Stable | null = null;
+    world = await stable(3, { mayRide: spawnerOnly(() => world!) });
+    const from = elapsed();
+    await act(world.pages[1]!, () => world!.mounts[1]!.ride(0));
+    await advance(3000);
+    assert.deepEqual(riders(world, 0), [null, null, null]);
+    assert.equal(world.mounts[1]!.view(0).asking, false);
+    assert.equal(linesSince(from, "Mount 0: the world lets only certain players ride it").length, 1);
+    await act(world.pages[2]!, () => world!.mounts[2]!.ride(0));
+    await advance(3000);
+    assert.equal(riders(world, 0)[0], world.pages[2]!.uid);
+  });
+
+  it("is turned down by the host for a page that asks anyway", async () => {
+    let world: Stable | null = null;
+    world = await stable(3, { mayRide: spawnerOnly(() => world!) });
+    const asker = world.pages[1]!;
+    await act(asker, () => world!.mounts[1]!.dispose());
+    world.mounts[1] = await wire(world, asker);
+    const from = elapsed();
+    await act(asker, () => world!.mounts[1]!.ride(0));
+    await advance(3000);
+    assert.deepEqual(riders(world, 0), [null, null, null]);
+    assert.ok(linesSince(from, "the host turned down Player 1's ride, as the world's mayRide").length >= 1);
+  });
+});
+
 describe("a rider who leaves the seat on their own", () => {
   it("is got off with the controls given back when the mount's graph says so, and the mount is freed", async () => {
     const world = await mounted(3, 1);
@@ -386,7 +425,7 @@ describe("intents to the ridden mount's graph", () => {
     clearInterval(sweep);
     const last = ((frame % 21) - 10) / 10;
     await advance(500);
-    const moves = sent(world, pages[1]!, "mount-a:moveY");
+    const moves = steered(world, pages[1]!, "mount-a:moveY");
     assert.ok(frame > 170, "the stick changed every frame");
     assert.ok(moves.length <= 21, `${moves.length} sends in two seconds`);
     assert.equal(moves.at(-1)!.data, last);
@@ -394,8 +433,39 @@ describe("intents to the ridden mount's graph", () => {
     const others = world.graph
       .get(pages[1]!.uid)!
       .slice(before)
-      .filter((message) => message.id !== "mount-a:moveY");
+      .filter((message) => message.id !== "mount-a:moveY" && message.id !== "mount-a:claim");
     assert.deepEqual(others, [], "intents that never changed are never sent");
+  });
+
+  it("are all zeroed as the rider gets on and again as they get off, so no last ride's stick drives the next", async () => {
+    const world = await stable(2);
+    const rider = world.pages[1]!;
+    const zeroes = DRIVE.map((intent) => [`mount-a:${intent}`, 0]);
+    await act(rider, () => world.mounts[1]!.ride(0));
+    await advance(3000);
+    await act(rider, () => world.mounts[1]!.steer({ ...NEUTRAL_INTENTS, turn: 1 }));
+    await act(rider, () => world.mounts[1]!.dismount());
+    assert.deepEqual(
+      world.graph
+        .get(rider.uid)!
+        .filter((message) => message.id !== "mount-a:claim")
+        .map((message) => [message.id, message.data]),
+      [...zeroes, ["mount-a:ride", 1], ["mount-a:turn", 1], ["mount-a:ride", 0], ...zeroes],
+    );
+  });
+
+  it("has the rider's graph claim the body every second while riding, and nobody else's", async () => {
+    const world = await stable(2);
+    const [host, rider] = world.pages as [FakePage, FakePage];
+    await act(rider, () => world.mounts[1]!.ride(0));
+    await advance(3000);
+    const claims = sent(world, rider, "mount-a:claim");
+    assert.ok(claims.length >= 2, `${claims.length} claims in three seconds`);
+    for (let index = 1; index < claims.length; index++) assert.equal(claims[index]!.at - claims[index - 1]!.at, 1000);
+    await act(rider, () => world.mounts[1]!.dismount());
+    await advance(3000);
+    assert.equal(sent(world, rider, "mount-a:claim").length, claims.length, "no claim once off");
+    assert.deepEqual(sent(world, host, "mount-a:claim"), []);
   });
 
   it("sends a change after a quiet spell at once, and nothing at all from a page that doesn't ride", async () => {
@@ -406,11 +476,11 @@ describe("intents to the ridden mount's graph", () => {
     await act(pages[0]!, () => mounts[0]!.steer({ ...NEUTRAL_INTENTS, turn: 1 }));
     await act(pages[1]!, () => mounts[1]!.steer({ ...NEUTRAL_INTENTS, turn: -0.5, jump: true }));
     assert.deepEqual(
-      sent(world, pages[1]!, "mount-a:turn").map((message) => [message.data, message.at]),
+      steered(world, pages[1]!, "mount-a:turn").map((message) => [message.data, message.at]),
       [[-0.5, at]],
     );
     assert.deepEqual(
-      sent(world, pages[1]!, "mount-a:jump").map((message) => message.data),
+      steered(world, pages[1]!, "mount-a:jump").map((message) => message.data),
       [1],
     );
     assert.deepEqual(
@@ -420,7 +490,7 @@ describe("intents to the ridden mount's graph", () => {
     await act(pages[1]!, () => mounts[1]!.dismount());
     await act(pages[1]!, () => mounts[1]!.steer({ ...NEUTRAL_INTENTS, turn: 1 }));
     await advance(1000);
-    assert.equal(sent(world, pages[1]!, "mount-a:turn").length, 1, "nothing goes once the rider is off");
+    assert.equal(steered(world, pages[1]!, "mount-a:turn").length, 1, "nothing goes once the rider is off");
   });
 });
 
@@ -611,11 +681,11 @@ describe("the rider's desktop keys", () => {
     await act(rider, () => rider.scene.emit("button-pressed", { button: 2, side: 1 }));
     await advance(500);
     assert.deepEqual(
-      sent(world, rider, "mount-a:moveY").map((message) => message.data),
+      steered(world, rider, "mount-a:moveY").map((message) => message.data),
       [1],
     );
-    assert.deepEqual(sent(world, rider, "mount-a:turn"), [], "the stick is the graph's to read");
-    assert.deepEqual(sent(world, rider, "mount-a:jump"), [], "so is the A button");
+    assert.deepEqual(steered(world, rider, "mount-a:turn"), [], "the stick is the graph's to read");
+    assert.deepEqual(steered(world, rider, "mount-a:jump"), [], "so is the A button");
     await act(rider, () => rider.scene.emit("key-press", { key: KEY_CODES.Backspace }));
     assert.equal(world.mounts[1]!.riding(), null, "the exit key still gets the rider off");
   });
@@ -634,12 +704,12 @@ describe("the rider's desktop keys", () => {
     await act(rider, () => mounts.holdTurn(null));
     await advance(500);
     assert.deepEqual(
-      sent(world, rider, "mount-a:turn").map((message) => message.data),
+      steered(world, rider, "mount-a:turn").map((message) => message.data),
       [-1, 0.5, -1],
       "the wheel's turn stands in for the keys' while held, and the keys' own returns on release",
     );
     assert.deepEqual(
-      sent(world, rider, "mount-a:moveY").map((message) => message.data),
+      steered(world, rider, "mount-a:moveY").map((message) => message.data),
       [1, 0],
       "the keys' throttle carries on beside the wheel",
     );
@@ -662,6 +732,6 @@ describe("the rider's desktop keys", () => {
     await act(rider, () => world.mounts[1]!.dispose());
     await act(rider, () => rider.scene.emit("key-press", { key: KEY_CODES.UpArrow }));
     await advance(500);
-    assert.deepEqual(sent(world, rider, "mount-a:moveY"), []);
+    assert.deepEqual(steered(world, rider, "mount-a:moveY"), []);
   });
 });

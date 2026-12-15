@@ -1,11 +1,12 @@
 import { errorCode } from "../sdk/errors.ts";
 import { readTagged, senderOf } from "../sdk/oneShots.ts";
+import { ownsWorld } from "../sdk/roles.ts";
 import { sameStoredValue } from "../sdk/store.ts";
 import { TEXT } from "../text.ts";
 import type { HostedRoom, HostHeartbeat } from "./room.ts";
 
-// `fromAdmin` is the one-shot's word that the world's owner sent it, and null for a press made on the host's own page
-type RequestHandler<Request> = (request: Request, by: string, fromAdmin: boolean | null) => void;
+// `fromAdmin` is the one-shot's word that the world's owner sent it; on the host's own page the app's answer to whether it owns the world
+type RequestHandler<Request> = (request: Request, by: string, fromAdmin: boolean) => void;
 
 export interface Requests<Request> {
   send(request: Request): void;
@@ -126,6 +127,10 @@ export function wireRequests<Request extends object>(
   let firstSends: number[] = [];
   let askedHost = game.host;
   let lastHeard = Date.now();
+  let ownsHere = false;
+  void ownsWorld(scene).then((owns) => {
+    ownsHere = owns;
+  });
   // a press goes at most this long after it was first sent, so the host remembers it that long to know its resends
   const resendHorizonMs = (confirmWithinSeconds * (resendsToSameHost + 1) + 1) * 1000;
   const withinCap = capPerSender(game, requestsPerSecond, resendHorizonMs, resendsToSameHost);
@@ -159,7 +164,7 @@ export function wireRequests<Request extends object>(
   };
   const handleHere = (request: Request): void => {
     const me = game.me();
-    if (me && handler) handler(request, me, null);
+    if (me && handler) handler(request, me, ownsHere);
   };
   const send = (request: Request): void => {
     if (game.watchOnly) {

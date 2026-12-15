@@ -20,7 +20,7 @@ export interface SwitchPolicy {
 
 export interface Asker {
   uid: string;
-  // vouched for by the app: `fromAdmin` on a one-shot, or the host's own page asking whether it owns the world
+  // vouched for by the app: `fromAdmin` on a one-shot, which the request queue fills on the host's own page from whether it owns the world
   owner: boolean;
 }
 
