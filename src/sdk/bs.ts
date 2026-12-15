@@ -444,6 +444,7 @@ declare global {
       // false always in SDK Play mode without local multiplayer
       DoIOwn(): Promise<boolean>;
     }
+    const SyncedObject: new (options?: Partial<Omit<SyncedObject, "TakeOwnership" | "DoIOwn">>) => SyncedObject;
 
     const AvatarBoneName: { readonly HEAD: number };
 
