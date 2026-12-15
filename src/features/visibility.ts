@@ -5,8 +5,8 @@ import { objectsUnder } from "../sdk/objects.ts";
 import type { Store } from "../sdk/store.ts";
 import { TEXT } from "../text.ts";
 
-// "owner" is world.isOwner; "roomAdmins" adds moderators and a private instance's creator inside it (isAdmin); "granted" adds the players the owner grants
-export type Audience = "owner" | "roomAdmins" | "granted" | "everyone";
+// "owner" is world.isOwner; "roomAdmins" adds moderators and a private instance's creator inside it (isAdmin); "granted" adds the players the owner grants; { access } the players the world's server holds on that list
+export type Audience = "owner" | "roomAdmins" | "granted" | "everyone" | { access: string };
 export type InstanceKind = "public" | "private" | "event";
 export type InstancePlaces = "any" | InstanceKind | readonly InstanceKind[];
 
@@ -41,13 +41,22 @@ export interface Visibility {
   current(): VisibilityView;
   // the uids the owner has granted, as the world keeps them; each call replaces the last, and none is granted before the first
   setGranted(uids: readonly string[]): void;
+  // the access lists the world's server holds the local player on; each call replaces the last, and none holds before the first
+  setAccess(lists: readonly string[]): void;
   // each change of the room or of any rule's answer; the function returned stops it
   onChange(handler: (view: VisibilityView) => void): () => void;
   // stops listening and leaves every object as it last was
   dispose(): void;
 }
 
-const AUDIENCES: readonly Audience[] = ["owner", "roomAdmins", "granted", "everyone"];
+const AUDIENCES: readonly unknown[] = ["owner", "roomAdmins", "granted", "everyone"];
+
+const isAudience = (who: unknown): boolean =>
+  AUDIENCES.includes(who) ||
+  (typeof who === "object" &&
+    who !== null &&
+    typeof (who as { access?: unknown }).access === "string" &&
+    (who as { access: string }).access !== "");
 const INSTANCE_KINDS: readonly InstanceKind[] = ["public", "private", "event"];
 const PLAY_MODES = ["hidden", "shown"] as const;
 
@@ -60,7 +69,7 @@ function ruleProblems(rule: VisibilityRule, names: Set<string>): string[] {
   if (!rule.name) found.push(problems.noName);
   else if (names.has(rule.name)) found.push(problems.sameName(rule.name));
   names.add(rule.name);
-  if (!AUDIENCES.includes(rule.who)) found.push(problems.badWho(rule.name, String(rule.who)));
+  if (!isAudience(rule.who)) found.push(problems.badWho(rule.name, JSON.stringify(rule.who)));
   const places =
     rule.where === undefined || rule.where === "any" ? [] : typeof rule.where === "string" ? [rule.where] : rule.where;
   if (Array.isArray(rule.where) && rule.where.length === 0) found.push(problems.noPlaces(rule.name));
@@ -91,12 +100,18 @@ function readRoom(value: unknown): VisibilityRoom {
   return { kind, owner, roomAdmin: owner || fields.isAdmin === true };
 }
 
-function allows(rule: VisibilityRule, room: VisibilityRoom, playMode: "hidden" | "shown", isGranted: () => boolean): boolean {
+interface Holdings {
+  isGranted(): boolean;
+  holdsAccess(list: string): boolean;
+}
+
+function allows(rule: VisibilityRule, room: VisibilityRoom, playMode: "hidden" | "shown", holdings: Holdings): boolean {
   if (room.kind === "unknown") return false;
   if (room.kind === "play-mode") return playMode === "shown";
   if (!placesOf(rule.where).includes(room.kind)) return false;
+  if (typeof rule.who === "object") return holdings.holdsAccess(rule.who.access);
   if (rule.who === "owner") return room.owner;
-  if (rule.who === "granted") return room.owner || isGranted();
+  if (rule.who === "granted") return room.owner || holdings.isGranted();
   return rule.who === "everyone" || room.roomAdmin;
 }
 
@@ -163,6 +178,8 @@ export async function wireVisibility(
     const uid = localPlayer(scene)?.uid;
     return uid !== undefined && granted.has(uid);
   };
+  let access: ReadonlySet<string> = new Set();
+  const holdings: Holdings = { isGranted, holdsAccess: (list) => access.has(list) };
   let heardEvent = false;
   let view: VisibilityView = { room, allowed: Object.fromEntries(rules.map((rule) => [rule.name, false])) };
   const switches = new Map<string, Switch>();
@@ -183,7 +200,7 @@ export async function wireVisibility(
   );
   const watchers = new Set<(view: VisibilityView) => void>();
   const evaluate = (): void => {
-    const allowed = Object.fromEntries(rules.map((rule) => [rule.name, allows(rule, room, playMode, isGranted)]));
+    const allowed = Object.fromEntries(rules.map((rule) => [rule.name, allows(rule, room, playMode, holdings)]));
     const next = { room, allowed };
     // every switch hears each update, so one left unknown by a failure is tried again
     for (const [name, toggle] of switches) toggle.set(allowed[name] === true);
@@ -228,6 +245,11 @@ export async function wireVisibility(
     setGranted(uids) {
       if (disposed) return;
       granted = new Set(uids);
+      evaluate();
+    },
+    setAccess(lists) {
+      if (disposed) return;
+      access = new Set(lists);
       evaluate();
     },
     onChange(handler) {

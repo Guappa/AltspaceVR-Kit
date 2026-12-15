@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
-import { type VisibilityOptions, type VisibilityRule, wireGrants, wireVisibility } from "../src/features/index.ts";
+import {
+  type ServerAnswer,
+  type VisibilityOptions,
+  type VisibilityRule,
+  wireAccess,
+  wireGrants,
+  wireVisibility,
+} from "../src/features/index.ts";
 import { TEXT } from "../src/text.ts";
 
 const sdkScene = class {
@@ -383,7 +390,7 @@ describe("visibility by who and where", () => {
       fakeWorld(() => rules, { playMode: "visible" } as unknown as VisibilityOptions),
       new Error(
         TEXT.visibility.badOptions([
-          TEXT.visibility.problems.badWho("panel", "owners"),
+          TEXT.visibility.problems.badWho("panel", '"owners"'),
           TEXT.visibility.problems.badWhere("panel", "lobby"),
           TEXT.visibility.problems.sameName("panel"),
           TEXT.visibility.problems.noPlaces("panel"),
@@ -392,6 +399,63 @@ describe("visibility by who and where", () => {
         ]),
       ),
     );
+  });
+
+  it("shows an access rule only while the server's answer holds the local player on its list, owner or not", async () => {
+    const grip = { layers: [] as boolean[] };
+    const accessRules = (objects: ReturnType<typeof fakeObjects>): VisibilityRule[] => [
+      { name: "vipDoor", object: objects.eventStage as unknown as BS.GameObject, who: { access: "vip" } },
+      { name: "vipGrip", apply: (allowed) => void grip.layers.push(allowed), who: { access: "vip" } },
+    ];
+    const owner = await fakeWorld(accessRules);
+    await owner.reply({ ok: true, ...OWNER("public") });
+    assert.equal(owner.objects.eventStage.active, false, "the owner too waits for the server's answer");
+    owner.visibility.setAccess(["supporters"]);
+    await settle();
+    assert.equal(owner.objects.eventStage.active, false, "another list shows nothing");
+    owner.visibility.setAccess(["supporters", "vip"]);
+    await settle();
+    assert.deepEqual([owner.objects.eventStage.active, grip.layers.at(-1)], [true, true]);
+    owner.visibility.setAccess([]);
+    await settle();
+    assert.deepEqual([owner.objects.eventStage.active, grip.layers.at(-1)], [false, false], "a lapsed place hides it again");
+  });
+
+  it("passes the lists the server answers to setAccess now, on the local player's join and on its interval, until disposed", async () => {
+    mock.timers.enable({ apis: ["setInterval"] });
+    const answers: ServerAnswer<Record<string, { until: number | null }>>[] = [
+      { ok: true, value: { vip: { until: null } } },
+      { ok: false, reason: "unreachable", message: "down" },
+      { ok: true, value: {} },
+      { ok: true, value: { vip: { until: 5 } } },
+    ];
+    const server = { accessLists: async () => answers.shift() ?? { ok: true as const, value: {} } };
+    const handlers = new Set<(event: CustomEvent<BS.UserData>) => void>();
+    const scene = {
+      On: (_event: string, handler: (event: CustomEvent<BS.UserData>) => void) => handlers.add(handler),
+      Off: (_event: string, handler: (event: CustomEvent<BS.UserData>) => void) => handlers.delete(handler),
+    } as unknown as BS.Scene;
+    const lists: (readonly string[])[] = [];
+    const join = async (isLocal: boolean): Promise<void> => {
+      for (const handler of handlers) handler({ detail: { isLocal } } as CustomEvent<BS.UserData>);
+      await settle();
+    };
+    const wiring = wireAccess(scene, server, { setAccess: (names) => lists.push(names) }, { everyMs: 1_000 });
+    await settle();
+    assert.deepEqual(lists, [["vip"]]);
+    await join(false);
+    assert.equal(answers.length, 3, "another player joining asks nothing");
+    await join(true);
+    assert.deepEqual(lists, [["vip"]], "a failed ask leaves the last answer standing");
+    mock.timers.tick(1_000);
+    await settle();
+    assert.deepEqual(lists.at(-1), []);
+    wiring.dispose();
+    mock.timers.tick(5_000);
+    await join(true);
+    assert.equal(answers.length, 1, "nothing is asked once disposed");
+    assert.equal(handlers.size, 0);
+    mock.timers.reset();
   });
 
   it("warns once for a path the scene doesn't hold", async () => {

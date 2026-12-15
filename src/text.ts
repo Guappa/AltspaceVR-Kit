@@ -519,7 +519,7 @@ export const TEXT = {
       noName: "a rule has no name; give each rule a name, which current() and warnings use.",
       sameName: (name: string): string => `two rules are named "${name}"; give each rule its own name.`,
       badWho: (name: string, who: string): string =>
-        `${name}'s who is "${who}"; use "owner", "roomAdmins", "granted" or "everyone".`,
+        `${name}'s who is ${who}; use "owner", "roomAdmins", "granted", "everyone" or { access: "<list>" } naming a list in the server's src/world/access.ts.`,
       badWhere: (name: string, where: string): string =>
         `${name}'s where holds "${where}"; use "any", or "public", "private" and "event", alone or as a list.`,
       noPlaces: (name: string): string =>
