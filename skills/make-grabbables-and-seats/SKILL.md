@@ -104,9 +104,9 @@ click counts as sitting and with Use Exit Position on, the teleport to its exit 
 A mount is a body one player rides and steers: a horse, a cart, a boat. Unity carries the whole ride: the body is a
 scene-built synced physics object, an SDK seat on it holds the rider, and a drive graph on it turns the rider's intent
 into forces, reading the rider's VR controller itself. The page holds who rides (`wireMounts`) and passes on what the
-desktop keys want, on change only. It never drives the body: rotation and velocity reach a page frames late, so a
-drive loop there pushes against where the body was, overshoots and wobbles, and pays a bridge round trip for every
-force.
+desktop keys (and any control the world builds, such as a wheel) want, on change only. It never drives the body:
+rotation and velocity reach a page frames late, so a drive loop there pushes against where the body was, overshoots and
+wobbles, and pays a bridge round trip for every force.
 
 ### The prefab
 
@@ -135,7 +135,7 @@ with the Builder's checklist on
 
 - Messages: one On BullSchript Callback Received for each, filtered by its Return ID, `<graph>:<message>`, `<graph>`
   being the mount's entry in `wireMounts`' `graphs`: `ride`, `home`, and the page's intents `moveX`, `moveY`, `turn`,
-  `jump` and `action`.
+  `jump` and `action` (from the desktop keys, or a control the world sends through `mounts.steer`).
   `scene.SendToVisualScripting` reaches only the graph on the sender's own machine, so only the rider's graph hears
   intents ([space browser](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/browser/space-browser.md)). The
   value comes as JSON text: read it with String To Float Invariant Culture (`ParseStringInvariant` on the allow list)
@@ -144,15 +144,16 @@ with the Builder's checklist on
   Stand member, and every input variable back to zero
   ([player setup](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/player-setup.md)). Keep a
   `riding` variable beside them.
-- The controller, read by the graph (`controller: "graph"` in `wireMounts`): On Controller Axis Update and On
-  Controller Button Pressed and Released, acting only while `riding` and Do I Own, since every device's copy hears its
-  own player's controller. Pick the scheme's stick by `Hand Side` and its buttons by `Button Type`
+- The controller, which only the graph reads (required: the page sends no VR input): On Controller Axis Update and On
+  Controller Button Pressed and Released (On Trigger Axis Update for `throttle`), acting only while `riding` and Do I
+  Own, since every device's copy hears its own player's controller. Pick the scheme's stick by `Hand Side` and its
+  buttons by `Button Type`
   ([triggers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/triggers.md), Controller
-  buttons; [enums](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/enums.md)) into the same input
-  variables the page's messages set, each axis taking whichever of the two is further from zero. The page then sends
-  only what the desktop keys want. Read this way the ride has no page lag, no gap while the page waits to send a
-  change, and no fight with the stick blocks; the page reading the controller (the default) is for a graph not yet
-  built this way. The exit buttons stand the rider as below.
+  buttons; [enums](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/enums.md)) into input variables
+  of their own, beside the ones the page's messages set, and drive by whichever of the two is further from zero on each
+  axis (a button by either). So the page's intents still steer when present: the desktop keys, and a world's own
+  control (a wheel the rider holds) that sends its intents through `mounts.steer` while held. Read in the graph, the
+  ride has no page lag and no gap while the page waits to send a change. The exit buttons stand the rider as below.
 - The rider leaving on their own (a jump off, or the exit button the graph reads standing them): the trigger volume `home` uses sees the
   local player leave (On Trigger Exit, Is Local User) while `riding`; clear `riding` and the inputs, Stand, and send
   Send Page Message `<graph>:left` with the body as its Target. The seat reports no event of its own and the page hears
@@ -201,7 +202,7 @@ import { findObjects } from "altspacevr-kit/sdk";
 const graphs = ["Mount1", "Mount2"];
 const bodies = await findObjects(scene, graphs, "a mount's body, where its graph says the rider left");
 const mounts = await wireMounts(scene, store, room, {
-  path: "game.mounts", tag: "game-mounts", graphs, bodies, scheme: "steer", controller: "graph",
+  path: "game.mounts", tag: "game-mounts", graphs, bodies, scheme: "steer",
 });
 mountTargets.forEach((target, mount) => target.On("click", () => mounts.ride(mount)));
 offButton.On("click", () => mounts.dismount());
@@ -219,36 +220,43 @@ const { rider, riderName, mine, asking } = mounts.view(mountShown);
   graph takes ownership. Show the wait from `view(mount).asking` (a sound, a hint by the mount) rather than starting
   early: the kit sends `ride` 1 only on the grant, since sitting the rider first would hand the body's ownership to a
   player the lock may still refuse, and two pressing at once would pull it back and forth.
-- Intents go to the rider's graph only when they change, each at a capped rate with the latest value landing last.
+- `wireMounts` reads the scheme's desktop keys itself (`watchControls` with `devices: "keyboard"`) and sends what they
+  want; the scheme's sticks, triggers and buttons are what the drive graph reads and what the page blocks. Intents go
+  to the rider's graph only when they change, each at a capped rate with the latest value landing last.
 - One `wireMounts` takes one control scheme, and passing two throws: the controls it blocks and the keys it reads are
   that scheme's. Mounts steered another way (a cart on `steer`, a boat on `twin-stick`) get their own wiring, with
-  their own path, tag, graphs and bodies. With `controller: "page"`, pass the same scheme to `watchControls`.
+  their own path, tag, graphs and bodies.
+- `mounts.steer(intents)` is the channel for a control the world builds (a wheel or lever the rider holds): the graph
+  takes its intents beside its own controller read, as above.
 - While riding, the page blocks the app's own use of the controls the rider's scheme takes over: the move stick, the
   right A (jump) and B (teleport), the right stick for `twin-stick`, and a stick click a rebinding uses (the left one
-  runs, the right one recentres a seated player). A trigger the scheme reads (the `throttle` scheme's left) stays
-  unblocked: blocked, it stopped reaching the ride in the app. Getting off lifts them, and so does the page's next
-  load. An app lacking a block gets the rest and one warning; `blockWhileRiding: false` turns them off
-  ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md)).
-- `watchControls` turns the app's controller and keyboard events into the same intents (`devices: "keyboard"` for
-  the keys alone, as `controller: "graph"` uses). Schemes: `steer` (the default: one stick drives and turns, the arrow
-  keys on desktop), `twin-stick` (one stick moves, the other turns) and `throttle` (the left trigger drives, the right one acts). Change a binding with `rebindControls`, by the names on
-  the SDK's enums page ([enums](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/enums.md)). Bind
-  what every rider needs to buttons every device sends (the hands' grab and trigger actions): a gamepad, a touchscreen
-  and the keyboard each send only some of a controller's own buttons
+  runs, the right one recentres a seated player). The graph reads the controller, but the app still acts on it: an
+  unblocked stick walks, A jumps and B teleports the rider off the seat. A block stops only the app's use, and the
+  controller events still arrive. A trigger the scheme reads (the `throttle` scheme's left) stays unblocked: blocked,
+  it stopped reaching the ride in the app. Getting off lifts them, and so does the page's next load. An app lacking a
+  block gets the rest and one warning; `blockWhileRiding: false` turns them off
+  ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), Input
+  Blocking & Controller Events).
+- Schemes: `steer` (the default: one stick drives and turns, the arrow keys on desktop), `twin-stick` (one stick
+  moves, the other turns) and `throttle` (the left trigger drives, the right one acts). Change a binding with
+  `rebindControls`, by the names on the SDK's enums page
+  ([enums](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/enums.md)), and build the graph's reads to
+  match. Bind what every rider needs to buttons every device sends (the hands' grab and trigger actions): a gamepad, a
+  touchscreen and the keyboard each send only some of a controller's own buttons
   ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), Which
   device sends what).
 - Keep every key binding off the app's own desktop keys
   ([testing in Play mode](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md),
   Moving around and Clicking, grabbing and typing), and off M, which mutes: a key the app also acts on walks, jumps,
-  crouches or grabs as it steers. The kit holds that list once (`APP_DESKTOP_KEYS`), and `watchControls` refuses a
+  crouches or grabs as it steers. The kit holds that list once (`APP_DESKTOP_KEYS`), and `wireMounts` refuses a
   scheme that binds one, naming the key, the app's use and the intent; pick another (an arrow key, I J K L, F,
-  Return, Backspace). `action` also comes from `TRIGGER_ACTION`, which the app's trigger keys send on desktop, so
-  those keys act as well as doing the app's trigger.
+  Return, Backspace). A graph reading `TRIGGER_ACTION` for `action` also hears the app's trigger keys on desktop (1
+  and 3), so those keys act as well as doing the app's trigger.
 
 ### Comfort and access
 
-- There is always a way off on every device: the exit intent (B or Y, which the graph reads when it reads the
-  controller, Backspace on desktop) and a button the world shows.
+- There is always a way off on every device: the exit buttons the graph reads (B or Y), Backspace on desktop, and a
+  button the world shows.
   With unseating turned off, the app no longer offers one.
 - A mount is a ride, so the ride rules apply: steady speeds, eased changes, a level view, never a jump in one step
   ([design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md),
@@ -258,8 +266,8 @@ const { rider, riderName, mine, asking } = mounts.view(mountShown);
 
 ### Testing
 
-- Controller events never reach a page in Play mode, while keys do, so test the ride there with the desktop keys and
-  the headset's controllers in the app
+- Test the ride in Play mode with the desktop keys, which the page sends, and the graph's controller read with the
+  headset's controllers in the app
   ([testing in Play mode](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md),
   [test-in-play-mode](../test-in-play-mode/SKILL.md), [test-in-the-app](../test-in-the-app/SKILL.md)).
 - With two players ([test-multiplayer-locally](../test-multiplayer-locally/SKILL.md)): both click one mount at once,

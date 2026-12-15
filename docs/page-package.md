@@ -811,8 +811,8 @@ nobody and decides nothing. Bad options throw with every problem named; the line
 ## Mounts and controls
 
 A mount (a horse, a cart, a boat) is scene-built: a synced physics body with an SDK seat on it and a drive graph that
-moves it, as `skills/make-grabbables-and-seats` lays out. The page holds the rider lock and passes on what the rider
-wants; it never moves the body.
+moves it and reads the rider's VR controller, as `skills/make-grabbables-and-seats` lays out. The page holds the rider
+lock and passes on what the desktop keys and the world's own controls want; it never moves the body.
 
 ```ts
 import { CONTROL_SCHEMES, rebindControls, wireMounts } from "altspacevr-kit/features";
@@ -822,7 +822,7 @@ const graphs = ["Mount1", "Mount2"];
 const bodies = await findObjects(scene, graphs, "a mount's body");
 const scheme = rebindControls(CONTROL_SCHEMES.steer, { keyButtons: { exit: ["Delete"] } });
 const mounts = await wireMounts(scene, store, game, {
-  path: "game.mounts", tag: "game-mounts", graphs, bodies, scheme, controller: "graph",
+  path: "game.mounts", tag: "game-mounts", graphs, bodies, scheme,
   timing: { homeAfterSeconds: 120 },
 });
 mountTargets.forEach((target, mount) => target.On("click", () => mounts.ride(mount)));
@@ -837,26 +837,26 @@ the scheme reads (`blockWhileRiding`, on by default); getting off sends `ride` 0
 does first. A list of schemes throws: mounts steered another way take their own `wireMounts`. `bodies` holds each
 mount's root object in the order of `graphs` (it must be as long; a missing one is `null`), and its drive graph's Send
 Page Message `${graph}:left` gets the rider off, as the seat tells the page nothing when they jump off. The lock is
-released when the rider gets off (`dismount()`, the `exit` intent or `${graph}:left`), leaves the world, sends no beat (`${tag}:beat`, every `beatSeconds`,
-5) for `silentReleaseAfterSeconds` (20), or is teleported off the seat more than two seconds after getting on; a page
+released when the rider gets off (`dismount()`, the `exit` intent or `${graph}:left`), leaves the world, sends no beat
+(`${tag}:beat`, every `beatSeconds`, 5) for `silentReleaseAfterSeconds` (20), or is teleported off the seat more than two seconds after getting on; a page
 that finds its player riding from before it loaded sends `ride` 0 and every intent at 0, then lets go. A rider's page
 acts on a record that drops them only once it has stayed two seconds, as any player can write it and the host puts its
 own back, and gets back on if the host's record returns. A new host takes on a record with a higher ride written in its
 first three seconds, as its predecessor's last grant. `sendsPerSecond` must be a positive finite number. A mount ridden
-and then left free for `homeAfterSeconds` (90) is sent `${graph}:home` once, from the host's page. `steer(intents)`
-passes `moveX`, `moveY`, `turn`, `jump` and `action` to the ridden mount's graph as `${graph}:<intent>`, each only when
-it changes and at most `sendsPerSecond` (10) times a second, the latest value landing last; a page that rides nothing
-sends nothing. With `controller: "graph"` the drive graph reads the VR controller itself and `wireMounts` watches only
-the scheme's desktop keys, steering with them; with `controller: "page"` (the default) the page feeds `steer` from
-`watchControls` with the same scheme. `view(mount)` gives the ride count, the rider and their name, whether this page's player rides it and
-whether it is still asking; `riding()` names the mount this player rides.
+and then left free for `homeAfterSeconds` (90) is sent `${graph}:home` once, from the host's page. The drive graph
+reads the VR controller itself; `wireMounts` watches only the scheme's desktop keys (`watchControls` with
+`devices: "keyboard"`) and steers with them. `steer(intents)`, which the keys feed and a world's own control (a wheel the
+rider holds) can call too, passes `moveX`, `moveY`, `turn`, `jump` and `action` to the ridden mount's graph as
+`${graph}:<intent>`, each only when it changes and at most `sendsPerSecond` (10) times a second, the latest value
+landing last; a page that rides nothing sends nothing. The graph takes these beside its own controller read.
+`view(mount)` gives the ride count, the rider and their name, whether this page's player rides it and whether it is
+still asking; `riding()` names the mount this player rides.
 
 `watchControls(scene, { scheme, onChange })` turns the app's `key-press`, `key-release`, `button-pressed`,
 `button-released`, `controller-axis-update` and `trigger-axis-update` events (only the first two with
-`devices: "keyboard"`) into `ControlIntents`: `moveX`, `moveY` and
-`turn` from -1 to 1 in tenths, and `jump`, `action` and `exit` held or not, told to `onChange` only on a change. A
-scheme names its bindings as the SDK's enums do (`BS.KeyCode`, `BS.ButtonType`, `BS.HandSide`), read once the app has
-loaded, and a name the app lacks is warned about once. `steer` is the default (left stick and the up and down arrows
+`devices: "keyboard"`) into `ControlIntents`: `moveX`, `moveY` and `turn` from -1 to 1 in tenths, and `jump`, `action`
+and `exit` held or not, told to `onChange` only on a change. A scheme names its bindings as the SDK's enums do
+(`BS.KeyCode`, `BS.ButtonType`, `BS.HandSide`), read once the app has loaded, and a name the app lacks is warned about once. `steer` is the default (left stick and the up and down arrows
 drive, its sideways and the left and right arrows turn), `twin-stick` moves on the left stick or I, J, K and L and turns
 on the right stick or the arrows, and `throttle` drives with the left trigger; all three jump on the right A or Return,
 act on `TRIGGER_ACTION` (the right hand's only in `throttle`) or F, and get off on B, Y or Backspace.

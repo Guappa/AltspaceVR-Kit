@@ -8,18 +8,23 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
-- Mounts: `controller: "graph"` in `wireMounts` leaves the rider's VR controller to the drive graph (On Controller
-  Axis Update, On Controller Button) and has the page read and send only the scheme's desktop keys, so the ride has no
-  page lag, no send-on-change gap and no fight with the stick blocks. `watchControls` takes `devices: "keyboard"` to
-  hear the keys alone. `controller: "page"`, the page reading the controller as before, stays the default.
+- `watchControls` takes `devices: "keyboard"` to hear the desktop keys alone.
 - Mounts: a drive graph's Send Page Message `<graph>:left` on the mount's body gets its rider off, lifts every block
   and frees the mount, as the seat tells the page nothing when a rider jumps off.
 - Skill `make-grabbables-and-seats`: a capsule collider along the body, steering by curvature, the sideways-slip force
-  a frictionless body needs, the graph reading the controller and reporting the rider leaving, speed eased on every
-  copy and not capped below the sprint, and why getting on waits for the host's grant.
+  a frictionless body needs, the graph reading the controller beside the page's intents and reporting the rider
+  leaving, speed eased on every copy and not capped below the sprint, and why getting on waits for the host's grant.
 
 ### Changed
 
+- **Breaking:** a mount's drive graph reads the rider's VR controller itself, and `wireMounts` reads and sends only the
+  scheme's desktop keys (and whatever the world passes to `mounts.steer`), so the ride has no page lag or send-on-change
+  gap. VR schemes no longer drive from the page: a page that fed `mounts.steer` from `watchControls` sends the ride
+  every key twice. To migrate: add On Controller Axis Update and On Controller Button Pressed and Released (On Trigger
+  Axis Update for `throttle`) to each drive graph, acting while riding and owned, into variables beside the page's
+  intents, each axis driven by whichever is further from zero (the skill's drive graph has the nodes); remove the
+  page's `watchControls` feeding `mounts.steer` and any `controller` option passed to `wireMounts`. The stick and A and
+  B blocks stay, since the app still acts on them while the graph reads them.
 - **Breaking:** `wireMounts` takes `bodies`, each mount's root object in the order of `graphs` (`null` for one not
   found). To migrate: find the bodies (`findObjects(scene, graphs, "a mount's body")` from `altspacevr-kit/sdk`), pass
   them, and have each drive graph send Send Page Message `<graph>:left` when its seat stands the rider while `riding`

@@ -89,7 +89,7 @@
   "make-grabbables-and-seats": [
     { "ask": "things players can pick up and throw" },
     { "ask": "a horse players can ride", "feature": "wireMounts" },
-    { "ask": "custom buttons to steer a cart", "feature": "watchControls" },
+    { "ask": "custom buttons to steer a cart", "feature": "rebindControls" },
     { "ask": "a rider stuck after jumping off a horse", "feature": "wireMounts" }
   ],
   "make-scene-transitions": [

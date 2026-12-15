@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { afterEach, describe, it, type TestContext } from "node:test";
+import { afterEach, beforeEach, describe, it } from "node:test";
 import {
   CONTROL_SCHEMES,
   type MountOptions,
@@ -25,8 +25,32 @@ import { type GraphMessage, recordGraphMessages } from "./support/graphMessages.
 
 const TIMING = { beatSeconds: 2, silentReleaseAfterSeconds: 8, homeAfterSeconds: 30 };
 const GRAPHS = ["mount-a", "mount-b"];
+const KEY_CODES = {
+  UpArrow: 273,
+  DownArrow: 274,
+  RightArrow: 275,
+  LeftArrow: 276,
+  Return: 13,
+  F: 102,
+  Backspace: 8,
+  Space: 32,
+};
 
-afterEach(closeRooms);
+// every wiring reads the scheme's desktop keys by the app's names
+beforeEach(() => {
+  Object.defineProperty(globalThis, "BS", {
+    configurable: true,
+    value: {
+      KeyCode: KEY_CODES,
+      ButtonType: { PRIMARY: 2, SECONDARY: 3, TRIGGER_ACTION: 6 },
+      HandSide: { LEFT: 0, RIGHT: 1 },
+    },
+  });
+});
+afterEach(() => {
+  closeRooms();
+  Reflect.deleteProperty(globalThis, "BS");
+});
 
 // a mount's root as the page knows it, where its drive graph's Send Page Message lands
 class FakeBody {
@@ -560,32 +584,9 @@ describe("one wiring's options", () => {
   });
 });
 
-describe("a mount whose drive graph reads the VR controller", () => {
-  const KEY_CODES = {
-    UpArrow: 273,
-    DownArrow: 274,
-    RightArrow: 275,
-    LeftArrow: 276,
-    Return: 13,
-    F: 102,
-    Backspace: 8,
-    Space: 32,
-  };
-  const withAppNames = (context: TestContext): void => {
-    Object.defineProperty(globalThis, "BS", {
-      configurable: true,
-      value: {
-        KeyCode: KEY_CODES,
-        ButtonType: { PRIMARY: 2, SECONDARY: 3, TRIGGER_ACTION: 6 },
-        HandSide: { LEFT: 0, RIGHT: 1 },
-      },
-    });
-    context.after(() => Reflect.deleteProperty(globalThis, "BS"));
-  };
-
-  it("passes the scheme's desktop keys to the graph and leaves the controller to it", async (context) => {
-    withAppNames(context);
-    const world = await mounted(2, 1, { controller: "graph" });
+describe("the rider's desktop keys", () => {
+  it("pass the scheme's desktop keys to the graph and leave the controller to it", async () => {
+    const world = await mounted(2, 1);
     const rider = world.pages[1]!;
     await act(rider, () => rider.scene.emit("key-press", { key: KEY_CODES.UpArrow }));
     await act(rider, () => rider.scene.emit("controller-axis-update", { hand: 0, x: 1, y: 0 }));
@@ -601,24 +602,19 @@ describe("a mount whose drive graph reads the VR controller", () => {
     assert.equal(world.mounts[1]!.riding(), null, "the exit key still gets the rider off");
   });
 
-  it("turns down a scheme on the app's own keys and leaves nothing running", async (context) => {
-    withAppNames(context);
+  it("turn down a scheme on the app's own keys and leave nothing running", async () => {
     const world = await mounted(2, 1);
     const [host, rider] = world.pages as [FakePage, FakePage];
     await act(rider, () => world.mounts[1]!.dismount());
     await act(host, () => world.mounts[0]!.dispose());
     const scheme = rebindControls(CONTROL_SCHEMES.steer, { keyButtons: { jump: ["Space"] } });
-    await assert.rejects(
-      wire(world, host, { controller: "graph", scheme }),
-      /"Space" \(bound to jump\) is the app's own desktop key/,
-    );
+    await assert.rejects(wire(world, host, { scheme }), /"Space" \(bound to jump\) is the app's own desktop key/);
     await advance((TIMING.homeAfterSeconds + 5) * 1000);
     assert.deepEqual(world.graph.get(host.uid), [], "the host's page sends its graphs nothing, home included");
   });
 
-  it("stops reading the keys once the page disposes its mounts", async (context) => {
-    withAppNames(context);
-    const world = await mounted(2, 1, { controller: "graph" });
+  it("are read no more once the page disposes its mounts", async () => {
+    const world = await mounted(2, 1);
     const rider = world.pages[1]!;
     await act(rider, () => world.mounts[1]!.dispose());
     await act(rider, () => rider.scene.emit("key-press", { key: KEY_CODES.UpArrow }));

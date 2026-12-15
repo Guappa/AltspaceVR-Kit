@@ -35,12 +35,10 @@ export interface MountOptions {
   bodies: readonly (BS.GameObject | null)[];
   timing?: Partial<MountTiming>;
   sendsPerSecond?: number;
-  // the one scheme every mount of this wiring is steered with, so the app stops using the controls it takes over
+  // the one scheme every mount of this wiring is steered with: the page reads its desktop keys, the drive graph its VR controls
   scheme?: ControlSchemeName | ControlScheme;
   // while riding, the app's own use of the scheme's sticks, stick clicks, A and B is blocked; off leaves both at work
   blockWhileRiding?: boolean;
-  // who reads the rider's VR controller: the page, passing it on through steer, or the drive graph, the page then reading only the scheme's desktop keys
-  controller?: "page" | "graph";
 }
 
 export interface MountView {
@@ -57,7 +55,7 @@ export interface MountView {
 export interface Mounts {
   ride(mount: number): void;
   dismount(): void;
-  // the player's intents, from watchControls or the world's own buttons; only the ridden mount's graph hears them
+  // intents from the world's own controls (a wheel the rider holds); the ridden mount's graph takes them beside its own controller read
   steer(intents: ControlIntents): void;
   view(mount: number): MountView;
   // the mount this page's player rides, if any
@@ -125,7 +123,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     if (riding) link.set(intents);
   };
   // watched before anything else is installed, as a scheme on the app's own keys throws here and must leave nothing running
-  const keyboard = options.controller === "graph" ? watchControls(scene, { scheme, devices: "keyboard", onChange: steer }) : null;
+  const keyboard = watchControls(scene, { scheme, devices: "keyboard", onChange: steer });
 
   const tell = (mount: number, message: MountGraphMessage, value: number): void => {
     void app.SendToVisualScripting(`${options.graphs[mount]}:${message}`, value);
@@ -381,7 +379,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
       clearInterval(checkTimer);
       clearInterval(beatTimer);
       link.dispose();
-      keyboard?.dispose();
+      keyboard.dispose();
       owned.dispose();
       for (const { body, heard } of leftSeat) body?.Off("browser-message", heard);
       app.Off("one-shot", hearBeat);
