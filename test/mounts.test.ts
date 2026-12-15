@@ -750,6 +750,24 @@ describe("a new visit", () => {
     assert.equal(network.valueAt("stable.mounts.0.rider"), null);
   });
 
+  it("settles only once a riding host's own release has landed", async () => {
+    const world = await stable(2);
+    const { network, pages, mounts } = world;
+    await act(pages[0]!, () => mounts[0]!.ride(0));
+    await advance(600);
+    assert.equal(mounts[0]!.riding(), 0);
+    network.writeDelay = (page, path) => (page === pages[0] && path.startsWith("stable.mounts") ? 1000 : 0);
+    let settled = false;
+    void act(pages[0]!, () => mounts[0]!.newVisit()).then(() => {
+      settled = true;
+    });
+    await advance(500);
+    assert.equal(settled, false, "settled before the release landed");
+    await advance(2500);
+    assert.equal(settled, true);
+    assert.equal(network.valueAt("stable.mounts.0.rider"), null);
+  });
+
   it("drops a ride asked for before it, so the host's late grant leaves the player standing and the mount free", async () => {
     const world = await stable(2);
     const { network, pages, mounts } = world;
