@@ -815,14 +815,16 @@ moves it, as `skills/make-grabbables-and-seats` lays out. The page holds the rid
 wants; it never moves the body.
 
 ```ts
-import { CONTROL_SCHEMES, rebindControls, watchControls, wireMounts } from "altspacevr-kit/features";
+import { CONTROL_SCHEMES, rebindControls, wireMounts } from "altspacevr-kit/features";
+import { findObjects } from "altspacevr-kit/sdk";
 
+const graphs = ["Mount1", "Mount2"];
+const bodies = await findObjects(scene, graphs, "a mount's body");
+const scheme = rebindControls(CONTROL_SCHEMES.steer, { keyButtons: { exit: ["Delete"] } });
 const mounts = await wireMounts(scene, store, game, {
-  path: "game.mounts", tag: "game-mounts", graphs: ["Mount1", "Mount2"],
+  path: "game.mounts", tag: "game-mounts", graphs, bodies, scheme, controller: "graph",
   timing: { homeAfterSeconds: 120 },
 });
-const scheme = rebindControls(CONTROL_SCHEMES.steer, { keyButtons: { exit: ["Delete"] } });
-watchControls(scene, { scheme, onChange: (intents) => mounts.steer(intents) });
 mountTargets.forEach((target, mount) => target.On("click", () => mounts.ride(mount)));
 const { rider, riderName, mine, asking } = mounts.view(mount);
 ```
@@ -830,9 +832,12 @@ const { rider, riderName, mine, asking } = mounts.view(mount);
 `ride` and `leave` go to the host as requests naming the ride they mean; the host keeps one record per mount under
 `${path}.${mount}` (`ride`, a count, and `rider`) as keys it owns, and serves a mount to one rider, one mount a rider.
 The granted page sends the mount's graph `${graph}:ride` 1 (the graph takes ownership and sits the player) and blocks
-the app's own use of the controls its `scheme` (the default `steer`) takes over, each the app has (`blockWhileRiding`,
-on by default); getting off sends `ride` 0 and lifts the blocks, as every load does first. The lock is released when the
-rider gets off (`dismount()` or the `exit` intent), leaves the world, sends no beat (`${tag}:beat`, every `beatSeconds`,
+the app's own use of the controls its one `scheme` (the default `steer`) takes over, each the app has, except a trigger
+the scheme reads (`blockWhileRiding`, on by default); getting off sends `ride` 0 and lifts the blocks, as every load
+does first. A list of schemes throws: mounts steered another way take their own `wireMounts`. `bodies` holds each
+mount's root object in the order of `graphs` (it must be as long; a missing one is `null`), and its drive graph's Send
+Page Message `${graph}:left` gets the rider off, as the seat tells the page nothing when they jump off. The lock is
+released when the rider gets off (`dismount()`, the `exit` intent or `${graph}:left`), leaves the world, sends no beat (`${tag}:beat`, every `beatSeconds`,
 5) for `silentReleaseAfterSeconds` (20), or is teleported off the seat more than two seconds after getting on; a page
 that finds its player riding from before it loaded sends `ride` 0 and every intent at 0, then lets go. A rider's page
 acts on a record that drops them only once it has stayed two seconds, as any player can write it and the host puts its
@@ -841,11 +846,14 @@ first three seconds, as its predecessor's last grant. `sendsPerSecond` must be a
 and then left free for `homeAfterSeconds` (90) is sent `${graph}:home` once, from the host's page. `steer(intents)`
 passes `moveX`, `moveY`, `turn`, `jump` and `action` to the ridden mount's graph as `${graph}:<intent>`, each only when
 it changes and at most `sendsPerSecond` (10) times a second, the latest value landing last; a page that rides nothing
-sends nothing. `view(mount)` gives the ride count, the rider and their name, whether this page's player rides it and
+sends nothing. With `controller: "graph"` the drive graph reads the VR controller itself and `wireMounts` watches only
+the scheme's desktop keys, steering with them; with `controller: "page"` (the default) the page feeds `steer` from
+`watchControls` with the same scheme. `view(mount)` gives the ride count, the rider and their name, whether this page's player rides it and
 whether it is still asking; `riding()` names the mount this player rides.
 
 `watchControls(scene, { scheme, onChange })` turns the app's `key-press`, `key-release`, `button-pressed`,
-`button-released`, `controller-axis-update` and `trigger-axis-update` events into `ControlIntents`: `moveX`, `moveY` and
+`button-released`, `controller-axis-update` and `trigger-axis-update` events (only the first two with
+`devices: "keyboard"`) into `ControlIntents`: `moveX`, `moveY` and
 `turn` from -1 to 1 in tenths, and `jump`, `action` and `exit` held or not, told to `onChange` only on a change. A
 scheme names its bindings as the SDK's enums do (`BS.KeyCode`, `BS.ButtonType`, `BS.HandSide`), read once the app has
 loaded, and a name the app lacks is warned about once. `steer` is the default (left stick and the up and down arrows

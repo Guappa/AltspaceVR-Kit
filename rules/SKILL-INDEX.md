@@ -149,6 +149,7 @@ close to a row, open that skill and use that feature before writing the page's o
 | things players can pick up and throw | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) |  |
 | a horse players can ride | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireMounts` (`altspacevr-kit/features`) |
 | custom buttons to steer a cart | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `watchControls` (`altspacevr-kit/features`) |
+| a rider stuck after jumping off a horse | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireMounts` (`altspacevr-kit/features`) |
 | fade to black when players teleport | [make-scene-transitions](../skills/make-scene-transitions/SKILL.md) | `travelVeil` (`altspacevr-kit/features`) |
 | a portal to another area | [make-scene-transitions](../skills/make-scene-transitions/SKILL.md) | `wireAreaTravel` (`altspacevr-kit/features`) |
 | port my VRChat world | [port-udon-behaviour](../skills/port-udon-behaviour/SKILL.md) |  |

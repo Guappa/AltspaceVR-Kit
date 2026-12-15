@@ -6,6 +6,30 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- Mounts: `controller: "graph"` in `wireMounts` leaves the rider's VR controller to the drive graph (On Controller
+  Axis Update, On Controller Button) and has the page read and send only the scheme's desktop keys, so the ride has no
+  page lag, no send-on-change gap and no fight with the stick blocks. `watchControls` takes `devices: "keyboard"` to
+  hear the keys alone. `controller: "page"`, the page reading the controller as before, stays the default.
+- Mounts: a drive graph's Send Page Message `<graph>:left` on the mount's body gets its rider off, lifts every block
+  and frees the mount, as the seat tells the page nothing when a rider jumps off.
+- Skill `make-grabbables-and-seats`: a capsule collider along the body, steering by curvature, the sideways-slip force
+  a frictionless body needs, the graph reading the controller and reporting the rider leaving, speed eased on every
+  copy and not capped below the sprint, and why getting on waits for the host's grant.
+
+### Changed
+
+- **Breaking:** `wireMounts` takes `bodies`, each mount's root object in the order of `graphs` (`null` for one not
+  found). To migrate: find the bodies (`findObjects(scene, graphs, "a mount's body")` from `altspacevr-kit/sdk`), pass
+  them, and have each drive graph send Send Page Message `<graph>:left` when its seat stands the rider while `riding`
+  (the skill's drive graph has the nodes). A count that doesn't match `graphs` throws.
+- **Breaking:** `wireMounts` no longer blocks a trigger the scheme reads (the `throttle` scheme's left), since a
+  blocked trigger stopped reaching the ride in the app. A world that relied on that block to keep held objects or the
+  grapple off that trigger while riding calls `scene.SetBlockLeftTrigger` itself.
+- `wireMounts` takes one control scheme and throws, naming the fix, when given a list: mounts steered another way take
+  their own `wireMounts`.
+
 ## [0.62.0] - 2026-12-14
 
 ### Added

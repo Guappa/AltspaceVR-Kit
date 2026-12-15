@@ -299,6 +299,8 @@ declare global {
       // the laser or mouse on a UI-layer collider of this object, at most once a frame and only once it has moved
       On(event: "pointer-enter" | "pointer-move", handler: (event: CustomEvent<PointerDetail>) => void): void;
       On(event: "pointer-exit", handler: (event: CustomEvent<{ side: number }>) => void): void;
+      // a graph's Send Page Message aimed at this object, its text as sent
+      On(event: "browser-message", handler: (event: CustomEvent<string>) => void): void;
       Off(event: string, handler: (event: never) => void): void;
     }
 
