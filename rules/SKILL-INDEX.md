@@ -17,7 +17,7 @@ others where they meet. Each link is the skill's file, relative to this one.
 - [build-a-low-poly-landscape](../skills/build-a-low-poly-landscape/SKILL.md): Use when making an outdoor world or landscape: big simple faces, mesas, paths and props for detail, and the sky, fog, far scenery, far clipping plane and shadows outdoors; mesh ground or Terrain, scatter budgets, impostors and wayfinding (landmarks, paths and light that lead the eye). Also when the horizon looks cut off or empty.
 - [configure-world-settings](../skills/configure-world-settings/SKILL.md): Use when a world needs settings that live on altvr.app rather than in Unity or the page: zones, player physics (how high players jump, how fast they walk, gravity), whether scripts may move players, and anti-cheat for signed changes (stop players cheating by changing values).
 - [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md): Use when designing how a world feels and who can use it: comfort and motion sickness (players feel sick, slopes, stair layout, walls, ceilings, rides; stair colliders are in generate-geometry), accessibility (make it work for seated and one-handed players, colour-blind players, text contrast, captions and subtitles, hit targets), spawn and arrival, wayfinding from the arrival point, and safety and moderation by design. Holds the comfort settings each player chooses (snap turning, steady flashing) and the comfort pass a test run checks against.
-- [generate-geometry](../skills/generate-geometry/SKILL.md): Use when building a world's shell, rooms, stairs or terrain from code, or setting up stair and step colliders players walk (players trip on the stairs): generated meshes, welded built-in forms, a generated skeleton with props as assets, texture families and trim sheets, and depth offset for printed marks.
+- [generate-geometry](../skills/generate-geometry/SKILL.md): Use when building a world's shell, rooms, stairs or terrain from code, or setting up stair and step colliders players walk (players trip on the stairs or bump their heads on a spiral stair): generated meshes, lightmap UVs on a rebuilt mesh (blade-shaped scratches across it), welded built-in forms, a generated skeleton with props as assets, texture families and trim sheets, and depth offset for printed marks.
 - [keep-players-in-bounds](../skills/keep-players-in-bounds/SKILL.md): Use when players must not leave an area, walk out of the play area, fall off the map or teleport where they shouldn't: guards that send them back to the spawn.
 - [place-furniture-and-props](../skills/place-furniture-and-props/SKILL.md): Use when furnishing a room or placing props and scenery players can touch: placement, seats, solidity, real-world plausibility and standard dimensions (a chair or table the wrong size), and a modular grid with pivot conventions.
 - [show-the-outdoors-through-windows](../skills/show-the-outdoors-through-windows/SKILL.md): Use when an indoor world shows an outside view through windows (what players see out the window): skyboxes, backdrops, snow and keeping it cheap.
@@ -45,7 +45,7 @@ others where they meet. Each link is the skill's file, relative to this one.
 - [cull-what-cannot-be-seen](../skills/cull-what-cannot-be-seen/SKILL.md): Use when a world has rooms or areas hidden from each other: occlusion culling (and Unity deprecating its baked form), occluder settings outdoors, and drawing only what can be seen from where the player stands. Also when rooms the player can't see still cost frames.
 - [find-visual-glitches](../skills/find-visual-glitches/SKILL.md): Use when checking a scene for z-fighting (surfaces that flicker where they overlap), flicker or ground the player can see through, or comparing views against stored visual baselines after a change (an optimization, a rebake, a regenerated area).
 - [measure-performance](../skills/measure-performance/SKILL.md): Use before and after adding content, to see what limits a frame and measure its cost in the editor. Asked as: the world stutters or drops frames on Quest, what makes the frame rate drop.
-- [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md): Use when a world adds props or materials, or the Builder warns about its budget: merging, colliders, probes for tiny props, decimation, cheap shaders, vertex channels, texture compression, texel density and Read/Write, and lightmaps. Also when there are too many draw calls or textures are too big.
+- [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md): Use when a world adds props or materials, or the Builder warns about its budget: merging, colliders, probes for tiny props, decimation, cheap shaders, vertex channels, texture compression, texel density and Read/Write, and lightmaps. Also when there are too many draw calls, textures are too big, or sunlit colours wash out pale.
 
 ### Interaction and games
 
@@ -98,6 +98,8 @@ close to a row, open that skill and use that feature before writing the page's o
 | let players choose snap or smooth turning | [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md) | `comfortSettings` (`altspacevr-kit/features`) |
 | build the rooms and walls from code | [generate-geometry](../skills/generate-geometry/SKILL.md) |  |
 | players trip on the stairs | [generate-geometry](../skills/generate-geometry/SKILL.md) |  |
+| players bump their heads on the spiral stairs | [generate-geometry](../skills/generate-geometry/SKILL.md) |  |
+| blade-shaped scratches across a generated mesh | [generate-geometry](../skills/generate-geometry/SKILL.md) |  |
 | players fall off the map | [keep-players-in-bounds](../skills/keep-players-in-bounds/SKILL.md) |  |
 | stop people walking out of the play area | [keep-players-in-bounds](../skills/keep-players-in-bounds/SKILL.md) |  |
 | furnish this room | [place-furniture-and-props](../skills/place-furniture-and-props/SKILL.md) |  |
@@ -131,6 +133,7 @@ close to a row, open that skill and use that feature before writing the page's o
 | what is making the frame rate drop | [measure-performance](../skills/measure-performance/SKILL.md) |  |
 | too many draw calls | [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md) |  |
 | textures are too big | [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md) |  |
+| sunlit colours look washed out and pale | [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md) |  |
 | a YouTube player everyone watches together | [add-fire-v-player](../skills/add-fire-v-player/SKILL.md) |  |
 | karaoke night with a playlist players vote on | [add-fire-v-player](../skills/add-fire-v-player/SKILL.md) |  |
 | a chess table | [build-a-board-game](../skills/build-a-board-game/SKILL.md) | `wireTables` (`altspacevr-kit/features`) |

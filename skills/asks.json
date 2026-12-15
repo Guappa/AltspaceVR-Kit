@@ -62,7 +62,9 @@
   ],
   "generate-geometry": [
     { "ask": "build the rooms and walls from code" },
-    { "ask": "players trip on the stairs" }
+    { "ask": "players trip on the stairs" },
+    { "ask": "players bump their heads on the spiral stairs" },
+    { "ask": "blade-shaped scratches across a generated mesh" }
   ],
   "generate-models": [
     { "ask": "generate a 3D model from a picture" },
@@ -113,7 +115,8 @@
   ],
   "optimize-meshes-and-materials": [
     { "ask": "too many draw calls" },
-    { "ask": "textures are too big" }
+    { "ask": "textures are too big" },
+    { "ask": "sunlit colours look washed out and pale" }
   ],
   "place-furniture-and-props": [
     { "ask": "furnish this room" },

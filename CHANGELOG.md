@@ -67,6 +67,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - `wireRequests` serves the host's own press with whether the host owns the world in place of `fromAdmin`, where it
   passed null, so an owner-only request from the host was turned down. The look's own workaround for it is gone, its
   behaviour unchanged.
+- Skill `optimize-meshes-and-materials`: switching Simple Lit specular off from code also sets `_SpecColor` black and
+  `_Smoothness` 0, so sunlit faces keep their palette colour.
+- Skill `generate-geometry`: a spiral stair is checked by walking its collider round at mid radius for rise and
+  headroom, and a generator that rebuilds a mesh clears its vertex layout and unwraps lightmap UVs before every bake.
 
 ## [0.62.0] - 2026-12-14
 
