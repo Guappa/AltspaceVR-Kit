@@ -196,6 +196,12 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     answered: (request) =>
       (request.want === "ride" && request !== asked) ||
       mountAnswered(request, records[request.mount]!, askerFacts(request.mount)),
+    // a ride the host turned down changes no record, so the ask ends when its press leaves the queue unanswered
+    dropped: (request) => {
+      if (request !== asked) return;
+      asked = null;
+      console.log(TEXT.mounts.neverLetOn(request.mount));
+    },
   });
 
   const beat = (): void => {

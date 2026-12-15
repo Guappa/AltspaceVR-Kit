@@ -8,6 +8,7 @@ import {
   rebindControls,
   wireMounts,
 } from "../src/features/index.ts";
+import { PRESS_KEPT_MS } from "../src/net/index.ts";
 import { arcadeRoom, BUILD, playerOf } from "./support/arcadeRoom.ts";
 import {
   advance,
@@ -338,6 +339,21 @@ describe("a mount only some may ride", () => {
     await advance(3000);
     assert.deepEqual(riders(world, 0), [null, null, null]);
     assert.ok(linesSince(from, "the host turned down Player 1's ride, as the world's mayRide").length >= 1);
+  });
+
+  it("clears a refused ask within the request timeout and tells the player once", async () => {
+    let world: Stable | null = null;
+    world = await stable(3, { mayRide: spawnerOnly(() => world!) });
+    const asker = world.pages[1]!;
+    await act(asker, () => world!.mounts[1]!.dispose());
+    world.mounts[1] = await wire(world, asker);
+    const from = elapsed();
+    await act(asker, () => world!.mounts[1]!.ride(0));
+    await advance(1000);
+    assert.equal(world.mounts[1]!.view(0).asking, true);
+    await advance(PRESS_KEPT_MS + 1000);
+    assert.equal(world.mounts[1]!.view(0).asking, false);
+    assert.equal(linesSince(from, "Mount 0: the host never let this player on").length, 1);
   });
 });
 

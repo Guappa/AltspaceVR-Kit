@@ -326,6 +326,30 @@ describe("the room's look", () => {
     assert.deepEqual(presets(world), ["night", "night"]);
   });
 
+  it("holds the host owner's own switch until its page's ownership answer arrives, then applies it", async () => {
+    const network = await arcadeRoom(2);
+    network.owner = playerOf(0).uid;
+    const pages = [0, 1].map((index) => network.page(playerOf(index).uid));
+    const world: Plaza = { network, pages, looks: [], graph: new Map(), effectsHeard: new Map() };
+    const host = pages[0]!.scene as unknown as { GetRoomInfo(): Promise<unknown> };
+    const answered = host.GetRoomInfo();
+    let asks = 0;
+    let answer = (): void => {};
+    // the feature's own lookup answers at once, the request queue's comes later
+    host.GetRoomInfo = () => {
+      asks += 1;
+      return asks === 1 ? answered : new Promise((resolve) => (answer = () => resolve(answered)));
+    };
+    for (const page of pages) world.looks.push(await wire(world, page, {}));
+    const sent = await act(pages[0]!, () => world.looks[0]!.switchTo("night"));
+    assert.deepEqual(sent, { sent: true });
+    await advance(500);
+    assert.deepEqual(presets(world), ["day", "day"]);
+    answer();
+    await advance(500);
+    assert.deepEqual(presets(world), ["night", "night"]);
+  });
+
   it("lands a late joiner on the blend everyone else sees and fades them on from there", async () => {
     const world = await plaza(2);
     await act(world.pages[OWNER]!, () => world.looks[OWNER]!.switchTo("night"));

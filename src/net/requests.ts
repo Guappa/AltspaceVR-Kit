@@ -127,9 +127,14 @@ export function wireRequests<Request extends object>(
   let firstSends: number[] = [];
   let askedHost = game.host;
   let lastHeard = Date.now();
-  let ownsHere = false;
+  // null until the app answers; the host's own presses wait for it, so the owner's are never served as anyone's
+  let ownsHere: boolean | null = null;
+  let heldHere: Request[] = [];
   void ownsWorld(scene).then((owns) => {
     ownsHere = owns;
+    const held = heldHere;
+    heldHere = [];
+    for (const request of held) send(request);
   });
   // a press goes at most this long after it was first sent, so the host remembers it that long to know its resends
   const resendHorizonMs = (confirmWithinSeconds * (resendsToSameHost + 1) + 1) * 1000;
@@ -163,6 +168,10 @@ export function wireRequests<Request extends object>(
     for (const entry of dropped) channel.dropped?.(entry.request);
   };
   const handleHere = (request: Request): void => {
+    if (ownsHere === null) {
+      heldHere = [...heldHere, request];
+      return;
+    }
     const me = game.me();
     if (me && handler) handler(request, me, ownsHere);
   };
@@ -206,6 +215,7 @@ export function wireRequests<Request extends object>(
     } else if (host !== null) lastHeard = heartbeat ? heartbeat.heardAt() : now;
     if (host === null) return;
     if (game.isHost()) {
+      if (ownsHere === null) return;
       for (const entry of pressed) handleHere(entry.request);
       letGo(() => false);
       return;
