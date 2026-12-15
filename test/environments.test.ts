@@ -371,6 +371,21 @@ describe("the room's look", () => {
     assert.deepEqual(presets(world), ["night", "night"]);
   });
 
+  it("frees a named host's switch the queue drops after a suspension, so the next one applies while ownership still hangs", async () => {
+    const world = await ownershipHeldPlaza(1, 0, { switchers: { uids: [playerOf(0).uid] } });
+    await act(world.pages[0]!, () => world.looks[0]!.switchTo("night"));
+    // the whole room sleeps through it, so the host stays the host on waking
+    for (const page of world.pages) page.stalled = true;
+    await advance(31_000);
+    for (const page of world.pages) page.stalled = false;
+    await advance(1000);
+    assert.equal(world.pages[0]!.game.isHost(), true);
+    const sent = await act(world.pages[0]!, () => world.looks[0]!.switchTo("winter"));
+    assert.deepEqual(sent, { sent: true });
+    await advance(2000);
+    assert.deepEqual(presets(world), ["winter", "winter"]);
+  });
+
   it("lands a late joiner on the blend everyone else sees and fades them on from there", async () => {
     const world = await plaza(2);
     await act(world.pages[OWNER]!, () => world.looks[OWNER]!.switchTo("night"));

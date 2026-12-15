@@ -246,6 +246,13 @@ export async function wireEnvironment(
     ownership,
     // a switch pressed again, or a press given up on, needs sending no more
     answered: (request) => request !== lanes[laneName(request.want)].asked?.request || environmentAnswered(request, record, me()),
+    // a press the queue let go of is never sent again, so the press waiting behind it goes on its own
+    dropped: (request) => {
+      const lane = lanes[laneName(request.want)];
+      if (lane.asked?.request !== request) return;
+      lane.asked = null;
+      drain();
+    },
   });
 
   // the record goes out before this page acts on it, so a press served on the way can't be overtaken by an older record
