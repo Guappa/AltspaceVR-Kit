@@ -421,9 +421,10 @@ describe("the kit update check at session start", () => {
     const filler = [...Array(120).keys()].map(
       (index) => `  detail line ${index} of a long entry that only the full changelog keeps.`,
     );
-    const long = changelog
-      .replace("- The installed release.", "- The installed release.")
-      .replace(`## [${later[1]}]`, `## [${later[1]}]\n\n- **A long feature:** with its summary.\n${filler.join("\n")}`);
+    const long = changelog.replace(
+      `## [${later[1]}]`,
+      `## [${later[1]}]\n\n- **A long feature:** with its summary.\n${filler.join("\n")}`,
+    );
     const tags = [kitVersion, ...later].map((version) => ({ name: `v${version}` }));
     const text = start(
       pinnedWorld(),

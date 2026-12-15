@@ -14,12 +14,21 @@ const stem = (word) =>
     .replace(/(?<=\w{3})(?:ing|ed)$/, "")
     .replace(/(?<=\w{2})e$/, "");
 
+// a quote run trimmed by index, as a /'+$/ pattern backtracks on a long run of quotes
+const trimQuotes = (word) => {
+  let start = 0;
+  let end = word.length;
+  while (start < end && word[start] === "'") start += 1;
+  while (end > start && word[end - 1] === "'") end -= 1;
+  return word.slice(start, end);
+};
+
 export function wordsOf(text) {
   const words = text
     .toLowerCase()
     .replace(/[’]/g, "'")
     .split(/[^a-z0-9']+/)
-    .map((word) => word.replace(/^'+|'+$/g, ""))
+    .map(trimQuotes)
     .filter((word) => word && !STOP_WORDS.has(word));
   return [...new Set(words.map(stem))];
 }
