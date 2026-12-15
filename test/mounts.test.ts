@@ -768,6 +768,23 @@ describe("a new visit", () => {
     assert.equal(network.valueAt("stable.mounts.0.rider"), null);
   });
 
+  it("settles a riding host's reset only once its release lands, even across a resend", async () => {
+    const world = await stable(2);
+    const { network, pages, mounts } = world;
+    await act(pages[0]!, () => mounts[0]!.ride(0));
+    await advance(600);
+    network.writeDelay = (page, path) => (page === pages[0] && path.startsWith("stable.mounts") ? 15_000 : 0);
+    let settled = false;
+    void act(pages[0]!, () => mounts[0]!.newVisit()).then(() => {
+      settled = true;
+    });
+    await advance(12_000);
+    assert.equal(settled, false, "settled before the release landed");
+    await advance(30_000);
+    assert.equal(settled, true);
+    assert.equal(network.valueAt("stable.mounts.0.rider"), null);
+  });
+
   it("drops a ride asked for before it, so the host's late grant leaves the player standing and the mount free", async () => {
     const world = await stable(2);
     const { network, pages, mounts } = world;

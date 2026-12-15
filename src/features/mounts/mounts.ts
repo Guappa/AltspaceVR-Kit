@@ -361,9 +361,11 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
 
   // a write the app gave up on leaves the room on an older record, so the host sends its own again on this beat
   let resentAt = bootedAt;
+  // a resend queued over a reset's release would settle the reset before its write lands
+  let resetting = false;
   const resend = (now: number): void => {
     // a new host's records may still lag its predecessor's last write, which is yet to land and be adopted
-    if (tenure.justTookOver() || now - resentAt < timing.resendSeconds * 1000) return;
+    if (resetting || tenure.justTookOver() || now - resentAt < timing.resendSeconds * 1000) return;
     resentAt = now;
     for (const mount of mounts) void owned.write(keys[mount]!, records[mount]);
   };
@@ -419,6 +421,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     async newVisit() {
       if (disposed) return;
       console.log(TEXT.mounts.newVisit(mounts.length));
+      resetting = true;
       // read before leaving: a host rider's own leave frees its record here, and that release must land too
       const held = new Set(mounts.filter((mount) => records[mount]!.rider !== null));
       leave(getOff());
@@ -432,7 +435,11 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
         sentHomeAfter[mount] = record.ride;
         landed.push(tell(mount, "home", 1));
       }
-      await Promise.all(landed);
+      try {
+        await Promise.all(landed);
+      } finally {
+        resetting = false;
+      }
     },
     dispose() {
       leave(getOff());
