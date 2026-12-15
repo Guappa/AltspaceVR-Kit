@@ -34,8 +34,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   drive graph.
 - *Not yet confirmed in the app.* Mounts: a new host takes on its predecessor's free record at the ride it saw too,
   and the host writes every record again every `timing.resendSeconds` (10), so a write the app gave up on is put right.
-- *Not yet confirmed in the app.* `Mounts#newVisit()`, for the world's `resetGame`, sends every mount home at once and
-  frees any record left ridden, as mounts stay where the last visit left them.
+- *Not yet confirmed in the app.* `await Mounts#newVisit()`, in the world's `resetGame`, sends every mount home at once,
+  frees any record left ridden and drops a ride still being asked for, as mounts stay where the last visit left them.
 - *Not yet confirmed in the app.* Ice glide: `iceGlide(scene)` (`altspacevr-kit/features`) pushes the local player on
   along their last move with a velocity change that eases out over about 1.5 s (`glideShare`, `glidePushes`,
   `ICE_GLIDE`), as the SDK has no player friction; it needs Scripts may change physics set to Any script. The

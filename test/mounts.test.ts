@@ -733,4 +733,37 @@ describe("a new visit", () => {
       order.findIndex(([id, data]) => id === "mount-a:ride" && data === 0) < order.findIndex(([id]) => id === "mount-a:home"),
     );
   });
+
+  it("settles only once the host's freed record has landed, so resetGame can keep a leaving page alive for it", async () => {
+    const world = await mounted(2, 1);
+    const { network, pages, mounts } = world;
+    crash(network, pages[1]!.uid);
+    network.writeDelay = (page, path) => (page === pages[0] && path.startsWith("stable.mounts") ? 1000 : 0);
+    let settled = false;
+    void act(pages[0]!, () => mounts[0]!.newVisit()).then(() => {
+      settled = true;
+    });
+    await advance(500);
+    assert.equal(settled, false, "settled before the write landed");
+    await advance(1000);
+    assert.equal(settled, true);
+    assert.equal(network.valueAt("stable.mounts.0.rider"), null);
+  });
+
+  it("drops a ride asked for before it, so the host's late grant leaves the player standing and the mount free", async () => {
+    const world = await stable(2);
+    const { network, pages, mounts } = world;
+    network.writeDelay = (page, path) => (page === pages[0] && path.startsWith("stable.mounts") ? 1000 : 0);
+    await act(pages[1]!, () => mounts[1]!.ride(0));
+    await advance(200);
+    await act(pages[1]!, () => mounts[1]!.newVisit());
+    assert.equal(mounts[1]!.view(0).asking, false);
+    await advance(5000);
+    assert.equal(mounts[1]!.riding(), null);
+    assert.deepEqual(riders(world, 0), [null, null]);
+    assert.deepEqual(
+      sent(world, pages[1]!, "mount-a:ride").map((message) => message.data),
+      [],
+    );
+  });
 });

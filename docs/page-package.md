@@ -856,8 +856,10 @@ still asking; `riding()` names the mount this player rides, and
 `onRidingChange(listener)` hears them get on (the mount) and off (null) however it happened, returning its unsubscribe.
 
 Not yet confirmed in the app: a new host also takes on a free record its predecessor wrote at the ride it saw, the
-host writes every record again every `timing.resendSeconds` (10), and `newVisit()`, called from the world's
-`resetGame`, gets this page's player off, has the host free every ridden record and sends each graph `${graph}:home`.
+host writes every record again every `timing.resendSeconds` (10), and `await mounts.newVisit()`, in the world's
+`resetGame`, gets this page's player off, drops a ride it is still asking for (a late grant is handed back), has the
+host free every ridden record and sends each graph `${graph}:home`, settling once those writes and messages land so a
+leaving page stays alive for them.
 
 Not yet confirmed in the app: `iceGlide(scene, shape)` pushes the local player with `AddPlayerForce` (a velocity
 change) along a level direction: `start(direction, speed)` pushes every `stepSeconds` (0.1) for `seconds` (1.5), each

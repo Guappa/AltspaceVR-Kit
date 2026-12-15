@@ -356,9 +356,10 @@ mark, so one can be confirmed (mark removed, folded in above) or dropped without
   last, and the host writes every record again every `timing.resendSeconds` (10 s by default), so a write the app gave up on
   doesn't leave the room showing a rider who left. `wireMounts` does both.
 - *Not yet confirmed in the app.* A new visit: mounts stay where the last visit left them, and a world whose
-  `resetGame` clears its state leaves them away from home with nothing to send them back. Call `mounts.newVisit()`
-  in `resetGame`: it gets this page's player off, has the host free every ridden record, and sends each mount's graph
-  `home` at once.
+  `resetGame` clears its state leaves them away from home with nothing to send them back. `await mounts.newVisit()`
+  in `resetGame`: it gets this page's player off, drops a ride still being asked for, has the host free every ridden
+  record, and sends each mount's graph `home` at once. Await it, as a leaving page stays alive only until resetGame
+  settles, and the freed records go with it otherwise.
 
 ## SDK docs
 
