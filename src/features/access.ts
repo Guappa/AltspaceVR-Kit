@@ -26,12 +26,15 @@ export function wireAccess(
   let disposed = false;
   let asked = 0;
   let held: Readonly<Record<string, AccessGrant>> = {};
-  let serverAhead = 0;
+  let serverAtAnswer = 0;
+  let answeredAt = 0;
   let lapse: ReturnType<typeof setTimeout> | undefined;
+  // the device's wall clock can be set back, so the server's time is carried forward on the monotonic clock
+  const serverNow = (): number => serverAtAnswer + performance.now() - answeredAt;
   // a timed place closes at its until by the server's clock, so one the server can't renew while unreachable still lapses
   const showHeld = (): void => {
     clearTimeout(lapse);
-    const now = Date.now() + serverAhead;
+    const now = serverNow();
     const open = Object.entries(held).filter(([, { until }]) => until === null || until > now);
     visibility.setAccess(open.map(([name]) => name));
     const untils = open.flatMap(([, { until }]) => (until === null ? [] : [until]));
@@ -43,7 +46,8 @@ export function wireAccess(
     // an older ask that lands after a newer one says less about the player than the newer one
     if (disposed || ask !== asked || !answer.ok) return;
     held = answer.value.lists;
-    serverAhead = answer.value.now - Date.now();
+    serverAtAnswer = answer.value.now;
+    answeredAt = performance.now();
     showHeld();
   };
   const joined = (event: CustomEvent<BS.UserData>): void => {

@@ -439,6 +439,15 @@ describe("visibility by who and where", () => {
     return { handlers, lists, join, wiring };
   }
 
+  // performance.now, which mock.timers leaves on the real clock, moved only by the returned advance
+  function monotonicClock(): (ms: number) => void {
+    let elapsed = 0;
+    mock.method(performance, "now", () => elapsed);
+    return (ms) => {
+      elapsed += ms;
+    };
+  }
+
   it("passes the lists the server answers to setAccess now, on the local player's join and on its interval, until disposed", async () => {
     mock.timers.enable({ apis: ["setInterval"] });
     const answers: ServerAnswer<AccessListsAnswer>[] = [
@@ -473,19 +482,46 @@ describe("visibility by who and where", () => {
       { ok: false, reason: "unreachable", message: "down" },
       { ok: false, reason: "unreachable", message: "down" },
     ];
+    const advance = monotonicClock();
+    const pass = (ms: number): void => {
+      advance(ms);
+      mock.timers.tick(ms);
+    };
     const { lists, join, wiring } = accessRig(answers, 60_000);
     await settle();
     assert.deepEqual(lists, [["vip", "members"]]);
-    mock.timers.tick(400);
+    pass(400);
     await join(true);
     assert.deepEqual(lists.at(-1), ["vip", "members"], "the place holds until its time");
-    mock.timers.tick(100);
+    pass(100);
     await settle();
     assert.deepEqual(lists.at(-1), ["vip"], "the lapsed place closes though the device clock is far behind the server's");
     await join(true);
     assert.deepEqual(lists.at(-1), ["vip"], "a failed ask never reopens it");
     wiring.dispose();
     mock.timers.reset();
+    mock.restoreAll();
+  });
+
+  it("closes a timed place at its until though the device clock is set back meanwhile", async () => {
+    mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
+    const advance = monotonicClock();
+    const deviceNow = mock.method(Date, "now", () => 1_000);
+    const serverNow = 50_000;
+    const { lists, wiring } = accessRig(
+      [{ ok: true, value: { lists: { members: { until: serverNow + 500 } }, now: serverNow } }],
+      60_000,
+    );
+    await settle();
+    assert.deepEqual(lists, [["members"]]);
+    deviceNow.mock.mockImplementation(() => 1_000 + 500 - 60 * 60_000);
+    advance(500);
+    mock.timers.tick(500);
+    await settle();
+    assert.deepEqual(lists.at(-1), [], "an hour taken off the device clock keeps the place open no longer");
+    wiring.dispose();
+    mock.timers.reset();
+    mock.restoreAll();
   });
 
   it("warns once for a path the scene doesn't hold", async () => {
