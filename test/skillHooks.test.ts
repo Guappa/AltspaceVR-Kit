@@ -204,6 +204,18 @@ describe("wiring the hooks into a world", () => {
     assert.equal(fs.readFileSync(path.join(root, ".codex/hooks.json"), "utf8"), "{ broken");
   });
 
+  it("refuses an agent settings folder linked outside the world and writes no settings anywhere", () => {
+    const root = bareWorld();
+    const outside = tempFolder();
+    put(outside, "hooks.json", "{}\n");
+    fs.symlinkSync(outside, path.join(root, ".codex"), "junction");
+    const result = spawnSync(process.execPath, [script, "--to", root], { encoding: "utf8" });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /\.codex.+outside the world/);
+    assert.equal(fs.readFileSync(path.join(outside, "hooks.json"), "utf8"), "{}\n");
+    assert.ok(!fs.existsSync(path.join(root, ".claude/settings.json")));
+  });
+
   it("prints how to start a fresh session in the world root after a sync", () => {
     const root = bareWorld();
     const result = spawnSync(process.execPath, [script, "--to", root], { encoding: "utf8" });

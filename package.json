@@ -51,6 +51,7 @@
     "scripts/kit-status.mjs",
     "scripts/kit-updates.mjs",
     "scripts/skill-words.mjs",
+    "scripts/world-links.mjs",
     "template/AGENTS.md",
     "template/CLAUDE.md",
     "template/GEMINI.md",

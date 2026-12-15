@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { hookMessages } from "./hook-messages.mjs";
+import { leavesWorld } from "./world-links.mjs";
 
 const HOOK_EVENTS = ["SessionStart", "UserPromptSubmit"];
 // a handler naming the kit's own script is the kit's, so a resync replaces it and leaves the world's own hooks alone
@@ -64,6 +65,10 @@ function readSettings(file) {
 
 // Adds the kit's hooks to each agent's settings, or takes them out; every other key and hook of the world's stays as it was.
 export function wireHooks(root, script, enabled) {
+  const linkedOut = Object.values(AGENTS)
+    .map((agent) => agent.settingsFile)
+    .filter((file) => leavesWorld(root, path.join(root, file)));
+  if (linkedOut.length > 0) throw new Error(hookMessages.linkedSettings(linkedOut));
   const plans = Object.values(AGENTS).map((agent) => {
     const file = path.join(root, agent.settingsFile);
     return { agent, file, settings: readSettings(file) };

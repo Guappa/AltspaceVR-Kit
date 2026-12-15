@@ -1,24 +1,14 @@
 #!/usr/bin/env node
 // Copies the kit's skills, world rules and skill hooks into a world where agents look for them; --check reports version skew instead, and hook answers an agent's hook.
 import { execFileSync } from "node:child_process";
-import {
-  cpSync,
-  existsSync,
-  globSync,
-  lstatSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { cpSync, existsSync, globSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { wireHooks } from "./hook-agents.mjs";
 import { hookMessages } from "./hook-messages.mjs";
 import { kitStatus, placeOf, SKILL_HOMES, SKILLS_MANIFEST as MANIFEST, statusReport } from "./kit-status.mjs";
 import { kitVersion, pageRoot, runHook, skillHooksOn } from "./skill-hooks.mjs";
+import { leavesWorld } from "./world-links.mjs";
 
 const kitScript = fileURLToPath(import.meta.url);
 const kitRoot = path.join(path.dirname(kitScript), "..");
@@ -45,14 +35,6 @@ function worldRoot() {
     console.error("No world to sync into: run this inside the world's git checkout, or pass --to <world folder>.");
     process.exit(1);
   }
-}
-
-// the sync deletes and writes inside each home, so one linked out of the world would have it do so elsewhere
-function leavesWorld(root, home) {
-  let probe = home;
-  while (!existsSync(probe)) probe = path.dirname(probe);
-  const inside = path.relative(realpathSync(root), realpathSync(probe));
-  return inside.startsWith("..") || path.isAbsolute(inside);
 }
 
 function syncedManifest(home) {

@@ -78,6 +78,11 @@ export const hookMessages = {
     `${file} is not valid JSON (${error}), so the kit could not add its skill hooks there and wrote nothing to it. ` +
     "Fix the JSON there (a trailing comma or a missing quote is the usual cause), then run npx --no altspacevr-kit-skills again.",
 
+  linkedSettings: (files) =>
+    `${files.join(" and ")} ${files.length === 1 ? "resolves" : "resolve"} through a link or junction to a place outside ` +
+    "the world, so the kit wrote no skill hooks to any agent's settings. Make each a plain folder and file inside the " +
+    "world, then run npx --no altspacevr-kit-skills again.",
+
   wired: (files) =>
     `Skill hooks wired into ${files.join(" and ")}: each session starts with the kit's rules, and each request gets the ` +
     "skills and kit features that match it. Codex runs a project's hooks only once the project is trusted and the hooks " +
