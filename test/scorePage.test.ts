@@ -1,0 +1,287 @@
+import assert from "node:assert/strict";
+import { describe, it, type TestContext } from "node:test";
+import { SAVE_AFTER_MS, type ScoreServerOptions, scoreServer } from "../src/features/scoreServer.ts";
+import { TEXT } from "../src/text.ts";
+
+type Body = Record<string, unknown>;
+type Route = (path: string, body: Body) => Response;
+
+interface Fake {
+  server: ReturnType<typeof scoreServer>;
+  calls: Array<{ path: string; body: Body }>;
+  told: string[];
+  warned: string[];
+}
+
+const SERVER_URL = "https://scores.example.com/";
+
+function fake(
+  context: TestContext,
+  route: Route,
+  token: (nonce: string) => string | Error = (nonce) => `signed:${nonce}`,
+  tell: (line: string) => void = () => undefined,
+  options: Partial<ScoreServerOptions> = {},
+): Fake {
+  const calls: Fake["calls"] = [];
+  const told: string[] = [];
+  const warned: string[] = [];
+  context.mock.method(console, "warn", (line: string) => void warned.push(line));
+  let nonces = 0;
+  const fetchFake = async (url: string | URL | Request, init?: RequestInit): Promise<Response> => {
+    const path = new URL(String(url)).pathname;
+    const body = JSON.parse(String(init?.body)) as Body;
+    calls.push({ path, body });
+    if (path === "/nonce") return Response.json({ nonce: `n${++nonces}`, seed: `seed-${nonces}` });
+    return route(path, body);
+  };
+  const scene = {
+    localUser: { uid: "uid-anna", id: "1", name: "Anna", isLocal: true },
+    async GetRoleToken(nonce?: string) {
+      const answer = token(nonce ?? "");
+      if (answer instanceof Error) throw answer;
+      return { token: answer, role: "visitor" as const, staff: false, expiresAt: "" };
+    },
+  };
+  const server = scoreServer(scene, {
+    url: SERVER_URL,
+    tell: (line) => {
+      told.push(line);
+      tell(line);
+    },
+    fetch: fetchFake,
+    ...options,
+  });
+  return { server, calls, told, warned };
+}
+
+const counted = { score: 7, best: 9, total: 30, rank: 2, duplicate: false };
+const refusal = (code: string, status = 401): Response => Response.json({ refused: code, detail: `${code} detail` }, { status });
+const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+
+describe("a run", () => {
+  it("goes with a token made for a fresh nonce, the page's run id and the player's name, and reads the server's score", async (context) => {
+    const { server, calls } = fake(context, () => Response.json(counted));
+    const answer = await server.submitRun({ game: "echo-lights", runId: "run-1", score: 99 });
+    assert.deepEqual(answer, { ok: true, value: counted });
+    assert.deepEqual(
+      calls.map((call) => call.path),
+      ["/nonce", "/run"],
+    );
+    assert.deepEqual(calls[1]?.body, { game: "echo-lights", runId: "run-1", score: 99, name: "Anna", token: "signed:n1" });
+  });
+
+  it("starts a replayed run with the server's run id and seed, and sends no seed of its own", async (context) => {
+    const { server, calls } = fake(context, () => Response.json(counted));
+    const started = await server.startRun();
+    assert.deepEqual(started, { ok: true, value: { runId: "n1", seed: "seed-1" } });
+    await server.submitRun({ game: "echo-lights", runId: "n1", inputs: [1, 2] });
+    assert.deepEqual(calls.at(-1)?.body, { game: "echo-lights", runId: "n1", inputs: [1, 2], name: "Anna", token: "signed:n2" });
+  });
+
+  it("asks once for a fresh nonce and token when the server finds the token expired or its nonce forgotten", async (context) => {
+    const refusals = ["token-expired"];
+    const { server, calls } = fake(context, () => {
+      const code = refusals.shift();
+      return code ? refusal(code) : Response.json(counted);
+    });
+    assert.equal((await server.submitRun({ game: "echo-lights", runId: "run-1", score: 7 })).ok, true);
+    const runs = calls.filter((call) => call.path === "/run");
+    assert.deepEqual(
+      runs.map((call) => [call.body.token, call.body.runId]),
+      [
+        ["signed:n1", "run-1"],
+        ["signed:n2", "run-1"],
+      ],
+    );
+  });
+
+  it("gives up after that one fresh token and explains the refusal", async (context) => {
+    const { server, calls, warned } = fake(context, () => refusal("nonce-unknown"));
+    const answer = await server.submitRun({ game: "echo-lights", runId: "run-1", score: 7 });
+    assert.deepEqual(answer, {
+      ok: false,
+      reason: "nonce-unknown",
+      message: TEXT.scores.refused("nonce-unknown", "nonce-unknown detail", null),
+    });
+    assert.equal(calls.filter((call) => call.path === "/run").length, 2);
+    assert.deepEqual(warned, [TEXT.scores.refused("nonce-unknown", "nonce-unknown detail", null)]);
+  });
+});
+
+describe("what goes wrong", () => {
+  it("says plainly that Play mode has no token, once, and keeps the page working", async (context) => {
+    const { server, calls, warned, told } = fake(
+      context,
+      assert.fail,
+      () => new Error("role tokens are not available in this build"),
+    );
+    const first = await server.submitRun({ game: "echo-lights", runId: "run-1", score: 1 });
+    await server.readBoard("echo-lights");
+    server.save("progress", { level: 2 });
+    await server.flushSaves();
+    server.save("progress", { level: 3 });
+    await server.flushSaves();
+    assert.deepEqual(first, { ok: false, reason: "play-mode", message: TEXT.scores.playMode });
+    assert.deepEqual(warned, [TEXT.scores.playMode]);
+    assert.deepEqual(told, [TEXT.scores.saveOffInPlayMode]);
+    assert.ok(calls.every((call) => call.path === "/nonce"));
+  });
+
+  it("tells a server that can't be reached from one that failed without a reason", async (context) => {
+    const down = fake(context, () => new Response("<html>Bad gateway</html>", { status: 502 }));
+    assert.deepEqual(await down.server.readBoard("echo-lights"), {
+      ok: false,
+      reason: "server-error",
+      message: TEXT.scores.serverError(502),
+    });
+    const unreachable = scoreServer(
+      { localUser: undefined, GetRoleToken: assert.fail },
+      { url: SERVER_URL, tell: assert.fail, fetch: () => Promise.reject(new Error("connection refused")) },
+    );
+    const answer = await unreachable.loadSave("progress");
+    assert.equal(answer.ok, false);
+    assert.equal(!answer.ok && answer.reason, "unreachable");
+    assert.match(!answer.ok ? answer.message : "", /connection refused/);
+  });
+});
+
+describe("the board and saves", () => {
+  it("reads the board's rows and the player's own place", async (context) => {
+    const board = { rows: [{ rank: 1, name: "Ben", score: 12, mine: false }], mine: { rank: null, score: 4 } };
+    const { server, calls } = fake(context, () => Response.json(board));
+    assert.deepEqual(await server.readBoard("echo-lights", { limit: 5 }), { ok: true, value: board });
+    assert.equal(calls[1]?.body.limit, 5);
+  });
+
+  it("loads a slot's JSON with when the server saved it and its time now, and nothing for a slot never saved", async (context) => {
+    const stored: Record<string, Body> = {
+      progress: { data: JSON.stringify({ level: 4 }), savedAt: 1_000, now: 61_000 },
+      fresh: { data: null, savedAt: null, now: 61_000 },
+    };
+    const { server } = fake(context, (_path, body) => Response.json(stored[String(body.slot)]));
+    assert.deepEqual(await server.loadSave("progress"), { ok: true, value: { data: { level: 4 }, savedAt: 1_000, now: 61_000 } });
+    assert.deepEqual(await server.loadSave("fresh"), { ok: true, value: { data: null, savedAt: null, now: 61_000 } });
+  });
+
+  it("refuses a load answer without the server's now as unreadable", async (context) => {
+    context.mock.method(console, "warn", () => {});
+    const { server } = fake(context, () => Response.json({ data: null }));
+    const answer = await server.loadSave("progress");
+    assert.equal(!answer.ok && answer.reason, "unreadable-answer");
+  });
+
+  it("sends a burst of saves as one, after the quiet spell, with the newest data", async (context) => {
+    context.mock.timers.enable({ apis: ["setTimeout"] });
+    const { server, calls } = fake(context, () => Response.json({ savedAt: 1 }));
+    server.save("progress", { level: 1 });
+    server.save("progress", { level: 2 });
+    context.mock.timers.tick(SAVE_AFTER_MS - 1);
+    server.save("progress", { level: 3 });
+    context.mock.timers.tick(SAVE_AFTER_MS);
+    for (let step = 0; step < 5; step++) await settle();
+    const saves = calls.filter((call) => call.path === "/save");
+    assert.deepEqual(
+      saves.map((call) => call.body.data),
+      [JSON.stringify({ level: 3 })],
+    );
+  });
+
+  it("tells the player once when saves fail, and sends the unsaved data with the next save", async (context) => {
+    const outcomes = [503, 503];
+    const { server, calls, told } = fake(context, () => {
+      const status = outcomes.shift();
+      return status ? new Response("", { status }) : Response.json({ savedAt: 1 });
+    });
+    server.save("progress", { level: 1 });
+    await server.flushSaves();
+    server.save("settings", { volume: 0.5 });
+    await server.flushSaves();
+    server.save("settings", { volume: 0.6 });
+    await server.flushSaves();
+    assert.deepEqual(told, [TEXT.scores.saveFailed]);
+    const saved = calls.filter((call) => call.path === "/save").map((call) => [call.body.slot, call.body.data]);
+    assert.deepEqual(saved.slice(-2), [
+      ["progress", JSON.stringify({ level: 1 })],
+      ["settings", JSON.stringify({ volume: 0.6 })],
+    ]);
+  });
+
+  it("drops a save the server refuses for its data, rather than sending it again with every later save", async (context) => {
+    const outcomes = [refusal("too-many-slots", 422)];
+    const { server, calls } = fake(context, () => outcomes.shift() ?? Response.json({ savedAt: 1 }));
+    server.save("slot-17", { level: 1 });
+    await server.flushSaves();
+    server.save("progress", { level: 2 });
+    await server.flushSaves();
+    const saved = calls.filter((call) => call.path === "/save").map((call) => call.body.slot);
+    assert.deepEqual(saved, ["slot-17", "progress"]);
+  });
+
+  it("sends the player's name with a save and hands the page its place on each board the save feeds", async (context) => {
+    const places: unknown[] = [];
+    const boards = { "progress-level": { rank: 3, score: 12 } };
+    const { server, calls } = fake(context, () => Response.json({ savedAt: 1, boards }), undefined, undefined, {
+      onSaved: (slot, placed) => void places.push([slot, placed]),
+    });
+    server.save("progress", { level: 12 });
+    await server.flushSaves();
+    assert.equal(calls.find((call) => call.path === "/save")?.body.name, "Anna");
+    assert.deepEqual(places, [["progress", boards]]);
+  });
+
+  it("tells the player the world turned a save down, logs the world's reason and doesn't send it again", async (context) => {
+    const reason = "coins rose past 90, the most the time since the last save allows";
+    const outcomes = [Response.json({ refused: "save-implausible", detail: "kept the old save", reason }, { status: 422 })];
+    const { server, calls, told, warned } = fake(context, () => outcomes.shift() ?? Response.json({ savedAt: 1 }));
+    server.save("progress", { coins: 500 });
+    await server.flushSaves();
+    await server.flushSaves();
+    assert.deepEqual(told, [TEXT.scores.saveRefused]);
+    assert.deepEqual(warned, [TEXT.scores.refused("save-implausible", "kept the old save", reason)]);
+    assert.equal(calls.filter((call) => call.path === "/save").length, 1);
+  });
+
+  it("reads a save board with no token, and refuses an answer it can't read", async (context) => {
+    const rows = [{ rank: 1, name: "Ben", score: 8 }];
+    const answers = [Response.json({ rows, refreshedAt: 5 }), Response.json({ rows: [{ rank: 1 }], refreshedAt: 5 })];
+    const { server, calls } = fake(context, () => answers.shift() ?? assert.fail());
+    assert.deepEqual(await server.readSaveBoard("progress-level", { limit: 3 }), { ok: true, value: { rows, refreshedAt: 5 } });
+    assert.deepEqual(calls, [{ path: "/save-board", body: { board: "progress-level", limit: 3 } }]);
+    const unreadable = await server.readSaveBoard("progress-level");
+    assert.equal(!unreadable.ok && unreadable.reason, "unreadable-answer");
+  });
+
+  it("sends nothing for data with no JSON form, and says why", async (context) => {
+    const { server, calls, warned } = fake(context, assert.fail);
+    server.save("progress", undefined);
+    await server.flushSaves();
+    assert.equal(calls.length, 0);
+    assert.deepEqual(warned, [TEXT.scores.unsavable("progress")]);
+  });
+
+  it("keeps later saves going after one fails on an error, and logs it once", async (context) => {
+    const errors: string[] = [];
+    context.mock.method(console, "error", (line: string) => void errors.push(line));
+    const outcomes = [503, 503];
+    const { server, calls } = fake(
+      context,
+      () => {
+        const status = outcomes.shift();
+        return status ? new Response("", { status }) : Response.json({ savedAt: 1 });
+      },
+      undefined,
+      () => {
+        throw new Error("tell broke");
+      },
+    );
+    for (const level of [1, 2, 3]) {
+      server.save("progress", { level });
+      await server.flushSaves();
+    }
+    assert.deepEqual(
+      calls.filter((call) => call.path === "/save").map((call) => call.body.data),
+      [1, 2, 3].map((level) => JSON.stringify({ level })),
+    );
+    assert.deepEqual(errors, [TEXT.scores.savingCrashed("tell broke")]);
+  });
+});

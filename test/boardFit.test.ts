@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { fitBoard, scaledLook } from "../src/ui/boardFit.ts";
 import { type BoardPart, boardCanvas, type NamedWords } from "../src/ui/boardLayout.ts";
-import { DEFAULT_THEME } from "../src/ui/theme.ts";
+import { DEFAULT_THEME, themeWith } from "../src/ui/theme.ts";
 
 const theme = DEFAULT_THEME;
 const canvas = boardCanvas([400, 475], "painted", theme);
@@ -12,7 +12,7 @@ const layout: BoardPart[] = [
   { kind: "line", key: "crew", variant: "body", gapAbove: 5 },
 ];
 const crew = (names: readonly string[]): NamedWords => ({ names, compose: (shown) => `Crew: ${shown.join(", ")}` });
-const sentence = "A lantern for every path, lit at dusk and out by dawn.";
+const sentence = "A light for every path, lit at dusk and out by dawn.";
 
 describe("board canvas", () => {
   it("is the face less its frame, as a share of the face's size", () => {
@@ -29,12 +29,12 @@ describe("board canvas", () => {
 
 describe("fitting a board", () => {
   it("leaves words that fit at full size", () => {
-    const fit = fitBoard(layout, { lines: { head: "Lanterns", body: sentence, crew: crew(["Ada"]) } }, canvas, theme);
+    const fit = fitBoard(layout, { lines: { head: "Lights", body: sentence, crew: crew(["Ada"]) } }, canvas, theme);
     assert.deepEqual([fit.fits, fit.scale, fit.nameLimit], [true, 1, null]);
   });
 
   it("shrinks the text before it shortens any name, and never below the readable size", () => {
-    const words = { lines: { head: "Lanterns", body: Array(16).fill(sentence).join(" "), crew: crew(["Ada"]) } };
+    const words = { lines: { head: "Lights", body: Array(16).fill(sentence).join(" "), crew: crew(["Ada"]) } };
     const fit = fitBoard(layout, words, canvas, theme);
     assert.ok(fit.fits && fit.scale < 1 && fit.nameLimit === null);
   });
@@ -46,7 +46,7 @@ describe("fitting a board", () => {
 
   it("shortens only players' names, with an ellipsis, once the smallest text still overflows", () => {
     const names = Array.from({ length: 40 }, (_unused, index) => `Lamplighter of the far ridge ${index}`);
-    const fit = fitBoard(layout, { lines: { head: "Lanterns", body: sentence, crew: crew(names) } }, canvas, theme);
+    const fit = fitBoard(layout, { lines: { head: "Lights", body: sentence, crew: crew(names) } }, canvas, theme);
     assert.ok(fit.nameLimit !== null);
     assert.equal(fit.lines.body, sentence);
     assert.match(fit.lines.crew!, /^Crew: Lamplig.*…/);
@@ -54,13 +54,18 @@ describe("fitting a board", () => {
 
   it("counts a button whose label is wider than the canvas as not fitting at that size", () => {
     const wide: BoardPart[] = [{ kind: "button", key: "go", size: "lg", press: () => {} }];
-    const label = "Light every lantern along the long path down to the harbour";
+    const label = "Turn on every light along the long path down to the harbour";
     const fit = fitBoard(wide, { lines: {}, buttons: { go: label } }, canvas, theme);
     assert.ok(fit.scale < 1 || !fit.fits);
   });
 
   it("leaves out a hidden line", () => {
-    const fit = fitBoard(layout, { lines: { head: "Lanterns", body: null } }, canvas, theme);
+    const fit = fitBoard(layout, { lines: { head: "Lights", body: null } }, canvas, theme);
     assert.deepEqual(Object.keys(fit.lines), ["head"]);
   });
+});
+
+it("turns down a fit step too small to ever shrink a board's text", () => {
+  for (const step of [0, -0.1, 0.001, Number.NaN]) assert.throws(() => themeWith({ fit: { step } }), /fit\.step/);
+  assert.equal(themeWith({ fit: { step: 0.05 } }).fit.step, 0.05);
 });

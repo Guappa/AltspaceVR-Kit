@@ -8,7 +8,9 @@ const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 
 // Whether the local player owns the world: the room's own answer where the app gives one, else the role on its token, which a space still loading refuses, so the page asks again for a minute.
 export async function ownsWorld(scene: BS.Scene, wait: (ms: number) => Promise<void> = pause): Promise<boolean> {
-  if (scene.GetRoomInfo) return (await scene.GetRoomInfo()).world?.isOwner === true;
+  const room = await scene.GetRoomInfo?.();
+  // a room info that timed out or failed says nothing about the owner, so the token decides
+  if (room?.ok) return room.world?.isOwner === true;
   for (let ask = 1; ; ask++) {
     try {
       return (await scene.GetRoleToken()).role === "owner";

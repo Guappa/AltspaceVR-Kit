@@ -1,6 +1,6 @@
 {
   "name": "altspacevr-kit",
-  "version": "0.52.4",
+  "version": "0.62.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -34,6 +34,10 @@
       "types": "./dist/checks/style-rules.d.ts",
       "default": "./dist/checks/style-rules.js"
     },
+    "./checks/bundle-stamp": {
+      "types": "./dist/checks/bundle-stamp.d.ts",
+      "default": "./dist/checks/bundle-stamp.js"
+    },
     "./checks/*": "./checks/*"
   },
   "files": [
@@ -41,6 +45,9 @@
     "checks",
     "skills",
     "scripts/sync-skills.mjs",
+    "template/AGENTS.md",
+    "template/CLAUDE.md",
+    "template/GEMINI.md",
     "tools",
     "rules"
   ],
@@ -61,11 +68,14 @@
     "check:skills": "node scripts/index-skills.mjs --check",
     "check:facts": "node scripts/skill-facts.mjs",
     "check:sdk-docs": "node scripts/check-sdk-docs.mjs",
-    "check": "npm run lint && npm run typecheck && npm run build && npm run check:boot && npm run knip && npm run dupes && npm run test && npm run audit && npm run check:private && npm run check:skills && npm run check:facts"
+    "check:sdk-shape": "node scripts/sdk-shape.mjs",
+    "check": "npm run lint && npm run typecheck && npm run build && npm run check:boot && npm run knip && npm run dupes && npm run test && npm run audit && npm run check:private && npm run check:skills && npm run check:facts && npm run check:overlap",
+    "check:overlap": "node scripts/skill-overlap.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
     "@types/node": "^26.6.11",
+    "jose": "^6.3.1",
     "jscpd": "^5.4.2",
     "knip": "^6.52.0",
     "typescript": "^7.0.2",

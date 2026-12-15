@@ -81,7 +81,7 @@ export function wireSnapshots<Snapshot>(
       heartbeat = next;
     },
     send(packed) {
-      const message = { tag: channel.tag, ...packed };
+      const message = { ...packed, tag: channel.tag };
       const bytes = oneShotBytes(message);
       if (bytes > ONE_SHOT_BYTES) {
         console.warn(TEXT.snapshots.tooLarge(bytes, ONE_SHOT_BYTES));

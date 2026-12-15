@@ -23,6 +23,8 @@ jobs:
     steps:
       # Pinned by commit, not tag: a tag can be moved to point at other code.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
@@ -57,6 +59,15 @@ jobs:
           title="SDK update watch"
           number=$(gh issue list --state open --search "in:title \"$title\"" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
           if [ -n "$number" ]; then gh issue close "$number" --comment "The pinned SDK is the newest on the registry."; fi
+      - name: Close the watch issue when the pin is ahead of or differs from the latest SDK
+        if: steps.watch.outputs.status == 'different'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ steps.watch.outputs.latest }}
+        run: |
+          title="SDK update watch"
+          number=$(gh issue list --state open --search "in:title \"$title\"" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
+          if [ -n "$number" ]; then gh issue close "$number" --comment "The pinned SDK is ahead of or differs from the registry's latest tag ($LATEST), so there is no newer SDK to report. The watch opens a new issue when a newer SDK is out."; fi
       - name: Fail when the newer SDK drops a name the kit or the world uses
         if: steps.watch.outputs.code == '2'
         run: exit 1

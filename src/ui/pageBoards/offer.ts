@@ -10,6 +10,17 @@ export interface PageOfferStyle {
   disabled: PageTextStyle;
 }
 
+const BADGE_TONES = new Set(["neutral", "accent", "success", "warning", "danger", "gold", "overlay"]);
+
+// a face's badges are the UI Kit's `tone:Text;tone:Text` list, where an entry with no tone is an overlay; a page card shows the first
+function firstBadge(list: string): { tone: string; words: string } {
+  const [entry = ""] = list.split(/(?<!\\);/);
+  const colon = entry.indexOf(":");
+  const tone = entry.slice(0, colon);
+  const toned = colon > 0 && BADGE_TONES.has(tone);
+  return { tone: toned ? tone : "overlay", words: (toned ? entry.slice(colon + 1) : entry).replaceAll("\\;", ";") };
+}
+
 export function pageOfferCard(
   action: string,
   measure: MeasurePageText,
@@ -51,12 +62,12 @@ export function pageOfferCard(
       title(face.title);
       price(face.price);
       boardText(element(".line"), [face.line, ...(face.notes ?? [])].join("\n"));
-      const [tone, ...words] = (face.badge ?? "").split(":");
+      const { tone, words } = firstBadge(face.badge ?? "");
       const badge = element(".badge");
       boardHidden(badge, !face.badge);
       boardClass(badge, "gold", tone === "gold");
       boardClass(badge, "up", tone !== "gold");
-      boardText(badge, words.join(":"));
+      boardText(badge, words);
       labelText(label);
     },
   };

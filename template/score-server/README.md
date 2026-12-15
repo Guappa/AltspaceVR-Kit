@@ -1,0 +1,210 @@
+# Score server
+
+A world's own server for leaderboards, saves, play credits and dealt secrets players can't fake. The page proves who its player is with a role token
+for a nonce this server issued; the server checks the token, works out each run's score and totals itself, and keys
+everything by the token's subject. The kit's page helpers in `altspacevr-kit/features` talk to it: `scoreServer` for runs, boards and saves,
+`creditLedger` for play credits, `serverDeals` for dealt secrets.
+
+Copy this folder into the world's repo (beside `page/`), list the world's games in `src/games.ts`, and run it on one
+of the hosts below. Both serve the same endpoints and allow calls only from the world's own page origin (`WORLD_ORIGIN`).
+
+| Path | What |
+| --- | --- |
+| `src/games.ts` | The world's games: each one's bounds, ranking and optional `replay(seed, inputs)`. |
+| `src/ledger.ts` | The world's play credits: the start balance, the ceiling, the top-up and its daily cap, and each game's stake window and outcome table. |
+| `src/world/` | The world's own pure save code, shared with its page: `saves.ts` lists the slots the server checks, each with a `check` and the `boards` its saves feed, built from the rules in `saveRules.ts`. Imports nothing outside the folder, so the page keeps a byte-for-byte copy (`npm run check:world`). |
+| `src/deals.ts` | The world's piles the server shuffles and deals a seat at a time: the items, the hand, the most one ask draws, the most a seat holds, the seats. |
+| `src/kit/` | The kit's pure code a replay or a deal runs (the drop-and-merge example, its circle physics, `replayRun`, the fair draw and shuffle), copied byte for byte from the kit's `src/` at the tag the page pins. Copy it again with every pin move, or the server scores runs the page played differently. |
+| `src/core/` | Everything both hosts share: token checks, nonces, bounds, replay, run ids, the board, saves, the endpoints. |
+| `src/cloudflare/worker.ts` | The Cloudflare host: a Worker and one Durable Object per world. |
+| `src/node/` | The Node host: `node:http`, a per-address limit, runs, boards and saves in a SQLite file under `DATA_DIR`. |
+
+## Endpoints
+
+Every endpoint is a `POST` with a JSON body. All but `/nonce` and `/save-board` carry `token`, a role token made for a nonce from
+`/nonce`, each nonce good once and for six minutes. A nonce is signed with `NONCE_SECRET`, so issuing one keeps
+nothing on the server; spent nonces go to the same SQLite as the boards, so a restart keeps the unspent ones good and
+the spent ones spent. A refusal answers `{ refused, field?, detail }`
+with its HTTP status (`src/core/refusals.ts` lists them).
+
+| Path | Body | Answer |
+| --- | --- | --- |
+| `/nonce` | none | `{ nonce, seed }` |
+| `/run` | `game`, `runId`, `score?`, `inputs?`, `name?` | `{ score, best, total, rank, duplicate }` |
+| `/board` | `game`, `limit?` | `{ rows: [{ rank, name, score, mine }], mine: { rank, score } }` |
+| `/load` | `slot` | `{ data, savedAt, now }`: `data` and `savedAt` null for a slot never saved |
+| `/save` | `slot`, `data` (a string), `name?` | `{ savedAt, boards: { <board>: { rank, score } } }`, the player's place on each board the slot feeds |
+| `/save-board` | `board`, `limit?`, no token | `{ rows: [{ rank, name, score }], refreshedAt }` |
+| `/account` | none | `{ account }`, the token's account id |
+| `/ledger/balance` | none | `{ balance, topUp: { amount, below, left, nextAt } or "off", games: { <game>: [{ pick, chance, pays, returns }] } }` |
+| `/ledger/top-up` | none | as `/ledger/balance` |
+| `/ledger/round` | `game` | `{ roundId, closesAt }` |
+| `/ledger/stake` | `game`, `roundId`, `pick`, `amount` | `{ balance, duplicate, odds }` |
+| `/ledger/settle` | `game`, `roundId` | `{ outcome, paid, balance, duplicate }` |
+| `/deal/start` | `game`, `roster` (one account id or null a seat) | `{ dealId }` |
+| `/deal/items` | `game`, `dealId`, `seat`, `count?` | `{ seat, items, left }` |
+| `/deal/show` | `game`, `dealId` | `{ shown: [{ seat, items }] }` |
+| `/deal/shown` | `game`, `dealId` | `{ shown: [{ seat, items }], held: [seat] }` |
+
+A game with a `replay` plays from a seed the server issues: the page's `startRun` takes a nonce from `/nonce` as the
+run's `runId` and plays its `seed`, and the server replays the run's inputs against that seed alone. Such a run id is
+good for 30 minutes and counts for one player only. `savedAt` (from `/save` and `/load`) and `/load`'s `now` are the
+server's clock in milliseconds since the epoch, so `now - savedAt` is how long the slot has gone unsaved, measured
+without the device's clock, which a player can set to anything. A player keeps up to 16 save slots (`MOST_SAVE_SLOTS` in
+`src/core/keeper.ts`), and a day's gain is counted over the last 24 hours, hour by hour. Board names arrive stripped of
+control and bidi characters; show them as plain text, never as HTML or rich text.
+
+### Save checks and save boards
+
+The page checks what it can, and the server decides. A slot listed in `src/world/saves.ts` has its `check` run on
+every save: given the stored save, its `savedAt`, the server's `now` and the new save, it answers null to keep it or a
+sentence to refuse it, which the server sends back as `save-implausible` with that sentence as `reason`, keeping the
+stored save. `saveRules.ts` has the common rules: `boundedGain` (a number rises no faster than `perSecond` times the
+server time since the stored save, capped at `mostAwayMs`; `allowance` is all a slot's first save may start at, and
+later saves get none of it, so saving again and again at one moment gains nothing), `onlyGrows`, `numberWithin`,
+`mostBytes`, and `allOf` to combine them. The template lists no slots, so every slot keeps whatever the page sends, as
+before. Every value a board ranks must be bounded by a rule like these or worked out from values that are, or a
+player picks their score. An example, for a slot `progress` whose coins grow while the player is away, starting at 20
+at most, and a level board worked out from those coins, so the level rises as fast as the coins allow and no page
+sends a level at all:
+
+```ts
+import { boundedGain, projected, type SaveDefinition } from "./saveRules.ts";
+
+const COINS_PER_SECOND = 1;
+const COINS_PER_LEVEL = 10;
+const MOST_AWAY_MS = 8 * 60 * 60 * 1000;
+
+const coinsNow = projected("coins", { perSecond: COINS_PER_SECOND, mostAwayMs: MOST_AWAY_MS });
+const levelFor = (coins: number): number => Math.floor(coins / COINS_PER_LEVEL);
+
+export const SAVES: Readonly<Record<string, SaveDefinition>> = {
+  progress: {
+    check: boundedGain("coins", { perSecond: COINS_PER_SECOND, allowance: 20, mostAwayMs: MOST_AWAY_MS }),
+    boards: {
+      "progress-level": (save, savedAt, now) => {
+        const coins = coinsNow(save, savedAt, now);
+        return coins === null ? null : levelFor(coins);
+      },
+      "progress-coins": coinsNow,
+    },
+  },
+};
+```
+
+A world whose progress comes only from play leaves out `projected` and scores what the save holds. A slot's `boards`
+rank players by the world's own function of their latest kept save, so a game with no run to replay
+still gets a board no page can post a number to: no route takes a score for one, and `/run` and `/board`
+answer `unknown-game` for its name. A board's function also gets the save's `savedAt` and the time it is scored at, so
+`projected` keeps an absent player's total climbing at the world's rate up to its cap, on the board only; the stored
+save changes when the player returns. `/save-board` takes no token or nonce and answers from a list the server keeps in
+memory and rebuilds from every save in the slot at most every five minutes (`SAVE_BOARD_REFRESH_MS` in
+`src/core/saveBoards.ts`), so a read writes nothing and reads storage only when the list is stale; `refreshedAt` says
+when, and absent players' totals stand as of then. A rebuild reads the slot's saves one at a time and keeps only the
+top 100, so a slot of thousands of saves fits a Worker's memory. Equal scores rank by player id, so a rebuild or a
+restart lists ties in the same order. A player's own place comes back with each save instead, from the
+same list with their new save on it; past the top 100 the rank is null.
+
+Copy `src/world/` into the page (`page/src/world/` by default) so it runs the same checks before saving and the same
+growth while away that the board projects. `npm run check:world` fails when the two copies differ or a file there imports
+from outside the folder; set `WORLD_COPY` to the page's folder when it lives elsewhere.
+
+What the server can vouch for has limits. A replay proves the inputs are ones the game accepts from that seed, not that
+a person pressed them: a script that plays well posts a real score. A board name is whatever the page sends with the
+run, so a player can show any name within the length cap; the token's subject, not the name, decides whose score it is.
+
+Play credits are worth nothing and can't be bought, sent or cashed out: the ledger has no route for it, and none takes a
+balance from the page. A player's account opens at `startBalance` on first use. A round is the server's: the table's
+host starts it with `/ledger/round` (up to 8 open at once, `MOST_OPEN_ROUNDS` in `src/core/ledgerStore.ts`), it takes
+stakes until `closesAt`, the game's `stakeSeconds` later, and it settles only from then on, so a stake on a made-up
+round is refused and no staker can close a round early. A stake is taken once per player and round, and a round's
+outcome is drawn once, from the game's outcome table with the platform's random source, on the first settle after the
+window. Each player's settle pays once, even after a restart; a stake whose pick or drawn outcome the world has since
+taken out of the game is refunded whole. A round and its stakes are kept for 30 days after it closes
+(`ROUND_MEMORY_MS`); a stake nobody settled in that time is dropped with its credits, so a page settles each stake it
+made. A top-up is there only for a balance below `topUp.below`, counting what the player has on unsettled stakes,
+`topUp.mostPerDay` times in any 24 hours, and no balance grows past `mostBalance`; with `amount` or `mostPerDay` at 0
+the balance answers `topUp: "off"`.
+
+A deal is the server's too: the table's host starts it with `/deal/start` and a roster, one entry a seat, each the
+account id a seated page got from `/account` or null for an empty seat, no account twice. The server shuffles the pile
+then, answers a fresh `dealId`, and keeps the deal for 12 hours (`DEAL_LIFE_MS` in `src/core/dealStore.ts`); a dealer
+holds up to 16 deals in that time (`MOST_OPEN_DEALS`). `/deal/items` refuses a deal it didn't issue and deals a seat
+only to the account its roster names, the same on every ask, more only as `count` grows: one ask adds at most the
+deal's `mostDraw` past the first hand, and a seat holds at most `mostItems`. Which turn may draw is the game's to
+decide; the server only caps how many. `/deal/shown` answers anyone with the seats their holders showed.
+
+The roster is only as honest as the host and the accounts the pages publish. A page that publishes another account's
+id gets a seat nobody it controls can read, and the real holder of that account isn't at the table; the host sees the
+seat stay undealt and can stand that player up. A host can name an account of its own in another player's seat: that
+player's `/deal/items` is then refused with `not-your-seat`, so the player's page knows the deal isn't fair and
+says so rather than playing it.
+
+The server checks `src/ledger.ts` and `src/deals.ts` as it starts: the Node host stops with the problem, and a Worker
+logs it and answers every request with `rules-invalid`.
+
+A replay runs on the server's CPU, so a replayed game caps its ticks (`mostTicks` in `src/games.ts`): the example's
+full container measured about 0.1 ms a tick in Node on a desktop, so a twenty-minute run replays in about seven seconds. Cloudflare's
+CPU limit per request depends on the plan ([Workers limits](https://developers.cloudflare.com/workers/platform/limits/));
+check it before listing a long replayed game there.
+
+## Settings
+
+| Setting | What |
+| --- | --- |
+| `WORLD_ID` | The world's id, from `GetRoleToken`'s `worldId` or `BS.PersistFileBridge.info(scene)`. |
+| `WORLD_ORIGIN` | The world's page origin as its address shows it, `https://<address>.<world host>` with no trailing slash or path (the Builder shows the address). |
+| `NONCE_SECRET` | A secret of 32 or more random characters that signs the nonces, such as the output of `openssl rand -hex 32`. Keep it out of the repo, and enter it yourself in the host's secret prompt or settings rather than on a command line an agent runs, where it would land in a shell history and a transcript. Changing it voids the nonces and run ids already issued. |
+| `DATA_DIR` | Node only: a folder that survives restarts. Defaults to `data` (git ignores it). |
+| `PORT` | Node only. Defaults to 3000. |
+| `TRUST_PROXY` | Node only: `1` behind a reverse proxy, so the per-address limit reads each caller's address from the `X-Forwarded-For` the proxy adds rather than counting every request as the proxy's. The header is read only from a request that arrives from a loopback or private address, where a proxy sits. Leave it unset when nothing sits in front. |
+| `TRUSTED_HOPS` | Node only, with `TRUST_PROXY`: how many proxies stand in front, each adding one entry to `X-Forwarded-For`. The default 1 assumes one reverse proxy on the same machine. Above 1 the caller's address comes from an entry a farther proxy wrote, and a caller that reaches the proxy next to the server directly can write that entry itself, so set 2 or more only when that proxy accepts traffic solely from the one in front of it (for example a CDN, with the origin locked to the CDN). The server warns at startup when it is above 1. |
+| `HOST` | Node only: the interface the server listens on. Defaults to `127.0.0.1` with `TRUST_PROXY`, so only a proxy on the same machine reaches it, and to every interface without. Set `0.0.0.0` only where the proxy runs on another machine and nothing else can reach the port. |
+
+Each host limits how fast one address is served before a request reaches the keeper: on Cloudflare the
+`ADDRESS_LIMIT` rate-limiting binding in `wrangler.jsonc` (120 requests a minute), on Node a token bucket per address
+(`NODE_LIMITS` in `src/node/server.ts`: a burst of 60, then 2 a second). An IPv6 caller counts by its /64, which one
+subscriber holds whole. Both hosts refuse any method but `POST` and `OPTIONS` before reading a body, and limit both.
+Node also closes a request that hasn't arrived whole within 15 seconds.
+
+## Deploy on Cloudflare
+
+1. `npm install`
+2. Set `WORLD_ID` and `WORLD_ORIGIN` under `vars` in `wrangler.jsonc`.
+3. `npx wrangler login`, then `npx wrangler secret put NONCE_SECRET` and paste the secret. For `npm run dev`, put
+   `NONCE_SECRET=<the secret>` in `.dev.vars` (git ignores it).
+4. `npm run deploy`.
+5. Put the Worker's address in the page: `scoreServer(scene, { url: "https://score-server.<account>.workers.dev", tell })`.
+
+## Deploy on Bonto
+
+1. `npm install -g @sidequestvr/bonto`, then `bonto auth login`.
+2. `bonto apps create "Score server" <subdomain>`.
+3. Push this folder to a git repository, then `bonto git set-remote <subdomain> <repository URL>` and
+   `bonto git pull <subdomain>` (or write the files with `bonto files write` / `bonto files upload`).
+4. `bonto packages set-node-version <subdomain> 22` (or newer), and `bonto packages install <subdomain> jose` if
+   `bonto packages list <subdomain>` doesn't show it installed from `package.json`.
+5. `bonto apps update <subdomain> --start-script start --env WORLD_ID=<id> --env WORLD_ORIGIN=<origin> --env DATA_DIR=<a folder that persists> --env TRUST_PROXY=1 --env HOST=0.0.0.0`.
+   `HOST=0.0.0.0` lets Bonto's proxy reach the app however it connects; the address limit still reads
+   `X-Forwarded-For` only from a loopback or private address, so a caller reaching the port directly can't name one.
+6. Add `NONCE_SECRET` yourself in the app's environment settings on Bonto, pasting the secret there rather than into a
+   command, then restart the app.
+7. Put `https://<subdomain>.bonto.run` in the page. A sleeping app wakes on the first request, so that request is slow.
+
+## Run it on any host
+
+A VPS or a machine of your own runs the Node host as it is, no container needed:
+
+1. Install Node 22.18 or newer, copy this folder there and run `npm install --omit=dev`.
+2. Set `WORLD_ID`, `WORLD_ORIGIN` and `DATA_DIR` (a folder on a disk that survives restarts) in the environment, and
+   `PORT` if 3000 is taken. Put `NONCE_SECRET` in the service's environment file yourself (a systemd
+   `EnvironmentFile` readable only by the service's user, say), not on a command line.
+3. `npm start`, under whatever keeps it running (a systemd unit, pm2).
+4. Put it behind HTTPS with a reverse proxy (Caddy, nginx) on the same machine and set `TRUST_PROXY=1`; the server then
+   listens on `127.0.0.1` alone, so every caller comes through the proxy. The page only calls `https://`.
+5. Back up `DATA_DIR` regularly: it holds every board, run and save.
+
+## Check it
+
+`npm run typecheck` checks both hosts, and `npm run check:world` checks the page's copy of `src/world/`. The kit's own tests run the shared logic and the Node host end to end over HTTP
+with a locally signed token, the ledger and the deals included.

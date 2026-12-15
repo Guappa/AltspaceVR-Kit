@@ -1,6 +1,7 @@
 import { TEXT } from "../text.ts";
 import { errorCode } from "./errors.ts";
-import { queueStateWrites } from "./stateWrites.ts";
+import { type Branch, isPlainObject, reachesPrototype, stateWriteProblem } from "./stateKeys.ts";
+import { NO_VALUE, queueStateWrites, valueWorkedOut } from "./stateWrites.ts";
 
 // a write arrives one leaf per event, old leaves deleted first, so watchers wait for the burst to end
 const SETTLE_MS = 80;
@@ -27,15 +28,10 @@ export interface Store {
   screen(path: string, admits: Screen): void;
   read(path: string, feature: string): Promise<unknown>;
   writing(): boolean;
+  // a function value is called afresh for each try, so a value stamped with its send time stays true through retries
   write(path: string, value: unknown, feature: string, allowed?: () => boolean): Promise<void>;
   // a replaced or cancelled queued value reports false, as does a value kept only on this client
   share(path: string, value: unknown, feature: string, allowed?: () => boolean): Promise<boolean>;
-}
-
-type Branch = { [key: string]: unknown };
-
-function isPlainObject(value: unknown): value is Branch {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 // space state keeps an object only as its leaves, so an undefined member or an empty object never comes back
@@ -72,10 +68,12 @@ export function createStore(scene: StateScene): Store {
   const watchers = new Map<string, Watcher[]>();
   const screens = new Map<string, Screen[]>();
   const pending = new Map<string, { live: boolean; timer: ReturnType<typeof setTimeout> }>();
+  const refusedPaths = new Set<string>();
 
   const setLeaves = (path: string, value: unknown): void => {
     if (!isPlainObject(value)) {
-      leaves.set(path, value);
+      // any player may write any key, and the kit's own writes never hold these parts
+      if (!reachesPrototype(path.split("."))) leaves.set(path, value);
       return;
     }
     for (const [key, member] of Object.entries(value)) setLeaves(`${path}.${key}`, member);
@@ -92,7 +90,7 @@ export function createStore(scene: StateScene): Store {
       built ??= {};
       let node = built;
       for (const key of keys) {
-        const next = node[key];
+        const next = Object.hasOwn(node, key) ? node[key] : undefined;
         if (!isPlainObject(next)) node[key] = {};
         node = node[key] as Branch;
       }
@@ -129,7 +127,14 @@ export function createStore(scene: StateScene): Store {
   scene.On("space-state", (event) => apply(event.detail.changes, event.detail.full));
 
   const keepLocally = (path: string, value: unknown): void => apply([{ path, value, deleted: value === undefined }], false);
-  const writes = queueStateWrites((path, value) => scene.SpaceStateSet(path, value), keepLocally);
+  const refuses = (path: string, value: unknown, feature: string): boolean => {
+    const problem = stateWriteProblem(path, value);
+    if (!problem) return false;
+    if (!refusedPaths.has(path)) console.warn(TEXT.store.keyRefused(feature, path, problem));
+    refusedPaths.add(path);
+    return true;
+  };
+  const writes = queueStateWrites((path, value) => scene.SpaceStateSet(path, value), keepLocally, refuses);
 
   const store: Store = {
     shared: false,
@@ -156,11 +161,13 @@ export function createStore(scene: StateScene): Store {
     },
     async share(path, value, feature, allowed = () => true) {
       if (!allowed()) return false;
-      if (!store.shared) {
-        keepLocally(path, value);
-        return false;
-      }
-      return writes.share(path, value, feature, () => store.shared && allowed());
+      // a plain value turned away here leaves any queued write to the path in place
+      if (typeof value !== "function" && refuses(path, value, feature)) return false;
+      const valueNow = (): unknown => (typeof value === "function" ? value() : value);
+      if (store.shared) return writes.share(path, valueNow, feature, () => store.shared && allowed());
+      const local = valueWorkedOut(valueNow, path, feature);
+      if (local !== NO_VALUE && !refuses(path, local, feature)) keepLocally(path, local);
+      return false;
     },
   };
   return store;

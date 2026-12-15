@@ -1,0 +1,204 @@
+{
+  "add-fire-v-player": [
+    { "ask": "a YouTube player everyone watches together" },
+    { "ask": "karaoke night with a playlist players vote on" }
+  ],
+  "build-a-board-game": [
+    { "ask": "a chess table", "feature": "wireTables" },
+    { "ask": "a card game where the server deals hidden hands", "feature": "serverDeals" },
+    { "ask": "arcade machines players claim and play", "feature": "wireStations" },
+    { "ask": "a drop and merge arcade game", "feature": "dropAndMergeGame" },
+    { "ask": "players click on an arcade machine's screen", "feature": "wireScreenClicks" },
+    { "ask": "a match everyone watches that the score server replays", "feature": "wireSessions" }
+  ],
+  "build-a-large-world": [
+    { "ask": "my world is several kilometres across" },
+    { "ask": "drop in a ready-made jukebox without writing script" }
+  ],
+  "build-a-low-poly-landscape": [
+    { "ask": "an outdoor landscape with hills and mesas" },
+    { "ask": "the horizon looks cut off" }
+  ],
+  "build-characters": [
+    { "ask": "make a creature that walks around" },
+    { "ask": "rig and animate a character" }
+  ],
+  "build-for-each-device": [
+    { "ask": "it looks different on Quest and PC" },
+    { "ask": "the bundle is too big to upload" }
+  ],
+  "build-game-props-and-effects": [
+    { "ask": "a blaster that shoots with hit effects" },
+    { "ask": "waves of enemies without the frame rate dropping" }
+  ],
+  "build-inventory-objects": [
+    { "ask": "an item players keep in their inventory" },
+    { "ask": "two inventory objects that find each other" }
+  ],
+  "capture-photos-and-recordings": [
+    { "ask": "a photo booth" },
+    { "ask": "a wall that shows players' photos" }
+  ],
+  "configure-world-settings": [
+    { "ask": "change how high players jump and how fast they walk" },
+    { "ask": "stop players cheating by changing values" }
+  ],
+  "cull-what-cannot-be-seen": [
+    { "ask": "don't draw rooms the player can't see" },
+    { "ask": "set up occlusion culling" }
+  ],
+  "design-for-comfort-and-access": [
+    { "ask": "players feel sick on the ramps" },
+    { "ask": "make it work for seated and one-handed players" },
+    { "ask": "let players choose snap or smooth turning", "feature": "comfortSettings" }
+  ],
+  "drive-unity-with-mcp": [
+    { "ask": "the Unity MCP call timed out" },
+    { "ask": "the editor freezes when the agent runs a command" }
+  ],
+  "find-visual-glitches": [
+    { "ask": "surfaces flicker where they overlap" },
+    { "ask": "I can see through the ground" }
+  ],
+  "generate-geometry": [
+    { "ask": "build the rooms and walls from code" },
+    { "ask": "players trip on the stairs" }
+  ],
+  "generate-models": [
+    { "ask": "generate a 3D model from a picture" },
+    { "ask": "make a model from a text prompt" }
+  ],
+  "import-assets": [
+    { "ask": "add this asset pack I downloaded" },
+    { "ask": "where do bought models and textures go" }
+  ],
+  "keep-players-in-bounds": [
+    { "ask": "players fall off the map" },
+    { "ask": "stop people walking out of the play area" }
+  ],
+  "light-a-world": [
+    { "ask": "the room is too dark after baking" },
+    { "ask": "light leaks through the walls" },
+    { "ask": "a TV that glows on the wall behind it" }
+  ],
+  "make-doors-and-lifts": [
+    { "ask": "a door that opens" },
+    { "ask": "an elevator between floors" },
+    { "ask": "a sky show everyone watches at the same moment", "feature": "runShow" }
+  ],
+  "make-grabbables-and-seats": [
+    { "ask": "things players can pick up and throw" },
+    { "ask": "a horse players can ride", "feature": "wireMounts" },
+    { "ask": "custom buttons to steer a cart", "feature": "rebindControls" },
+    { "ask": "a rider stuck after jumping off a horse", "feature": "wireMounts" },
+    { "ask": "steer a cart with a wheel", "feature": "wireSteeringWheels" },
+    { "ask": "grab the wheel to drive", "feature": "wireSteeringWheels" }
+  ],
+  "make-scene-transitions": [
+    { "ask": "fade to black when players teleport", "feature": "travelVeil" },
+    { "ask": "a portal to another area", "feature": "wireAreaTravel" }
+  ],
+  "make-sounds": [
+    { "ask": "add footstep and door sounds" },
+    { "ask": "the background music is too loud" }
+  ],
+  "measure-performance": [
+    { "ask": "the world stutters on Quest" },
+    { "ask": "what is making the frame rate drop" }
+  ],
+  "onboard-a-new-creator": [
+    { "ask": "I'm new to Unity, where do I start" },
+    { "ask": "set up this computer to build worlds" }
+  ],
+  "optimize-meshes-and-materials": [
+    { "ask": "too many draw calls" },
+    { "ask": "textures are too big" }
+  ],
+  "place-furniture-and-props": [
+    { "ask": "furnish this room" },
+    { "ask": "the chair is the wrong size" }
+  ],
+  "port-udon-behaviour": [
+    { "ask": "port my VRChat world" },
+    { "ask": "convert UdonSharp scripts" }
+  ],
+  "publish-a-world": [
+    { "ask": "is the world ready to upload" },
+    { "ask": "a board showing what's new in this version", "feature": "versionBoard" },
+    { "ask": "tell players in the room a new version is up", "feature": "watchForUpdates" }
+  ],
+  "set-up-creation-services": [
+    { "ask": "hook up ElevenLabs or Tripo for the agent" },
+    { "ask": "the agent can't reach Blender" }
+  ],
+  "share-state-and-sessions": [
+    { "ask": "show a menu only to the owner", "feature": "wireVisibility" },
+    { "ask": "my admin panel shows to everyone", "feature": "wireVisibility" },
+    { "ask": "save progress", "feature": "scoreServer" },
+    { "ask": "a leaderboard players can't cheat", "feature": "scoreServer" },
+    { "ask": "coins players stake and win", "feature": "creditLedger" },
+    { "ask": "give players XP", "feature": "wireXpRewards" },
+    { "ask": "players can overwrite keys only the host should write", "feature": "guardOwned" },
+    { "ask": "a player presses a button and the host decides", "feature": "wireRequests" },
+    { "ask": "who runs the game when the host leaves", "feature": "wireRoom" }
+  ],
+  "show-the-outdoors-through-windows": [
+    { "ask": "what players see out the windows" },
+    { "ask": "snow falling outside the window" }
+  ],
+  "start-a-world": [
+    { "ask": "make a new empty world project" },
+    { "ask": "what are the platform's hard limits" }
+  ],
+  "stay-current-with-the-sdk": [
+    { "ask": "is there a newer SDK" },
+    { "ask": "the SDK changelog came out, bump it" }
+  ],
+  "switch-the-world-look": [
+    { "ask": "switch between day and night", "feature": "wireEnvironment" },
+    { "ask": "fireworks for a party" }
+  ],
+  "test-in-play-mode": [
+    { "ask": "try it in the editor's Play mode" },
+    { "ask": "check this scene against the kit's rules" }
+  ],
+  "test-in-the-app": [
+    { "ask": "test it on my Quest" },
+    { "ask": "the agent should click around in the real app" }
+  ],
+  "test-multiplayer-locally": [
+    { "ask": "players see different things" },
+    { "ask": "test with several players on one computer" }
+  ],
+  "use-the-blender-pipeline": [
+    { "ask": "model a detailed prop in Blender" },
+    { "ask": "the FBX comes into Unity at the wrong scale" }
+  ],
+  "write-the-page-script": [
+    { "ask": "a timed event everyone sees", "feature": "runSharedEvent" },
+    { "ask": "a countdown that starts at the same time for everyone", "feature": "timesSharedEvent" },
+    { "ask": "say hello when someone joins", "feature": "watchJoins" },
+    { "ask": "a menu with buttons", "feature": "menu" },
+    { "ask": "a button that does something when pressed", "feature": "button" },
+    { "ask": "a settings panel with a slider", "feature": "slider" },
+    { "ask": "an on and off switch in a panel", "feature": "toggle" },
+    { "ask": "a panel that floats beside the player", "feature": "floatingPanel" },
+    { "ask": "a menu that turns to face players around a spot", "feature": "spotMenu" },
+    { "ask": "buttons in the radial menu", "feature": "radialMenu" },
+    { "ask": "a scoreboard that shows live numbers", "feature": "readout" },
+    { "ask": "a heading on a card that counts something", "feature": "title" },
+    { "ask": "a card of choices that opens and closes", "feature": "card" },
+    { "ask": "a shop with items to buy", "feature": "offerCard" },
+    { "ask": "show what the player is holding", "feature": "heldItemPanel" },
+    { "ask": "an info board with text that fits", "feature": "board" },
+    { "ask": "long player names overflow the board", "feature": "fitBoard" },
+    { "ask": "the words run into the board's painted frame", "feature": "boardCanvas" },
+    { "ask": "a web page board with rows of cards", "feature": "pageCardRow" },
+    { "ask": "menus in my world's own colours", "feature": "themeWith" },
+    { "ask": "text in the player's language", "feature": "pageWords" },
+    { "ask": "the game resets when the room was empty", "feature": "wireAliveStamp" },
+    { "ask": "players on different versions of the page in one room", "feature": "wireBuilds" },
+    { "ask": "pack shared state into a small record", "feature": "packRecord" },
+    { "ask": "late joiners see the game as it is now", "feature": "wireSnapshots" }
+  ]
+}

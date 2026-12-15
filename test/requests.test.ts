@@ -15,12 +15,12 @@ import {
   leave,
   linesSince,
   Network,
-  PLOT_PRICE,
+  SLOT_PRICE,
   type Player,
   REQUEST_TAG,
   reconnect,
   runAs,
-  START_GOLD,
+  START_COINS,
 } from "./support/fakeRoom.ts";
 
 const BUILD: BuildStamp = { id: "a1b2c3d", builtAt: 1_799_000_000_000, compatibility: 1, version: "1.0.0" };
@@ -39,10 +39,10 @@ async function roomOf(count: number): Promise<Network> {
   return network;
 }
 
-const press = (page: FakePage, plot: string, level = 1): Promise<void> => runAs(page, () => page.requests.send({ plot, level }));
+const press = (page: FakePage, slot: string, level = 1): Promise<void> => runAs(page, () => page.requests.send({ slot, level }));
 
-const servedTimes = (network: Network, plot: string, level = 1): number =>
-  network.served.filter((entry) => entry.endsWith(`:${plot}:${level}`)).length;
+const servedTimes = (network: Network, slot: string, level = 1): number =>
+  network.served.filter((entry) => entry.endsWith(`:${slot}:${level}`)).length;
 
 const requestsFrom = (page: FakePage) => (delivery: Delivery) => delivery.from === page && delivery.message.tag === REQUEST_TAG;
 
@@ -56,28 +56,28 @@ describe("requests to a steady host", () => {
     let dropsLeft = 1;
     network.drops = (delivery) => lost(delivery) && dropsLeft-- > 0;
     const from = elapsed();
-    await press(asker, "rose");
+    await press(asker, "a1");
     await advance(4000);
-    assert.equal(servedTimes(network, "rose"), 1);
+    assert.equal(servedTimes(network, "a1"), 1);
     assert.equal(linesSince(from, "hasn't appeared within 2 s").length, 1);
   });
 
   it("turns down the resend of a press whose answer was slow, as it names a state already reached", async () => {
     const network = await roomOf(2);
     const [host, asker] = [network.page(HOST.uid), network.page(ASKER.uid)];
-    network.stateDelays = (page, path) => (page === asker && path.startsWith("garden.plots") ? 3000 : 0);
-    await press(asker, "rose");
+    network.stateDelays = (page, path) => (page === asker && path.startsWith("game.slots") ? 3000 : 0);
+    await press(asker, "a1");
     await advance(6000);
-    assert.equal(servedTimes(network, "rose"), 1);
-    assert.equal(host.garden.turnedDown, 1);
+    assert.equal(servedTimes(network, "a1"), 1);
+    assert.equal(host.board.turnedDown, 1);
   });
 
   it("asks a host that keeps turning a press down only twice more", async () => {
     const network = await roomOf(2);
     const [host, asker] = [network.page(HOST.uid), network.page(ASKER.uid)];
-    await press(asker, "rose", 5);
+    await press(asker, "a1", 5);
     await advance(10_000);
-    assert.equal(host.garden.turnedDown, 3);
+    assert.equal(host.board.turnedDown, 3);
   });
 });
 
@@ -86,12 +86,12 @@ describe("requests while nobody hosts", () => {
     const network = await roomOf(2);
     const asker = network.page(ASKER.uid);
     asker.game.host = null;
-    await press(asker, "rose");
+    await press(asker, "a1");
     await advance(2000);
-    assert.equal(servedTimes(network, "rose"), 0);
+    assert.equal(servedTimes(network, "a1"), 0);
     asker.game.host = HOST.uid;
     await advance(2000);
-    assert.equal(servedTimes(network, "rose"), 1);
+    assert.equal(servedTimes(network, "a1"), 1);
   });
 
   it("made while the host is silent reach the next host exactly once", async () => {
@@ -99,11 +99,11 @@ describe("requests while nobody hosts", () => {
     const host = network.page(HOST.uid);
     cutOff(host);
     await advance(1000);
-    await press(network.page(THIRD.uid), "rose");
+    await press(network.page(THIRD.uid), "a1");
     await advance(15_000);
     reconnect(network, host);
     await advance(10_000);
-    assert.equal(servedTimes(network, "rose"), 1);
+    assert.equal(servedTimes(network, "a1"), 1);
     assert.ok(
       hostsSeen(network).every((uid) => uid === ASKER.uid),
       `hosts ${hostsSeen(network)}`,
@@ -115,9 +115,9 @@ describe("requests while nobody hosts", () => {
     const asker = network.page(ASKER.uid);
     asker.game.watchOnly = true;
     const from = elapsed();
-    await press(asker, "rose");
+    await press(asker, "a1");
     await advance(5000);
-    assert.equal(servedTimes(network, "rose"), 0);
+    assert.equal(servedTimes(network, "a1"), 0);
     assert.equal(linesSince(from, "this page only watches").length, 1);
   });
 });
@@ -126,9 +126,9 @@ describe("a crowded room", () => {
   it("serves 20 players pressing at once, each exactly once, within every cap", async () => {
     const network = await roomOf(20);
     const from = elapsed();
-    await Promise.all(network.livePages().map((page, index) => press(page, `plot${index}`)));
+    await Promise.all(network.livePages().map((page, index) => press(page, `slot${index}`)));
     await advance(5000);
-    for (let index = 0; index < 20; index++) assert.equal(servedTimes(network, `plot${index}`), 1);
+    for (let index = 0; index < 20; index++) assert.equal(servedTimes(network, `slot${index}`), 1);
     assert.equal(linesSince(from, "presses a second").length, 0);
   });
 });
@@ -139,7 +139,7 @@ describe("a troll", () => {
     const troll = network.page(ASKER.uid);
     const from = elapsed();
     for (let index = 0; index < 20; index++) {
-      await runAs(troll, () => troll.scene.OneShot({ tag: REQUEST_TAG, plot: `weed${index}`, level: 1 }));
+      await runAs(troll, () => troll.scene.OneShot({ tag: REQUEST_TAG, slot: `weed${index}`, level: 1 }));
       await advance(25);
     }
     await advance(2000);
@@ -152,7 +152,7 @@ describe("a troll", () => {
     const network = await roomOf(2);
     const troll = network.page(ASKER.uid);
     for (let index = 0; index < 20; index++) {
-      await runAs(troll, () => troll.scene.OneShot({ tag: REQUEST_TAG, pressId: "fixed", plot: `weed${index}`, level: 1 }));
+      await runAs(troll, () => troll.scene.OneShot({ tag: REQUEST_TAG, pressId: "fixed", slot: `weed${index}`, level: 1 }));
     }
     await advance(2000);
     assert.ok(network.served.length <= 8, `served ${network.served.length}`);
@@ -180,13 +180,13 @@ describe("a rough network", () => {
     host.stalled = false;
     await advance(15_000);
     assert.equal(new Set(hostsSeen(network)).size, 1, `hosts ${hostsSeen(network)}`);
-    const gardens = network.livePages().map(({ garden }) => JSON.stringify([Object.entries(garden.plots).sort(), garden.gold]));
-    assert.equal(new Set(gardens).size, 1, gardens.join(" | "));
-    const { plots, gold } = network.livePages()[0]!.garden;
-    const grown = Object.keys(plots);
-    assert.equal(gold, START_GOLD - PLOT_PRICE * grown.length);
+    const boards = network.livePages().map(({ board }) => JSON.stringify([Object.entries(board.slots).sort(), board.coins]));
+    assert.equal(new Set(boards).size, 1, boards.join(" | "));
+    const { slots, coins } = network.livePages()[0]!.board;
+    const grown = Object.keys(slots);
+    assert.equal(coins, START_COINS - SLOT_PRICE * grown.length);
     assert.deepEqual(
-      [...network.reachedHost].filter((plot) => !grown.includes(plot)),
+      [...network.reachedHost].filter((slot) => !grown.includes(slot)),
       [],
     );
     assert.ok(grown.includes("quiet"));
@@ -221,9 +221,9 @@ describe("a rough network", () => {
 
   it("serves a press once even when the asking page crashes right after pressing", async () => {
     const network = await roomOf(3);
-    await press(network.page(THIRD.uid), "rose");
+    await press(network.page(THIRD.uid), "a1");
     crash(network, THIRD.uid);
     await advance(5000);
-    assert.equal(servedTimes(network, "rose"), 1);
+    assert.equal(servedTimes(network, "a1"), 1);
   });
 });

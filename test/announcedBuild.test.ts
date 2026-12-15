@@ -73,13 +73,52 @@ describe("a build announced in the room", () => {
   });
 });
 
+describe("the live script's banner", () => {
+  it("is read even when the rest of the stream fails to cancel, with no rejection left unhandled", async (context) => {
+    context.mock.timers.enable({ apis: ["setInterval"] });
+    const unhandled: unknown[] = [];
+    const note = (reason: unknown): void => void unhandled.push(reason);
+    process.on("unhandledRejection", note);
+    context.after(() => process.off("unhandledRejection", note));
+    const banner = new TextEncoder().encode(`${buildBanner(UPLOADED)}\n`);
+    globalThis.fetch = (async () =>
+      ({
+        ok: true,
+        body: {
+          getReader: () => ({
+            read: async () => ({ value: banner, done: false }),
+            cancel: async () => {
+              throw new Error("the stream already failed");
+            },
+          }),
+        },
+      }) as unknown as Response) as typeof fetch;
+    const page = watchingPage();
+    await settle();
+    await settle();
+    assert.equal(page.notices[0]?.kind, "incompatible");
+    assert.deepEqual(unhandled, []);
+  });
+});
+
 describe("the line of hosts", () => {
+  const announced = (stamp: BuildStamp): AnnouncedBuild => ({ ...stamp, watchOnly: false });
+
   it("passes over an announcement above every compatibility this page can vouch for", () => {
-    const announced = (stamp: BuildStamp): AnnouncedBuild => ({ ...stamp, watchOnly: false });
     const builds = new Map([
       ["honest", announced(MINE)],
       ["forger", announced(FORGED)],
     ]);
-    assert.deepEqual(hostLine(builds, new Set(["honest", "forger"]), null, MINE.compatibility), ["honest"]);
+    assert.deepEqual(hostLine(builds, new Set(["honest", "forger"]), null, MINE), ["honest"]);
+  });
+
+  it("puts an announcement newer than the vouched build last, whatever it claims", () => {
+    const builds = new Map([
+      ["a-forger", announced({ ...MINE, builtAt: 9e15 })],
+      ["honest", announced(MINE)],
+    ]);
+    assert.deepEqual(hostLine(builds, new Set(["a-forger", "honest"]), null, MINE), ["honest", "a-forger"]);
+    const uploaded = { ...MINE, id: "uploaded", builtAt: 9e15 };
+    assert.deepEqual(hostLine(builds, new Set(["a-forger", "honest"]), null, uploaded), ["a-forger", "honest"]);
   });
 });

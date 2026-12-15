@@ -20,10 +20,10 @@ function watchedObject(): { object: BS.GameObject; move(): void; watched: () => 
 it("tells every watcher of a shared object when it moves", () => {
   const { object, move } = watchedObject();
   const heard: string[] = [];
-  watchTransform(object, [position], () => heard.push("garden"));
+  watchTransform(object, [position], () => heard.push("yard"));
   watchTransform(object, [position], () => heard.push("harbour"));
   move();
-  assert.deepEqual(heard, ["garden", "harbour"]);
+  assert.deepEqual(heard, ["yard", "harbour"]);
 });
 
 it("watches every property any watcher asked for", () => {
@@ -41,4 +41,28 @@ it("keeps the watchers of different objects apart", () => {
   watchTransform(second.object, [position], () => heard.push("second"));
   first.move();
   assert.deepEqual(heard, ["first"]);
+});
+
+it("stops telling a watcher that stopped, and keeps telling the rest", () => {
+  const { object, move } = watchedObject();
+  const heard: string[] = [];
+  const stopYard = watchTransform(object, [position], () => heard.push("yard"));
+  watchTransform(object, [position], () => heard.push("harbour"));
+  stopYard();
+  stopYard();
+  move();
+  assert.deepEqual(heard, ["harbour"]);
+});
+
+it("forwards nothing once the last watcher stops, and watches afresh for the next one", () => {
+  const { object, move, watched } = watchedObject();
+  const heard: string[] = [];
+  const stop = watchTransform(object, [position], () => heard.push("first"));
+  stop();
+  move();
+  assert.equal(heard.length, 0);
+  watchTransform(object, [rotation], () => heard.push("next"));
+  move();
+  assert.deepEqual(heard, ["next"]);
+  assert.deepEqual(watched(), [rotation]);
 });

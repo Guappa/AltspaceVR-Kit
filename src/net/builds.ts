@@ -1,3 +1,4 @@
+import { stateWriteProblem } from "../sdk/stateKeys.ts";
 import { type Store, sameStoredValue } from "../sdk/store.ts";
 import type { HostedRoom } from "./room.ts";
 
@@ -52,6 +53,8 @@ export function newerBuild(stamp: BuildStamp, than: BuildStamp): boolean {
   return stamp.id > than.id;
 }
 
+export const sameBuild = (left: BuildStamp, right: BuildStamp): boolean => !newerBuild(left, right) && !newerBuild(right, left);
+
 export interface AnnouncedBuild extends BuildStamp {
   // a page that can't follow the room's build announces it, so it never enters the line of hosts
   watchOnly: boolean;
@@ -84,11 +87,11 @@ export function hostLine(
   builds: ReadonlyMap<string, AnnouncedBuild>,
   room: ReadonlySet<string>,
   storedCompatibility: number | null = null,
-  // any page can write an announcement, so one above every compatibility this page can vouch for elects nobody
-  vouchedUpTo: number = Number.POSITIVE_INFINITY,
+  // any page can write an announcement, so one past the build this page can vouch for elects nobody ahead of a vouched one
+  vouched: BuildStamp | null = null,
 ): string[] {
   const sorted = [...room].sort();
-  const ceiling = Math.max(vouchedUpTo, storedCompatibility ?? 0);
+  const ceiling = Math.max(vouched?.compatibility ?? Number.POSITIVE_INFINITY, storedCompatibility ?? 0);
   const present = sorted.flatMap((uid) => {
     const announced = builds.get(uid);
     return announced && announced.compatibility <= ceiling ? [{ uid, announced }] : [];
@@ -96,11 +99,14 @@ export function hostLine(
   // a room of pages built before builds were announced still elects someone
   if (present.length === 0 && storedCompatibility === null) return sorted;
   const highest = Math.max(storedCompatibility ?? 0, ...present.map(({ announced }) => announced.compatibility));
+  const unvouched = (stamp: BuildStamp): number => Number(vouched !== null && newerBuild(stamp, vouched));
+  const order = (left: BuildStamp, right: BuildStamp): number => {
+    if (unvouched(left) || unvouched(right)) return unvouched(left) - unvouched(right);
+    return newerBuild(left, right) ? -1 : newerBuild(right, left) ? 1 : 0;
+  };
   return present
     .filter(({ announced }) => announced.compatibility === highest && !announced.watchOnly)
-    .sort((left, right) =>
-      newerBuild(left.announced, right.announced) ? -1 : newerBuild(right.announced, left.announced) ? 1 : 0,
-    )
+    .sort((left, right) => order(left.announced, right.announced))
     .map(({ uid }) => uid);
 }
 
@@ -117,8 +123,10 @@ export interface RoomBuilds {
   announce(): Promise<void>;
   announceWatchOnly(): Promise<void>;
   hostLine(): string[];
-  // the live script's build, read back from the server, which vouches for its compatibility as no announcement can
+  // the live script's build, read back from the server, which vouches for a build as no announcement can
   confirmLive(stamp: BuildStamp): void;
+  // the live script's build as last read back; null before the first read
+  liveBuild(): BuildStamp | null;
   storedCompatibility(): number | null;
   buildOf(uid: string): AnnouncedBuild | undefined;
   newestInRoom(): BuildStamp | null;
@@ -137,7 +145,7 @@ export async function wireBuilds(
 ): Promise<RoomBuilds> {
   let entries: Record<string, unknown> = {};
   let builds = new Map<string, AnnouncedBuild>();
-  let liveCompatibility = 0;
+  let live: BuildStamp | null = null;
   let mine: AnnouncedBuild | null = null;
   const listeners: (() => void)[] = [];
   const take = (value: unknown): void => {
@@ -148,7 +156,11 @@ export async function wireBuilds(
   const announceAs = async (entry: AnnouncedBuild): Promise<void> => {
     mine = entry;
     const me = game.me();
-    if (!me || (await store.share(`${buildsPath}.${me}`, entry, FEATURE)) || retrying || !store.shared) return;
+    const path = me ? `${buildsPath}.${me}` : null;
+    // a page that doesn't know its player yet announces once it does
+    if ((path && (await store.share(path, entry, FEATURE))) || retrying || !store.shared) return;
+    // the store refuses a key past the app's limits on every try, so only a write that could still land goes again
+    if (path && stateWriteProblem(path, entry)) return;
     retrying = true;
     setTimeout(() => {
       retrying = false;
@@ -166,11 +178,17 @@ export async function wireBuilds(
   return {
     mine: build,
     announce: () => announceAs({ ...build, watchOnly: mine?.watchOnly ?? false }),
-    announceWatchOnly: () => announceAs({ ...build, watchOnly: true }),
-    hostLine: () => hostLine(builds, game.room(), storedCompatibility(), Math.max(build.compatibility, liveCompatibility)),
-    confirmLive(stamp) {
-      liveCompatibility = Math.max(liveCompatibility, stamp.compatibility);
+    announceWatchOnly() {
+      const announced = announceAs({ ...build, watchOnly: true });
+      // this page leaves the line of hosts at once, not when its announcement comes back
+      for (const listener of listeners) listener();
+      return announced;
     },
+    hostLine: () => hostLine(builds, game.room(), storedCompatibility(), live ?? build),
+    confirmLive(stamp) {
+      live = stamp;
+    },
+    liveBuild: () => live,
     storedCompatibility,
     buildOf: (uid) => builds.get(uid),
     newestInRoom: () => newestOf(builds, game.room()),

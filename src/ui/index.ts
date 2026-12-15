@@ -26,3 +26,6 @@ export * from "./theme.ts";
 export * from "./title.ts";
 export * from "./toggle.ts";
 export * from "./pageBoards/index.ts";
+export * from "./words/catalog.ts";
+export * from "./words/language.ts";
+export * from "./words/pageWords.ts";

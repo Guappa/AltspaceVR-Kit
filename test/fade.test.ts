@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { cycleBlend, cyclePhase, heldFade, retargetFade, stepFade } from "../src/math/index.ts";
+import { cycleBlend, cyclePhase, heldFade, normalise, retargetFade, stepFade, vec } from "../src/math/index.ts";
 
 const pace = { tick: 0.25, maxStep: 0.5 };
 
@@ -48,4 +48,13 @@ it("blends round a loop of stops, reaching each one and closing back to the firs
   near(cycleBlend(stops, 0.5), [0, 1, 0]);
   near(cycleBlend(stops, 0.25), [0.5, 0.5, 0]);
   near(cycleBlend(stops, 1), [1, 0, 0]);
+});
+
+it("stays finite on a zero tick, a zero period, no stops and a zero vector", () => {
+  const fade = heldFade(0, 1);
+  retargetFade(fade, 1);
+  assert.equal(stepFade(fade, 1, 0.5, { tick: 0, maxStep: 0.5 }), 0);
+  assert.equal(cyclePhase(5000, 0, 0, 0.25), 0.25);
+  assert.deepEqual(cycleBlend([], 0.5), []);
+  assert.deepEqual(normalise(vec(0, 0, 0)), vec(0, 0, 0));
 });

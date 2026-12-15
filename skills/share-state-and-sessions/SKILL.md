@@ -1,9 +1,10 @@
 ---
 name: share-state-and-sessions
-description: "Use when a world shares more than a simple game: keys only the owner may write, server-run matches, private instances and room info, files a world saves, a clock every player agrees on, verifying who hosts, or keeping bots out."
+description: "Use when a world shares more than a simple game: keys only the owner may write, an owner-only admin panel or menu (shown only to the owner, an admin panel that shows to everyone), room-admin tools or tools for players the owner grants, hidden from everyone else (and from a private instance's creator), server-run matches, private instances and room info, world state every instance shares, XP rewards, saved progress, files a world saves, leaderboards and saves players can't fake or cheat (a score server of the world's own), play credits or coins players stake and win, secrets the server deals each player, a clock every player agrees on, verifying who hosts and who takes over when the host leaves, a player's press the host decides on, keeping bots out, or limiting how fast each player's requests are served."
 metadata:
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  category: "page"
+  sdk-checked: "4.0.45"
+  sdk-checked-on: "2026-12-12"
 ---
 
 # Share state and sessions
@@ -15,14 +16,285 @@ The SDK covers much of what a shared game needs; reach for these before building
 - **Matches:** a server-chosen host and roster for a round; a world that runs rounds can use them instead of electing
   its own host from space state.
 - **Private instances and `GetRoomInfo`:** a separate room for a party, and which room this is, whether this player
-  owns the world (`world.isOwner`) and how many it holds. The kit's `ownsWorld` reads `GetRoomInfo` first.
-- **World files:** data a world saves beyond space state's lifetime (see Saving Data).
-- **A shared clock:** the Sync Loop and the multiplayer overview's shared clock give every player the same time; prefer
-  it to a clock each page builds from `Date.now()`.
+  owns the world (`world.isOwner`) and how many it holds. The kit's `ownsWorld` reads `GetRoomInfo` first; who sees
+  an admin panel in which room is under Owner-only and room-admin tools, below.
+- **World state:** values every instance of the world agrees on, the public one and its overflows (an event's title,
+  whether the stage is open), where space state is one room's. A game's own state stays in space state; world state is
+  app only, so a page reads `worldStateJson` or the `world-state` event while it is unavailable rather than retrying,
+  and prefixes its keys with the world's own name
+  ([World State](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/user-multiplayer.md)).
+- **XP rewards:** event keys the page grants, with what each pays set on altvr.app; under XP rewards, below.
+- **World files:** data a world saves beyond space state's lifetime; what they hold and what they can't is under World
+  files, below.
+- **A shared clock:** the Sync Loop and the multiplayer overview's shared clock give scene components and graphs the
+  same time; a page has none, so it times events by send stamps
+  ([write-the-page-script](../write-the-page-script/SKILL.md), Shared time).
 - **Verifying a host or a role:** World Roles' signed tokens are the proof; `isOwner`, `isAdmin` and `isSpaceAdmin` come
   from each player's own app and are fit only for what a page shows.
+- **Rate limits:** the host serves each player only so many requests a second (a small budget per player that refills
+  over time) and drops the rest, since anyone can send one-shots at any rate from the console
+  ([Roblox's security tactics](https://create.roblox.com/docs/scripting/security/security-tactics) make the same point
+  for remote calls). The page also debounces its own buttons, which spares honest players a double press but protects
+  nothing; the host's limit is what holds.
 - **Agents in the app:** an app started with `-mcp` plays as an agent; check the AI Agents page for how worlds and
   spaces treat one before testing with it.
+
+## Owner-only and room-admin tools
+
+A private instance's creator is that room's admin (`isAdmin`, `isSpaceAdmin`) but not the world's owner
+([Private Instances](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/private-instances.md),
+Which room am I in?). A panel shown on `isSpaceAdmin` therefore appears for any player who creates a private instance.
+Decide per tool whose it is:
+
+- **The world's owner** (`who: "owner"`, from `world.isOwner`): the world's settings, a reset of what every visitor
+  shares, anything a party's creator must never reach. The owner sees it in every instance.
+- **The room's admins** (`who: "roomAdmins"`, from `isAdmin`): running this room's round, a start or kick button,
+  whatever a party's creator may do in their own room. The owner and moderators count everywhere, a creator only inside
+  their instance.
+- **Players the owner grants** (`who: "granted"`): a light desk, a DJ booth, a stage's controls the owner hands to
+  helpers. The owner sees it too. `wireGrants(store, path, visibility)` passes the granted uids to
+  `visibility.setGranted(uids)`, the list already there and every change, read from a protected key (above), so a
+  player can't grant themselves; nobody but the owner sees it before that list arrives.
+- **A server-checked role** ([World Roles](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/world-roles.md)):
+  whatever must hold against a modified app (a save, a licence, credits). Showing the tool is still the page's job.
+
+The page wires one list with `wireVisibility` (`altspacevr-kit/features`), each object with who sees it and where:
+
+```ts
+const visibility = await wireVisibility(scene, [
+  { name: "ownerPanel", object: "Admin/OwnerPanel", who: "owner" },
+  { name: "startRound", object: startRoundButton, who: "roomAdmins", where: "private" },
+]);
+```
+
+A private instance's creator then sees the start button in their room and never the owner's panel; the owner sees
+both in a private instance and the panel in the public one. Every object is hidden as soon as the page wires it and
+stays hidden until the app names the room (and, for a granted rule, until the grants arrive), so nothing shows to the
+wrong player in between; the list is read again on each join and reconnect.
+
+- **Play mode:** there is no room there, so every rule stays hidden. Pass `{ playMode: "shown" }` to see them while
+  testing in the editor; an app too old for room info answers like Play mode, so drop it before publishing.
+- **Admin objects start active.** One saved inactive never reaches the page, by path or directly, so it can't be
+  shown; expect a brief flash before it's hidden.
+- **Showing is not permission.** A modified app can show itself any object. The host carries out an owner's request
+  only when its one-shot's `fromAdmin` holds (it is the owner's alone), and the world's server only with a verified
+  role token. A private instance's creator has no such proof, so a room-admin tool only does what the room would let
+  any player there do.
+
+## XP rewards
+
+A world sends only an event key, and a rule on altvr.app decides what it pays
+([XP](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/xp.md)). App only: SDK Play mode never
+loads a status. The altvr.app admin page offers, per key, the XP, the period, the payouts and the title of the toast
+players see when it pays, so the page shows no toast of its own for the payout.
+
+**Wiring the keys in the world is only half of it.** A key pays nothing until an admin on the platform's side links XP
+hooks to the world and writes a rule for that key; until then its status `state` is `"none"` and `canEarn(key)` stays
+false. Send the platform team the world and its key list, and check every key reads other than `"none"` in the app
+before relying on it.
+
+- The page uses `wireXpRewards(scene, room, keys, { onWeeklyLimitReached })` (`altspacevr-kit/features`) with every key
+  the world grants. It names them all to the app, keeps the newest status (a status event outranks the first reply),
+  and gives `grant(key)`, `canEarn(key)`, `status()` and `onStatus`. A page that only watches sends nothing.
+- XP goes to the player whose client sends the grant: a personal reward on the page of the player who did it, a shared
+  moment on every page present. A reward for finishing a whole game pays only players present for a share of it:
+  `roundsHeldHere()` counts the rounds this page saw finish in the current game.
+- Players see each key as its own line on altvr.app, so we recommend a few clear goals (a round won, a game finished, a
+  secret found) rather than many near-identical keys.
+- The scene holds one Grant XP for every key: `Tools/AltspaceVR-Kit/Add the XP rewards holder`, or
+  `AltspaceVRKit.XpRewardsHolder.Add()` through MCP, adds it with a BS Object Id. Its cooldown counts every key the
+  component sends together, so a second key at the same moment would be dropped; the tool sets it to 0 and the page
+  holds each key apart from its own last grant instead.
+- Show a reward only while `canEarn` holds, and say so when the weekly limit is reached rather than paying nothing.
+- Tell each player where they stand from their own status: each key's `state` and `resetsAt` say whether it pays now,
+  is used up until a time (`"claimed"`), or pays only later (`"not_yet"`), and the weekly limit says when they have
+  earned all they can this week:
+
+  ```ts
+  rewards.onStatus((status) => {
+    if (status.xpLimitReached) return say(TEXT.xp.weekDone);
+    const found = status.keys.found_secret;
+    if (found?.state === "claimed") say(TEXT.xp.foundAlready(found.resetsAt));
+  });
+  ```
+
+  The app's own toast suits these lines, and nudges as a player nears a reward: `scene.ShowToast(text, { timeout,
+  delay, color })` shows on the calling player's page only
+  ([Showing a Toast](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-api.md#showing-a-toast)).
+
+## World files
+
+`BS.PersistFileBridge` keeps named text files with the published world, through uploads, until the owner replaces or
+removes them ([Saving Data](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/saving-data.md),
+World files). They suit what the owner sets up and everyone then sees: a furniture layout, the world's settings, a
+board the owner curates. They don't hold players' own progress:
+
+- Only the owner and SideQuest staff can write one, signed in; every other player's save is refused whatever the page
+  does. Ask `info(scene)` before offering a save button, and say `reason` when it is false.
+- Everyone can read every file at the world's address, so nothing secret goes in one.
+- A page that writes a file for the room (a board merged from what players' pages report) writes what any modified page
+  told it; a score that matters goes through the world's own server (below).
+- Files exist only in the published world: SDK Play mode refuses every call, so a page falls back to its defaults there.
+- Each save is an upload that replaces the whole file, so save on a change, debounced, never per frame; a failed save
+  leaves the last one in place. A large file loads faster fetched from its address than through `get`.
+- Names are short words of letters, digits, `_` and `-`; the SDK's page lists the names its own tools keep, which a world
+  never uses.
+
+A player's progress between visits is the world's own server (Scores and saves, below) or, for a convenience that may
+be lost, device storage.
+
+## A host on a server
+
+A page-hosted game ([write-the-page-script](../write-the-page-script/SKILL.md)) can't hold against a cheater who is the
+host. A world where that matters (competitive scores, rewards other players see) can host on a server instead: an
+altspace.js bot (altvr.app/bots; Node 22 with the WebRTC add-on, so a VM or server, not Workers) signs in as a
+moderator, joins each live room, runs the game headless as the permanent host and writes protected keys no player can,
+with pages as viewers that fall back to hosting among themselves when it's down. Costs: a server, one bot per room
+instance, a visible extra member, and a headless host runtime in the kit. Start with a spike: a bot joins a test world,
+reads the state, writes a protected key and sends a one-shot.
+
+## Scores and saves players can't fake
+
+A board or a save the page writes itself (space state, a world file) holds whatever a modified page sends. Where a
+score or progress matters to other players, the page proves who its player is and a server of the world's own works
+the results out:
+
+- The page uses the kit's `scoreServer` (`altspacevr-kit/features`): each request fetches a nonce from the server,
+  asks the app for a role token carrying it and sends the token; `submitRun` with a run id made once per run
+  (`newRunId`, or `startRun` for a replayed game, which also hands the page the server's seed to play),
+  `readBoard` with the player's own place, `loadSave` and a debounced `save` that tells the player when a save didn't
+  keep and sends it again only when the fault may pass (the server unreachable, busy or failing). In SDK Play mode it logs once that there is no token and the game plays on
+  ([World Roles](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/world-roles.md) says why).
+- The server is the kit's `template/score-server/`, copied from the kit's repository at the pinned tag into the world's
+  repo. The world lists its games in `src/games.ts`: bounds per game (most per run, runs a minute, gain a day) and, for
+  a deterministic game, a `replay(seed, inputs)` run against the seed the server issued, whose score wins over the
+  page's. Its README has the endpoints and the deploy steps.
+- Any of three hosts runs it, with the same endpoints and checks: Cloudflare (a Worker with one Durable Object per
+  world), Bonto (the Node host as an app; a sleeping app wakes on its next request) or a VPS or machine of the
+  creator's own (the README's "Run it on any host").
+- A run's inputs prove the score they make, not that a person played them, so a replayed game keeps its bounds too.
+- Board names are whatever players call themselves: the server strips control and bidi characters, and the page shows
+  them as plain text, never as HTML or rich text.
+
+Saves the server checks, when a world wants it: the page checks what it can, the server decides.
+
+- A slot the world doesn't list keeps whatever the page sends, as before. To have the server judge a slot, list it in
+  the server's `src/world/saves.ts` with a `check`, written by the world or combined from `saveRules.ts`:
+  `onlyGrows` (an older save sent again can't roll a value back), `numberWithin`, `mostBytes`, and `boundedGain`
+  (below). The server refuses an implausible save with the world's reason and keeps the one it had; the page tells the
+  player and goes on from it.
+- `src/world/` is pure and imports nothing outside itself, so the page can keep a byte-for-byte copy and run the same
+  check before it saves; `npm run check:world` in the server fails when the copies drift.
+- `loadSave` answers `savedAt` (when the slot was last kept, null for a new player) and `now`, both from the server's
+  clock, for any rule that needs to know how much time passed; never take that from the device, which a player can
+  wind forward.
+
+Choosing how a board ranks: pick what fits the world, there is no one shape.
+
+| Option | How it works | Pick it when |
+| --- | --- | --- |
+| Runs the server replays | The page submits a run, the server replays it from its seed (`submitRun`, `readBoard`). | A game round is deterministic from a seed and inputs. |
+| Scores from active play | A board's function reads only what the player did while present from their latest kept save. | Progress happens only while playing and the save carries it. |
+| Scores from saves | A slot's `boards` in `src/world/saves.ts` score each player's latest kept save with the world's own function; no page-sent number reaches it. | There is no run to replay, and the save is the record. |
+| Scores from saves, projected | As above, with `projected` adding the rate times time away, to the world's cap, when the list is rebuilt. | Progress keeps growing while a player is away and the board should show it. |
+
+Save boards in any form: reading one (`readSaveBoard`) takes no token and costs no write. The server rebuilds the top
+list from every save at most every five minutes and answers from memory between, with `refreshedAt`. A player's own
+rank and score come back with each save (`onSaved`), so the page never reads the board for itself.
+
+If progress grows while a player is away (optional):
+
+- Nothing runs while the player is gone: no background worker ticks their progress. When they return, the page works
+  out what they earned from `now - savedAt`, capped by the world, and saves straight away, so the same absence isn't
+  paid twice.
+- The slot's `boundedGain` check refuses a save that gains faster than the world's rate times the server time since the
+  last save (capped). Its allowance is only what a first save may start at, so repeated saves at one moment gain
+  nothing.
+
+```ts
+const MOST_AWAY_MS = 8 * 60 * 60 * 1000;
+const loaded = await scores.loadSave("progress");
+if (loaded.ok) {
+  const { data, savedAt, now } = loaded.value;
+  const awayMs = savedAt === null ? 0 : Math.min(now - savedAt, MOST_AWAY_MS);
+  progress.restore(data);
+  progress.grow(awayMs);
+  scores.save("progress", progress.state());
+}
+```
+
+Security on every host, the Worker included:
+
+- HTTPS only, and CORS locked to the world's own address.
+- Verify the role token on the server, as
+  [World Roles](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/world-roles.md) says, and take
+  the player only from it; a role or a player the page names proves nothing.
+- Limit how fast each player and each address is served: the template limits runs per player, and requests per
+  address on both hosts (a Workers rate-limiting binding, or a token bucket on Node).
+- Secrets (the template's `NONCE_SECRET`, signing keys, API keys) live in the host's environment, never in the page or
+  the repo.
+- Validate and size-cap every input, and count each run id once, so a retry never counts twice.
+- Log no tokens or personal data, and back up the board and save data regularly (the Durable Object's storage, or the
+  Node host's `DATA_DIR`).
+
+## Play credits
+
+Credits a page keeps (its own storage, space state, a self-reported board) are whatever a modified page writes, and a
+device reset hands out a fresh balance. A world with stakes and payouts (a wheel, a toss, a table's pot) keeps every
+balance on its score server instead:
+
+- The page uses `creditLedger(scene, { url })` (`altspacevr-kit/features`): `balance()` (the balance, top-ups left or
+  `"off"`, and every game's odds), `topUp()`, `round(game)`, `stake({ game, roundId, pick, amount })` and
+  `settle(game, roundId)`. Rounds are the server's: the table's host calls `round` and puts the `roundId` and
+  `closesAt` in its record; the round takes stakes until `closesAt` (the game's `stakeSeconds`) and settles only after
+  it, so no staker closes a round early and nobody stakes on a round the server never issued. Each player settles
+  their own stake once the window ends. The server takes a stake and pays a settle once per player and round, so a page
+  resends either after a fault and nothing moves twice, a restart included. A round's outcome is drawn once, on the
+  first settle after the window, the same for every player in it.
+- A stake nobody settles within 30 days of its round closing is dropped with its credits, so a page settles every
+  stake it made, on its next visit if it left mid-round. A stake on a pick or outcome the world later takes out of the
+  game is refunded whole.
+- The world lists its games in the template's `src/ledger.ts`, each a stake window and an outcome table (a weight, and
+  what a stake on it pays), which the server draws from with the platform's own random source, so the odds a page shows
+  are the odds played. The server stops on rules that break its checks and names the one.
+- An outcome a page decides can't be settled honestly: a payout the page reports is whatever a modified page says. Put
+  the outcome on the server, as an outcome table or a replayed game, or keep credits out of that game.
+
+Responsible design, which the template keeps in code where it can:
+
+- **Play credits only.** The ledger has no route that buys, sells, sends or cashes out credits (`LEDGER_ROUTES`, which
+  a kit test pins), and none takes a balance from the page. A world built on it adds no purchase, real money,
+  cryptocurrency or wallet, and gives nothing of value for credits.
+- **Odds shown.** Every game's chance and average return come with the balance and with each stake; show them beside
+  the stake, in the player's language ([write-the-page-script](../write-the-page-script/SKILL.md), Words in the
+  player's language).
+- **Top-ups capped.** One is there only below the world's floor, counting credits on unsettled stakes, and only so many
+  in any 24 hours; every balance has a ceiling, so nobody hoards a fortune to show off.
+- **No pressure by default.** No near-miss teasing, no big-win announcements to the whole world, no board ranked by
+  balance (rank wins or skill if anything), and an age and content note on a plaque where the theme is chance, never a
+  pop-up that forces itself on a player.
+- The SDK docs link no platform policy on games of chance; read SideQuest's own terms before publishing one.
+
+## Secrets the server deals
+
+Hidden hands or roles nobody but their holder may see, the table's host included, come from the score server: the
+page uses `serverDeals(scene, { url })`. Each seated page publishes its `account()` (in its seat request or its user
+state); the table's host calls `start(game, roster)`, one roster entry a seat (that seat's account, or null), and puts
+the `dealId` it gets in the table's record. `items(game, dealId, seat, count?)` deals this player's seat from the pile
+the server shuffled for that deal, only to the account the roster names, and answers the same on every ask, more as
+`count` grows; `show(game, dealId)` shows the player's seat at the end, and `shown(game, dealId)` reads every shown
+seat from the server, so no page can fake another's. The world lists its piles in the template's `src/deals.ts`,
+each with `mostDraw`, the most one ask adds past the hand. The limits:
+
+- The server caps how many items an ask draws and a seat holds; which turn may draw is the game's, so the table's
+  rules decide when a seat asks.
+- The roster is only as honest as what the pages publish and the host sends. A page publishing another account's id
+  only leaves its own seat undealt; a host naming its own second account in a player's seat has that player refused
+  with `not-your-seat`, so a page refused its own seat says the deal isn't fair rather than playing it.
+- The rules that read the hands (who won) still run where the world puts them; on a page, a modified page can lie
+  about them, so show every hand at the end and let each page judge from what the server shows.
+- Whoever runs the server can read every deal. A game where the dealing player may know every hand can seal them
+  without a server ([build-a-board-game](../build-a-board-game/SKILL.md), Seats, turns and tables).
 
 ## SDK docs
 
@@ -34,4 +306,6 @@ The SDK's own pages are the source of truth for component fields, limits and API
 - [javascript-api/saving-data.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/saving-data.md)
 - [javascript-api/world-roles.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/world-roles.md)
 - [multiplayer/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md)
+- [javascript-api/user-multiplayer.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/user-multiplayer.md)
+- [javascript-api/xp.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/xp.md)
 - [reference/ai-agents-mcp.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/ai-agents-mcp.md)

@@ -29,8 +29,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           LATEST: ${{ steps.report.outputs.latest }}
         run: |
-          title="SDK update: $LATEST"
-          found=$(gh issue list --state all --label sdk-update --search "in:title \"$title\"" --json title --jq ".[] | select(.title == \"$title\") | .title" | head -n 1)
+          export TITLE="SDK update: $LATEST"
+          found=$(gh issue list --state all --label sdk-update --search "in:title \"$TITLE\"" --json title --jq '.[] | select(.title == env.TITLE) | .title' | head -n 1)
           if [ -n "$found" ]; then echo "An issue for $LATEST exists already."; exit 0; fi
           gh label create sdk-update --description "A newer creator SDK to bring the skills up to" --force
-          gh issue create --title "$title" --label sdk-update --body-file sdk-release.md
+          gh issue create --title "$TITLE" --label sdk-update --body-file sdk-release.md

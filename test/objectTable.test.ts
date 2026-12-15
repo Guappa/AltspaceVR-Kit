@@ -86,16 +86,16 @@ it("finds an object's children in the object table, whether the app hands the pa
 
 it("names an object by its full path from the table and lists a holder's family under it", () => {
   const objects: Record<string, BS.GameObject> = {
-    "1": { name: "Garden", unityId: 1, parent: "0" } as BS.GameObject,
+    "1": { name: "Yard", unityId: 1, parent: "0" } as BS.GameObject,
     "2": { name: "Lamps", unityId: 2, parent: "1" } as BS.GameObject,
     "3": { name: "Lamp", unityId: 3, parent: "2" } as BS.GameObject,
     "4": { name: "LampsSpare", unityId: 4, parent: "1" } as BS.GameObject,
   };
   const scene = { objects } as unknown as BS.Scene;
-  assert.equal(objectPath(scene, objects["3"]!), "Garden/Lamps/Lamp");
+  assert.equal(objectPath(scene, objects["3"]!), "Yard/Lamps/Lamp");
   assert.deepEqual(
-    objectsUnder(scene, "Garden/Lamps").map((entry) => entry.path),
-    ["Garden/Lamps", "Garden/Lamps/Lamp"],
+    objectsUnder(scene, "Yard/Lamps").map((entry) => entry.path),
+    ["Yard/Lamps", "Yard/Lamps/Lamp"],
   );
 });
 

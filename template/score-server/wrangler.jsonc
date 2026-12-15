@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "score-server",
+  "main": "src/cloudflare/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "vars": {
+    // the world's id, from GetRoleToken's worldId or BS.PersistFileBridge.info(scene)
+    "WORLD_ID": "0",
+    // the world's page origin, https://<address>.<world host>, no trailing slash or path: the only origin allowed to call; replace the placeholder
+    "WORLD_ORIGIN": "https://my-world.example"
+  },
+  // NONCE_SECRET is a secret, not a var: `npx wrangler secret put NONCE_SECRET` (and a line in .dev.vars for `wrangler dev`)
+  "ratelimits": [
+    {
+      // requests per address the Worker passes to the Durable Object; namespace_id is any number unique in the account
+      "name": "ADDRESS_LIMIT",
+      "namespace_id": "1001",
+      "simple": { "limit": 120, "period": 60 }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "SCORE_KEEPER", "class_name": "ScoreKeeper" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ScoreKeeper"] }]
+}

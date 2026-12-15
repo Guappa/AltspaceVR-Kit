@@ -11,6 +11,50 @@ export const TEXT = {
     otherBuild: (stampName: string): string =>
       `Scene: this page was built for the scene that carries "${stampName}", and the loaded one doesn't (the app keeps a built scene cached for a few minutes after an upload, or the scene generator didn't run before the build). Rejoin in a few minutes; if it stays, stamp the scene with the world's generator, rebuild the page and upload both.`,
   },
+  sceneExport: {
+    otherFormat: (found: number, expected: number): string =>
+      `Scene export: the page's sceneExport module is format ${found} and this kit reads format ${expected}, so its objects can't be trusted. Rerun the export from the kit's Unity tools at the same tag the page pins (Tools > AltspaceVR-Kit > Export scene objects to the page) and rebuild the page.`,
+    unknownKind: (name: string, kind: string): string =>
+      `Scene export: "${name}" has kind "${kind}", which the page can't bind. Fix the marker's kind in Unity and rerun the export rather than editing the generated file.`,
+    badPose: (name: string): string =>
+      `Scene export: "${name}" carries a position or rotation that isn't a finite number, so the file was edited by hand or written by another tool. Rerun the export from Unity.`,
+    unsorted:
+      "Scene export: the objects aren't sorted by name, so the file wasn't written by the kit's export and its diffs won't read cleanly. Rerun the export from Unity rather than editing the file.",
+    sharedName: (name: string): string =>
+      `Scene export: two objects are named "${name}", so one(name) can't tell them apart. Give one marker its own name in Unity and rerun the export.`,
+    sharedPath: (path: string): string =>
+      `Scene export: two entries point at "${path}", so the page would bind both names to one object. Rerun the export from Unity, which refuses that.`,
+    notExported: (name: string): string =>
+      `Scene export: the page asks for "${name}", which the export doesn't hold (renamed or unmarked in Unity since). Mark the object again or change the page's name, then rerun the export.`,
+    missingObject: (name: string, path: string): string =>
+      `Scene export: "${name}" is exported at "${path}", and the loaded scene has no object there carrying a BS Object Id. The scene changed after the export, or the object is switched off at load: rerun the export from Unity, rebuild the page and upload both.`,
+    missingAtRuntime: (missing: number, total: number, firstPath: string, sceneFile: string): string =>
+      `Scene export: ${missing} of ${total} exported objects aren't in the loaded scene, the first at "${firstPath}" (exported from ${sceneFile}). The scene changed since the export, or the app still has the previous upload cached: rerun the export, rebuild and upload both, and rejoin in a few minutes.`,
+    ambiguousObject: (name: string, path: string): string =>
+      `Scene export: "${name}" is exported at "${path}", and more than one object in the loaded scene sits at that path carrying a BS Object Id, so the page won't guess which is meant. The scene changed after the export, which refuses a shared path: rename one in Unity, rerun the export, rebuild the page and upload both.`,
+    ambiguousAtRuntime: (ambiguous: number, total: number, firstPath: string, sceneFile: string): string =>
+      `Scene export: ${ambiguous} of ${total} exported objects share their path with another object in the loaded scene, the first at "${firstPath}" (exported from ${sceneFile}), so the page binds none of them. The scene changed since the export, or the app still has the previous upload cached: rerun the export, which names the clash, rebuild and upload both, and rejoin in a few minutes.`,
+  },
+  placement: {
+    moveFailed: (name: string, reason: string): string =>
+      `Object ${name}: the app wouldn't move it (${reason}), so it stays where it was until the next move. Check it carries a BS Object Id and isn't removed from the scene, then rejoin.`,
+  },
+  shows: {
+    badStart: (startedAt: number): string =>
+      `Show: its start (${startedAt}) isn't a time in milliseconds, so there is no moment to play from. Pass timelineStartedAt's result, built from a record whose stampedAt is Date.now() and whose leadSeconds is a number.`,
+  },
+  checks: {
+    bundleMissing: (bundlePath: string): string =>
+      `Build stamp (optional report): no page bundle at ${bundlePath}, so its build stamp wasn't checked. Build the page (npm run build in page/) or pass the path of the script.js the Builder uploads.`,
+    bundleUnstamped: (name: string, firstLine: string): string =>
+      `Build stamp (optional report): ${name} starts with "${firstLine.slice(0, 60)}" rather than the kit's build banner, so a copy of this page a player still runs from cache can't tell it is stale: it keeps hosting beside the new upload and takes requests meant for it, and watchForUpdates never asks its players to rejoin. Have the world's build script write buildBanner(stamp) as the bundle's first line, with a new id and builtAt each build (docs/page-package.md, Each build knows itself), then build again.`,
+    bundleStampUnreadable: (name: string, firstLine: string): string =>
+      `Build stamp (optional report): ${name} starts with a build banner whose stamp doesn't read ("${firstLine.slice(0, 80)}"), so pages treat it as unstamped and a stale cached copy can keep hosting. A stamp needs an id of 1 to 64 characters, builtAt as a number and compatibility as a whole number: write it with buildBanner(stamp) and build again.`,
+    kitFeatureReimplemented: (lines: readonly string[]): string =>
+      `Kit features (optional report): ${lines.length} line(s) hand-roll what a kit feature already does (an owner check beside SetActive, a one-shot request loop that writes shared state), which misses what the feature handles: a room not yet known, a private instance's creator, a host that changes, lost or repeated presses. Open the skill named on the line and use the feature from the entry named (wireVisibility for who sees an object, wireRequests for presses the host decides). A line that is right as it is takes a "kit-feature-exception: <why>" comment.\n${lines.map((line) => `  ${line}`).join("\n")}`,
+    deviceClockTiming: (lines: readonly string[]): string =>
+      `Shared clock (optional report): ${lines.length} line(s) share or schedule a time read off this device's clock (Date.now, performance.now, new Date), which can be seconds or minutes off another player's, so players fall out of step or skip the event. Pages have no shared clock: time a one-off event with the kit's shared-event record (newSharedEvent, onMyClock, runSharedEvent; write-the-page-script, Shared time), and run a loop every player sees in the scene on Sync Loop or Spline Clock Rider. A line that is right as it is takes a "shared-clock-exception: <why>" comment.\n${lines.map((line) => `  ${line}`).join("\n")}`,
+  },
   store: {
     retrying: (feature: string, path: string): string =>
       `${feature}: the server is limiting writes to "${path}" (rate_limited); the latest value waits and retries while this page may still write it. Give the connection a moment to catch up.`,
@@ -22,6 +66,26 @@ export const TEXT = {
       `${feature}: no shared state here (Play mode without local multiplayer), so "${path}" changes on this client only.`,
     unavailable: (reason: string, keptLocally: string): string =>
       `Shared state unavailable (${reason}), so ${keptLocally} stay on this client.`,
+    keyRefused: (feature: string, path: string, problem: string): string =>
+      `${feature}: "${path}" is not a key the app accepts (${problem}), so this write is dropped here and on every page, and further writes to it are dropped without another line. Build the part from keyPart(text), which turns text too long for a part into the same short hash on every page, and keep the original in the value.`,
+  },
+  stateKeys: {
+    emptyPart: "a dotted part is empty, from a doubled or trailing dot or an empty name",
+    prototypePart: (part: string): string =>
+      `the part "${part}" names a JavaScript object's prototype, which every page would read back as part of every object; pass a player-chosen name through keyPart`,
+    partTooLong: (part: string, limit: number): string =>
+      `the part "${part}" has ${part.length} characters, over the ${limit} a part may hold`,
+    encodedPartTooLong: (part: string, bytes: number, limit: number): string =>
+      `the part "${part}" holds characters the app encodes and takes ${bytes} UTF-8 bytes, over the ${limit} such a part may hold`,
+    tooManyParts: (count: number, limit: number): string => `the key has ${count} dotted parts, over the ${limit} a key may hold`,
+    unpairedSurrogate: (part: string): string =>
+      `the part "${part}" holds half of a UTF-16 surrogate pair, which the app cannot encode apart from any other half`,
+    keyTooLong: (length: number, limit: number): string =>
+      `the key takes ${length} characters as the app sends it (a part with characters outside A-Z a-z 0-9 _ - @ goes as ':' and the base64url of its UTF-8, a third longer), over the ${limit} a whole key may hold`,
+  },
+  savedChoices: {
+    resetNotCount: (key: string, field: string, value: unknown): string =>
+      `savedChoices "${key}": resetAt.${field} is ${String(value)}, not a whole count. resetAt names the settings version at which saved choices of a field reset, so give it a whole number, one above the highest version used so far (2 for the first reset).`,
   },
   requests: {
     choosingHost: "Requests: the room is still choosing who runs the game; this press goes to them once they're chosen.",
@@ -29,13 +93,57 @@ export const TEXT = {
     resent: (seconds: number): string =>
       `Requests: what a press asked for hasn't appeared within ${seconds} s (a lost message or a slow host), so it goes to the host again.`,
     tooMany: (name: string, uid: string, perSecond: number): string =>
-      `Requests: ${name} (${uid}) is sending more than ${perSecond} presses a second, faster than the world's own pages pace them; the host drops the extra ones and logs this once.`,
+      `Requests: ${name} (${uid}) is sending more than ${perSecond} presses a second, faster than the world's own pages pace them; the host drops the extra ones and logs this once until they go quiet.`,
     watchOnly:
       "Requests: this page only watches, as the world was updated to a build it can't play along with; rejoin the world to play.",
+  },
+  pools: {
+    effectFailed: (name: string, reason: string): string =>
+      `Effect ${name}: the app wouldn't switch it on or off (${reason}), so this burst may not show, or may stay on until the pool comes round to it again. Check it carries a BS Object Id and is switched on in the scene at load.`,
+    soundFailed: (name: string, reason: string): string =>
+      `Sound ${name}: the app wouldn't move the pooled source (${reason}), so this sound wasn't played. Check the source carries a BS Object Id, and the page's capabilities line for missing placement or sound members.`,
+  },
+  surfaces: {
+    failed: (name: string, reason: string): string =>
+      `Surface ${name}: the app turned down its movement change (${reason}), so players move there as on ordinary ground. Set "Scripts may change physics" to Any script on the world's altvr.app page, or use a BS Settings Zone in the scene, then rejoin.`,
+  },
+  comfort: {
+    label: "Comfort settings",
+    watcherFailed: (reason: string): string =>
+      `Comfort settings: one part of the world threw while taking a player's new choices (${reason}), so that part may still follow the old ones; the rest were told. Look for the watch callback that throws in the page's own code.`,
+  },
+  presence: {
+    recheckFailed: (name: string, reason: string): string =>
+      `Zone ${name}: the app wouldn't switch it off and on to find a player already standing in it (${reason}), so one standing there counts only once they step out and back in. Check the zone's BS Object Id, then rejoin.`,
   },
   roles: {
     noToken: (reason: string): string =>
       `Role: the app gave this page no role token (${reason}; a guest, SDK Play mode or a space still loading gets none), so this player isn't taken as the world's owner here. The owner's controls show in the published world, signed in to SideQuest.`,
+  },
+  scores: {
+    // the app's own words when SDK Play mode refuses a role token, which the page reads to tell Play mode apart
+    appPlayModeWords: "not available in this build",
+    playMode:
+      "Scores: SDK Play mode gives the page no role token, so runs and saves aren't sent to the world's server here; the game plays on. Publish the world to try them.",
+    noToken: (reason: string): string =>
+      `Scores: the app gave this page no role token (${reason}; a guest or a space still loading gets none), so the world's server can't tell who this player is and keeps nothing for them. Sign in to SideQuest, or try again once the space has loaded.`,
+    unreachable: (url: string, reason: string): string =>
+      `Scores: could not reach the world's server at ${url} (${reason}; no connection, the server asleep or down, or its allowed address not this world's). Try again in a moment; if it stays, check the server is running and its WORLD_ORIGIN.`,
+    refused: (code: string, detail: string, reason: string | null): string =>
+      `Scores: the world's server turned the request down (${code}): ${detail}${reason ? ` Reason: ${reason}.` : ""}`,
+    serverError: (status: number): string =>
+      `Scores: the world's server answered HTTP ${status} without saying why (a crash or a proxy in front of it). Try again in a moment; if it stays, read the server's log.`,
+    unreadableAnswer: (path: string): string =>
+      `Scores: the world's server answered ${path} in a shape this page can't read (a server and page from different kit versions). Deploy the server from the kit tag the page pins.`,
+    unreadableSave: (slot: string): string =>
+      `Scores: the save in "${slot}" is no longer valid JSON, so it loads as empty; the next save replaces it.`,
+    unsavable: (slot: string): string =>
+      `Scores: the data for save slot "${slot}" has no JSON form (undefined, a function or a symbol), so nothing is sent; save an object, array, string, number or boolean.`,
+    savingCrashed: (reason: string): string =>
+      `Scores: a save failed on an error in the page (${reason}); later saves still go up. The error follows this line.`,
+    saveFailed: "Your progress wasn't saved just now. It saves again the next time it changes, so keep playing.",
+    saveOffInPlayMode: "Saving is off in Play mode; publish the world to keep progress.",
+    saveRefused: "The world didn't accept that progress, so your last save stands. Rejoin to carry on from it.",
   },
   room: {
     hostRuns: (who: string, uid: string): string => `Host: ${who} (${uid}) runs the game`,
@@ -85,12 +193,18 @@ export const TEXT = {
     watchOnly: (feature: string, path: string): string =>
       `${feature}: this page only watches, as it can't follow the room's build, so it leaves "${path}" to the room's host. Rejoin the world to play.`,
     restored: (feature: string, path: string): string =>
-      `${feature}: "${path}" was changed by someone other than the host (a broken or modified page, or a second host as a split connection heals), so the host writes its own value back. During a host dispute it restores each key only once; rejoin if the game stays out of sync.`,
+      `${feature}: "${path}" was changed by someone other than the host (a broken or modified page, or a second host as a split connection heals), so the host writes its own value back. During a host dispute it writes each key back at most once a second; rejoin if the game stays out of sync.`,
   },
   ui: {
     radialFull: (label: string, taken: readonly string[], slots: number): string =>
       `Radial menu: no slot left for "${label}"; the app gives a world ${slots} and ${taken.map((name) => `"${name}"`).join(" and ")} hold them. ` +
       "Move one of these jobs onto a panel's button, as players can hide radial buttons anyway.",
+    radialFailed: (label: string, reason: string): string =>
+      `Radial menu: the app turned down the "${label}" button (${reason}), so the radial menu may not show it as the page asks. ` +
+      "Check the page's capabilities line for a missing world-option or object API, and Player.log for the app's own error.",
+    fitStepTooSmall: (step: number): string =>
+      `Theme: fit.step is ${step}, so a board that doesn't fit would never shrink its text to the readable size. ` +
+      "Set fit.step to a share of full size of at least 0.01, such as the default 0.1.",
     notRemembered: (label: string, reason: string): string =>
       `${label}: this device won't keep the setting (${reason}), so it starts from its default on each visit.`,
     titleTooWide: (title: string, width: number): string =>
@@ -110,15 +224,29 @@ export const TEXT = {
       vectors: "nothing the page places, turns or colours can be built, and the page stops.",
       roomEvents: "the page hears nothing from the room: no joins, no shared state, no messages.",
       sceneObjects: "the page finds none of the world's objects, so nothing in the scene moves or changes.",
+      objectPaths: "the page can't find an object by its place in the hierarchy, so objects sharing a name can't be told apart.",
       spaceState: "shared state stays on each player's own screen and nothing is kept for a joiner.",
       spaceStateListing:
         "a page can't read all shared keys at once or clear one, so claims and queues built on them stay off; update the app.",
+      userState: "the page can't publish or read players' own values, so no dealer can seal a hand to anyone.",
       oneShots: "players' presses never reach the host, so only the host's own presses act.",
       roleToken: "nobody is taken as the world's owner, so owner controls stay hidden.",
+      roomInfo:
+        "the page can't tell which room this is or who runs it, so objects shown only to some players or rooms stay hidden.",
       teleport: "the page can't move a player, so a player stays where they stand.",
       spawnPoint: "the page can't move the spawn point, so arrivals land where the world's altvr.app settings put them.",
       graphMessages: "the page can't hand work to the scene's graphs, so it does that work itself, call by call.",
+      toasts:
+        "the page's notices (a player arriving) go through the scene's toast graph, or don't show where the world has none.",
+      xpGrants: "the world's XP rewards are never sent, so players earn no XP here.",
+      xpStatus: "the page can't read what a player can still earn, so no reward reads as earnable, while grants still go out.",
+      inputNames:
+        "the page can't read the app's numbers for those keys, buttons or hands, so control bindings that name them do nothing and a rider steers with the rest.",
+      inputBlocking:
+        "the page blocks only the controls it can, so a rider's stick, buttons, stick clicks or trigger may also do the app's own moving, turning, running, jumping, teleporting, recentring or grappling.",
       objectPlacement: "the page can't move, turn, show or hide anything in the scene.",
+      grabRelease:
+        "the page can't make a player let go of a held object, so someone who grabs a mount's steering wheel without riding it keeps hold of their own copy; it still steers nothing.",
       objectComponents: "the page can't reach sounds and bodies or add its own parts, so they stay silent or missing.",
       lights: "scene lights keep their built colour and brightness, so a player's light settings don't change them.",
       objectEvents: "zones, clicks and world options never reach the page.",
@@ -131,8 +259,11 @@ export const TEXT = {
       animatorFades:
         "animations can't be crossfaded to a shared moment, so page-driven characters stay in their default state; update the app.",
       sounds: "no sound the page plays is heard.",
+      playerPhysics: "areas that change how a player moves (ice, mud) feel like ordinary ground.",
       bodies: "a moving body set going by the page doesn't keep its place.",
       headAttachments: "notices pinned to a player's view don't show.",
+      headWear: "things a player puts on their head (headphones, hats) stay in the hand.",
+      sceneSettings: "the world can't change what a player hears or may do, such as how far voices carry.",
       billboards: "a menu that orbits its spot doesn't turn to face a viewer.",
       worldOptions: "the radial menu's options don't show.",
       panels: "boards and menus don't show.",
@@ -148,5 +279,263 @@ export const TEXT = {
       `Snapshot: the host packed a "${field}" its readers reject, so every other player's copy stops at the last good snapshot. Find what puts a value of the wrong kind in "${field}" (a NaN, a negative count, text outside its list) and fix it at its source.`,
     beatMissed: (reason: string): string =>
       `Snapshot: the other players missed one heartbeat from the host (${reason}); the next one follows shortly.`,
+  },
+  sessions: {
+    tooLarge: (kind: string, bytes: number, limit: number): string =>
+      `Session: a ${kind} message of ${bytes} bytes is over the app's ${limit}-byte limit for one message, so it was kept back and the watching pages will ask again. Keep the game's inputs small (a number or a short list).`,
+    sendMissed: (reason: string): string =>
+      `Session: a message to the watching pages didn't go out (${reason}); they notice the gap and ask for what they missed.`,
+    tooLate: (session: string): string =>
+      `Session ${session}: an input arrived for a tick older than any state this page kept, so it asks the player's page for a snapshot.`,
+    diverged: (session: string, tick: number): string =>
+      `Session ${session}: this page's copy differs from the player's at tick ${tick} (a game step that isn't deterministic, or a lost input), so it asks for a snapshot. If this repeats, run the game's determinism test.`,
+    farBehind: (session: string, ticks: number): string =>
+      `Session ${session}: this page is ${ticks} ticks behind the player (a stalled page or a slow device), so it asks for a snapshot rather than replaying them all.`,
+    snapshotUnreadable: (session: string): string =>
+      `Session ${session}: the player's snapshot didn't load (a page on another build of the game), so this page keeps its own copy and asks again.`,
+    snapshotTooLarge: (session: string, parts: number, most: number): string =>
+      `Session ${session}: the game's saved state needs ${parts} one-shot parts, over the ${most} a snapshot may take, so pages joining late can't load it. Keep the game's save small (whole numbers in a flat list).`,
+  },
+  stations: {
+    turnedDown: (want: string, station: number, name: string): string =>
+      `Station ${station}: the host turned down ${name}'s ${want} (the machine is busy, the player holds another one, or the request names a run that has moved on).`,
+    freed: (station: number, name: string): string =>
+      `Station ${station}: the host frees the machine ${name === "" ? "" : `${name} held `}(game over long enough, the player gone, silent or idle).`,
+    submitted: (station: number, run: number): string =>
+      `Station ${station}: run ${run} is over and goes to the world's score server, which replays it to count the score.`,
+    capped: (station: number, run: number, ticks: number): string =>
+      `Station ${station}: run ${run} reached the game's cap of ${ticks} ticks, so it ends where it stands and scores what it has, as the score server's replay does.`,
+    holdsAnother: (station: number, held: number): string =>
+      `Station ${station}: this player already holds machine ${held}, and the host serves one machine a player, so the claim wasn't sent. Leave that machine first.`,
+    unannounced: (station: number, code: string): string =>
+      `Station ${station}: the host's word on the machine's run didn't go out (${code}), so pages that missed it wait for the next, a few seconds on.`,
+    unscored: (reason: string): string =>
+      `Station: the world's score server didn't start a run (${reason}), so this one plays from a seed of the page's own and isn't sent for the board.`,
+  },
+  tables: {
+    atTable: (name: string, table: number): string => `${name} at table ${table + 1}`,
+    turnedDown: (want: string, table: number, name: string): string =>
+      `Table ${table + 1}: the host turned down ${name}'s ${want} (the seat is taken, the player already sits here, it isn't their turn, or the action names a move that has passed).`,
+    timeUp: (table: number, name: string, seconds: number): string =>
+      `Table ${table + 1}: ${name}'s turn ran past ${seconds} s, so the table acts for them and passes the turn on.`,
+    stoodUp: (table: number, name: string, turns: number): string =>
+      `Table ${table + 1}: ${name} let ${turns} turns in a row run out (a stalled page, a headset taken off or a player who walked away), so the host stands them up and the table plays on. They can sit again.`,
+    left: (table: number, name: string): string =>
+      `Table ${table + 1}: ${name} left the world, so the host frees their seat and the table plays on.`,
+  },
+  sealed: {
+    storedKeysUnreadable: (reason: string): string =>
+      `Sealed seats: this device's saved sealing keys don't load (${reason}), so the page makes new ones; anything sealed to the old ones can't be opened here, and the dealer has to deal this seat again.`,
+    notPublished: (reason: string): string =>
+      `Sealed seats: the app didn't publish this page's sealing key (${reason}; SDK Play mode without local multiplayer has no user state), so no dealer can seal a hand to this player. Rejoin, or test with local multiplayer.`,
+  },
+  words: {
+    missingRow: (key: string, language: string): string =>
+      `Words: no row "${key}" in ${language} or the fallback language, so the key shows as it is. Add the row to every language's file; the world's test runs catalogProblems to catch it.`,
+    missingValue: (key: string, name: string): string =>
+      `Words: the row "${key}" has a {${name}} the page didn't fill, so it shows as it is. Pass ${name} with the row.`,
+    noFallback: (fallback: string): string =>
+      `Words: the catalog has no file for the fallback language "${fallback}", which every other language is checked against. Add it, or name a language the catalog has.`,
+    notALanguage: (language: string): string =>
+      `Words: "${language}" isn't a language tag (such as en, sv or pt-BR), so no player's language can match it. Rename its file to the tag.`,
+    keyMissing: (language: string, key: string): string =>
+      `Words: ${language} has no row "${key}", so its players read the fallback language there. Translate it.`,
+    keyExtra: (language: string, key: string, fallback: string): string =>
+      `Words: ${language} has a row "${key}" that ${fallback} lacks (a renamed or removed key), so nothing says it. Rename or remove it.`,
+    placeholdersDiffer: (language: string, key: string, expected: readonly string[], found: readonly string[]): string =>
+      `Words: ${language}'s "${key}" fills {${found.join("}, {")}} where the fallback fills {${expected.join("}, {")}}, so a value would go missing or show as braces. Use the same names.`,
+    formsMissing: (language: string, key: string, forms: readonly string[]): string =>
+      `Words: ${language}'s "${key}" counts things but lacks the ${forms.join(", ")} form${forms.length === 1 ? "" : "s"} the language needs, so those counts read the other form. Add them.`,
+  },
+  controls: {
+    unknownName: (kind: string, name: string): string =>
+      `Controls: the app has no ${kind} named "${name}", so that binding does nothing. Check the spelling against BS.KeyCode, BS.ButtonType and BS.HandSide on the SDK's enums page.`,
+    appDesktopKeys: {
+      M: "mute",
+      W: "walk",
+      A: "walk",
+      S: "walk",
+      D: "walk",
+      LeftShift: "run",
+      RightShift: "run",
+      Space: "jump",
+      C: "crouch",
+      X: "stand back up",
+      Tab: "teleport",
+      E: "pick up and put down",
+      G: "grab with the left hand",
+      H: "grab with the right hand",
+      R: "raise the left hand",
+      T: "raise the right hand",
+      Q: "a held object's left primary button",
+      Z: "a held object's left secondary button",
+      Alpha1: "the left trigger",
+      Alpha3: "the right trigger",
+    },
+    appKeys: (found: readonly { key: string; binding: string; appUse: string }[]): string =>
+      `Controls: ${found.map(({ key, binding, appUse }) => `"${key}" (bound to ${binding}) is the app's own desktop key for ${appUse}`).join("; ")}, so pressing it would also do that in the app, and nothing was wired. Pick another key for each, such as an arrow key, I, J, K, L, F, Return or Backspace. The app's desktop keys: https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md`,
+  },
+  mounts: {
+    turnedDown: (want: string, mount: number, name: string): string =>
+      `Mount ${mount}: the host turned down ${name}'s ${want} (someone else rides it, the player rides another one, or the request names a ride that has moved on).`,
+    taken: (mount: number, name: string): string =>
+      `Mount ${mount}: ${name} is riding it, so this page didn't ask for it. Try again once they get off.`,
+    ridesAnother: (mount: number, riding: number): string =>
+      `Mount ${mount}: this player already rides mount ${riding}, and a player rides one mount at a time. Get off that one first.`,
+    released: (mount: number, name: string): string =>
+      `Mount ${mount}: the host frees it from ${name} (they left the world, or their page sent nothing for a while), so anyone can ride it.`,
+    notAsked: (mount: number): string =>
+      `Mount ${mount}: the room shows this player riding it from before this page loaded (a reload mid-ride), so the page stands them up and lets it go; ride it again to get back on.`,
+    movedOff: (mount: number): string =>
+      `Mount ${mount}: the player was teleported (a portal, a respawn or the seat's own exit), so they are off it and it is free again.`,
+    leftSeat: (mount: number): string =>
+      `Mount ${mount}: its graph says the rider left the seat (they jumped off, or the seat stood them up), so they are off it, the app's controls are theirs again and it is free.`,
+    oneScheme: (count: number): string =>
+      `Mounts: scheme is a list of ${count}, and one wireMounts takes one control scheme, as the controls it blocks and the keys it reads are that scheme's. Give mounts steered another way their own wireMounts (its own path, tag, graphs and bodies) with that scheme.`,
+    bodiesPerGraph: (bodies: number, graphs: number): string =>
+      `Mounts: bodies holds ${bodies} objects for ${graphs} graphs, and each mount needs its body (the root carrying its drive graph, whose Send Page Message tells the page the rider left) in the order of graphs. Find each with scene.Find or lookUp before wiring.`,
+    badSendsPerSecond: (value: number): string =>
+      `Mounts: sendsPerSecond is ${value}, and it must be a positive finite number of intent sends a second. Leave it out for the default of 10, or pass something like 10.`,
+    sentHome: (mount: number, seconds: number): string =>
+      `Mount ${mount}: nobody has ridden it for ${seconds} s, so its graph takes it back to its home marker.`,
+  },
+  wheels: {
+    badShape: (problems: readonly string[]): string =>
+      `Steering wheels: the shape can't map a wheel's angle to steering, so nothing was wired. ${problems.join(" ")}`,
+    badRange: (value: number): string =>
+      `rangeDegrees is ${value}; it must be above 0 and under 180, the hinge's limit each way (135 for a wheel that turns three eighths of a turn each way).`,
+    badDeadZone: (value: number): string =>
+      `deadZoneDegrees is ${value}; it must be 0 or more and less than rangeDegrees (5 keeps a resting hand from steering).`,
+    badSteps: (value: number): string =>
+      `stepsPerUnit is ${value}; it must be a whole number above 0 (10, as the control schemes use, sends steering in tenths).`,
+    notRider: (mount: number): string =>
+      `Mount ${mount}: this player grabbed its steering wheel without riding it, so the page let go of it. Ride the mount first, then take the wheel.`,
+  },
+  environments: {
+    badLooks: (problems: readonly string[]): string =>
+      `Environment: the options can't be shown by the graph, so nothing was wired. ${problems.join(" ")}`,
+    badNumber: (where: string, field: string, value: unknown): string =>
+      `${where}: ${field} is ${JSON.stringify(value)}, which isn't a finite number (a rotation is three of them).`,
+    badColour: (where: string, field: string, value: unknown): string =>
+      `${where}: ${field} is ${JSON.stringify(value)}, which isn't a colour; write it as "#rrggbb" or "#rrggbbaa".`,
+    badShaderName: (where: string, name: string): string =>
+      `${where}: "${name}" isn't a shader property name (letters, digits and _, not starting with a digit), so no graph could set it.`,
+    badSwitch: (where: string, name: string, value: unknown): string =>
+      `${where}: particles "${name}" is ${JSON.stringify(value)}; give true to play it or false to stop it.`,
+    badFade: (where: string, value: unknown): string =>
+      `${where}: fadeSeconds is ${JSON.stringify(value)}; give 0 or more seconds.`,
+    unknownName: (where: string, what: string, name: string, known: readonly string[]): string =>
+      `${where}: no ${what} named "${name}" (the world has ${known.length > 0 ? known.join(", ") : "none"}). Add it to the options' list in the graph's order, or fix the name.`,
+    notInBase: (preset: string, channel: string): string =>
+      `${preset}: sets ${channel}, which the base look doesn't, so a page wouldn't know what to fade it back to. Give it a starting value in base.`,
+    noPresets: "Environment: there are no presets, so there is nothing to switch to. Add at least one under presets.",
+    badHours: (where: string, hours: readonly string[]): string =>
+      `${where}: hours ${JSON.stringify(hours)} must be two "HH:MM" times from 00:00 to 24:00.`,
+    emptyHours: (where: string, hours: readonly string[]): string =>
+      `${where}: hours ${JSON.stringify(hours)} start and end at the same minute, so the entry never holds. Leave hours out for the whole day.`,
+    badDays: (where: string, days: readonly string[]): string =>
+      `${where}: days ${JSON.stringify(days)} must be two "MM-DD" dates of the year.`,
+    openEntry: (where: string): string =>
+      `${where}: has neither hours nor days, so it would hold at every moment and hide every entry after it. Use otherwise for that.`,
+    refusals: {
+      unknownPreset: "the preset isn't one this build knows",
+      unknownEffect: "the effect isn't one this build knows",
+      showing: "the room already shows that preset",
+      notAllowed: "the player isn't the world's owner, a named switcher or one the owner granted",
+      ownerOnly: "only the world's owner may change who switches",
+      noGrants: "the world doesn't let its owner grant switching in play (switchers.ownerGrants)",
+      tooMany: "the owner has already granted the most players a record holds",
+      stale: "the request names a change the room has moved past (another switch landed first)",
+    },
+    turnedDown: (want: string, name: string, reason: string): string =>
+      `Environment: the host turned down ${name}'s ${want}, as ${reason}.`,
+    unknownPreset: (preset: string, known: readonly string[]): string =>
+      `Environment: there is no preset "${preset}", so nothing was sent. The world has ${known.join(", ")}.`,
+    unknownEffect: (effect: string, known: readonly string[]): string =>
+      `Environment: there is no effect "${effect}", so nothing was sent. The world has ${known.length > 0 ? known.join(", ") : "none"}.`,
+    showing: (preset: string): string => `Environment: the room already shows ${preset}, so there is nothing to switch.`,
+    notAllowed:
+      "Environment: this player may not switch the look, so nothing was sent. The world's owner can switch it, and can let others in the world's switchers options or, where the world allows it, grant them in play.",
+    ownerOnly:
+      "Environment: only the world's owner may change who switches the look, and the app doesn't report this player as the owner (SDK Play mode never does). Ask the owner, in the published world.",
+    noGrants:
+      "Environment: this world doesn't let its owner grant switching in play. Set switchers.ownerGrants in the world's environment options, or name the players in switchers.uids.",
+    scheduled: (preset: string): string =>
+      `Environment: the schedule has reached ${preset}, so the host switches the room to it until the next boundary.`,
+    newsMissed: (reason: string): string =>
+      `Environment: the other players missed an effect or a change to who may switch (${reason}). A missed effect is gone; a missed grant or revoke still holds while this host runs the room, but a page that missed it hosts next with no granted switchers, and the owner grants them again.`,
+  },
+  areaTravel: {
+    badOptions: (problems: readonly string[]): string =>
+      `Area travel: the options have ${problems.length === 1 ? "a problem" : `${problems.length} problems`}, so nothing was wired: ${problems.join(" ")}`,
+    problems: {
+      noPath: "path is empty; name the space-state key the room's current area is kept under.",
+      noTag: "tag is empty; name the one-shot tag the host's decisions travel under.",
+      noAreas: "areas is empty; name each area with its arrival point, yaw and presence zone.",
+      unknownInitial: (initial: string, areas: readonly string[]): string =>
+        `initial is "${initial}", which isn't one of the areas (${areas.join(", ")}); name the area whose arrival the world's spawn matches.`,
+      badArrival: (area: string): string =>
+        `${area}'s arrival point or yaw isn't a finite number; give its point in metres and its yaw in degrees.`,
+      noZone: (area: string): string =>
+        `${area} has no presence zone; find the trigger zone covering it in the scene and pass it as zone.`,
+      badSettle: (value: unknown): string =>
+        `settleMs is ${String(value)}, and it must be a finite number of milliseconds, 0 or more; leave it out for the room's own settle time.`,
+    },
+    cannotMove: (members: readonly string[]): string =>
+      `Area travel: this app's page API has no ${members.join(", ")}, so the page neither moves the spawn point nor carries this player between areas; players walk or respawn on their own. An app or SDK update changed it; check the world's SDK watch report.`,
+    spawnFailed: (area: string, reason: string): string =>
+      `Area travel: the spawn point didn't move to ${area} (${reason}), so a respawn lands at the last arrival point that took. Rejoin; if it stays, read the app's log for the error.`,
+    moveFailed: (area: string, reason: string): string =>
+      `Area travel: carrying this player to ${area} failed (${reason}), so they stay where they stand. Press Respawn to land at ${area}'s arrival point, or rejoin the world; if it keeps failing, turn on "Scripts may move players" in the world's altvr.app settings.`,
+    newsMissed: (area: string, reason: string): string =>
+      `Area travel: the other players didn't hear the move to ${area} (${reason}), so players standing elsewhere aren't carried there; their spawn point still follows the record. Decide again to resend it.`,
+  },
+  visibility: {
+    badOptions: (problems: readonly string[]): string =>
+      `Visibility: the rules have ${problems.length === 1 ? "a problem" : `${problems.length} problems`}, so nothing was wired: ${problems.join(" ")}`,
+    problems: {
+      noRules: "rules is empty; list each object with who sees it and where.",
+      noName: "a rule has no name; give each rule a name, which current() and warnings use.",
+      sameName: (name: string): string => `two rules are named "${name}"; give each rule its own name.`,
+      badWho: (name: string, who: string): string =>
+        `${name}'s who is "${who}"; use "owner", "roomAdmins", "granted" or "everyone".`,
+      badWhere: (name: string, where: string): string =>
+        `${name}'s where holds "${where}"; use "any", or "public", "private" and "event", alone or as a list.`,
+      noPlaces: (name: string): string =>
+        `${name}'s where is an empty list, so it would never show; list the instances it shows in, or use "any".`,
+      oneTarget: (name: string): string =>
+        `${name} needs exactly one of object (a scene object or its hierarchy path) and apply (a function given true or false).`,
+      emptyPath: (name: string): string =>
+        `${name}'s object is an empty path; give the object's full path, such as "Admin/Panel".`,
+      badPlayMode: (value: string): string => `playMode is "${value}"; use "hidden" or "shown", or leave it out for "hidden".`,
+    },
+    missingObject: (name: string, path: string): string =>
+      `Visibility: no object at "${path}" for ${name}, so nothing is switched for it. Check the path from the scene's top object down, and that each object on it carries a BS Object Id.`,
+    switchFailed: (name: string, allowed: boolean, reason: string): string =>
+      `Visibility: ${allowed ? "showing" : "hiding"} ${name} failed (${reason}), so it stays as it was until the room changes. Check the object still carries its BS Object Id; rejoin if it stays.`,
+    noRoomInfo:
+      "Visibility: this app's page API has no GetRoomInfo, so the page never learns which room this is or who runs it, and every rule stays hidden. Update the app; the room event alone still shows rules if the app raises it.",
+    roomRefused: (error: string): string =>
+      `Visibility: the app didn't say which room this is (${error}), so every rule stays hidden until the app's room event says. Rejoin if it stays.`,
+    playMode: (playMode: string): string =>
+      `Visibility: SDK Play mode has no room, so every rule is ${playMode === "shown" ? 'shown, as playMode "shown" asks; an app too old for room info answers the same, so drop it before publishing' : 'hidden; pass playMode "shown" while testing in the editor'}.`,
+  },
+  xp: {
+    noKeys:
+      "XP: the world named no event keys, so no XP reward was wired. List every key the world grants, as its rules on altvr.app name them.",
+    badKey: (key: string): string =>
+      `XP: "${key}" isn't an event key the app accepts (1 to 64 characters of lowercase letters, digits, _ . and -), so no XP reward was wired. Rename it here and in its rule on altvr.app.`,
+    tooManyKeys: (count: number, most: number): string =>
+      `XP: the world names ${count} event keys and the app takes at most ${most}, so no XP reward was wired. Fold near-identical rewards into fewer keys.`,
+    unnamedKey: (key: string, named: readonly string[]): string =>
+      `XP: "${key}" isn't one of the world's keys (${named.join(", ")}), so it wasn't sent. Add it to the list the rewards were wired with, or fix the name.`,
+    holderPurpose:
+      "the Grant XP component every XP reward goes through; add it in Unity with Tools > AltspaceVR-Kit > Add the XP rewards holder, so no XP reward is sent",
+    noComponent: (holder: string): string =>
+      `XP: "${holder}" carries no Grant XP component the page can reach, so no XP reward is sent. Run Tools > AltspaceVR-Kit > Add the XP rewards holder in Unity, which adds it with a BS Object Id, and upload the scene.`,
+    statusRefused: (error: string): string =>
+      `XP: the app didn't say what this player can earn (${error}), so every reward reads as not earnable until it sends a status. SDK Play mode never loads one; in the app, rejoin if it stays.`,
+    grantFailed: (key: string, reason: string): string =>
+      `XP: the grant of "${key}" didn't reach the scene's Grant XP component (${reason}), so it paid nothing. Check the holder still carries its BS Object Id, then rejoin.`,
   },
 } as const;

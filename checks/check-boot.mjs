@@ -34,9 +34,9 @@ function describeFailure(error) {
 }
 
 // The app defines BS only after the page's modules run, so a module that touches it as it loads breaks the boot.
-async function importEveryModule() {
+async function importEveryModule(modules) {
   const failures = [];
-  for (const file of sourceFiles(sourceRoot)) {
+  for (const file of modules) {
     try {
       await import(pathToFileURL(file).href);
     } catch (error) {
@@ -66,7 +66,15 @@ if (globalThis.BS !== undefined) {
   process.exit(1);
 }
 
-const failures = await importEveryModule();
+const modules = sourceFiles(sourceRoot);
+if (modules.length === 0) {
+  console.error(
+    `check-boot: ${sourceRoot} holds no .ts module, so there is nothing to check. Pass the folder that holds the page's sources.\n${usage}`,
+  );
+  process.exit(1);
+}
+
+const failures = await importEveryModule(modules);
 const bundleFailure = bundlePath ? evaluateBundle() : null;
 if (bundleFailure) failures.push(bundleFailure);
 

@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { TEXT } from "../src/text.ts";
 
 export type StyleRule = (root: string, files: readonly string[]) => string[];
 
@@ -205,4 +206,107 @@ export function sentences(root: string, files: readonly string[], leastWords = 3
       return [`${where(root, file, text.slice(0, match.index).split("\n").length - 1)} ${literal}`];
     });
   });
+}
+
+const DEVICE_CLOCK = /\b(?:Date\s*\.\s*now|performance\s*\.\s*now)\s*\(|\bnew\s+Date\s*\(/;
+const DEVICE_CLOCK_NAME = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:Date|performance)\s*\.\s*now\s*\(\s*\)\s*;?\s*$/;
+// a time that leaves the page: space state, a one-shot, a store write
+const SHARES_TIME = /\b(?:SpaceStateSet|SetPublicSpaceProps|SetProtectedSpaceProps|OneShot|write|share)\b/;
+// a time that places every page on one moment of a cycle or a stamped start
+const SCHEDULES = /\b(?:cyclePhase|timelineMoment|scheduledEntry|startsAt|stampedAt|epoch)\b/;
+// the shared-event helpers take this page's own clock on purpose and translate it
+const TRANSLATED = /\b(?:newSharedEvent|onMyClock|clockShift|sentAt|runSharedEvent)\b/;
+const CLOCK_EXCEPTION = /shared-clock-exception:\s*\S/;
+
+// A device clock read where a time is shared or scheduled for every page; `shared-clock-exception: <why>` allows one.
+export const deviceClockTiming: StyleRule = (root, files) =>
+  files.flatMap((file) => {
+    const raw = source(file).split("\n");
+    const lines = codeOnly(raw.join("\n")).split("\n");
+    const heldReads = lines
+      .flatMap((line) => DEVICE_CLOCK_NAME.exec(line)?.[1] ?? [])
+      .map((name) => new RegExp(`(?<![\\w$.])${name.replaceAll("$", "\\$")}(?![\\w$])`));
+    const offends = (line: string): boolean => {
+      if (TRANSLATED.test(line)) return false;
+      if (DEVICE_CLOCK.test(line)) return SHARES_TIME.test(line) || SCHEDULES.test(line);
+      return SHARES_TIME.test(line) && heldReads.some((held) => held.test(line));
+    };
+    return lines.flatMap((line, index) =>
+      offends(line) && !CLOCK_EXCEPTION.test(raw[index] ?? "") && !CLOCK_EXCEPTION.test(raw[index - 1] ?? "")
+        ? [where(root, file, index)]
+        : [],
+    );
+  });
+
+// The optional report a world's test may log: one block naming every line, never a failure.
+export function deviceClockReport(root: string, files: readonly string[]): string {
+  const found = deviceClockTiming(root, files);
+  return found.length === 0 ? "" : TEXT.checks.deviceClockTiming(found);
+}
+
+// how far an owner check may sit from the SetActive it decides, as one statement or a short if-block
+const OWNER_CHECK_REACH = 4;
+const OWNER_CHECK = /\b(?:isSpaceAdmin|isOwner|isAdmin)\b/;
+const ONE_SHOT_LISTENER = /\.On\s*\(\s*["'`]one-shot["'`]/;
+const STATE_WRITE = /\b(?:SpaceStateSet|SetPublicSpaceProps|SetProtectedSpaceProps)\s*\(|\bstore\s*\.\s*(?:write|share)\s*\(/;
+const KIT_FEATURE_EXCEPTION = /kit-feature-exception:\s*\S/;
+
+interface KitFeatureCheck {
+  feature: string;
+  entry: string;
+  skill: string;
+  // the lines that hand-roll it, by index, in a file that doesn't already use the feature
+  lines(code: readonly string[], raw: readonly string[]): number[];
+}
+
+const indexesWhere = (lines: readonly string[], test: (line: string, index: number) => boolean): number[] =>
+  lines.flatMap((line, index) => (test(line, index) ? [index] : []));
+
+const KIT_FEATURE_CHECKS: readonly KitFeatureCheck[] = [
+  {
+    feature: "wireVisibility",
+    entry: "altspacevr-kit/features",
+    skill: "share-state-and-sessions",
+    lines: (code) =>
+      indexesWhere(
+        code,
+        (line, index) =>
+          OWNER_CHECK.test(line) &&
+          code
+            .slice(Math.max(0, index - OWNER_CHECK_REACH), index + OWNER_CHECK_REACH + 1)
+            .some((near) => /\.SetActive\s*\(/.test(near)),
+      ),
+  },
+  {
+    feature: "wireRequests",
+    entry: "altspacevr-kit/net",
+    skill: "share-state-and-sessions",
+    lines: (code, raw) => {
+      const whole = code.join("\n");
+      if (!/\.OneShot\s*\(/.test(whole) || !STATE_WRITE.test(whole)) return [];
+      return indexesWhere(raw, (line, index) => ONE_SHOT_LISTENER.test(line) && /\.On\s*\(/.test(code[index] ?? ""));
+    },
+  },
+];
+
+// Page code doing by hand what a kit feature does; `kit-feature-exception: <why>` allows one.
+export const reimplementsKitFeature: StyleRule = (root, files) =>
+  files.flatMap((file) => {
+    const text = source(file);
+    const raw = text.split("\n");
+    const code = codeOnly(text).split("\n");
+    const allowed = (index: number): boolean =>
+      KIT_FEATURE_EXCEPTION.test(raw[index] ?? "") || KIT_FEATURE_EXCEPTION.test(raw[index - 1] ?? "");
+    return KIT_FEATURE_CHECKS.filter((check) => !text.includes(check.feature)).flatMap((check) =>
+      check
+        .lines(code, raw)
+        .filter((index) => !allowed(index))
+        .map((index) => `${where(root, file, index)} ${check.feature} (${check.entry}; skill ${check.skill})`),
+    );
+  });
+
+// The optional report a world's test may log beside deviceClockReport: one block naming every line, never a failure.
+export function kitFeatureReport(root: string, files: readonly string[]): string {
+  const found = reimplementsKitFeature(root, files);
+  return found.length === 0 ? "" : TEXT.checks.kitFeatureReimplemented(found);
 }

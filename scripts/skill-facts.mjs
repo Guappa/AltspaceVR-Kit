@@ -21,7 +21,7 @@ const MEASURED = /\(measured(?: on| with)? SDK \d+\.\d+\.\d+\)/;
 const VENDOR_DOCS = /\]\(https:\/\/(?:docs\.unity3d\.com|docs\.unity\.com|geom\.io|developers\.meta\.com|ffmpeg\.org)\//;
 
 // a bullet or paragraph is judged whole, so a fact and the link that owns it may sit on different lines of it
-function passagesOf(text) {
+export function passagesOf(text) {
   // the frontmatter is blanked rather than cut, so line numbers stay the file's own
   const body = text.replace(/^---\n[\s\S]*?\n---\n/, (head) => head.replace(/[^\n]/g, "")).split(/\n## SDK docs\n/)[0];
   const passages = [];

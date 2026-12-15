@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { shownVersion } from "../src/features/versionBoard.ts";
 
-const NOTES = { "0.1": { notes: ["Lanterns light the path"] }, "0.2": { notes: ["Boats cross the lake"] } };
+const NOTES = { "0.1": { notes: ["Lights line the path"] }, "0.2": { notes: ["Boats cross the lake"] } };
 
 describe("the version a board shows", () => {
   it("names the release a test build previews, never its build id", () => {

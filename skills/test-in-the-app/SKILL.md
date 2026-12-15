@@ -1,9 +1,10 @@
 ---
 name: test-in-the-app
-description: "Use when a world must be tested where Play mode can't reach it: in the real Windows or Quest app, driven by an agent through the app's own MCP server (move, look, click, grab, read state and snapshots), with QA hooks in the page and the app's log."
+description: "Use when a world must be tested where Play mode can't reach it (testing on a Quest): in the real Windows or Quest app, driven by an agent through the app's own MCP server (move, look, click, grab, read state and snapshots), with QA hooks in the page and the app's log."
 metadata:
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  category: "testing"
+  sdk-checked: "4.0.45"
+  sdk-checked-on: "2026-12-11"
 ---
 
 # Test in the app
@@ -26,10 +27,16 @@ well; follow its pages for setup on each agent and system, the tool list and the
   anything away or changes anything for other players, since anyone can open the address.
 - A test of what Play mode doesn't do yet ([testing in Play mode](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md)) goes here, along with how far the camera
   draws and anything that only shows on the device.
+- Inspect a world's page on a Quest (`chrome://inspect`) signed in as its owner or a moderator, in its room: the
+  released app opens other players' page tools only where the owner switched them on for everyone
+  ([AI agents](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/ai-agents-mcp.md)), which a
+  published world leaves off.
 - Check the result of each movement before taking the next action. Reaching a location or getting a successful MCP
   response does not prove which world event ran. For ambiguous outcomes, confirm the expected state change in the
   log or the world's read-only QA hook; mark the cause unverified without that evidence.
-- Frame rate, comfort and how it feels still take a person in a headset ([measure-performance](../measure-performance/SKILL.md)).
+- Frame rate is measured on the headset with OVR Metrics Tool ([measure-performance](../measure-performance/SKILL.md));
+  comfort and how it feels still take a person in a headset, against the comfort pass in
+  [design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md).
 
 ## Starting and reloading
 

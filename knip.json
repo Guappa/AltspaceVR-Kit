@@ -1,5 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": ["src/*/index.ts", "checks/*.ts", "checks/*.mjs", "scripts/*.mjs", "test/*.test.ts"],
-  "project": ["src/**/*.ts", "checks/**/*.{ts,mjs}", "scripts/**/*.mjs", "test/**/*.ts"]
+  "project": ["src/**/*.ts", "checks/**/*.{ts,mjs}", "scripts/**/*.mjs", "test/**/*.ts"],
+  "ignoreBinaries": ["altspacevr-kit-skills"]
 }

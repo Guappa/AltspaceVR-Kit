@@ -23,7 +23,11 @@ export const cross = (left: Vec3, right: Vec3): Vec3 => ({
   z: left.x * right.y - left.y * right.x,
 });
 export const length = (vector: Vec3): number => Math.sqrt(dot(vector, vector));
-export const normalise = (vector: Vec3): Vec3 => scale(vector, 1 / length(vector));
+// a zero vector has no direction, so it stays zero as Unity's normalized does
+export const normalise = (vector: Vec3): Vec3 => {
+  const size = length(vector);
+  return size > 0 ? scale(vector, 1 / size) : vec(0, 0, 0);
+};
 export const flatDistance = (left: Vec3, right: Vec3): number => Math.hypot(left.x - right.x, left.z - right.z);
 // a flat distance is never under the gap along either axis, so a gap past reach settles it without the root
 export function withinFlat(left: Vec3, right: Vec3, reach: number): boolean {
@@ -102,4 +106,14 @@ export function lookRotation(direction: Vec3): Quat {
     y: (forwardAxis.y + upAxis.z) / denominator,
     z: denominator / 4,
   };
+}
+
+// a unit rotation's inverse
+export const conjugate = (rotation: Quat): Quat => ({ x: -rotation.x, y: -rotation.y, z: -rotation.z, w: rotation.w });
+
+// How far `rotation` turns about `axis`, from -180 to 180 degrees, its tilt off that axis left out (the twist of a swing-twist split).
+export function twistDegrees(rotation: Quat, axis: Vec3): number {
+  const degrees = (2 * Math.atan2(dot(rotation, normalise(axis)), rotation.w) * 180) / Math.PI;
+  if (degrees > 180) return degrees - 360;
+  return degrees <= -180 ? degrees + 360 : degrees;
 }

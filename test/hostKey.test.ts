@@ -64,6 +64,20 @@ describe("the host key", () => {
     }
   });
 
+  it("forgets a refused attempt to clear the host once someone leaves, as it does a claimant who left", async () => {
+    const network = await hostedRoom();
+    const guest = network.page(GUEST.uid);
+    const from = elapsed();
+    await runAs(guest, () => guest.scene.SpaceStateSet(PATHS.host, null));
+    await advance(500);
+    crash(network, WATCHER.uid);
+    await advance(3000);
+    await runAs(guest, () => guest.scene.SpaceStateSet(PATHS.host, null));
+    await advance(500);
+    assert.equal(linesSince(from, "claim naming no host (null) was refused").length, 2);
+    assert.equal(network.valueAt(PATHS.host), HOST.uid);
+  });
+
   it("ignores a forged alive stamp and handover from a sender other than the current host", async () => {
     const network = await hostedRoom();
     const guest = network.page(GUEST.uid);

@@ -28,7 +28,7 @@ export function stepFade(fade: Fade, target: number, elapsed: number, pace: Fade
   fade.elapsed += step;
   const progress = fade.duration > 0 ? Math.min(1, fade.elapsed / fade.duration) : 1;
   const desired = progress === 1 ? target : fade.from + (target - fade.from) * progress;
-  const limit = (pace.maxStep * step) / pace.tick;
+  const limit = step > 0 ? (pace.maxStep * step) / pace.tick : 0;
   fade.value = Math.abs(desired - fade.value) <= limit ? desired : fade.value + Math.sign(desired - fade.value) * limit;
   return fade.value;
 }

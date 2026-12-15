@@ -84,7 +84,8 @@ function scan() {
       if (match) findings.push({ file: relative, line: lineOf(text, match.index), label });
     }
     const owner = OWNER_FILES.has(relative) ? repositoryOwner() : null;
-    const lower = (owner ? text.split(owner).join("") : text).toLowerCase();
+    // blanked to its own length, so an index into what is left is still a line in the file
+    const lower = (owner ? text.split(owner).join(" ".repeat(owner.length)) : text).toLowerCase();
     for (const term of terms) {
       const at = lower.indexOf(term.toLowerCase());
       if (at !== -1) findings.push({ file: relative, line: lineOf(text, at), label: `a private term (${term.slice(0, 2)}***)` });

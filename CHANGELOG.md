@@ -6,13 +6,492 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- `watchControls` takes `devices: "keyboard"` to hear the desktop keys alone.
+- Mounts: a drive graph's Send Page Message `<graph>:left` on the mount's body gets its rider off, lifts every block
+  and frees the mount, as the seat tells the page nothing when a rider jumps off.
+- Skill `make-grabbables-and-seats`: a capsule collider along the body, steering by curvature, the sideways-slip force
+  a frictionless body needs, the graph reading the controller beside the page's intents and reporting the rider
+  leaving, speed eased on every copy and not capped below the sprint, and why getting on waits for the host's grant.
+- Steering wheels: `wireSteeringWheels` (`altspacevr-kit/features`) steers a mount from a wheel its rider grabs and
+  turns on a hinge, reading the wheel's rotation in its column on the rider's page alone and
+  sending it to the mount's drive graph as the `turn` intent, through `mounts.holdTurn` with the desktop keys' throttle
+  and buttons; a grab from anyone not riding is let go. The mapping is pure: `wheelAngle`, `wheelSteer` (dead zone,
+  range, steps), `withWheel` and `wheelShapeProblems`, with `conjugate` and `twistDegrees` in `altspacevr-kit/math`.
+  The make-grabbables-and-seats skill has a Steering wheel section for the prefab, the hinge and testing.
+- `Mounts#holdTurn` holds a turn that replaces the desktop keys' turn in every send `wireMounts` makes, so a held
+  wheel and the keys reach the graph as one intent; `wireSteeringWheels` steers through it and needs no
+  `watchControls` of the page's own.
+- `Mounts#onRidingChange` hears this page's player get on and off a mount, however it happened.
+- `watchTransform` returns a stop for its handler; the object's other watchers keep hearing.
+
 ### Changed
 
+- **Breaking:** a mount's drive graph reads the rider's VR controller itself, and `wireMounts` reads and sends only the
+  scheme's desktop keys (and whatever the world passes to `mounts.steer`), so the ride has no page lag or send-on-change
+  gap. VR schemes no longer drive from the page: a page that fed `mounts.steer` from `watchControls` sends the ride
+  every key twice. To migrate: add On Controller Axis Update and On Controller Button Pressed and Released (On Trigger
+  Axis Update for `throttle`) to each drive graph, acting while riding and owned, into variables beside the page's
+  intents, each axis driven by whichever is further from zero (the skill's drive graph has the nodes); remove the
+  page's `watchControls` feeding `mounts.steer` and any `controller` option passed to `wireMounts`. The stick and A and
+  B blocks stay, since the app still acts on them while the graph reads them.
+- **Breaking:** `wireMounts` takes `bodies`, each mount's root object in the order of `graphs` (`null` for one not
+  found). To migrate: find the bodies (`findObjects(scene, graphs, "a mount's body")` from `altspacevr-kit/sdk`), pass
+  them, and have each drive graph send Send Page Message `<graph>:left` when its seat stands the rider while `riding`
+  (the skill's drive graph has the nodes). A count that doesn't match `graphs` throws.
+- **Breaking:** `wireMounts` no longer blocks a trigger the scheme reads (the `throttle` scheme's left), since a
+  blocked trigger stopped reaching the ride in the app. A world that relied on that block to keep held objects or the
+  grapple off that trigger while riding calls `scene.SetBlockLeftTrigger` itself.
+- `wireMounts` takes one control scheme and throws, naming the fix, when given a list: mounts steered another way take
+  their own `wireMounts`.
 - Simple Lit materials made from code turn specular fully off (`_SpecColor` black, `_Smoothness` 0), so sunlit faces
   keep their colour.
 - Spiral stairs are checked by walking their colliders at mid radius for step rise and headroom.
 - A generator that rebuilds a mesh drops its old UV channels and unwraps lightmap UVs every time, failing on any UV2
   outside 0 to 1.
+
+## [0.62.0] - 2026-12-14
+
+### Added
+
+- Shared events: a page has no shared clock, so `SharedEventRecord` (`altspacevr-kit/math`) carries an event's start
+  on its sender's clock with who sent it and when. `newSharedEvent` stamps one, `stampEachSend` restamps its send time
+  at each try of a retried write (`store.write` and `store.share` call a function value afresh for each try),
+  `onMyClock` moves a live arrival onto this page's clock (an own echo and the joining snapshot read as they stand),
+  `sharedEventPlan` and `runStartAt` place a page arriving mid-run by the world's `lateJoin` choice (`catch-up`,
+  `wait-for-next`, `from-start`) and count a repeating event's runs from one epoch, and `runSharedEvent` (`altspacevr-kit/features`) plays it run after run.
+  `timesSharedEvent` (`altspacevr-kit/net`) keeps timing with whoever timed the event while present and in the line
+  of hosts, else the host.
+- `deviceClockTiming` and `deviceClockReport` in `checks/style-rules`: an optional report a world's test may log,
+  naming lines that share or schedule a time read off the device's clock, pointing to the shared-event helpers and to
+  Sync Loop for loops. The kit's own `src` has none.
+- Asked for, look here: `rules/SKILL-INDEX.md`, which every world syncs, ends in a table from creators' asks ("show a
+  menu only to the owner", "a door that opens", "save progress") to the skill that owns each and the kit feature that
+  does it. The asks live in `skills/asks.json`, at least two per skill and one for every area of
+  `altspacevr-kit/features`, `net` and `ui`; a test fails unless each ask's words rank its own skill first.
+- World rule: before writing a page feature, an agent names the skill and kit feature that does it, or says none fits
+  and why, and uses the kit's feature when one fits.
+- `reimplementsKitFeature` and `kitFeatureReport` in `checks/style-rules`: an optional report a world's test may log
+  beside `deviceClockReport`, naming page code that hand-rolls `wireVisibility` (an owner check beside `SetActive`) or
+  `wireRequests` (a one-shot request loop writing shared state), with the skill to read; `kit-feature-exception: <why>`
+  allows a line.
+- `npx altspacevr-kit-skills` adds `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` from the template to a world that lacks
+  them, each pointing at the synced rules, and names a world's own one that never mentions them, leaving it as it is.
+  The template gains `GEMINI.md`.
+- README, `AGENTS.md` and `llms.txt` open with the steps an agent given only the kit's link follows, for any agent and
+  for one that can't run commands; `AGENTS.md` keeps them and `npm run skills` copies them. `GEMINI.md` and
+  `.github/copilot-instructions.md` point at `AGENTS.md`.
+- Skill `write-the-page-script`, Shared time: loops on Sync Loop or Spline Clock Rider in the scene, one-off events
+  send-stamped, the three late-join choices; the door, lift, flicker and scripted-event skills point to it.
+- Unity scene report: rule `click-layers` names each object marked for the page as a button whose colliders, its
+  children's included, sit on no layer clicks reach (UI or Menu, the SDK's layers page). Skill `test-in-play-mode`.
+- `bundleStampReport(bundlePath)` in `checks/bundle-stamp` (`altspacevr-kit/checks/bundle-stamp`): an optional report
+  a world may log before an upload, naming a page bundle whose first line is no build banner or whose stamp doesn't
+  read, so a stale cached page can't keep hosting unnoticed. Skill `publish-a-world`.
+- `wireVisibility`: audience `"granted"`, the owner and the players whose uids the world passes to
+  `setGranted(uids)` from a protected key, which `wireGrants(store, path, visibility)` reads and watches; hidden from
+  everyone else until that list names them. Skill `share-state-and-sessions`.
+- `APP_DESKTOP_KEYS` and `appKeyBindings(scheme)` (`altspacevr-kit/features`): the app's own desktop keys, with what
+  the app does on each, from the SDK's testing-in-play-mode page plus M. Skill `make-grabbables-and-seats`.
+
+### Changed
+
+- **Breaking:** a control scheme that binds one of the app's own desktop keys (M, W, A, S, D, Shift, Space, C, X,
+  Tab, E, G, H, R, T, Q, Z, 1, 3) now throws when `watchControls` or `createIntentMapper` takes it, naming each key,
+  its intent and the app's use, since the app acts on those keys too. The shipped schemes moved off them: `steer`
+  drives on the arrow keys only, `twin-stick` moves on I, J, K and L, and every scheme jumps on Return and gets off on
+  Backspace (F still acts). To move a world over: replace each app key in its `rebindControls` calls with another
+  key, and update any on-screen help that names W, A, S, D, Space or X.
+
+- Every skill's description names what creators ask and the symptoms they see, in their words ("the world stutters
+  on Quest", "players see different things", "an admin panel that shows to everyone"), so an agent finds the skill
+  from the ask. The skill checks refuse a name that isn't lowercase words joined by hyphens and a body over 500 lines.
+
+## [0.61.0] - 2026-12-14
+
+### Added
+
+- Score server: `/load` answers `savedAt`, the server's time when the slot was last saved (null for a slot never
+  saved), and `now`, the server's time as it answers, so a page measures how much time passed on
+  the server's clock rather than the device's. Skill `share-state-and-sessions` shows how.
+- Score server: save checks. A slot listed in the world's `src/world/saves.ts` runs its `check` on every save and
+  refuses one it finds implausible with `save-implausible` and the world's reason, keeping the stored save. Rules in
+  `src/world/saveRules.ts`: `boundedGain` (by elapsed server time times a rate, capped, plus an allowance), `onlyGrows`,
+  `numberWithin`, `mostBytes`, `allOf`. The template lists no slots, so saves keep as before until a world lists
+  its own (the README has an example). `src/world/` is pure and shared with the
+  page byte for byte; `npm run check:world` fails when the copies drift.
+- Score server: save boards, ranked by the world's own function of each player's latest kept save, never a number a
+  page sends, for games with no run to replay. `/save-board` reads one with no token from a list rebuilt at most every
+  five minutes, so a read writes nothing; `projected` keeps an absent player's total climbing on the board up to the
+  world's cap. `/save` answers the player's place on each board the slot feeds. Equal scores rank by player id, the
+  same after a rebuild or a restart, and a rebuild reads the slot's saves one at a time, keeping only the top 100.
+- `scoreServer`: `readSaveBoard(board)`, `onSaved(slot, boards)` with the player's place after each save, the
+  player's name sent with saves, and a line for the player when the world turns a save down.
+- `formatBigNumber` in `altspacevr-kit/math` formats any large number at three significant figures
+  with short-scale names from `k` through `Dc` (decillion), then scientific notation (`1.23e45`). It reads numbers,
+  BigInts and whole-number strings, carries rounding into the next name (999,950 reads `1.00M`), and takes a `style`
+  (`long` spells the name out, `1.23 quadrillion`; `short`; `scientific`), a world's own short and long scale names
+  and a decimal separator for other languages. `fitBigNumber` in `altspacevr-kit/ui` picks the longest style whose
+  board row fits, falling back from long to short to scientific as the board narrows. The `write-the-page-script`
+  skill and `docs/page-package.md` say how to use it beside `pageWords`.
+
+### Changed
+
+- **Breaking:** `scoreServer`'s `loadSave` answers `{ data, savedAt, now }` (`LoadedSave`) rather than the slot's data
+  alone. To move a world over: read the data as `answer.value.data` where the page read `answer.value`, then deploy
+  the world's score server from the same kit tag as the page. A page on this version reads an older server's `/load`
+  as `unreadable-answer`; a page on an older version keeps working against this server.
+- Page boards shorten long numbers through `formatBigNumber`, at 3 significant figures and with scale names past
+  millions (`1.25M`, `1.25B` where `1.3M` and `1250M` were). `compactNumber` keeps its output.
+
+## [0.60.0] - 2026-12-14
+
+### Fixed
+
+- Bounds guards use a large-slab shell first and greedily merged rectangles for the remaining outdoor band, keeping
+  guard object IDs to a few dozen per map as a target. The after-check reports guard and scene object ID counts, keeps
+  the SDK's documented limits separate from the kit's measured budget, and preserves walkable clearance and coverage.
+
+### Changed
+
+- Skills checked against SDK 4.0.46. Its lit BS/Mobile shaders read baked lightmaps, so `build-for-each-device` lets
+  light-mapped scenery take either shader family, and `switch-the-world-look` keeps Coat Lit for scenery that takes the
+  coat or the night tint, which BS/Mobile scenery never does. `build-a-low-poly-landscape` sways trees with the SDK's
+  built-in wind, `generate-geometry` scrolls liquid bubbles with its Scroll Speed, `build-inventory-objects` links
+  objects that find and read each other by a link tag, `configure-world-settings` drops portals from the page-ignored
+  settings and says altvr.app's custom avatar switches decide once a world's settings are saved there, and
+  `design-for-comfort-and-access` leaves the new world-wide teleport speed to each player.
+- Skill `drive-unity-with-mcp` keeps the editor responsive: checks only read, one call at a time with recovery after a timeout, long work as resumable time-sliced jobs or mesh jobs off the main thread, bounded asset-write batches, and a copy of `Editor.log` before any restart.
+- Skills `find-visual-glitches`, `test-in-play-mode`, `measure-performance` and `generate-geometry` point their checks and long generators at that method.
+- Skill `start-a-world` gives the measured BS Object Id fallback again (about 5,000 per scene on SDK 4.0.37) for when the SDK's docs state no number.
+- Skill `capture-photos-and-recordings` points a wall of players' photos at the SDK's Photo Wall.
+- Skill `add-fire-v-player` names what trips an agent up with the player (placing it by its settings rather than its
+  GameObject, one per world, its script-tag examples against the snippet, second screens, a room that keeps its
+  playlist, links beyond YouTube, driving its volume from the page), leaves its own YouTube fallback alone, and reads
+  its shared log, with a white Linux picture traced to Proton's decoder.
+
+### Added
+
+- Unity tool `Tools/AltspaceVR-Kit/Check this scene against the kit's rules` (`KitRuleReport.Report()` for MCP): an
+  opt-in console report of scenery past the scene's far clipping plane, Baked lights still needing a bake, walkable
+  mesh colliders and role colliders off their layer, objects reached by more realtime lights than Quest's per-object
+  limit, and textures over the Builder's Android size. Each finding names the object, the measured number against the
+  kit's, and the skill to read, ten lines per rule at most, in one console message. A finding marked intentional with
+  `KitRuleReport.Accept(ruleId, acceptId, reason)` (the accept id that ends its line, or the object itself) moves into
+  its rule's Accepted count for that scene and object, kept in `ProjectSettings/AltspaceVRKitAcceptedFindings.json`,
+  the only file the tool writes. It blocks no build, Play mode or CI. Skill `test-in-play-mode` teaches it;
+  `build-a-low-poly-landscape`, `light-a-world`, `generate-geometry`, `place-furniture-and-props`,
+  `optimize-meshes-and-materials` and `build-for-each-device` point at it.
+- `wireVisibility` in `altspacevr-kit/features`: each listed object (a scene object, its hierarchy path, or an `apply`
+  function for anything `SetActive` doesn't cover) shows only to whom its rule names (the world's owner, the room's
+  admins, everyone) and in the instances it names (public, private, event, any), read from `GetRoomInfo` and the app's
+  room event on every join and reconnect. A private instance's creator is a room admin there but never the world's
+  owner, so owner-only tools stay hidden from them. Everything is hidden until the room is known and in SDK Play mode
+  (`playMode: "shown"` for testing in the editor), with `current()` and `onChange`. `BS.Scene#GetRoomInfo` is typed
+  with every documented field (`BS.RoomInfo`, `BS.WorldInfo`), and the boot report gains a `roomInfo` capability.
+  Skill `share-state-and-sessions` teaches it, under Owner-only and room-admin tools.
+
+## [0.59.0] - 2026-12-12
+
+### Added
+
+- `wireAreaTravel` in `altspacevr-kit/features`: areas named by the world, each with an arrival point, a yaw and a
+  presence zone, follow one current area the host decides. Every page moves its spawn point with it; a player standing
+  in another area is carried once per decision when the decision asks for it, a joiner once after the room settles,
+  and everyone in an area on an owner reset newer than their join. An optional doorway carries on entry while open, and
+  an optional `travelVeil` plays round each carry. Without the app's teleport or spawn-point capability nothing moves,
+  and the page says so once. Skill `make-scene-transitions` points at it.
+
+### Changed
+
+- **Breaking:** `altspacevr-kit-skills --check` accepts only a kit release tag as the world's Unity package ref
+  (`https://github.com/<account>/AltspaceVR-Kit.git?path=/unity#v<version>`). A world whose ref is a local `file:` path,
+  a branch, a commit or an untagged version fails the check, which names the ref it found and the form it expects.
+- Skill `share-state-and-sessions`: telling each player where they stand from their own XP status (a key's `state` and
+  `resetsAt`, the weekly limit), with an example, and the app's toast options for those lines and for nudges.
+
+### Fixed
+
+- `altspacevr-kit-skills --check` verifies both skill homes and the links rewritten to the installed SDK, and reports
+  a malformed `Packages/manifest.json` by name instead of crashing. World CI syncs the skills before checking, so there
+  the check proves the sync works and the Unity pin agrees; a local run also verifies hand-edited copies.
+- The world's SDK watch marks a pin current only when the registry lists it at the latest tag. It compares names in
+  runtime source text, so a changelog mentioning a removed name no longer hides its disappearance. A pin ahead of or
+  different from the latest tag closes an open watch issue.
+
+## [0.58.0] - 2026-12-11
+
+### Changed
+
+- The skills sync is `npx --no altspacevr-kit-skills`, run in the world's `page/` (`npx --no -- altspacevr-kit-skills
+  --check` for the check), in every instruction, the sync's own hint and the world checks workflow: `--no` runs only
+  the kit installed there, never a package of that name fetched from the registry.
+- The Node score server listens on `127.0.0.1` alone when `TRUST_PROXY=1`, as only the proxy in front should reach it;
+  `HOST` picks another interface (the Bonto steps set `0.0.0.0`). It reads `X-Forwarded-For` only from a loopback or
+  private address, and `TRUSTED_HOPS` names how many proxies add to it.
+- `sealKeys(storage, world)` takes the world's name and keeps each world's key pair apart on a shared device.
+- Skill `share-state-and-sessions`: XP keys pay nothing until the platform's admins link XP hooks to the world and write
+  a rule for each key, said up front with how to check.
+
+### Fixed
+
+- A forged build announcement no longer makes its writer the room's host: the line of hosts orders builds only up to
+  the live script's banner, an announcement newer than it goes last, and a host hands over only to a page announcing
+  the live build. A build newly published to the world still takes the game as before.
+- Forged writes to a host's keys during a host dispute no longer stand on other pages: the host puts back each one, at
+  most once a second a key, the last one included; such writes no longer keep the dispute going, and a dispute ends 30
+  seconds after it began at the latest.
+- A machine record anyone writes no longer locks a run to the wrong player or seed, nor restarts a run under way: a
+  page opens a run's session only from the host's word on `${tag}:host`, sent as it serves the run and every 3 seconds
+  after, or for the player's own page from the record of its own request, and keeps that session through any record
+  naming another player or seed for the run.
+- The score server refuses any method but `POST` and `OPTIONS` before reading a body on both hosts, counts preflights
+  against the address limit, and counts an IPv6 caller by its /64.
+- The score server warns at start of a ledger pick whose stake returns itself or more on average.
+- A playing page answers one sender's asks for missed inputs at most twice a second.
+- A table host clears the near flags of players who left in one write, and each page writes its own flag again
+  whenever the list disagrees with where it stands, so the cleanup neither drops a flag raised meanwhile nor brings back
+  one dropped meanwhile.
+- `isCount` takes only safe integers.
+- The skills sync refuses a skill home or rules folder linked to a folder outside the world.
+- The SDK watch downloads a package only from an `https://` address with a sha512 integrity, stops past 512 MB
+  downloaded or 2 GB unpacked, and leaves out of its issue any file name with characters markdown could read.
+- The secret scan runs with the kit's own gitleaks config, so a pull request's `.gitleaks.toml` can't turn rules off;
+  the SDK watch and world checks workflows check out without keeping the token.
+- `FlickerScan.Scan` clears only the images and report an earlier scan wrote in its folder, never the folder itself.
+- A new world's `.gitignore` covers `.env`, `.env.*`, `.dev.vars*` and `*.pem`; the score server's covers `data/`. Its
+  README enters `NONCE_SECRET` through the host's own secret settings, never a command line, and says what a replay and
+  a board name can't vouch for.
+
+## [0.57.0] - 2026-12-11
+
+### Added
+
+- `wireXpRewards` (`altspacevr-kit/features`): XP rewards through the scene's one Grant XP component. It names the
+  world's keys to the app, checked against the app's key rule and limit, keeps the newest status (a status event
+  outranks the first reply), and gives `grant`, `canEarn`, `status`, `onStatus` and a one-time weekly-limit hook; a
+  watch-only page sends nothing, and each key is throttled apart from its own last grant. `roundsHeldHere` counts the
+  rounds a page saw finish in the current game, so a reward for the whole game pays only those present for a share.
+- Unity: `Tools/AltspaceVR-Kit/Add the XP rewards holder` (`XpRewardsHolder.Add()` for MCP) adds the holder with a
+  BS Object Id and a Grant XP whose Minimum Seconds is 0.
+- SDK types: `Unity.GrantXP#GrantKey`, `Scene.HostExtension` (optional) and the `host-ext` event; capabilities
+  `xpGrants` and `xpStatus`; the XP page's key rule, key limit and status order in `checks/sdk-assumptions.json`.
+- Skill: XP rewards in `share-state-and-sessions` (the feature, few clear keys, the shared cooldown).
+- The environment coat in the Unity package: `Shaders/KitCoat.hlsl`, an include for a world's own URP shaders and
+  Shader Graph's Custom Function node, lays snow on upward faces (amount, softness, optional noise, colour), wetness,
+  tint, glow and a tint on baked light over a surface, all from `_Kit` global shader values presets set and zero
+  leaves off; `AltspaceVR-Kit/Coat Lit` is a URP lit shader for light-mapped scenery on the SDK's BS/Mobile/PBR
+  property names and mask packing that uses it. The skill documents every global (a test holds the table to the
+  include), night for a baked world by tinting, and the per-material swap as the fallback for BS/Mobile shaders.
+- `PlayerSnowfall` in the Unity package builds snowfall that follows each player: an emitter the SDK's Attached Object
+  carries on the local player's body, flakes in world space that stop at roofs, sized to a Quest budget the skill
+  gives, switched by a look's particles.
+
+### Fixed
+
+- `watchLocalPresence` counts a trigger contact from the local player's body, head or feet by its tag when the app
+  sends no user with it, as it can when it doesn't place the local player; `isLocalContact` in
+  `altspacevr-kit/sdk` is the same check for a world's own zones.
+
+## [0.56.0] - 2026-12-11
+
+### Added
+
+- SDK types from 4.0.45: `Scene.ShowToast` (optional, as older apps lack it), `SetBlockLeftThumbstickClick` and
+  `SetBlockRightThumbstickClick`, `SetSomeSettings`, `SetWorldBuilding`, world state (`WorldStateGet`, `WorldStateSet`,
+  `WorldStateDelete`, `worldStateJson`, the `world-state` event) and the `object-removed` event; capability `toasts`.
+- `npm run check:sdk-shape` holds `src/sdk/bs.ts`, the capabilities' members and `checks/sdk-assumptions.json` (the
+  documented values the kit relies on, each with the words its page states it in) against the SDK version the skills
+  are checked against: members, parameter counts, static or not, Promises the script shows, events and their detail
+  fields, enum names and values against the enums page. CI runs it, and the daily SDK report lists, for a newer SDK,
+  the declared names it dropped, every shape change, each disagreement and what only a run in the app can prove.
+- Skills: world state and XP rewards (`share-state-and-sessions`), the Stereo shader for 3D pictures and screens
+  (`build-for-each-device`), a video's failure reason for its fallback (`add-fire-v-player`), graphs and the page
+  calling each other (`write-the-page-script`, `test-in-play-mode`), Udon events mapped by what starts them
+  (`port-udon-behaviour`), baked light and the over-limits card for inventory objects (`build-inventory-objects`),
+  `SetSomeSettings` and developer tools for everyone (`configure-world-settings`), the glossary and graphs-first
+  creators (`onboard-a-new-creator`).
+- `wireEnvironment` in `altspacevr-kit/features`: a world's look as named presets over a base (fog, ambient, the sun,
+  global shader floats and colours, the sky, particles, fade seconds) and one-shot effects, switched through the host
+  and kept in one record, so a late joiner lands on the blend everyone sees and a quick second switch turns round from
+  it. Who may switch: the world's owner as the app vouches for it, named uids, players the owner grants in play, and a
+  schedule by hours and days the host applies; refusals explain themselves.
+- `EnvironmentGraph` in the Unity package builds the stock environment graph from allowed nodes: it fades fog, ambient,
+  the sun, global shader values, the skybox (swapped at the midpoint) and particles over a look the page sends, then
+  stops. The page and the graph share one payload layout, held by a test.
+- Skill `switch-the-world-look`: presets, the record, who may switch, the graph, and what a look reaches and costs.
+
+### Changed
+
+- Skills checked against SDK 4.0.45.
+- `watchJoins` shows the app's own toast through `scene.ShowToast` where the app has it; `message`, the scene graph's
+  Return ID, is now optional and used only by an app without it.
+- A mount whose controls a rebinding puts on a stick click blocks the app's running or seat recentring on that stick
+  while ridden.
+
+### Fixed
+
+- `GameObject.SetRotation`, `SetLocalPosition`, `SetLocalRotation`, `SetLocalScale` and `WatchTransform` are declared
+  to return the Promise the SDK returns, and `AddClass` sits on each widget the SDK defines it on.
+- The SDK watch's name list now includes members `bs.ts` declares optional (`ShowToast?`).
+- The space-state store drops a leaf whose key passes through `__proto__`, `prototype` or `constructor`, so state a
+  player writes can no longer reach every object's prototype on every page; the store's key check refuses those parts
+  and `keyPart` hashes them.
+- The score server checks a player's runs this minute and gain this day before it replays a run, and spends a run id
+  once it replays it, refused or not, so a resent or fresh run id can no longer keep the server replaying.
+
+## [0.55.0] - 2026-12-10
+
+### Added
+
+- SDK types for things a player wears and for scene settings: `AttachedObject` with `attachmentRotation`, `autoSync`
+  and `Detach`, `ColliderEvents`, the `grab` and `drop` events, a trigger event's `tag` and `name`, `PlayerTag` and
+  `IsPlayerTag`, `SceneSettings` with `VoiceDistanceMultiplier` and `Scene.SetSettings`; capabilities `headWear` and
+  `sceneSettings`.
+
+- `localPlayer(scene)` in `altspacevr-kit/sdk` names this page's player when the app's `localUser` carries only an
+  `rsess_` session id or the not-joined placeholder, finding the entry in the room's list by session id, uid or
+  `isLocal`; a world's `HostedRoom.me()` returns `localPlayer(scene)?.uid`.
+- `keyPart(text)`, `stateKeyProblem`, `stateWriteProblem` and `STATE_KEY_LIMITS` in `altspacevr-kit/sdk`: the app's
+  space-state key limits, and a stable short hash for a part built from text that would pass them.
+- `savedChoices` in `altspacevr-kit/sdk` keeps a player's settings on the device, each choice with the default it was
+  chosen against and the settings version.
+- Skills: light the page tints or dims per player (start colours saved in the scene, tint zones past the walls, one
+  dim factor for the whole light), Bakery light strips by distance from the wall and Light Mesh self shadow
+  (`light-a-world`); bone sphere colliders on animated creatures (`build-characters`); player identity, key parts and
+  saved settings (`write-the-page-script`).
+
+### Changed
+
+- `comfortSettings` takes one options object, `{ defaults, resetAt, storage }`, and saves through `savedChoices`: a
+  default the world changes reaches players who never chose that field and replaces a choice made against the old
+  one, and `resetAt` resets a field whose meaning changed. Comfort choices and remembered slider values saved before
+  this release carry no settings version: each valid field away from the current default is kept as the player's
+  choice, made against that default.
+- A slider's `rememberAs` value is kept only while the slider's `start` is the one it was chosen against.
+
+### Fixed
+
+- A page screen press acts at once: `quadClicks` reads a face's corners as the pointer arrives and uses them for every
+  press in that visit, instead of three bridge round trips on each click queued behind the page's other calls.
+- The store refuses a space-state write whose key or object member names break the app's key limits, warning once per
+  key with the part at fault, so Play mode catches what the app refuses with `invalid_path`.
+- `write-the-page-script` attaches to the player with `Attach("me")`, as `scene.localUser.uid` can be missing.
+
+## [0.54.0] - 2026-12-10
+
+### Added
+
+- Scene export: the Unity package's `AltspaceVRKit.PageExport.SceneExport` (Tools > AltspaceVR-Kit > Export scene
+  objects to the page, or `SceneExport.Export()` from MCP) writes the objects a creator marks (an EditorOnly child
+  `PageExport:<kind>[:<name>]`, left out of the world) into `page/src/sceneExport.ts` with each one's path, world
+  position and rotation and a kind (button, seat, spawn, screen, sound, custom), sorted and rounded so diffs stay clean,
+  and refuses shared paths or names and objects the page couldn't reach. `bindSceneExport` in `altspacevr-kit/sdk`
+  binds them all in one pass over the object table once Unity has loaded the scene, with `byKind` and a typed
+  `one(name)` and a warning naming what the loaded scene lacks or holds twice at one path; `sceneExportProblems` is the check a world's test runs on the file.
+- Play credits: `creditLedger` in `altspacevr-kit/features` reads the balance and every game's odds, tops up, stakes
+  and settles against the world's score server, which issues each round to the table's host with a stake window,
+  keeps every balance, takes a stake and pays a settle once per player and round, and draws each round's outcome once
+  after its window from the world's own outcome table (`src/ledger.ts`, new `/ledger/*` endpoints on both hosts). Play
+  money only, with no route to buy, send or cash out credits, top-ups capped a day, a ceiling on every balance and the
+  odds shown; `share-state-and-sessions` holds the method and the rules.
+- Hidden hands: `serverDeals` deals each player's seat from a pile the score server shuffles (`src/deals.ts`,
+  `/deal/*`) for a deal the table's host starts with a roster of the seated accounts, so no page learns another's and
+  no seat goes to an account the roster doesn't name; `sealKeys`, `dealSealed`, `openSeat` and `checkShowdown` seal hands a
+  table's host deals to each seat's own key with salted commitments every page checks at showdown, and
+  `Tables.hostChange` keeps an awaited change on the table's host. `build-a-board-game` says which to use and what
+  each can't hide.
+- Words in the player's language: `pageWords` in `altspacevr-kit/ui` says keyed rows from the world's language files
+  with placeholders, plural forms and numbers by `Intl`, in the app's language, the browser's or the fallback, and
+  writes them through the board text fit; `catalogProblems` is the test that every language has every key,
+  placeholder and plural form (`write-the-page-script`).
+- Shows and rides on one shared start: `runShow` in `altspacevr-kit/features` plays a `Timeline` of cues so every page
+  and a late joiner see the same moment (the cue under way and the seconds into it, every cue a late timer missed),
+  with `timelineMoment`, `cuesBetween` and `timelineStartedAt` in `altspacevr-kit/math`. `make-doors-and-lifts` adds
+  rides that move the world past a rider who stands still.
+- Pools of scene-built effects and sounds in `altspacevr-kit/sdk`: `effectPool(...).burstAt(point)` restarts a free or
+  the longest-playing effect at a spot and switches it off after its time; `soundPool(...).playAt(clip, point)` moves
+  a source to each of a turn's sounds and plays it there, merging a clip asked for twice side by side.
+- `surfaceArea` in `altspacevr-kit/sdk` changes how the local player moves while they stand in a zone (ice, mud) through
+  the SDK's Player Physics, putting the world's own values back as they leave.
+- `wireScreenAim` in `altspacevr-kit/features` follows the laser on a page screen in sheet pixels, smoothed of the hand's
+  shake by `aimFilter` (a 1€ filter in `altspacevr-kit/math`).
+- `comfortSettings` in `altspacevr-kit/features` keeps each player's turning, reduced flashing and reduced motion on
+  their device.
+- `fairRandomInt` and `shuffled` (unbiased picks from the crypto source, or a seeded shuffle) and `dailySeed` (one seed
+  for everyone on a UTC day) in `altspacevr-kit/math`.
+- The boot capability report covers Player Physics.
+- Skills: scene gravity is space-wide and reset when the player leaves, and surfaces players cross
+  (`configure-world-settings`); what world files hold and can't (`share-state-and-sessions`); keeping YouTube playing
+  on Quest and what an always-on browser costs (`add-fire-v-player`); page costs worlds paid on Quest, each with its fix
+  (`measure-performance`).
+- Mounts and controls: `wireMounts` in `altspacevr-kit/features` keeps one rider per mount through the host, gets the
+  rider on and off through the mount's own drive graph, frees the mount when its rider gets off, leaves, goes quiet or
+  is teleported off, sends a mount left idle back home, and passes the rider's intents to the graph only on change at a
+  capped rate, blocking the app's own use of the controls the rider's scheme takes over. `watchControls` turns the app's
+  controller and keyboard events into named intents (move, turn, jump, action, exit) under a scheme the creator picks
+  (`steer`, `twin-stick`, `throttle`) and rebinds by the SDK's enum names. `make-grabbables-and-seats` holds the Unity
+  recipe: the synced body, its seat and its drive graph.
+- Seats, turns and tables: `wireTables` in `altspacevr-kit/features` keeps who sits where at each table, runs turns in
+  seat order through the table's host with a deadline, acts for a player out of time or gone and stands up one who
+  keeps missing, and gives every page, a late joiner included, the same seats, turn and time left. Each table elects
+  its own host from its seated and nearby players and hands over when that host stalls, so one slow page never holds
+  up the other tables. The game's rules stay the world's own (`TableGame`); `build-a-board-game` says how.
+- Arcade machines: deterministic sessions in `altspacevr-kit/net` (`wireSessions`: the player's page plays live, every
+  other page replays its numbered inputs a little behind, rolls back for a late one, asks for lost ones, loads a
+  snapshot in parts on joining late or on a differing hash), stations in `altspacevr-kit/features` (`wireStations`:
+  claim through the host, play, leave, play again, freed on game over, silence, leaving or walking away, runs submitted
+  to the score server, a run ending at the game's `mostTicks` on the page and in the replay alike), deterministic 2D circle physics in `altspacevr-kit/math` (`stepWorld`), and a drop-and-merge
+  template (`dropAndMergeGame`, `dropAndMergeScreen`) that `template/score-server/` lists as an example replayed game.
+- Leaderboards and saves players can't fake: `scoreServer` in `altspacevr-kit/features` proves the player with a
+  single-use role token on every request, and `template/score-server/` is the server a world copies, for Cloudflare
+  or any Node host (Bonto included), which works out every score and total itself.
+- A Quest-first workflow with an optional richer PC version from the same scene (`build-for-each-device`).
+- `npm run check` fails when one rule is written into two skills (`check:overlap`).
+- Skills carry a category, and the skill index is grouped by it in `AGENTS.md`, `llms.txt` and the rules every world
+  syncs, so the index is in every world's context.
+- A `design-for-comfort-and-access` skill: comfort while moving, access for seated, one-handed and colour-blind players,
+  captions, arrival at the spawn, safety by design, and the comfort pass a test run checks.
+- Skills gain sourced practice: light probe and reflection probe layout, light leaks, checking a bake and albedo ranges;
+  texel density, vertex channels, texture block sizes, export scale, weighted normals, trim sheets, depth offset,
+  standard dimensions and a modular grid; terrain choice, scatter budgets, impostors and wayfinding outdoors; rolloff
+  curves, a world's own mixer, variation pools, priority and ambience beds; comfortable lifts and fades, host fencing,
+  request rate limits and held objects that stay held; a multiplayer test matrix, testing under lag, visual baselines,
+  scene checks in batch mode and a pre-release gate.
+
+### Fixed
+
+- Hosting: a page that takes over from a silent host settles its claim, so a late beat from the old host can't take
+  the role back; a host that turns watch-only hands over at once.
+- The owner check asks for the role token when the room info times out, instead of treating the owner as a visitor.
+- Boards redraw when composed text changes with the same names; menus rebuild when their item count changes; offer
+  cards follow face changes and show tone-less badges; the travel fade can't stay stuck after a failed reopen.
+- Skill sync accepts only plain skill names from its manifest, survives an interrupted run, keeps a world's own
+  ignore lines and links the SDK docs that match the pinned version.
+- The SDK watch checks the download against its published hash, rejects a truncated package and reports a failed
+  download as such; the weekly skill review installs its dependencies.
+
+### Changed
+
+- Each topic has one skill: `bake-lighting` becomes `light-a-world` and owns realtime lights too; `generate-sounds`
+  becomes `make-sounds` and owns importing and placing sound; `optimize-lights-effects-and-audio` is split into the
+  skills that own its parts. A full read of every skill against the others removes advice that conflicted in
+  practice, and repeated rules link their one home.
+
+- A soft glow from a lit or backlit object onto nearby surfaces (a TV ambilight, a sign, an LED cove) is baked from small
+  lights along its edge plus an emissive edge, scaled to the object's size.
+- Flicker and strobe keep to three flashes a second; on-device performance is judged by App GPU time and stale frames
+  rather than FPS; a mirror that shows only the room is faked and the SDK mirror kept for live avatars; one-shots
+  preload only where timing matters; the sky dome is the default sky; and baked occlusion culling is noted as deprecated
+  by Unity, with the page's room views as the lasting half.
+
+## [0.53.0] - 2026-12-10
+
+### Added
+
+- `BS.Scene.FindByPath` in the SDK types: `Find` matches a bare name only, so an object found by its place in the
+  hierarchy (one of several objects with the same name) needs the path call.
 
 ## [0.52.4] - 2026-12-09
 

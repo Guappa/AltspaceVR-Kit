@@ -1,4 +1,5 @@
 // node checks/sdk-watch.mjs --manifest <world>/Packages/manifest.json --kit <kit root> --scan <dir>... --out <report.md>
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { Readable } from "node:stream";
@@ -11,6 +12,13 @@ const BREAKING_EXIT = 2;
 // the SDK's page script and runtime C#, its docs and its changelog: what the report reads of a package, inside its `package/`
 const KEPT = [/^Runtime\/Resources\/injection\.js$/, /^Runtime\/.*\.cs$/, /^Docs\/.*\.md$/, /^CHANGELOG\.md$/];
 const SCANNED = new Set([".ts", ".mjs", ".js", ".cs"]);
+// a version goes into GITHUB_OUTPUT and issue titles, so it may hold nothing a shell or jq reads as syntax
+const VERSION = /^\d+\.\d+\.\d+[\w.+-]*$/;
+// a file name goes into the watch issue's markdown, so one with anything else in it is left out of the report
+const SAFE_NAME = /^[\w./-]+$/;
+// the SDK's package is a few hundred MB unpacked; anything far past that is not the SDK, and memory is the runner's
+const MOST_DOWNLOAD_BYTES = 512 * 1024 * 1024;
+const MOST_UNPACKED_BYTES = 2 * 1024 * 1024 * 1024;
 
 export function pinnedVersion(manifest) {
   const version = manifest.dependencies?.[PACKAGE];
@@ -75,20 +83,72 @@ export async function readPackage(stream) {
         name,
         type,
         size: Number.parseInt(field(124, 12).trim() || "0", 8),
-        keep: type === "0" && KEPT.some((rule) => rule.test(name)),
+        keep: type === "0" && SAFE_NAME.test(name) && KEPT.some((rule) => rule.test(name)),
       };
     }
   }
+  if (entry || buffer.length > 0)
+    throw new Error(
+      `SDK watch: the package ended inside ${entry ? entry.name : "a file header"}, so the download was cut short; run the watch again.`,
+    );
   return files;
 }
 
-export async function downloadPackage(url) {
-  const response = await fetch(url);
-  if (!response.ok || !response.body)
+export function latestOf(packument) {
+  const latest = packument["dist-tags"]?.latest;
+  if (typeof latest !== "string" || !VERSION.test(latest))
     throw new Error(
-      `SDK watch: could not download ${url} (HTTP ${response.status}); the registry may be down, so try the run again later.`,
+      `SDK watch: the registry names ${JSON.stringify(latest)} as the newest ${PACKAGE}, which is not a version number; check the registry in Packages/manifest.json, then run again.`,
     );
-  return readPackage(Readable.fromWeb(response.body).pipe(zlib.createGunzip()));
+  return latest;
+}
+
+// `fix` says what to change when the version asked for is not on the registry
+export function distOf(packument, version, fix) {
+  const dist = packument.versions?.[version]?.dist;
+  if (!dist?.tarball)
+    throw new Error(
+      `SDK watch: the registry has no ${PACKAGE} ${version} (its newest is ${packument["dist-tags"]?.latest}); ${fix}`,
+    );
+  return dist;
+}
+
+// the body in chunks, stopping once it passes the cap rather than holding whatever the server sends
+async function boundedBody(response, url) {
+  const chunks = [];
+  let length = 0;
+  for await (const chunk of response.body ?? []) {
+    length += chunk.length;
+    if (length > MOST_DOWNLOAD_BYTES)
+      throw new Error(
+        `SDK watch: ${url} is larger than ${MOST_DOWNLOAD_BYTES / 1024 / 1024} MB, far past any SDK package, so it was not read; check the registry in Packages/manifest.json.`,
+      );
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
+export async function downloadPackage(dist) {
+  if (!URL.canParse(dist.tarball) || new URL(dist.tarball).protocol !== "https:")
+    throw new Error(
+      `SDK watch: the registry lists the package at ${JSON.stringify(dist.tarball)}, not an https:// address, so it was not downloaded; check the registry in Packages/manifest.json.`,
+    );
+  const [algorithm, expected] = (dist.integrity ?? "").split(" ")[0].split(/-(.*)/s);
+  if (algorithm !== "sha512" || !expected)
+    throw new Error(
+      `SDK watch: the registry lists no sha512 integrity for ${dist.tarball} (${dist.integrity ?? "none"}), so it was not read; run the watch again, and if it fails the same way, tell the SDK's maintainers.`,
+    );
+  const response = await fetch(dist.tarball);
+  if (!response.ok)
+    throw new Error(
+      `SDK watch: could not download ${dist.tarball} (HTTP ${response.status}); the registry may be down, so try the run again later.`,
+    );
+  const bytes = await boundedBody(response, dist.tarball);
+  if (createHash(algorithm).update(bytes).digest("base64") !== expected)
+    throw new Error(
+      `SDK watch: ${dist.tarball} does not match the integrity the registry lists for it (${dist.integrity}), so it was not read; run the watch again, and if it fails the same way, tell the SDK's maintainers.`,
+    );
+  return readPackage(Readable.from([zlib.gunzipSync(bytes, { maxOutputLength: MOST_UNPACKED_BYTES })]));
 }
 
 function filesUnder(root, keep) {
@@ -112,7 +172,7 @@ export function usageOf(kitRoot, scanDirs) {
   const code = path.join(kitRoot, shipped ? "dist" : "src");
   const declared = fs.readFileSync(path.join(code, shipped ? "src/sdk/bs.d.ts" : "sdk/bs.ts"), "utf8");
   for (const [, name] of declared.matchAll(/^\s+(?:class|const) (\w+)/gm)) note(name, "kit src/sdk/bs.ts");
-  for (const [, name] of declared.matchAll(/^\s+(?:static )?([A-Z]\w*)\(/gm)) note(name, "kit src/sdk/bs.ts");
+  for (const [, name] of declared.matchAll(/^\s+(?:static )?([A-Z]\w*)\??\(/gm)) note(name, "kit src/sdk/bs.ts");
   for (const [, name] of declared.matchAll(/On\(event: ("[\w-]+"(?: \| "[\w-]+")*)/g))
     for (const [, event] of name.matchAll(/"([\w-]+)"/g)) note(event, "kit src/sdk/bs.ts");
   const sources = [code, ...scanDirs].flatMap((root) => filesUnder(root, (name) => SCANNED.has(path.extname(name))));
@@ -133,11 +193,11 @@ const containsName = (text, name) => new RegExp(`(?<![\\w-])${name.replace(/[.*+
 
 const contractText = (files) =>
   [...files]
-    .filter(([name]) => !name.startsWith("Docs/"))
+    .filter(([name]) => name.startsWith("Runtime/"))
     .map(([, text]) => text)
     .join("\n");
 
-// A name the pinned SDK has and the newer one lacks breaks the contract; one neither has can't be checked from the package.
+// Only names matched in the pinned runtime sources have a baseline for comparison.
 export function contract(usage, pinned, newer) {
   const [before, after] = [contractText(pinned), contractText(newer)];
   const broken = [];
@@ -150,20 +210,14 @@ export function contract(usage, pinned, newer) {
   return { broken, unchecked: unchecked.sort() };
 }
 
-// the docs' pages added, removed and changed, and every line the newer docs and changelog carry that the pinned ones don't
+// the docs' and changelog's pages added, removed and changed
 export function docsDiff(pinned, newer) {
   const pages = (files) => new Map([...files].filter(([name]) => name.startsWith("Docs/") || name === "CHANGELOG.md"));
   const [before, after] = [pages(pinned), pages(newer)];
   const added = [...after.keys()].filter((name) => !before.has(name)).sort();
   const removed = [...before.keys()].filter((name) => !after.has(name)).sort();
   const changed = [...after.keys()].filter((name) => before.has(name) && before.get(name) !== after.get(name)).sort();
-  const newLines = [];
-  for (const name of [...added, ...changed]) {
-    const old = new Set((before.get(name) ?? "").split(/\r?\n/));
-    for (const line of after.get(name).split(/\r?\n/))
-      if (line.trim() && !old.has(line)) newLines.push({ page: name, line: line.trim() });
-  }
-  return { added, removed, changed, newLines };
+  return { added, removed, changed };
 }
 
 // keyword matches on the docs were noisy and missed real changes, so each workaround carries its own re-test and a date
@@ -173,16 +227,18 @@ export function workaroundsDue(workarounds, today) {
 
 export function report({ pinned, latest, broken, unchecked, diff, touched }) {
   const lines = [`# ${PACKAGE} ${latest} is out (this world pins ${pinned})`, ""];
-  lines.push("## API contract", "");
-  if (broken.length === 0) lines.push("Every SDK name the kit and the world use that the pinned SDK has, the newer one has too.");
+  lines.push(
+    "## SDK name scan",
+    "",
+    "This compares names in runtime source text, not signatures or behaviour. Unity scenes, prefabs and graphs are not scanned.",
+    "",
+  );
+  if (broken.length === 0) lines.push("No previously matched name disappeared from the scanned runtime sources.");
   else {
-    lines.push(`**${broken.length} name(s) the kit or the world use are gone from ${latest}:**`, "");
+    lines.push(`**${broken.length} previously matched name(s) not found in the scanned ${latest} runtime sources:**`, "");
     for (const { name, where } of broken) lines.push(`- \`${name}\`, used in ${where.join(", ")}`);
   }
-  lines.push(
-    "",
-    `Not checkable from the package (no trace in either version's script or runtime C#): ${unchecked.map((name) => `\`${name}\``).join(", ") || "none"}.`,
-  );
+  lines.push("", `No match in the pinned runtime sources: ${unchecked.map((name) => `\`${name}\``).join(", ") || "none"}.`);
   lines.push("", "## Docs", "");
   for (const [label, pages] of [
     ["Added", diff.added],
@@ -227,16 +283,23 @@ async function main() {
     return 0;
   }
   const packument = await response.json();
-  const latest = packument["dist-tags"].latest;
-  const status = isNewer(latest, pinned) ? "newer" : "current";
-  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `status=${status}\nlatest=${latest}\n`);
-  if (status === "current") {
+  const latest = latestOf(packument);
+  const output = (status) =>
+    process.env.GITHUB_OUTPUT && fs.appendFileSync(process.env.GITHUB_OUTPUT, `status=${status}\nlatest=${latest}\n`);
+  const fix = "pin a version the registry lists in Packages/manifest.json, or pass --pinned with one.";
+  const beforeDist = distOf(packument, pinned, fix);
+  const afterDist = distOf(packument, latest, fix);
+  if (latest === pinned) {
+    output("current");
     console.log(`SDK watch: ${PACKAGE} ${pinned} is the newest on ${registry}.`);
     return 0;
   }
-  const [before, after] = await Promise.all(
-    [pinned, latest].map((version) => downloadPackage(packument.versions[version].dist.tarball)),
-  );
+  if (!isNewer(latest, pinned)) {
+    console.log(`::warning::SDK watch: pin ${pinned} differs from the registry's latest tag ${latest}; not marked current.`);
+    output("different");
+    return 0;
+  }
+  const [before, after] = await Promise.all([beforeDist, afterDist].map(downloadPackage));
   const kitRoot = options.kit;
   const usage = usageOf(kitRoot, options.scan);
   const { broken, unchecked } = contract(usage, before, after);
@@ -244,6 +307,8 @@ async function main() {
   const workarounds = JSON.parse(fs.readFileSync(path.join(kitRoot, "checks", "sdk-workarounds.json"), "utf8"));
   const touched = workaroundsDue(workarounds, new Date().toISOString().slice(0, 10));
   fs.writeFileSync(options.out, report({ pinned, latest, broken, unchecked, diff, touched }));
+  // only a written report may reach the step that posts it
+  output("newer");
   console.log(
     `SDK watch: ${PACKAGE} ${latest} is out (pinned ${pinned}); ${broken.length} broken name(s), ${touched.filter(({ overdue }) => overdue).length} workaround review(s) due. Report: ${options.out}`,
   );

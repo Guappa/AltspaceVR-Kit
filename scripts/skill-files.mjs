@@ -6,10 +6,15 @@ import { parse } from "yaml";
 
 export const kitRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SKILLS_DIR = "skills";
+// the headings the skill indexes group by, in reading order; every skill names one in its metadata
+export const CATEGORIES = JSON.parse(readFileSync(path.join(kitRoot, SKILLS_DIR, "categories.json"), "utf8"));
 export const SDK_DOCS_BASE = "https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/";
 // the Agent Skills format's limits on the two fields every agent reads
 const NAME_LIMIT = 64;
 const DESCRIPTION_LIMIT = 1024;
+const NAME_FORM = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+// past this an agent reads the skill in parts and misses some; long material moves to a file the skill links
+const BODY_LINE_LIMIT = 500;
 
 function frontmatter(file, text) {
   const block = /^---\n([\s\S]*?)\n---\n/.exec(text);
@@ -26,6 +31,13 @@ function frontmatter(file, text) {
   if (typeof fields?.name !== "string" || typeof fields?.description !== "string") {
     throw new Error(`${file} needs both name: and description: as text in its frontmatter.`);
   }
+  if (!NAME_FORM.test(fields.name))
+    throw new Error(`${file} is named "${fields.name}"; a skill's name is lowercase words joined by hyphens.`);
+  const bodyLines = text.slice(block[0].length).split("\n").length;
+  if (bodyLines > BODY_LINE_LIMIT)
+    throw new Error(
+      `${file} has ${bodyLines} lines after its frontmatter; keep it under ${BODY_LINE_LIMIT} by moving long material into a file beside it that the skill links.`,
+    );
   if (fields.name.length > NAME_LIMIT || fields.description.length > DESCRIPTION_LIMIT) {
     throw new Error(
       `${file} needs a name of at most ${NAME_LIMIT} and a description of at most ${DESCRIPTION_LIMIT} characters.`,
@@ -48,14 +60,27 @@ export function readSkills() {
       const fields = frontmatter(relative, text);
       if (fields.name !== entry.name)
         throw new Error(`${relative} is named "${fields.name}"; a skill's name matches its folder.`);
+      const category = fields.metadata?.category;
+      if (!CATEGORIES.some(({ id }) => id === category))
+        throw new Error(
+          `${relative} has category "${category}"; give it one of ${CATEGORIES.map(({ id }) => id).join(", ")} under metadata, as listed in skills/categories.json.`,
+        );
       return {
         name: fields.name,
         description: fields.description,
         relative,
+        category,
         sdkChecked: fields.metadata?.["sdk-checked"],
         sdkCheckedOn: fields.metadata?.["sdk-checked-on"],
         sdkPages: citedSdkPages(text),
       };
     })
     .sort((left, right) => left.name.localeCompare(right.name));
+}
+
+// the skills under each category heading, in the categories' order
+export function skillsByCategory(skills) {
+  return CATEGORIES.map(({ id, title }) => ({ title, skills: skills.filter((skill) => skill.category === id) })).filter(
+    (group) => group.skills.length > 0,
+  );
 }

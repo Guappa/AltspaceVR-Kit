@@ -1,14 +1,17 @@
 ---
 name: onboard-a-new-creator
-description: "Use first, when someone new to Unity or world building wants to make an Altspace world, or a machine has never built one: what to install and at which versions, starting the first world, connecting the services the creator chooses, and the check that it all works."
+description: "Use first, when someone new to Unity or world building wants to make an Altspace world, or a computer has never built one (set up this computer): what to install and at which versions, starting the first world, connecting the services the creator chooses, and the check that it all works."
 metadata:
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  category: "start"
+  sdk-checked: "4.0.45"
+  sdk-checked-on: "2026-12-11"
 ---
 
 # Onboard a new creator
 
-Set the creator up in order, check each step before the next, and explain new terms the first time they come up. Look up
+Set the creator up in order, check each step before the next, and explain new terms the first time they come up, in
+the words of the SDK's [glossary](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/glossary.md) so
+they match the docs the creator will read. Look up
 current install steps for the creator's system yourself; this skill holds only what the kit requires. Ask once for
 permission to install software, for the whole list.
 
@@ -16,6 +19,9 @@ permission to install software, for the whole list.
 
 - Their system, and which devices the world is for (assume Quest unless told otherwise).
 - Which creation services they have accounts for (sound, 3D models, others); only those get set up.
+- Whether they would rather wire graphs than write code: the SDK's
+  [Getting Started with Graphs](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/getting-started.md)
+  is their first world's walkthrough then, and the page script waits until they want it.
 
 ## What to install
 
@@ -27,8 +33,8 @@ missing, then check again. Install only the per-feature tools for features the c
 | Tool | Needed for | Version | Check |
 | --- | --- | --- | --- |
 | Git | The world's history; installing the kit | a current release | `git --version` |
-| Node.js | The page script's build and checks; `npx altspacevr-kit-skills` | 22.18 or newer (the current LTS is best) | `node --version` |
-| Unity Hub and the Unity editor | The world itself | exactly the version the SDK's [installation](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/installation.md) page names, with Android and Windows build support | the Hub lists that editor with both modules |
+| Node.js | The page script's build and checks; `npx --no altspacevr-kit-skills` | 22.18 or newer (the current LTS is best) | `node --version` |
+| Unity Hub and the Unity editor | The world itself | as [start-a-world](../start-a-world/SKILL.md) names it | the Hub lists that editor with both build modules |
 | A Unity bridge for the agent | The agent working in the editor | see [set-up-creation-services](../set-up-creation-services/SKILL.md) | the agent lists the open scene |
 
 **Per feature: install only when the world uses it**
@@ -44,7 +50,7 @@ missing, then check again. Install only the per-feature tools for features the c
 An old Git still works; update it when the creator agrees.
 
 The creator signs in to Unity Hub themselves (a free Personal licence works) and opens Unity themselves; an agent never
-launches the editor from a shell.
+launches the interactive editor from a shell.
 
 ## Start the world
 
@@ -52,12 +58,12 @@ Before creating the Unity project, read the SDK's installation page and compare 
 Unity Hub lists. If the right one is missing, install it first: a project made on another version may not load in the
 app, and an existing project on another version isn't the place to start a new world.
 
-1. A new git repo with the kit's `template/` files at its root (`AGENTS.md`, `CLAUDE.md`, `.gitignore`), the world's
+1. A new git repo with the kit's `template/` files at its root (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.gitignore`), the world's
    name filled in.
 2. A Unity project there from the Universal 3D (URP) template on the exact editor, with the SDK added as
    [start-a-world](../start-a-world/SKILL.md) says, and the kit's Unity tools from the same tag as the page's pin
    (Package Manager, git URL `https://github.com/<account>/AltspaceVR-Kit.git?path=/unity#vX.Y.Z`).
-3. `page/` with the kit pinned to a release tag, then `npx altspacevr-kit-skills` there.
+3. `page/` with the kit pinned to a release tag, then `npx --no altspacevr-kit-skills` there (`--no` runs only that installed kit, never one fetched from the registry).
 4. A first commit with no generated folders in it (`git status` shows no `Library/`).
 
 ## Services
@@ -81,7 +87,8 @@ Report each line as passed or failed with what to do:
 - Every tool in the table answers its check in a fresh terminal.
 - With the world open in Unity, the agent reads the intended scene through the chosen editor bridge.
 - The SDK's Builder checklist runs on the saved scene ([publish-a-world](../publish-a-world/SKILL.md)).
-- The kit's skills are in `.agents/skills/`.
+- The kit's skills are in `.agents/skills/` and `.claude/skills/`, and the world's `AGENTS.md`, `CLAUDE.md` and
+  `GEMINI.md` lead to `.agents/altspacevr-kit/RULES.md`.
 - Each chosen service passes its check.
 
 Then suggest a small first goal (a room with a light, a seat and a door) and the skills it will use.
@@ -91,3 +98,5 @@ Then suggest a small first goal (a room with a light, a seat and a door) and the
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
 
 - [getting-started/installation.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/installation.md)
+- [reference/glossary.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/glossary.md)
+- [visual-scripting/getting-started.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/getting-started.md)

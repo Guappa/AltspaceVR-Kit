@@ -43,9 +43,16 @@ it("stops asking after a minute of refusals and counts the player as not the own
 
 it("takes the room's own answer at once where the app gives one, without asking for a token", async () => {
   const { scene, asked } = sceneAnswering([loading]);
-  const owner = Object.assign(Object.create(scene), { GetRoomInfo: async () => ({ world: { isOwner: true } }) });
-  const outside = Object.assign(Object.create(scene), { GetRoomInfo: async () => ({ world: null }) });
+  const owner = Object.assign(Object.create(scene), { GetRoomInfo: async () => ({ ok: true, world: { isOwner: true } }) });
+  const outside = Object.assign(Object.create(scene), { GetRoomInfo: async () => ({ ok: true, world: null }) });
   assert.equal(await ownsWorld(owner, noWait), true);
   assert.equal(await ownsWorld(outside, noWait), false);
   assert.equal(asked(), 0);
+});
+
+it("asks for the role token when the room's own answer failed", async () => {
+  const { scene, asked } = sceneAnswering(["owner"]);
+  const timedOut = Object.assign(Object.create(scene), { GetRoomInfo: async () => ({ ok: false, error: "timeout" }) });
+  assert.equal(await ownsWorld(timedOut, noWait), true);
+  assert.equal(asked(), 1);
 });

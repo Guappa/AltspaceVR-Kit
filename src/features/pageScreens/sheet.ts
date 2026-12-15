@@ -37,8 +37,18 @@ export function clientPoint(point: PagePoint, mapping: SheetMapping, scroll: Pag
   return { x: mapping.left + point.x * mapping.scaleX - scroll.x, y: mapping.top + point.y * mapping.scaleY - scroll.y };
 }
 
+// sets the styles and hands back what undoes them
+function restyle(element: HTMLElement, styles: Record<string, string>): () => void {
+  const style = element.style as unknown as Record<string, string>;
+  const before = Object.fromEntries(Object.keys(styles).map((name) => [name, style[name] ?? ""]));
+  Object.assign(style, styles);
+  return () => Object.assign(style, before);
+}
+
 export function pinSheet(size: SheetSize, message: { scene: Pick<BS.Scene, "SendToVisualScripting">; name: string }): PageSheet {
-  const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]') ?? document.createElement("meta");
+  const found = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+  const viewport = found ?? document.createElement("meta");
+  const viewportBefore = viewport.content;
   viewport.name = "viewport";
   document.head.append(viewport);
   const root = document.createElement("div");
@@ -50,9 +60,13 @@ export function pinSheet(size: SheetSize, message: { scene: Pick<BS.Scene, "Send
     height: `${size.height}px`,
     overflow: "hidden",
   });
-  Object.assign(document.body.style, { margin: "0", overflow: "hidden", transformOrigin: "0 0" });
+  const unstyleBody = restyle(document.body, { margin: "0", overflow: "hidden", transformOrigin: "0 0", transform: "" });
   // a sheet wider than the screen below 1:1 scale makes Android's browser enlarge wrapping text, which outgrows its board
-  Object.assign(document.documentElement.style, { overflow: "hidden", textSizeAdjust: "none", webkitTextSizeAdjust: "none" });
+  const unstylePage = restyle(document.documentElement, {
+    overflow: "hidden",
+    textSizeAdjust: "none",
+    webkitTextSizeAdjust: "none",
+  });
   document.body.append(root);
   let mapping: SheetMapping;
   const turnBack = (): void => {
@@ -98,6 +112,11 @@ export function pinSheet(size: SheetSize, message: { scene: Pick<BS.Scene, "Send
       window.removeEventListener("resize", pin);
       window.visualViewport?.removeEventListener("resize", turnBack);
       window.visualViewport?.removeEventListener("scroll", turnBack);
+      root.remove();
+      unstyleBody();
+      unstylePage();
+      if (found) viewport.content = viewportBefore;
+      else viewport.remove();
     },
   };
 }

@@ -1,4 +1,5 @@
 import { deviceStorage } from "../sdk/deviceStorage.ts";
+import { savedChoices } from "../sdk/savedChoices.ts";
 import { TEXT } from "../text.ts";
 import type { Tone } from "./theme.ts";
 
@@ -12,7 +13,7 @@ export interface SliderSpec {
   // the read-out beside the rail, in the UI Kit's pattern (`0%` shows 0.5 as 50%)
   format?: string;
   tone?: Tone;
-  // where this device keeps the player's last value, so it comes back on the next visit
+  // where this device keeps the player's last value, so it comes back on the next visit while `start` stays the same
   rememberAs?: string;
   change(value: number): void;
 }
@@ -23,11 +24,17 @@ export interface Slider {
 
 // The UI Kit's slider keeps a drag that strays off the rail and draws its read-out; `change` hears the starting value too.
 export function slider(panel: BS.UIPanel, parent: BS.UIElement, spec: SliderSpec): Slider {
-  const storage = deviceStorage((reason) => console.warn(TEXT.ui.notRemembered(spec.label, reason)));
-  const key = spec.rememberAs ? `world-kit slider ${spec.rememberAs}` : null;
-  const remembered = key ? storage.read(key) : null;
   const inRange = (value: unknown): value is number =>
     typeof value === "number" && Number.isFinite(value) && value >= spec.min && value <= spec.max;
+  const saved = spec.rememberAs
+    ? savedChoices({
+        key: `world-kit slider ${spec.rememberAs}`,
+        defaults: { value: spec.start },
+        storage: deviceStorage((reason) => console.warn(TEXT.ui.notRemembered(spec.label, reason))),
+        unversioned: (value) => (inRange(value) ? { value } : {}),
+      })
+    : null;
+  const remembered = saved?.chosen().value;
   let current = inRange(remembered) ? remembered : spec.start;
   const made = new BS.UIKitSlider(panel, parent);
   made.SetStyles({ width: "100%" });
@@ -42,7 +49,7 @@ export function slider(panel: BS.UIPanel, parent: BS.UIElement, spec: SliderSpec
   made.OnChange((event) => {
     if (!inRange(event.value) || event.value === current) return;
     current = event.value;
-    if (key) storage.write(key, current);
+    saved?.choose({ value: current });
     spec.change(current);
   });
   spec.change(current);

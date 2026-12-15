@@ -6,6 +6,7 @@ import {
   type BoardPart,
   type BoardValues,
   boardCanvas,
+  composed,
 } from "./boardLayout.ts";
 import { type Button, button } from "./button.ts";
 import { card, type CardLayout } from "./card.ts";
@@ -215,7 +216,7 @@ function drawPart(panel: BS.UIPanel, canvas: BS.UIElement, theme: Theme, part: B
 // what changes how much room a board's words take; values alike in these fit alike
 const fitKey = (values: BoardValues): string =>
   JSON.stringify([
-    values.lines,
+    Object.entries(values.lines).map(([key, words]) => [key, words === null ? null : composed(words)]),
     Object.values(values.badges ?? {}).map((badge) => badge?.words ?? null),
     Object.values(values.choices ?? {}).map((choice) => choice.shown),
     values.buttons ?? {},

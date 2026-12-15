@@ -1,9 +1,10 @@
 ---
 name: make-grabbables-and-seats
-description: "Use when adding objects players pick up and throw, or seats they sit in."
+description: "Use when adding objects players pick up and throw, seats they sit in, or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph, a steering wheel the rider grabs and turns, and the page's rider lock and controls. Asked as: a horse to ride, custom buttons to steer a cart, steer with a wheel."
 metadata:
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  category: "interaction"
+  sdk-checked: "4.0.46"
+  sdk-checked-on: "2026-12-14"
 ---
 
 # Make grabbables and seats
@@ -17,7 +18,17 @@ metadata:
   with only trigger colliders needs its centre of mass and inertia set by hand.
 - The hand holds an object with a joint, so a held object must be dynamic: a kinematic one pins the hand. Switch it dynamic
   on grab and kinematic again on drop.
+- A synced object at rest until someone claims it (a crate on the floor, a prop on a shelf) sets `kinematicIfNotOwned`,
+  so nobody's physics moves it before it has an owner.
 - Only the right player may move a piece: release the grab at once (`ReleaseGrab`) when it isn't theirs.
+- Nobody takes an object out of another player's hand: while one player holds it, release a second grab at once
+  (`ReleaseGrab`), and let ownership pass only when the holder lets go
+  ([networked physics in VR](https://gafferongames.com/post/networked_physics_in_virtual_reality/)). A tug of war over
+  ownership sends the object back and forth between two copies.
+- The SDK already shows what a grab will do: a hand hologram of the next grab's pose (Show Runtime Visual, on by
+  default, [easy prefabs](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/easy-prefabs.md)).
+  Leave it on rather than adding a highlight of your own, and add a short sound on grab or press where the action needs
+  confirming.
 - Keep scene-placed synced objects few: the first player in the room owns them all and sends every one's pose, and with
   50 or more that player turned invisible to everyone else. Things everyone takes their own of come from a Spawner Object:
   each copy belongs to the player who grabbed it, so the load spreads, and `maxSpawned` caps the copies.
@@ -62,11 +73,6 @@ metadata:
   A call with an `out` result (`Physics.Raycast`'s hit) fills it only when flow passes through the call, so it goes in
   the trigger's chain, not only on a value wire. A float formatted into the call reads with the player's decimal comma;
   send whole numbers (centimetres) instead.
-- The page knows nothing of the scene's colliders: a shot it flies goes through walls unless the graph casts along it and
-  sends how far it may go. A test shot sent to the page by hand passes that distance too; 0 flies the full reach,
-  through the ground.
-- A loosed projectile is the size of the one the weapon shows loaded, its tip at the shot's start: a longer one reaches
-  back past the grip and seems to leave from beside the hand. Measure both against each other after scaling a weapon.
 - A graph that reacts to touch (On BS Trigger Enter) runs on every player's copy, and every copy touches: report only
   from the copy the local player moves. Copies anyone else holds follow kinematically, so "Rigidbody not kinematic" picks
   the holder's, and a speed floor on its `linearVelocity` keeps a dropped weapon from striking whatever walks into it.
@@ -74,35 +80,265 @@ metadata:
   and then saves the scene clears the selection first, or the preview is saved as a second, broken copy.
 - In Play mode, `EventBus.Trigger("OnGunTrigger", new CustomEventArgs(BSScene.UnityId(holder).ToString(), new object[] {
   HandSide.RIGHT }))` fires a held object's trigger graph as a controller would; `"OnGrab"` and `"OnRelease"` the same way.
-- A mounted weapon a player aims (a mounted crossbow on a wall) is a body jointed to the world at its pivot (a Configurable Joint
-  with motion locked and limited swing and tilt, no gravity, a hand's weight of mass, enough angular damping that it
-  stays where it was left) and a grip child with its own collider on the Grabbable layer, a Point grab handle and Held
-  Events: grabbing the grip swings the body. Give the body a BS World Object (a grab handle adds one only when it sits on
-  the Rigidbody itself) and about 2 kg: a 20 kg body without one grabbed but would not swing, moving only when bumped,
-  and the light body with one swings. SDK Play mode can't show the difference, as its hand drives at unlimited strength
-  and finds the body regardless (measured on SDK 4.0.37); test grabbing in the app. Graphs on the grip see its grab and release, so an aim line
-  switched on and off there shows only to the player holding it.
-- A thrown shot (a bottle from a mounted cannon) arcs, so its weapon carries a launch speed in the world's shared shot
-  data, the page tests hits along the curve and lands it on the ground (the kit's `looseLob`), and the aim line is a
-  dotted curve with no script: each dot's hanger rides the barrel at the distance the throw covers by its moment, a
-  Rotation Constraint to the still mount holds the hanger level, and the dot hangs gravity's drop below it, so the curve
-  stays true at every tilt and turn. The editor evaluates constraints only in Play mode; level the hangers by hand to
-  judge the line in edit-mode renders. A mount that turns all the way round has its joint's turn axis Free.
+- A mounted weapon a player aims by hand (a launcher on a wall mount) is a body jointed to the world at its pivot (a
+  Configurable Joint with motion locked and limited swing and tilt, no gravity, a hand's weight of mass, enough angular
+  damping that it stays where it was left) and a grip child with its own collider on the Grabbable layer, a Point grab
+  handle and Held Events: grabbing the grip swings the body. Give the body a BS World Object (a grab handle adds one
+  only when it sits on the Rigidbody itself) and about 2 kg: a 20 kg body without one grabbed but would not swing,
+  moving only when bumped, and the light body with one swings. SDK Play mode can't show the difference, as its hand
+  drives at unlimited strength and finds the body regardless (measured on SDK 4.0.37); test grabbing in the app. Graphs
+  on the grip see its grab and release, so an aim line switched on and off there shows only to the player holding it. A
+  weapon the page aims at its targets is a skinned turret instead
+  ([build-game-props-and-effects](../build-game-props-and-effects/SKILL.md), Aimed props).
 
 ## Seats
 
 The SDK's Seat prefab; see [place-furniture-and-props](../place-furniture-and-props/SKILL.md) for placement. Sitting does not always report a teleport, so a seat's
 click counts as sitting and with Use Exit Position on, the teleport to its exit as standing up.
 
-- A synced object at rest until someone claims it (a piece on a board, a prop on a shelf) sets `kinematicIfNotOwned`,
-  so nobody's physics moves it before it has an owner. Seats and vehicles have more depth than this skill covers (seat
-  offsets, riders seen by other players, vehicles): read the SDK's Seats page before building either.
+- Seats and vehicles have more depth than this skill covers (seat offsets, riders seen by other players, vehicles):
+  read the SDK's Seats page before building either.
+
+## Mounts
+
+A mount is a body one player rides and steers: a horse, a cart, a boat. Unity carries the whole ride: the body is a
+scene-built synced physics object, an SDK seat on it holds the rider, and a drive graph on it turns the rider's intent
+into forces, reading the rider's VR controller itself. The page holds who rides (`wireMounts`) and passes on what the
+desktop keys (and any control the world builds, such as a wheel) want, on change only. It never drives the body:
+rotation and velocity reach a page frames late, so a drive loop there pushes against where the body was, overshoots and
+wobbles, and pays a bridge round trip for every force.
+
+### The prefab
+
+- The root is the body: a Rigidbody (interpolated, X and Z rotation frozen or the centre of mass set low, so it
+  can't tip; any lean on a slope is a visual child's), its solid collider, a BS Object Id, and a BS Synced Object
+  with take-ownership on collision and on proximity both off, or a player walking up takes the ridden mount from its
+  rider, or sets a parked one falling
+  ([multiplayer overview](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md)).
+- The solid collider is a capsule laid along the body (its direction the body's forward axis), not a box: the rounded
+  ends ride up over a kerb, a step or a lip in the ground, where a box's front edge catches and stops the mount dead.
+- The seat is the SDK's, a child of the body, so the rider becomes the body's owner and their own physics drives it.
+  Give the seat no click collider of its own: clicking it would seat a player the lock never granted, so the drive
+  graph sits and stands the rider instead. Turn Unseat On Move and Unseat On Jump off (the stick and the jump button
+  are the controls now), put the exit point beside the mount clear of its colliders, and keep the view upright unless
+  the mount banks ([seats](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/seats.md)).
+- A click target is a child collider on the clickable layer; the page hears its `click` and calls `mounts.ride(i)`.
+- A home marker is an empty object where the mount lives. The graph reads it, so moving the stable moves the home with
+  no page change.
+- The visual child carries the Animator: a `Speed` float through a blend tree from standing to walking to running.
+
+### The drive graph
+
+One Script Machine on the body. Every node must be on the app's allow list, which Play mode doesn't enforce, so build
+with the Builder's checklist on
+([Visual Scripting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md)).
+
+- Messages: one On BullSchript Callback Received for each, filtered by its Return ID, `<graph>:<message>`, `<graph>`
+  being the mount's entry in `wireMounts`' `graphs`: `ride`, `home`, and the page's intents `moveX`, `moveY`, `turn`,
+  `jump` and `action` (from the desktop keys, or a control the world sends through `mounts.steer`).
+  `scene.SendToVisualScripting` reaches only the graph on the sender's own machine, so only the rider's graph hears
+  intents ([space browser](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/browser/space-browser.md)). The
+  value comes as JSON text: read it with String To Float Invariant Culture (`ParseStringInvariant` on the allow list)
+  into a float variable, never a parse that follows the player's locale and reads a decimal comma.
+- `ride` 1: Take Ownership on the Synced Object, then the seat's Sit member; `ride` 0: clear `riding` first, then its
+  Stand member, and every input variable back to zero
+  ([player setup](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/player-setup.md)). Keep a
+  `riding` variable beside them.
+- The controller, which only the graph reads (required: the page sends no VR input): On Controller Axis Update and On
+  Controller Button Pressed and Released (On Trigger Axis Update for `throttle`), acting only while `riding` and Do I
+  Own, since every device's copy hears its own player's controller. Pick the scheme's stick by `Hand Side` and its
+  buttons by `Button Type`
+  ([triggers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/triggers.md), Controller
+  buttons; [enums](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/enums.md)) into input variables
+  of their own, beside the ones the page's messages set, and drive by whichever of the two is further from zero on each
+  axis (a button by either). So the page's intents still steer when present: the desktop keys, and a world's own
+  control (a wheel the rider holds) that sends its intents through `mounts.steer` while held. Read in the graph, the
+  ride has no page lag and no gap while the page waits to send a change. The exit buttons stand the rider as below.
+- The rider leaving on their own (a jump off, or the exit button the graph reads standing them): the trigger volume `home` uses sees the
+  local player leave (On Trigger Exit, Is Local User) while `riding`; clear `riding` and the inputs, Stand, and send
+  Send Page Message `<graph>:left` with the body as its Target. The seat reports no event of its own and the page hears
+  nothing of a jump off, so without this the rider walks away with their controls still blocked. The page hears it on
+  the body (`wireMounts`' `bodies`), gets off and lifts every block
+  ([write-the-page-script](../write-the-page-script/SKILL.md) owns graph-to-page messages).
+- On Fixed Update, only while `riding` and Do I Own: read the live `linearVelocity`, push along the body's forward
+  toward the target speed (`moveY` times the forward speed, a slower one backwards) with AddForce, cancel sideways
+  slip with a second force so it follows its nose, and set the yaw rate from `turn`. Ease the force so a full stick
+  reaches top speed over about a second rather than at once.
+- A body on a frictionless physics material (so it doesn't drag or snag on the ground) has nothing but that sideways
+  force holding it to its heading: leave it out and a turn swings the nose round while the body drifts on the way it
+  was going, and no turn holds
+  ([physics](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/physics.md)).
+- Steer by curvature, not a fixed rate, so it turns in place slowly, tighter with speed, and never past its grip: yaw
+  rate = `turn` × min(max(standTurn, speed / k), grip / speed) while moving, and `turn` × standTurn standing still,
+  speed being the horizontal speed. standTurn (radians a second) is the slow turn in place, k (metres) the tightest
+  circle it turns at walking speed, and grip (metres a second squared) the most sideways pull it takes: the grip cap
+  comes last, so at speed the rate falls as grip / speed, speed × yaw rate never passes grip and a galloping mount
+  can't spin out.
+- Jump: on `jump` turning 1, a short ray down checks the ground and a cooldown stops a second jump in the air; then one
+  upward velocity change (AddForce, VelocityChange). Never write the whole velocity, which throws away the speed the
+  body had ([physics](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/physics.md)).
+- Riderless and owned: brake the horizontal velocity to nothing, so a mount whose rider's app closed doesn't coast on
+  across the world for whoever inherits it.
+- `home`: first check the seat is empty (a trigger volume around it counting players in with On Trigger Enter and out
+  with On Trigger Exit) and do nothing while anyone sits or when already there; then Take Ownership, zero both
+  velocities, MovePosition and MoveRotation to the home marker. The page sends it only with nobody aboard, since a
+  vehicle jumped in one step throws its riders
+  ([seats](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/seats.md)).
+- Animation, on every copy: On Update, the distance the body moved since the last frame over the frame's time sets
+  the Animator's `Speed`. Copies a player doesn't own are kinematic and follow the owner, so their Rigidbody has no
+  speed to read, and motion read this way keeps a mount pushing against a wall from galloping in place. Ease it on
+  every copy, the owner's too, over a few frames, and cap it no lower than the sprint speed: a kinematic copy moves in
+  the steps its updates bring, so the raw number jumps frame to frame, and a cap under the sprint clips the top gait,
+  and either flickers the blend tree between gaits.
+  Match each clip's stride to the speed it plays at ([build-characters](../build-characters/SKILL.md)); hoof or wheel
+  loops take pitch and volume from the same number.
+
+### The page
+
+```ts
+import { wireMounts } from "altspacevr-kit/features";
+import { findObjects } from "altspacevr-kit/sdk";
+
+const graphs = ["Mount1", "Mount2"];
+const bodies = await findObjects(scene, graphs, "a mount's body, where its graph says the rider left");
+const mounts = await wireMounts(scene, store, room, {
+  path: "game.mounts", tag: "game-mounts", graphs, bodies, scheme: "steer",
+});
+mountTargets.forEach((target, mount) => target.On("click", () => mounts.ride(mount)));
+offButton.On("click", () => mounts.dismount());
+const { rider, riderName, mine, asking } = mounts.view(mountShown);
+```
+
+- The rider lock is a key the host owns, one per mount. A ride goes to the first who asks and to nobody else until it
+  is free again: when the rider gets off (`dismount()`, the exit intent, or their mount's graph saying they left the
+  seat), leaves the world, goes quiet (their page beats while riding), or is teleported off. A page that finds its player riding from before it loaded (a reload
+  mid-ride) stands them up, zeroes the graph's intents and lets go. A rider's page waits a moment before acting on a
+  record that drops them, since any player can write space state and the host puts its own back.
+- The lock is enforced by honest pages and the host, not by Unity: the seat would sit anyone the graph is told to, so
+  only the rider's own page ever sends `ride` 1.
+- Getting on takes 2 to 3 s (measured on SDK 4.0.46): the ask goes to the host, its record comes back, and then the
+  graph takes ownership. Show the wait from `view(mount).asking` (a sound, a hint by the mount) rather than starting
+  early: the kit sends `ride` 1 only on the grant, since sitting the rider first would hand the body's ownership to a
+  player the lock may still refuse, and two pressing at once would pull it back and forth.
+- `wireMounts` reads the scheme's desktop keys itself (`watchControls` with `devices: "keyboard"`) and sends what they
+  want; the scheme's sticks, triggers and buttons are what the drive graph reads and what the page blocks. Intents go
+  to the rider's graph only when they change, each at a capped rate with the latest value landing last.
+- One `wireMounts` takes one control scheme, and passing two throws: the controls it blocks and the keys it reads are
+  that scheme's. Mounts steered another way (a cart on `steer`, a boat on `twin-stick`) get their own wiring, with
+  their own path, tag, graphs and bodies.
+- `mounts.steer(intents)` is the channel for a control the world builds (a lever the rider holds): the graph takes its
+  intents beside its own controller read, as above. A wheel holds only the turn (`mounts.holdTurn`, below).
+- While riding, the page blocks the app's own use of the controls the rider's scheme takes over: the move stick, the
+  right A (jump) and B (teleport), the right stick for `twin-stick`, and a stick click a rebinding uses (the left one
+  runs, the right one recentres a seated player). The graph reads the controller, but the app still acts on it: an
+  unblocked stick walks, A jumps and B teleports the rider off the seat. A block stops only the app's use, and the
+  controller events still arrive. A trigger the scheme reads (the `throttle` scheme's left) stays unblocked: blocked,
+  it stopped reaching the ride in the app. Getting off lifts them, and so does the page's next load. An app lacking a
+  block gets the rest and one warning; `blockWhileRiding: false` turns them off
+  ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), Input
+  Blocking & Controller Events).
+- Schemes: `steer` (the default: one stick drives and turns, the arrow keys on desktop), `twin-stick` (one stick
+  moves, the other turns) and `throttle` (the left trigger drives, the right one acts). Change a binding with
+  `rebindControls`, by the names on the SDK's enums page
+  ([enums](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/enums.md)), and build the graph's reads to
+  match. Bind what every rider needs to buttons every device sends (the hands' grab and trigger actions): a gamepad, a
+  touchscreen and the keyboard each send only some of a controller's own buttons
+  ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), Which
+  device sends what).
+- Keep every key binding off the app's own desktop keys
+  ([testing in Play mode](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md),
+  Moving around and Clicking, grabbing and typing), and off M, which mutes: a key the app also acts on walks, jumps,
+  crouches or grabs as it steers. The kit holds that list once (`APP_DESKTOP_KEYS`), and `wireMounts` refuses a
+  scheme that binds one, naming the key, the app's use and the intent; pick another (an arrow key, I J K L, F,
+  Return, Backspace). A graph reading `TRIGGER_ACTION` for `action` also hears the app's trigger keys on desktop (1
+  and 3), so those keys act as well as doing the app's trigger.
+
+### Steering wheel
+
+A cart or a boat can steer from a wheel the rider grabs and turns instead of a stick; throttle stays on the scheme's
+trigger or stick.
+
+- The wheel is its own Rigidbody, a child of its column (below), on a Hinge Joint whose connected body is the body, with
+  Auto Configure Connected Anchor on so it stays where it was built
+  ([joints](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/joints.md)). Set the hinge's axis to the
+  wheel's column, Use Limits on at -135 to 135 (any range under 180), and for a wheel that springs back to centre Use
+  Spring on with the spring's strength, damper and a target of 0 set on the Hinge Joint in the Inspector: a page can
+  only switch the spring on and off. A light wheel (about 1 kg) with some angular damping keeps it from pushing the
+  body around.
+- The column is an empty object fixed to the body at the wheel's centred rotation, and the wheel is its child, so the
+  wheel's local rotation is its turn alone and the body turning never reads as steering. The one rule for the axis: the
+  hinge's axis points along the column away from the rider, and the rim's top turning to their right steers right.
+  Model the wheel facing the rider with its local +Z on that axis (or name another as `axis`). Give the wheel a BS
+  Object Id so the page finds it.
+- The grip is a BS Grab Handle on the wheel object itself, with a rim collider on the Grabbable layer: Soft holds
+  wherever the hand touches, so one handle takes either hand or both
+  ([VR interaction](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/vr-interaction.md)). The page
+  hears `grab` and `drop` on that object, with the hand
+  ([GameObject API](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/gameobject-api.md#gameobject-events)).
+- The wheel has no Synced Object of its own, and the body's has `takeOwnershipOnGrab` off as well, so grabbing the
+  wheel never hands the body to whoever grabbed it
+  ([multiplayer overview](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md)). Other
+  players' copies of the wheel aren't synced, so to show them the wheel turning, turn a visual-only wheel on every copy
+  from the body's own turning, as the Animator's `Speed` is read from its motion.
+
+```ts
+import { wireSteeringWheels } from "altspacevr-kit/features";
+
+const wheels = wireSteeringWheels({ mounts, wheels: [{ mount: 0, wheel: cartWheel }] });
+```
+
+- Only the rider's page reads the wheel: while its player rides that mount and a hand holds the wheel, it watches the
+  wheel's local rotation, maps its turn to the `turn` intent (5° dead zone, full at 135°, in tenths;
+  `shape` changes them, `axis` names a hinge axis other than +Z) and holds it with `mounts.holdTurn`. `wireMounts`
+  sends one merged intent: while the wheel is held its turn replaces the desktop keys' turn, and throttle and buttons
+  come from the keys, at the mounts' rate. In VR the drive graph reads the controller itself; the wheel's turn arrives
+  as the page's `turn` intent, which the graph prefers whenever it is further from zero than the stick. Letting go
+  hands steering back to the stick and keys, so a spring-centred wheel and a released stick both steer straight.
+- A player who grabs the wheel without riding that mount is let go at once (`ReleaseGrab`, which acts on the local
+  player only), and their grab steers nothing: the drive graph hears intents from its rider's own page alone
+  ([space browser](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/browser/space-browser.md)). A rider who gets
+  off still holding the wheel lets go of it too, however they got off.
+- Comfort: the wheel steers what the drive graph already eases, so the ride rules above still hold. Nothing moves the
+  rider's head or hands for them; the hinge's limits and spring are all the wheel pushes back with. A desktop or
+  one-handed rider keeps the scheme's own steering, since the wheel only takes over while it is held.
+- Testing: grab the wheel in Play mode (E, or G and H, on desktop), turn it, and check the turn intent reaches the graph
+  in both directions and back to straight on release. In the app, check with both hands, a second player grabbing the
+  wheel of a ridden mount (let go, no steering on the rider's mount) and the rider getting off mid-turn.
+
+### Comfort and access
+
+- There is always a way off on every device: the exit buttons the graph reads (B or Y), Backspace on desktop, and a
+  button the world shows.
+  With unseating turned off, the app no longer offers one.
+- A mount is a ride, so the ride rules apply: steady speeds, eased changes, a level view, never a jump in one step
+  ([design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md),
+  [make-doors-and-lifts](../make-doors-and-lifts/SKILL.md)). A little of the seat's view smoothing softens sharp turns
+  ([seats](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/seats.md)); offer a slow pace.
+- The default scheme drives with one hand, and every button intent comes from either hand or the keyboard.
+
+### Testing
+
+- Test the ride in Play mode with the desktop keys, which the page sends, and the graph's controller read with the
+  headset's controllers in the app
+  ([testing in Play mode](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md),
+  [test-in-play-mode](../test-in-play-mode/SKILL.md), [test-in-the-app](../test-in-the-app/SKILL.md)).
+- With two players ([test-multiplayer-locally](../test-multiplayer-locally/SKILL.md)): both click one mount at once,
+  the rider leaves mid-ride, a third joins while it moves, and the mount goes home only after the idle time.
 
 ## SDK docs
 
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
 
 - [components/vr-interaction.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/vr-interaction.md)
+- [components/joints.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/joints.md)
+- [javascript-api/gameobject-api.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/gameobject-api.md)
 - [components/player-setup.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/player-setup.md)
 - [building-in-unity/seats.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/seats.md)
 - [javascript-api/scene-settings.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md)
+- [multiplayer/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md)
+- [visual-scripting/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md)
+- [browser/space-browser.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/browser/space-browser.md)
+- [visual-scripting/triggers.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/triggers.md)
+- [components/physics.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/physics.md)
+- [reference/enums.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/enums.md)
+- [getting-started/testing-in-play-mode.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md)

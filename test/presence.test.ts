@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { watchLocalPresence } from "../src/sdk/index.ts";
+import { isLocalContact, watchLocalPresence } from "../src/sdk/index.ts";
 
 type Part = "body" | "head" | "leftFoot" | "rightFoot";
 
@@ -99,4 +99,67 @@ describe("forgetting a zone's count", () => {
     zone.leave("head");
     assert.deepEqual(zone.changes, [true, false, true, false]);
   });
+});
+
+describe("a zone the app won't switch", () => {
+  it("warns instead of leaving the refusal unhandled", async (context) => {
+    const warnings = context.mock.method(console, "warn", () => {});
+    const unhandled: unknown[] = [];
+    const note = (reason: unknown): void => void unhandled.push(reason);
+    process.on("unhandledRejection", note);
+    context.after(() => process.off("unhandledRejection", note));
+    const zone = {
+      name: "Pool",
+      On() {},
+      SetActive: () => Promise.reject({ code: "not_found" }),
+    } as unknown as BS.GameObject;
+    watchLocalPresence(zone, () => {});
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(unhandled, []);
+    assert.equal(warnings.mock.callCount(), 2);
+    assert.match(String(warnings.mock.calls[0]?.arguments[0]), /Zone Pool: .*\(not_found\)/);
+  });
+});
+
+describe("isLocalContact", () => {
+  it("counts the local body by its tag when the app sends no user", () => {
+    assert.equal(isLocalContact({ tag: "BSLocalCharacter" }), true);
+    assert.equal(isLocalContact({ tag: "BSLocalCharacterHead" }), true);
+    assert.equal(isLocalContact({ tag: "BSLocalCharacterFeet" }), true);
+  });
+
+  it("leaves out the hands, even with the local user", () => {
+    assert.equal(isLocalContact({ tag: "BSLocalCharacterLeftHand" }), false);
+    assert.equal(isLocalContact({ user: LOCAL, tag: "BSLocalCharacterRightHand" }), false);
+  });
+
+  it("leaves out another player's untagged contact", () => {
+    assert.equal(isLocalContact({ user: REMOTE }), false);
+    assert.equal(isLocalContact({ user: REMOTE, tag: "Untagged" }), false);
+  });
+
+  it("counts the local user without a tag", () => {
+    assert.equal(isLocalContact({ user: LOCAL }), true);
+  });
+});
+
+it("sees the local player enter when the app sends the body's tag with no user", () => {
+  const handlers: Record<string, ((event: CustomEvent<{ tag?: string }>) => void)[]> = {};
+  const zone = {
+    On(event: string, handler: (event: CustomEvent<{ tag?: string }>) => void): void {
+      handlers[event] = [...(handlers[event] ?? []), handler];
+    },
+    SetActive(): Promise<void> {
+      return Promise.resolve();
+    },
+  } as unknown as BS.GameObject;
+  const seen: boolean[] = [];
+  watchLocalPresence(zone, (inside) => seen.push(inside));
+  const fire = (event: string, tag: string): void => {
+    for (const handler of handlers[event] ?? []) handler({ detail: { tag } } as CustomEvent<{ tag?: string }>);
+  };
+  fire("trigger-enter", "BSLocalCharacter");
+  fire("trigger-enter", "BSLocalCharacterLeftHand");
+  fire("trigger-exit", "BSLocalCharacter");
+  assert.deepEqual(seen, [true, false]);
 });

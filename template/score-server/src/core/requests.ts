@@ -1,0 +1,186 @@
+import { BOARD_SIZE } from "./board.ts";
+import { isRefused, type Refused, refuse } from "./refusals.ts";
+import type { RunClaim } from "./runs.ts";
+
+export const SAVE_CAP_BYTES = 64 * 1024;
+// a save at its cap plus the token and the field names around it
+export const MOST_BODY_BYTES = SAVE_CAP_BYTES + 8 * 1024;
+const MOST_INPUTS = 10_000;
+const LONGEST_NAME = 32;
+const DEFAULT_BOARD_ROWS = 10;
+const RUN_ID = /^[A-Za-z0-9_-]{1,64}$/;
+export const SLOT = /^[A-Za-z0-9_-]{1,40}$/;
+// control characters, line breaks and bidi overrides, which could reorder or break the board where it is shown
+const UNSHOWABLE = /[\p{Cc}\p{Zl}\p{Zp}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu;
+
+export interface Signed {
+  token: string;
+}
+
+export interface RunRequest extends Signed, Omit<RunClaim, "seed"> {
+  game: string;
+  // a label for the board, which the page fills from the player's display name; it decides nothing
+  name: string;
+}
+
+export interface BoardRequest extends Signed {
+  game: string;
+  limit: number;
+}
+
+export interface LoadRequest extends Signed {
+  slot: string;
+}
+
+export interface SaveRequest extends LoadRequest {
+  data: string;
+  // a label for a board the save feeds, as a run's name is; it decides nothing
+  name: string;
+}
+
+type Fields = Record<string, unknown>;
+
+function signed(body: unknown): Fields | Refused {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) return refuse("bad-request", "body");
+  const fields = body as Fields;
+  return typeof fields.token === "string" && fields.token !== "" ? fields : refuse("bad-request", "token");
+}
+
+export const boardName = (name: string): string =>
+  Array.from(name.replace(UNSHOWABLE, "").trim()).slice(0, LONGEST_NAME).join("");
+
+const matches = (value: unknown, pattern: RegExp): value is string => typeof value === "string" && pattern.test(value);
+
+export function readRunRequest(body: unknown): RunRequest | Refused {
+  const fields = signed(body);
+  if (isRefused(fields)) return fields;
+  const { token, game, runId, score, inputs, name } = fields as Fields & Signed;
+  if (typeof game !== "string") return refuse("bad-request", "game");
+  if (!matches(runId, RUN_ID)) return refuse("bad-request", "runId");
+  if (score !== undefined && typeof score !== "number") return refuse("bad-request", "score");
+  if (inputs !== undefined && (!Array.isArray(inputs) || inputs.length > MOST_INPUTS)) return refuse("bad-request", "inputs");
+  return { token, game, runId, score, inputs, name: typeof name === "string" ? boardName(name) : "" };
+}
+
+export function readBoardRequest(body: unknown): BoardRequest | Refused {
+  const fields = signed(body);
+  if (isRefused(fields)) return fields;
+  const { token, game, limit = DEFAULT_BOARD_ROWS } = fields as Fields & Signed;
+  if (typeof game !== "string") return refuse("bad-request", "game");
+  if (!Number.isInteger(limit) || (limit as number) < 1) return refuse("bad-request", "limit");
+  return { token, game, limit: Math.min(limit as number, BOARD_SIZE) };
+}
+
+export interface SaveBoardRequest {
+  board: string;
+  limit: number;
+}
+
+export function readSaveBoardRequest(body: unknown): SaveBoardRequest | Refused {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) return refuse("bad-request", "body");
+  const { board, limit = DEFAULT_BOARD_ROWS } = body as Fields;
+  if (typeof board !== "string") return refuse("bad-request", "board");
+  if (!Number.isInteger(limit) || (limit as number) < 1) return refuse("bad-request", "limit");
+  return { board, limit: Math.min(limit as number, BOARD_SIZE) };
+}
+
+export function readLoadRequest(body: unknown): LoadRequest | Refused {
+  const fields = signed(body);
+  if (isRefused(fields)) return fields;
+  return matches(fields.slot, SLOT) ? { token: fields.token as string, slot: fields.slot } : refuse("bad-request", "slot");
+}
+
+export interface GameRequest extends Signed {
+  game: string;
+}
+
+export interface DealStartRequest extends GameRequest {
+  // one entry a seat: the account the seat is dealt to, or null for a seat nobody holds; checked against the deal
+  roster: unknown[];
+}
+
+export interface RoundRequest extends GameRequest {
+  // a round the server issued, shared by every player staking on it
+  roundId: string;
+}
+
+export interface StakeRequest extends RoundRequest {
+  pick: string;
+  amount: number;
+}
+
+export interface DealRequest extends GameRequest {
+  // a deal the server issued
+  dealId: string;
+}
+
+export interface SeatRequest extends DealRequest {
+  seat: number;
+  // how many items the seat should hold in all; left out, the deal's hand or what it holds already
+  count?: number;
+}
+
+export function readSigned(body: unknown): Signed | Refused {
+  const fields = signed(body);
+  return isRefused(fields) ? fields : { token: fields.token as string };
+}
+
+export function readGameRequest(body: unknown): GameRequest | Refused {
+  const fields = signed(body);
+  if (isRefused(fields)) return fields;
+  return typeof fields.game === "string" ? { token: fields.token as string, game: fields.game } : refuse("bad-request", "game");
+}
+
+export function readDealStartRequest(body: unknown): DealStartRequest | Refused {
+  const request = readGameRequest(body);
+  if (isRefused(request)) return request;
+  const { roster } = body as Fields;
+  return Array.isArray(roster) ? { ...request, roster } : refuse("bad-request", "roster");
+}
+
+// a game's name and the id of one round or deal of it, which the server issued and every player in it shares
+function gameAndId(body: unknown, idField: string): { token: string; game: string; id: string } | Refused {
+  const request = readGameRequest(body);
+  if (isRefused(request)) return request;
+  const id = (body as Fields)[idField];
+  return matches(id, RUN_ID) ? { ...request, id } : refuse("bad-request", idField);
+}
+
+export function readRoundRequest(body: unknown): RoundRequest | Refused {
+  const named = gameAndId(body, "roundId");
+  return isRefused(named) ? named : { token: named.token, game: named.game, roundId: named.id };
+}
+
+export function readStakeRequest(body: unknown): StakeRequest | Refused {
+  const round = readRoundRequest(body);
+  if (isRefused(round)) return round;
+  const { pick, amount } = body as Fields;
+  if (typeof pick !== "string") return refuse("bad-request", "pick");
+  if (typeof amount !== "number") return refuse("bad-request", "amount");
+  return { ...round, pick, amount };
+}
+
+export function readDealRequest(body: unknown): DealRequest | Refused {
+  const named = gameAndId(body, "dealId");
+  return isRefused(named) ? named : { token: named.token, game: named.game, dealId: named.id };
+}
+
+const isIndex = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
+
+export function readSeatRequest(body: unknown): SeatRequest | Refused {
+  const deal = readDealRequest(body);
+  if (isRefused(deal)) return deal;
+  const { seat, count } = body as Fields;
+  if (!isIndex(seat)) return refuse("bad-request", "seat");
+  if (count === undefined) return { ...deal, seat };
+  return isIndex(count) ? { ...deal, seat, count } : refuse("bad-request", "count");
+}
+
+export function readSaveRequest(body: unknown): SaveRequest | Refused {
+  const load = readLoadRequest(body);
+  if (isRefused(load)) return load;
+  const { data, name } = body as Fields;
+  if (typeof data !== "string") return refuse("bad-request", "data");
+  if (new TextEncoder().encode(data).length > SAVE_CAP_BYTES) return refuse("save-too-large");
+  return { ...load, data, name: typeof name === "string" ? boardName(name) : "" };
+}

@@ -16,6 +16,13 @@ namespace AltspaceVRKit.SceneChecks
         const float NudgeMetres = 0.002f;
         const float LuminanceThreshold = 0.1f;
         const int MinimumCluster = 12;
+        const string ReportFile = "report.txt";
+
+        static bool IsScanOutput(string path)
+        {
+            var name = Path.GetFileName(path);
+            return name == ReportFile || System.Text.RegularExpressions.Regex.IsMatch(name, @"^\d{4}\.png$");
+        }
 
         public struct Finding
         {
@@ -29,8 +36,9 @@ namespace AltspaceVRKit.SceneChecks
         // hidden while the scan runs
         public static List<Finding> Scan(IEnumerable<Vector3> eyes, string folder, IEnumerable<Renderer> hairlines = null)
         {
-            if (Directory.Exists(folder)) Directory.Delete(folder, true);
             Directory.CreateDirectory(folder);
+            // the world names the folder, so only what an earlier scan wrote there is cleared, never anything else in it
+            foreach (var old in Directory.GetFiles(folder).Where(IsScanOutput)) File.Delete(old);
             Physics.SyncTransforms();
             var hidden = (hairlines ?? Enumerable.Empty<Renderer>()).Where(r => r.enabled).ToList();
             foreach (var hairline in hidden) hairline.enabled = false;
@@ -84,7 +92,7 @@ namespace AltspaceVRKit.SceneChecks
                 Object.DestroyImmediate(first);
                 Object.DestroyImmediate(second);
             }
-            File.WriteAllText(Path.Combine(folder, "report.txt"), Report(findings));
+            File.WriteAllText(Path.Combine(folder, ReportFile), Report(findings));
             return findings;
         }
 

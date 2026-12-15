@@ -1,7 +1,18 @@
 #!/usr/bin/env node
 // Copies the kit's skills and world rules into a world where agents look for them; --check reports version skew instead.
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, globSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  globSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,9 +22,17 @@ const kitSkills = path.join(kitRoot, "skills");
 const SKILL_HOMES = [".agents/skills", ".claude/skills"];
 const MANIFEST = ".altspacevr-kit-skills.json";
 const RULES_HOME = ".agents/altspacevr-kit";
+const RULES_FILE = `${RULES_HOME}/RULES.md`;
+// each agent's own instruction file at the world's root, from the kit's template: AGENTS.md for most, CLAUDE.md and GEMINI.md import it
+const ENTRY_FILES = ["AGENTS.md", "CLAUDE.md", "GEMINI.md"];
 const SDK_DOCS_BASE = "https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/";
 const SDK_DOCS_LOCAL = "Library/PackageCache/com.sidequest.creator-sdk@*/Docs";
-const UNITY_PIN = /AltspaceVR-Kit\.git\?path=\/unity#v(\d+\.\d+\.\d+)/i;
+const SDK_PACKAGE = JSON.parse(readFileSync(path.join(kitRoot, "checks", "sdk-source.json"), "utf8")).package;
+const UNITY_PIN = /AltspaceVR-Kit\.git\?path=\/unity#v(\d+\.\d+\.\d+)$/i;
+// a manifest entry is deleted from its skill home, so it may only name a folder directly inside it
+const SKILL_FOLDER = /^[\w-]+$/;
+const IGNORE_START = "# altspacevr-kit-skills: the kit's copies, rewritten on every sync";
+const IGNORE_END = "# end of altspacevr-kit-skills";
 
 function worldRoot() {
   const flag = process.argv.indexOf("--to");
@@ -26,52 +45,180 @@ function worldRoot() {
   }
 }
 
-function previouslySynced(home) {
+// the sync deletes and writes inside each home, so one linked out of the world would have it do so elsewhere
+function leavesWorld(root, home) {
+  let probe = home;
+  while (!existsSync(probe)) probe = path.dirname(probe);
+  const inside = path.relative(realpathSync(root), realpathSync(probe));
+  return inside.startsWith("..") || path.isAbsolute(inside);
+}
+
+function syncedManifest(home) {
   const file = path.join(home, MANIFEST);
-  return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")).skills : [];
+  if (!existsSync(file)) return { kit: null, skills: [] };
+  const manifest = JSON.parse(readFileSync(file, "utf8"));
+  const odd = manifest.skills.filter((name) => !SKILL_FOLDER.test(name));
+  if (odd.length > 0) {
+    console.error(
+      `${file} lists ${odd.join(", ")}, which is not a skill folder in ${home}, so the sync deleted nothing. ` +
+        "Delete that manifest and the kit's skill folders beside it, then sync again.",
+    );
+    process.exit(1);
+  }
+  return manifest;
 }
 
 // the world's installed SDK has its docs on disk; a skill pointing there reads the SDK the world runs, not the newest
-function pointAtInstalledDocs(skillFile, docsRoot) {
-  const text = readFileSync(skillFile, "utf8");
+function withInstalledDocs(text, skillFile, docsRoot) {
+  if (!docsRoot) return text;
   const local = path.relative(path.dirname(skillFile), docsRoot).split(path.sep).join("/");
-  writeFileSync(skillFile, text.split(SDK_DOCS_BASE).join(`${local}/`));
+  return text.split(SDK_DOCS_BASE).join(`${local}/`);
+}
+
+function packageManifest(root) {
+  const file = path.join(root, "Packages", "manifest.json");
+  if (!existsSync(file)) return null;
+  try {
+    return JSON.parse(readFileSync(file, "utf8"));
+  } catch (error) {
+    console.error(
+      `${file} is not valid JSON (${error.message}), so the kit could not read the world's package pins. ` +
+        "Fix the JSON there (a trailing comma or a missing quote is the usual cause) " +
+        "or restore it with git checkout -- Packages/manifest.json, then run again.",
+    );
+    process.exit(1);
+  }
+}
+
+// Unity's cache can hold several SDK versions; only the pinned one's docs describe the SDK the world runs.
+function installedDocs(root, manifest) {
+  if (!manifest) return null;
+  const pinned = manifest.dependencies?.[SDK_PACKAGE];
+  const versionOf = (docs) => {
+    const packageFile = path.join(docs, "..", "package.json");
+    return existsSync(packageFile) ? JSON.parse(readFileSync(packageFile, "utf8")).version : null;
+  };
+  return (
+    globSync(SDK_DOCS_LOCAL, { cwd: root })
+      .map((found) => path.join(root, found))
+      .find((docs) => versionOf(docs) === pinned) ?? null
+  );
 }
 
 // the world's own skills at a kit skill's path, read before any write; asking the disk also catches a case-only clash
 function clashesIn(home, names) {
   if (!existsSync(home)) return [];
-  const synced = previouslySynced(home);
+  const synced = syncedManifest(home).skills;
   return names.filter((name) => !synced.includes(name) && existsSync(path.join(home, name)));
+}
+
+// The copies come from the pinned kit, so git ignores them and every checkout syncs its own; the world's own lines stay.
+function ignoreCopies(home, names, previous) {
+  const file = path.join(home, ".gitignore");
+  const text = existsSync(file) ? readFileSync(file, "utf8").replace(/\r\n/g, "\n") : "";
+  const start = text.indexOf(IGNORE_START);
+  const end = text.indexOf(IGNORE_END);
+  const outside = start !== -1 && end > start ? text.slice(0, start) + text.slice(end + IGNORE_END.length) : text;
+  const kitLines = new Set([".gitignore", MANIFEST, ...previous.map((name) => `${name}/`)]);
+  const own = outside
+    .split("\n")
+    .filter((line) => !kitLines.has(line))
+    .join("\n")
+    .trim();
+  const block = [IGNORE_START, ...(own ? [] : [".gitignore"]), MANIFEST, ...names.map((name) => `${name}/`), IGNORE_END];
+  writeFileSync(file, `${own ? `${own}\n\n` : ""}${block.join("\n")}\n`);
+}
+
+function record(home, kit, names, previous) {
+  writeFileSync(path.join(home, MANIFEST), `${JSON.stringify({ kit, skills: names }, null, 2)}\n`);
+  ignoreCopies(home, names, previous);
 }
 
 function syncInto(home, names, version, docsRoot) {
   mkdirSync(home, { recursive: true });
-  for (const name of previouslySynced(home)) rmSync(path.join(home, name), { recursive: true, force: true });
+  const previous = syncedManifest(home);
+  // listing the old and new copies before touching them lets a sync that stops partway run again over its own copies
+  const either = [...new Set([...previous.skills, ...names])];
+  record(home, previous.kit, either, previous.skills);
+  for (const name of previous.skills) rmSync(path.join(home, name), { recursive: true, force: true });
   for (const name of names) {
     cpSync(path.join(kitSkills, name), path.join(home, name), { recursive: true });
-    if (docsRoot) pointAtInstalledDocs(path.join(home, name, "SKILL.md"), docsRoot);
+    if (docsRoot) {
+      const file = path.join(home, name, "SKILL.md");
+      writeFileSync(file, withInstalledDocs(readFileSync(file, "utf8"), file, docsRoot));
+    }
   }
-  writeFileSync(path.join(home, MANIFEST), `${JSON.stringify({ kit: version, skills: names }, null, 2)}\n`);
-  // The copies come from the pinned kit, so git ignores them and every checkout syncs its own.
-  writeFileSync(path.join(home, ".gitignore"), [".gitignore", MANIFEST, ...names.map((name) => `${name}/`)].join("\n") + "\n");
+  record(home, version, names, either);
 }
 
 function syncRules(root) {
   const home = path.join(root, RULES_HOME);
   mkdirSync(home, { recursive: true });
-  cpSync(path.join(kitRoot, "rules", "WORLD.md"), path.join(home, "RULES.md"));
+  const rules = ["WORLD.md", "SKILL-INDEX.md"].map((file) => readFileSync(path.join(kitRoot, "rules", file), "utf8"));
+  writeFileSync(path.join(home, "RULES.md"), rules.join("\n"));
   writeFileSync(path.join(home, ".gitignore"), "*\n");
 }
 
-function checkInstall(root, version) {
-  const synced = path.join(root, SKILL_HOMES[0], MANIFEST);
-  const skills = existsSync(synced) ? JSON.parse(readFileSync(synced, "utf8")).kit : null;
-  const manifest = path.join(root, "Packages", "manifest.json");
-  const unity = existsSync(manifest) ? (UNITY_PIN.exec(readFileSync(manifest, "utf8"))?.[1] ?? null) : null;
+// A world without an agent's entry file gets the template's; a world's own is never touched, only named when it points nowhere.
+function addEntryFiles(root) {
+  const added = [];
+  const unpointed = [];
+  for (const name of ENTRY_FILES) {
+    const file = path.join(root, name);
+    if (!lstatSync(file, { throwIfNoEntry: false })) {
+      writeFileSync(file, readFileSync(path.join(kitRoot, "template", name), "utf8"));
+      added.push(name);
+      continue;
+    }
+    const text = readFileSync(file, "utf8");
+    if (!text.includes(RULES_FILE) && (name === "AGENTS.md" || !text.includes("AGENTS.md"))) unpointed.push(name);
+  }
+  return { added, unpointed };
+}
+
+function checkHome(root, home, version, names, docsRoot) {
+  const folder = path.join(root, home);
+  if (existsSync(folder) && leavesWorld(root, folder)) return `${home} links outside the world`;
+  const file = path.join(folder, MANIFEST);
+  if (!existsSync(file)) return `${home} is not synced`;
+  if (leavesWorld(root, file)) return `${home}'s skill manifest links outside the world`;
+  let recorded;
+  try {
+    recorded = JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    return `${home} has an unreadable skill manifest`;
+  }
+  if (recorded?.kit !== version) return `${home} is not synced to ${version}`;
+  if (
+    !Array.isArray(recorded.skills) ||
+    recorded.skills.length !== names.length ||
+    !names.every((name) => recorded.skills.includes(name))
+  )
+    return `${home} has an incomplete skill manifest`;
+  for (const name of names) {
+    const installed = path.join(folder, name, "SKILL.md");
+    if (leavesWorld(root, installed)) return `${home}/${name}/SKILL.md links outside the world`;
+    const source = readFileSync(path.join(kitSkills, name, "SKILL.md"), "utf8");
+    if (!existsSync(installed) || readFileSync(installed, "utf8") !== withInstalledDocs(source, installed, docsRoot))
+      return `${home}/${name}/SKILL.md is missing or differs from the kit`;
+  }
+  return null;
+}
+
+function checkInstall(root, version, names) {
+  const manifest = packageManifest(root);
+  const docsRoot = installedDocs(root, manifest);
+  const homes = SKILL_HOMES.map((home) => checkHome(root, home, version, names, docsRoot)).filter(Boolean);
+  const ref = manifest?.dependencies?.["com.altspacevr-kit.creator-tools"];
+  const unity = typeof ref === "string" ? UNITY_PIN.exec(ref)?.[1] : undefined;
   const skew = [
-    skills !== null && skills !== version && `the synced skills are from ${skills}; run npx altspacevr-kit-skills in page/`,
-    unity !== null && unity !== version && `the Unity package is pinned at v${unity}; set Packages/manifest.json to #v${version}`,
+    homes.length && `${homes.join("; ")}; review any local edits, then run npx --no -- altspacevr-kit-skills in page/`,
+    ref !== undefined &&
+      !unity &&
+      `the Unity package ref is ${JSON.stringify(ref)}, not a kit release tag; set Packages/manifest.json to ` +
+        `https://github.com/<account>/AltspaceVR-Kit.git?path=/unity#v${version} (a local file: ref is for kit ` +
+        "development only and fails this check on purpose)",
+    unity && unity !== version && `the Unity package is pinned at v${unity}; set Packages/manifest.json to #v${version}`,
   ].filter(Boolean);
   if (skew.length === 0) {
     console.log(`AltspaceVR-Kit ${version}: page, skills${unity ? " and Unity package" : ""} agree.`);
@@ -87,10 +234,17 @@ const names = readdirSync(kitSkills, { withFileTypes: true })
   .sort();
 const { version } = JSON.parse(readFileSync(path.join(kitRoot, "package.json"), "utf8"));
 const root = worldRoot();
-if (process.argv.includes("--check")) checkInstall(root, version);
+if (process.argv.includes("--check")) checkInstall(root, version, names);
 else {
-  const docsRoot = globSync(SDK_DOCS_LOCAL, { cwd: root }).map((found) => path.join(root, found))[0] ?? null;
+  const docsRoot = installedDocs(root, packageManifest(root));
   const homes = SKILL_HOMES.map((home) => path.join(root, home));
+  const linkedOut = [...homes, path.join(root, RULES_HOME)].filter((home) => leavesWorld(root, home));
+  for (const home of linkedOut) {
+    console.error(
+      `${home} is a link to a folder outside the world, so the sync wrote nothing; make it a plain folder, then sync again.`,
+    );
+  }
+  if (linkedOut.length > 0) process.exit(1);
   const clashes = homes.map((home) => [home, clashesIn(home, names)]).filter(([, clash]) => clash.length > 0);
   for (const [home, clash] of clashes) {
     console.error(`${home} already has its own ${clash.join(", ")}; rename the world's copy, then sync again.`);
@@ -98,6 +252,13 @@ else {
   if (clashes.length > 0) process.exit(1);
   for (const home of homes) syncInto(home, names, version, docsRoot);
   syncRules(root);
+  const { added, unpointed } = addEntryFiles(root);
   const docs = docsRoot ? ", linked to the installed SDK's docs" : "";
   console.log(`Synced ${names.length} skills and the world rules from AltspaceVR-Kit ${version}${docs}.`);
+  if (added.length > 0) console.log(`Added ${added.join(", ")} from the kit's template, pointing agents at ${RULES_FILE}.`);
+  if (unpointed.length > 0)
+    console.log(
+      `${unpointed.join(", ")}: no mention of ${RULES_FILE}, so an agent reading only that file misses the kit's rules ` +
+        `and skill index. Add a line telling agents to read ${RULES_FILE} (CLAUDE.md and GEMINI.md can import it with @${RULES_FILE}).`,
+    );
 }

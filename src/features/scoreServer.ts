@@ -1,0 +1,231 @@
+import { isCount, isNumber } from "../math/readers.ts";
+import { errorCode } from "../sdk/errors.ts";
+import { TEXT } from "../text.ts";
+import { type Fields, failure, fieldsOf, type ServerAnswer, type ServerLinkOptions, serverLink } from "./serverLink.ts";
+
+// saves made this close together go up as one, so a burst of changes costs the server one write
+export const SAVE_AFTER_MS = 2_000;
+// a save refused for one of these may keep next time; any other refusal would refuse the same data again
+const PASSING_SAVE_FAULTS: ReadonlySet<string> = new Set([
+  "unreachable",
+  "server-error",
+  "server-fault",
+  "rate-limited",
+  "keys-unreachable",
+]);
+
+export interface ScoreServerOptions extends ServerLinkOptions {
+  // shows the player one short line, for a save that didn't keep
+  tell(message: string): void;
+  saveAfterMs?: number;
+  // the player's place on each board the saved slot feeds, by board name, so the page needs no board read for its own
+  onSaved?(slot: string, boards: Readonly<Record<string, SaveBoardPlace>>): void;
+}
+
+export interface SaveBoardPlace {
+  // null past the board's top list
+  rank: number | null;
+  // null when the world's scoring leaves this save off the board
+  score: number | null;
+}
+
+export interface SaveBoardRow {
+  rank: number;
+  name: string;
+  score: number;
+}
+
+export interface SaveBoard {
+  rows: SaveBoardRow[];
+  // when the server last rebuilt the list, by its clock; absent players' totals stand as of then
+  refreshedAt: number;
+}
+
+export interface RunSubmission {
+  game: string;
+  // from `startRun` for a game the server replays, else `newRunId`; reused on every retry, so the server counts it once
+  runId: string;
+  score?: number;
+  inputs?: readonly unknown[];
+}
+
+export interface RunStart {
+  runId: string;
+  // the seed the server replays the run's inputs against, so the game plays from this one
+  seed: string;
+}
+
+export interface RunCounted {
+  // the server's own score for the run, which wins over the page's where the game replays
+  score: number;
+  best: number;
+  total: number;
+  rank: number | null;
+  duplicate: boolean;
+}
+
+export interface BoardRow {
+  rank: number;
+  name: string;
+  score: number;
+  mine: boolean;
+}
+
+export interface Board {
+  rows: BoardRow[];
+  // the player's own place, null off the board, and score, null before their first run
+  mine: { rank: number | null; score: number | null };
+}
+
+export interface LoadedSave {
+  // the slot's JSON, null when it was never saved
+  data: unknown;
+  // both by the server's clock, in ms since the epoch: savedAt null for a slot never saved; now - savedAt is time away
+  savedAt: number | null;
+  now: number;
+}
+
+export interface ScoreServer {
+  // for a game the server replays: a run id and the seed to play, issued by the server
+  startRun(): Promise<ServerAnswer<RunStart>>;
+  submitRun(run: RunSubmission): Promise<ServerAnswer<RunCounted>>;
+  readBoard(game: string, options?: { limit?: number }): Promise<ServerAnswer<Board>>;
+  loadSave(slot: string): Promise<ServerAnswer<LoadedSave>>;
+  save(slot: string, data: unknown): void;
+  // a board the server scores from players' saves: no token, and the server answers from a list it rebuilds every few minutes
+  readSaveBoard(board: string, options?: { limit?: number }): Promise<ServerAnswer<SaveBoard>>;
+  flushSaves(): Promise<void>;
+}
+
+export const newRunId = (): string => crypto.randomUUID();
+
+const rankOrNull = (value: unknown): value is number | null => value === null || isCount(value);
+
+function readRunCounted(value: Fields): RunCounted | null {
+  const { score, best, total, rank, duplicate } = value;
+  if (!isNumber(score) || !isNumber(best) || !isNumber(total) || !rankOrNull(rank) || typeof duplicate !== "boolean") return null;
+  return { score, best, total, rank, duplicate };
+}
+
+function readBoardAnswer(value: Fields): Board | null {
+  const mine = fieldsOf(value.mine);
+  if (!Array.isArray(value.rows) || !mine || !rankOrNull(mine.rank) || !(mine.score === null || isNumber(mine.score)))
+    return null;
+  const rows = value.rows.map(fieldsOf);
+  const readable = rows.every(
+    (row) => row && isCount(row.rank) && typeof row.name === "string" && isNumber(row.score) && typeof row.mine === "boolean",
+  );
+  return readable ? { rows: rows as unknown as BoardRow[], mine: { rank: mine.rank, score: mine.score } } : null;
+}
+
+const isSaveBoardRow = (row: Fields | null): boolean =>
+  row !== null && isCount(row.rank) && typeof row.name === "string" && isNumber(row.score);
+
+function readSaveBoardAnswer(value: Fields): SaveBoard | null {
+  const { rows, refreshedAt } = value;
+  if (!Array.isArray(rows) || !isNumber(refreshedAt) || !rows.map(fieldsOf).every(isSaveBoardRow)) return null;
+  return { rows: rows as SaveBoardRow[], refreshedAt };
+}
+
+const isBoardPlace = (place: Fields | null): boolean =>
+  place !== null && rankOrNull(place.rank) && (place.score === null || isNumber(place.score));
+
+function readSaveAnswer(value: Fields): Record<string, SaveBoardPlace> | null {
+  const boards = fieldsOf(value.boards ?? {});
+  return boards && Object.values(boards).map(fieldsOf).every(isBoardPlace) ? (boards as Record<string, SaveBoardPlace>) : null;
+}
+
+function parsedSave(slot: string, data: string | null): unknown {
+  if (data === null) return null;
+  try {
+    return JSON.parse(data) as unknown;
+  } catch {
+    console.warn(TEXT.scores.unreadableSave(slot));
+    return null;
+  }
+}
+
+function readLoadedSave(slot: string, value: Fields): LoadedSave | null {
+  const { data, savedAt, now } = value;
+  if (!(data === null || typeof data === "string") || !(savedAt === null || isNumber(savedAt)) || !isNumber(now)) return null;
+  return { data: parsedSave(slot, data), savedAt, now };
+}
+
+// A page's link to its world's own score server: every request proves the player with a fresh single-use role token.
+export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">, options: ScoreServerOptions): ScoreServer {
+  const link = serverLink(scene, options);
+  let lastTold: string | null = null;
+
+  const pending = new Map<string, string>();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let saving: Promise<void> = Promise.resolve();
+
+  let crashLogged = false;
+
+  const storeOne = async (slot: string, data: string): Promise<void> => {
+    const answer = await link.read("/save", { slot, data, name: scene.localUser?.name ?? "" }, readSaveAnswer);
+    if (answer.ok) {
+      lastTold = null;
+      options.onSaved?.(slot, answer.value);
+      return;
+    }
+    // kept for the next save unless a newer one replaced it meanwhile, which is what the player's message promises
+    if (PASSING_SAVE_FAULTS.has(answer.reason) && !pending.has(slot)) pending.set(slot, data);
+    const told =
+      answer.reason === "play-mode"
+        ? TEXT.scores.saveOffInPlayMode
+        : answer.reason === "save-implausible"
+          ? TEXT.scores.saveRefused
+          : TEXT.scores.saveFailed;
+    if (told !== lastTold) options.tell(told);
+    lastTold = told;
+  };
+
+  const flushSaves = (): Promise<void> => {
+    clearTimeout(timer);
+    const batch = [...pending];
+    pending.clear();
+    saving = saving
+      .then(async () => {
+        for (const [slot, data] of batch) await storeOne(slot, data);
+      })
+      .catch((error: unknown) => {
+        if (!crashLogged) console.error(TEXT.scores.savingCrashed(errorCode(error)), error);
+        crashLogged = true;
+      });
+    return saving;
+  };
+
+  return {
+    async startRun() {
+      const issued = await link.post("/nonce", {});
+      if (!issued.ok) return link.warnOnce(issued);
+      const { nonce, seed } = issued.value;
+      if (typeof nonce !== "string" || typeof seed !== "string")
+        return link.warnOnce(failure("unreadable-answer", TEXT.scores.unreadableAnswer("/nonce")));
+      return { ok: true, value: { runId: nonce, seed } };
+    },
+    submitRun: (run) => link.read("/run", { ...run, name: scene.localUser?.name ?? "" }, readRunCounted),
+    readBoard: (game, { limit } = {}) => link.read("/board", { game, limit }, readBoardAnswer),
+    loadSave: (slot) => link.read("/load", { slot }, (value) => readLoadedSave(slot, value)),
+    save(slot, data) {
+      const text: string | undefined = JSON.stringify(data);
+      if (text === undefined) {
+        console.warn(TEXT.scores.unsavable(slot));
+        return;
+      }
+      pending.set(slot, text);
+      clearTimeout(timer);
+      timer = setTimeout(() => void flushSaves(), options.saveAfterMs ?? SAVE_AFTER_MS);
+    },
+    flushSaves,
+    async readSaveBoard(board, { limit } = {}) {
+      const answer = await link.post("/save-board", { board, limit });
+      if (!answer.ok) return link.warnOnce(answer);
+      const read = readSaveBoardAnswer(answer.value);
+      return read
+        ? { ok: true, value: read }
+        : link.warnOnce(failure("unreadable-answer", TEXT.scores.unreadableAnswer("/save-board")));
+    },
+  };
+}

@@ -124,9 +124,9 @@ namespace AltspaceVRKit.SceneColliders
             return AddBox(holder, role, (min + max) / 2f, Quaternion.identity, max - min);
         }
 
-        // every mesh collider in `colliders` but the walkable ground's: a hook-up that leaves one has to give it primitives instead
-        public static IEnumerable<string> StrayMeshColliders(IEnumerable<Collider> colliders, Mesh ground) =>
-            colliders.OfType<MeshCollider>().Where(collider => collider.sharedMesh != ground)
+        // every mesh collider in `colliders` but the walkable ground itself: a hook-up that leaves one has to give it primitives instead
+        public static IEnumerable<string> StrayMeshColliders(IEnumerable<Collider> colliders, MeshCollider ground) =>
+            colliders.OfType<MeshCollider>().Where(collider => collider != ground)
                 .Select(collider => $"{PathOf(collider.transform)} collides as its mesh {(collider.sharedMesh != null ? collider.sharedMesh.name : "(none)")}; give it primitives by role instead");
 
         public static string PathOf(Transform transform) => transform.parent == null ? transform.name : PathOf(transform.parent) + "/" + transform.name;

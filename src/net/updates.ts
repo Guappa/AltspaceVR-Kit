@@ -1,6 +1,6 @@
 import { errorCode } from "../sdk/errors.ts";
 import { TEXT } from "../text.ts";
-import { type BuildStamp, newerBuild, readBuildBanner, type RoomBuilds } from "./builds.ts";
+import { type BuildStamp, newerBuild, readBuildBanner, type RoomBuilds, sameBuild } from "./builds.ts";
 import type { HostedRoom } from "./room.ts";
 
 // a room learns of an upload by itself this often, even when nobody new joins
@@ -25,7 +25,7 @@ export interface UpdateWatching {
 
 // two uploads of one commit can share an id, so the whole stamp decides whether the live build is another one
 export function updateFor(mine: BuildStamp, live: BuildStamp): UpdateNotice | null {
-  if (!newerBuild(live, mine) && !newerBuild(mine, live)) return null;
+  if (sameBuild(live, mine)) return null;
   const kind = live.compatibility === mine.compatibility ? "compatible" : "incompatible";
   return { kind, buildId: live.id, version: live.version };
 }
@@ -41,7 +41,8 @@ async function readLiveBuild(scriptUrl: string): Promise<LiveBuild> {
   const reader = response.body.getReader();
   // the banner is the script's first line, so the first chunk holds it and the rest is never downloaded
   const { value } = await reader.read();
-  void reader.cancel();
+  // the banner is in hand, so a stream that fails to cancel costs nothing
+  reader.cancel().catch(() => {});
   return { stamp: value ? readBuildBanner(new TextDecoder().decode(value)) : null };
 }
 

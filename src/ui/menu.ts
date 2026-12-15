@@ -55,6 +55,10 @@ interface Drawn {
   actions: MenuAction[];
 }
 
+// relabelling pairs drawn cards and buttons with the content's by index, so a change in their number needs a rebuild
+const sameShape = (shown: Drawn, content: MenuContent): boolean =>
+  shown.cards.length === content.offers.length && shown.buttons.length === content.actions.length;
+
 const isDanger = (action: MenuAction): boolean => action.variant === "danger";
 
 // A card of offers on a panel: a title with a read-out, a row of offer cards, then a note and the actions.
@@ -174,7 +178,7 @@ export function menu(panel: BS.UIPanel, theme: Theme, readoutIcon?: string, plac
       latest = content;
       const unseen = hidden || opening;
       opening = false;
-      if (drawn && content.layout === layout) {
+      if (drawn && content.layout === layout && sameShape(drawn, content)) {
         if (!changing) relabel(drawn, content);
         return;
       }

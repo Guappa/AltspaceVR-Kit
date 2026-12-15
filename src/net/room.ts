@@ -3,12 +3,12 @@ import { readTagged, senderOf } from "../sdk/oneShots.ts";
 import type { Store } from "../sdk/store.ts";
 import { TEXT } from "../text.ts";
 import { roomWasEmpty, wireAliveStamp } from "./alive.ts";
-import { newerBuild, type RoomBuilds } from "./builds.ts";
+import { newerBuild, type RoomBuilds, sameBuild } from "./builds.ts";
 
 // everyone plays together; `host` is the one client that runs the game and serves everyone's requests
 export interface HostedRoom {
   host: string | null;
-  claimEpisode?: { activityAt: number };
+  claimEpisode?: { startedAt: number; activityAt: number };
   // a page left on a build that can't share the room's game presses nothing; the world's views read it too
   watchOnly: boolean;
   me(): string | undefined;
@@ -59,16 +59,18 @@ const readHost = (value: unknown): string | null => (typeof value === "string" ?
 // the room's player list fills in over the first moments after loading, so a recorded host isn't replaced until then
 export const ROOM_SETTLE_MS = 5000;
 // a chosen player whose page never takes the role (an older copy of the world, a stalled page) is passed over after this
-const CLAIM_MS = 3000;
+export const CLAIM_MS = 3000;
 // two pages that see the room differently would claim against each other at network speed, so each lost claim waits longer
 const LONGEST_CLAIM_BACKOFF_MS = 60_000;
 // a stalled page or a headset taken off keeps its player in the room while their game stops, so a silent host is taken over from
 const HOST_SILENT_MS = 5000;
+// anyone can keep a dispute going by writing the host key, so one ends this long after it began and a new one starts over
+const LONGEST_DISPUTE_MS = 30_000;
 const SILENCE_CHECK_MS = 1000;
 // checks this far apart mean this page was the one stalled, not the host
 const STALLED_MS = 3 * SILENCE_CHECK_MS;
 // the app may announce a leave before the world's own list of players drops them; past this, silence takes over
-const LEAVE_SETTLE_MS = 2000;
+export const LEAVE_SETTLE_MS = 2000;
 const LEAVE_POLL_MS = 100;
 
 // Runs `then` once the leaver is out of the room as the world sees it, so an election never counts them as present.
@@ -88,7 +90,7 @@ function claimAfter(host: string | null, me: string | undefined, line: readonly 
 }
 
 function noteDispute(game: HostedRoom): void {
-  game.claimEpisode ??= { activityAt: Date.now() };
+  game.claimEpisode ??= { startedAt: Date.now(), activityAt: Date.now() };
   game.claimEpisode.activityAt = Date.now();
 }
 
@@ -103,6 +105,7 @@ function claimsOn(
   let lostClaims = 0;
   let backOffUntil = 0;
   let challenged: string | null = null;
+  let wonAt = Number.NEGATIVE_INFINITY;
   let revision = 0;
   return {
     claim() {
@@ -123,8 +126,10 @@ function claimsOn(
       claimedAt = Date.now();
     },
     pending: () => pending,
-    challenged: () => challenged,
+    // a challenged host that answers no sooner than a silence after the claim landed was silent indeed
+    challenged: () => (pending || Date.now() - wonAt < HOST_SILENT_MS ? challenged : null),
     follow(host) {
+      if (pending && host === game.me()) wonAt = Date.now();
       pending = false;
       if (host !== game.me()) {
         challenged = null;
@@ -228,6 +233,11 @@ export async function wireRoom(
       }
       return;
     }
+    // a host left only watching must not write what newer code reads, so it passes the game on at once
+    if (game.isHost() && game.watchOnly) {
+      void handOver();
+      return;
+    }
     const chosen = chooseHost(game.host, game.room(), builds.hostLine());
     if (chosen === game.host) return;
     // a room left with only pages that can't follow its build has nobody to run the game
@@ -313,6 +323,7 @@ export async function wireRoom(
     } else takeHost(uid);
     if (restoring) void store.write(hostPath, uid, "Host", () => game.host === uid);
   });
+  // kit-feature-exception: the host handover sits under wireRequests, which needs a host to send to
   scene.On("one-shot", (event) => {
     const message = readTagged(event.detail.data, handoverTag);
     const sender = senderOf(scene, event.detail.fromId);
@@ -320,7 +331,9 @@ export async function wireRoom(
     if (message.request === true) {
       if (!game.isHost() || message.host !== game.host || builds.hostLine()[0] !== sender.uid) return;
       const candidate = builds.buildOf(sender.uid);
-      if (candidate && newerBuild(candidate, builds.mine)) void passHost(sender.uid);
+      const live = builds.liveBuild();
+      // only the live script vouches for a build, so the game goes only to a page announcing that one
+      if (candidate && live && sameBuild(candidate, live) && newerBuild(candidate, builds.mine)) void passHost(sender.uid);
       return;
     }
     if (sender.uid !== game.host && sender.uid !== challenged()) return;
@@ -342,7 +355,7 @@ export async function wireRoom(
   scene.On("user-joined", elect);
   const afterLeaving = (): void => {
     if (challenged() !== null && !game.room().has(challenged()!)) abandon();
-    for (const host of refused) if (host !== null && !game.room().has(host)) refused.delete(host);
+    for (const host of refused) if (host === null || !game.room().has(host)) refused.delete(host);
     if (refused.size === 0) delete game.claimEpisode;
     elect();
   };
@@ -373,7 +386,9 @@ export async function wireRoom(
       awakeSince = now;
     }
     checkedAt = now;
-    if (game.claimEpisode && challenged() === null && now - game.claimEpisode.activityAt >= CLAIM_MS) delete game.claimEpisode;
+    const episode = game.claimEpisode;
+    const quiet = episode && challenged() === null && now - episode.activityAt >= CLAIM_MS;
+    if (episode && (quiet || now - episode.startedAt >= LONGEST_DISPUTE_MS)) delete game.claimEpisode;
     // a player who left takes their announced build with them, so the entries never outgrow the room
     if (game.isHost() && settled()) void builds.prune();
     takeOverForNewerBuild();
@@ -393,7 +408,7 @@ export async function wireRoom(
       claim();
     });
   }, SILENCE_CHECK_MS);
-  await builds.announce();
+  void builds.announce();
   elect();
   setTimeout(() => {
     const me = game.me();

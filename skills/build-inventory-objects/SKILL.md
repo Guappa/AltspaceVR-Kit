@@ -1,9 +1,10 @@
 ---
 name: build-inventory-objects
-description: "Use when making a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation and see-through bodies."
+description: "Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation, see-through bodies, and objects that find and read each other (link tags)."
 metadata:
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  category: "models"
+  sdk-checked: "4.0.46"
+  sdk-checked-on: "2026-12-14"
 ---
 
 # Build inventory objects
@@ -19,6 +20,10 @@ prefab each, built and uploaded into the user's inventory. They carry no page, s
   below are for the versions that keep their own shaders.
 - Read [what each level may use](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/what-content-may-use.md) before adding a component; the Builder
   refuses what a version may not hold and names it. Motion is an animation clip, not code.
+- Bake an object's light into it rather than carrying lights: the lightmaps the Builder takes with it cost no level's
+  memory ([safety levels](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/overview.md)). A version
+  over its level's limits shows the next safer one, or a placeholder whose card lists the limits it is over: spawn the
+  object at each level in the app and read that card rather than guessing.
 - An object without its own collider and a non-kinematic Rigidbody stays where it is let go and hangs in the air. Give
   anything that should fall both, with a no-bounce, high-friction physics material.
 - A custom centre of mass does not survive spawning: a deuce that righted itself from every drop in Unity landed on its
@@ -43,8 +48,15 @@ prefab each, built and uploaded into the user's inventory. They carry no page, s
   that must hang straight down at any angle (a bolt) is a vertical-billboard particle started inside the body.
 - A see-through body draws depth first, then its colour, so its far side never shows through its near side; fading the
   colour toward the silhouette makes soft-edged things (clouds, ghosts) read soft instead of cut out.
-- A mesh used straight from an FBX (as a collider or a MeshFilter) is exported with Blender's `bake_space_transform`, so
-  the mesh itself stands Y-up rather than relying on the file's object rotation. Only for static meshes: Blender marks Apply Transform as unreliable with armatures and animation, so a rigged item keeps its rotation and uses the Unity importer's Bake Axis Conversion instead.
+- A mesh used straight from an FBX (as a collider or a MeshFilter) is exported with the axes
+  [use-the-blender-pipeline](../use-the-blender-pipeline/SKILL.md) sets, static and rigged alike.
+- Objects that work together (a pet that walks to its bed, a lamp that lights near its switch) share a link tag set in
+  the Builder: one finds the other and reads its pose and synced values, but can never move or change it
+  ([Linked Objects](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/inventory-objects.md#linked-objects)).
+  So each says what the other needs to know in a synced value its own copy owns, and the reader acts on it. Look again
+  on a timer rather than once, since a device may not have loaded the other yet, and check a value or position before
+  trusting it: anyone can give their object the same tag. Linking takes scripts, so it lives in the Balanced and Full
+  Trust versions, and Play mode links nothing: test it in the app.
 - An upload never changes: rebuilding asks Replace mine (frees the old one's storage) or Keep both. Keep `ProjectSettings/BSInventoryObjects.json` (which prefab is which object) in git.
 
 ## SDK docs
@@ -52,6 +64,7 @@ prefab each, built and uploaded into the user's inventory. They carry no page, s
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
 
 - [building-in-unity/inventory-objects.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/inventory-objects.md)
+- [safety-levels/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/overview.md)
 - [safety-levels/three-versions.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/three-versions.md)
 - [safety-levels/shaders.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/shaders.md)
 - [building-in-unity/what-content-may-use.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/what-content-may-use.md)

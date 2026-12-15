@@ -12,27 +12,50 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
 
 - `src/math/` is plain maths with no SDK and no clock of its own: every call that depends on time takes it as a
   parameter, so every page computes alike. `geometry.ts` is vectors and rotations, `readers.ts` the checks that read
-  untrusted values, `random.ts` the seeded random (`seededRandom`), `fade.ts` eases a value to its target at a capped
-  rate and turns round from where it got to, and `cycle.ts` places every page at the same moment of a wall-clock cycle
-  and blends round a loop of stops. A world's game rules (a battle, a shop) are the world's own code, built on these.
+  untrusted values, `random.ts` the seeded random (`seededRandom`) and unbiased crypto picks and shuffles for draws no
+  page must repeat (`fairRandomInt`, `shuffled`), `fade.ts` eases a value to its target at a capped rate and turns
+  round from where it got to, and `cycle.ts` places every page at the same moment of a wall-clock cycle, blends round a
+  loop of stops and gives one seed for a UTC day (`dailySeed`). `timeline.ts` is a show's cues at seconds after one
+  shared start, the moment a page or a late joiner stands at and the start a record yields; `sharedEvents.ts` is a shared event's
+  send-stamped record, moved onto each page's clock as it arrives, and where a page arriving mid-run or a repeating run
+  starts; `aimFilter.ts` smooths a
+  shaking laser's aim point, hard while it creeps and lightly while it sweeps. `bigNumbers.ts` names a big number by
+  its scale at three significant figures (`12.5M` or `12.5 million`), then in scientific notation. `hash.ts` hashes whole numbers and text alike on every engine and keeps a random
+  state a game can save. `circles/` is deterministic 2D physics in whole fine units: `body.ts` the bodies, world and
+  settings, `contacts.ts` pushing pairs apart and off the walls and the bounce and friction after, `step.ts` one fixed
+  tick (growth, substeps, sleep, the merge hook over touching pairs in sweep order). A world's game rules (a battle, a
+  shop) are the world's own code, built on these.
 - `src/sdk/` is the only kit code besides `src/ui/` that touches `BS.*`. `bs.ts` declares the part of the app's API the
   kit and its worlds use, as the SDK ships no typings. `store.ts` is the space-state store; `stateWrites.ts` serializes
   writes per key and retries rate limits with the latest queued value while its ownership predicate holds. `objects.ts` finds scene
   objects by name in the table the SDK hands the page at load (Unity is asked only for a name missing or shared there),
   says what a missing one is for, names an object by its full path from that table (`objectPath`, and `objectsUnder` for
-  a holder's family), and checks the loaded scene carries the page's build stamp.
+  a holder's family), and checks the loaded scene carries the page's build stamp. `sceneExport.ts` reads the module the
+  Unity package's scene export writes (marked objects' names, kinds, paths and poses): `bindSceneExport` resolves them
+  all from that table in one pass once Unity has loaded the scene, naming paths it lacks or holds twice, and `sceneExportProblems` is the check a world's test runs on the file.
   `presence.ts` counts the local player's contacts with a zone and follows the local head while its pose is fresh.
   `capabilities.ts` lists every member of the app's API the kit and its worlds call, grouped by what a player loses
   without it; a page reads it once at boot, logs one `[capabilities]` line and a warning per missing group, and
   `unityBridge.ts` turns the undocumented component bridge's groups into what the page may call.
   `oneShots.ts` reads tagged one-shots and their sender; `roles.ts` asks the app's role token whether the local player
-  owns the world. `quadClicks.ts` supplies world corners and click points for unit quads, refreshing after parent moves.
+  owns the world. `quadClicks.ts` supplies world corners and click points for unit quads, reading the corners once
+  per visit of the pointer (or at a click with no visit before it), and the laser's aim point on one the same way. `scenePools.ts` takes members
+  of a scene-built pool in turn: `effectPool` bursts an effect at a spot and switches it off after its time,
+  `soundPool` gathers one turn's sounds, moves each source with an awaited `SetPosition` and then plays it. `surfaces.ts` switches the
+  SDK's Player Physics on while the local player stands in a zone, for ice or mud that comes and goes in play.
+  `stateKeys.ts` holds the app's space-state key limits, the check the store runs on every write and `keyPart`, which
+  shortens a too-long part to a stable hash. `localPlayer.ts` names this page's player from the room's list when the
+  app's `localUser` lacks a uid. `savedChoices.ts` keeps a player's settings on the device, each choice with the default
+  it was chosen against and the settings version, so a changed default reaches players who never chose that field.
   `placement.ts`, `bsValues.ts` (vectors, and `hexColour` for a colour a graph parses), `deviceStorage.ts` and
   `errors.ts` are small helpers.
 - `src/ui/` draws every panel and radial button in one theme: one file per primitive (`panel`, `card`, `title`,
   `readout`, `button`, `toggle`, `slider`, `offerCard`, `menu`, `board`, `radial`, `spotMenu`), `theme.ts` for the tokens and
   `DEFAULT_THEME`, `transitions.ts` for the fades every primitive shows and hides by, `elements.ts` for the element
-  helpers under them.
+  helpers under them. `words/` is the world's words in the player's language: `catalog.ts` the rows and the check that
+  every language has every key, placeholder and plural form, `language.ts` the choice of language (the app's by tag or
+  name, the browser's, the fallback), `pageWords.ts` filling rows with `Intl` numbers and plurals and writing them
+  through the board text fit.
 - `src/ui/pageBoards/` builds DOM parts for page textures. `title.ts` owns title signs and purse readouts;
   `offer.ts` offer cards and button labels; `row.ts` fixed-width card rows; `current.ts` the current panel;
   `footer.ts` notes and actions; `frame.ts` the optional header/body/footer slots. `styles.ts` holds neutral solid
@@ -43,19 +66,26 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   pictures, fonts, decorations and skin stay in the world.
 - `src/net/` is a room playing together. `room.ts`: host election and a split room healing; a present host changes only
   by an authenticated handover, departure or silence, including handing the game to a newer build. `builds.ts`: the
-  build stamp and banner, each player's announced build, the line of hosts.
+  build stamp and banner, each player's announced build, the line of hosts, ordered only by the build the live script
+  vouches for: an announcement newer than it goes last, and a handover goes only to a page announcing the live build.
   `updates.ts`: the once-a-minute check of the live script and what an update means for this page. `alive.ts`: the
   host's alive stamp and the reset for a joiner of an empty room. `requests.ts`: requests that resend until the state
   they ask for shows, capped per sender, carrying the owner's `fromAdmin`. `owned.ts`: the host's guard over the keys it
   owns; an echo counts once and consumes every older write still in flight on that path. `snapshotLink.ts`: the
   snapshot one-shot and the host's phase beat. `schema.ts`: the snapshot schema that packs,
   reads and checks a record.
+  `session/` is deterministic sessions: `game.ts` the contract a world's pure game meets, `replay.ts` a run replayed
+  from its seed and inputs (as a score server does), `timeline.ts` one copy of a run with its checkpoints, hashes and
+  rollback, `messages.ts` and `chunks.ts` what travels and a snapshot in parts, `sessions.ts` the playing page and the
+  watching pages on one one-shot tag.
   `RoomWiring.handoverTag` is optional and defaults to `${hostPath}:handover`.
   A silence claim remembers the host it challenged: that host's refusal or authenticated beat withdraws the claim
-  while the host remains present. Pending store writes and long local frames restart the silence grace. After applying
-  a map change, a world calls the returned `RoomHandover.deferSilence()` to give delayed messages the same grace.
-  `HostedRoom.claimEpisode` belongs to the election and owned-key guards: each key is restored once during a dispute,
-  which ends after a claim window without a conflicting claim, beat or owned value. Following another host also ends it.
+  while the host remains present, up to a silence window after the claim lands. Pending store writes and long local
+  frames restart the silence grace. After applying a map change, a world calls the returned
+  `RoomHandover.deferSilence()` to give delayed messages the same grace.
+  `HostedRoom.claimEpisode` belongs to the election and owned-key guards: during a dispute each stranger's write to an
+  owned key is put back at most once a second, the last one included, and the dispute ends after a claim window without
+  a conflicting claim or beat, or 30 seconds after it began. Following another host also ends it.
   `Store.write` and `share` accept an ownership predicate checked before each attempt; `guardOwned` supplies it for
   host-owned keys and drops writes from followers. `Store.writing()` includes queued, in-flight and retrying writes.
 - `src/features/` holds a feature many worlds share as one declaration built from the areas below: `versionBoard.ts`,
@@ -66,25 +96,74 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   registered screen updates: 250 ms beat, 100 ms change request, three changed faces per frame, immediate forced
   writes. Its clock is injectable. The Transform bridge reads world corners, including parent scale; a click
   refreshes them across map moves. Add sheet machinery here, board DOM under `ui/pageBoards/`.
-  `joinNotices.ts` shows the app's native toast and a chime when another player arrives: the world gives the words, a
-  scene graph (On JS Return Value into BS Add Toast Message) and a 2D chime source; the arrivals the app reports at page
+  `joinNotices.ts` shows the app's native toast and a chime when another player arrives: the world gives the words and a 2D chime
+  source, and for an app without `ShowToast` a scene graph (On JS Return Value into BS Add Toast Message); the arrivals the app reports at page
   load and quick reconnects stay quiet.
+  `serverLink.ts` is a page's link to its world's own server (`template/score-server/`): a nonce, a role token made for
+  it and the request on every call, a fresh token once for a refusal one fixes, each failure warned once.
+  `scoreServer.ts` stands on it: runs with a page-made run id, the board, and saves debounced into one.
+  `creditLedger.ts` is play credits on the same server: balance and odds, capped top-ups, rounds the server issues
+  with a stake window, a stake and a settle each taken once per round, the outcome the server's own draw.
+  `stations/` puts sessions on machines: `record.ts` a machine's record and the requests for it, `host.ts` what the host
+  serves and when it frees a machine, `stations.ts` the wiring (claim through the host, play, watch, free, submit the
+  run to the score server). `dropAndMerge/` is a game template on it: `game.ts` the pure game (sizes and scores from the
+  world) that pages and the score server's replay share, `screen.ts` its canvas on a page screen.
+  `tables/` seats players and runs their turns: `record.ts` a table's record and the requests for it, `turns.ts` the
+  pure rules every host applies alike (seats, seat order, the deadline, acting for a player out of time or gone,
+  standing up one who keeps missing), `host.ts` the room's own election run per table over its seated and nearby
+  players, and `tables.ts` the wiring (requests through the table's host, the record as a key it owns, the beat that
+  carries the turn's clock to every page and to the next host, and `hostChange` for an awaited change on the host).
+  `sealed.ts` is hidden hands a dealer may know: device-kept ECDH keys published in user state, boxes sealed to one
+  seat and bound to their context, salted commitments and the showdown check every page runs. `serverDeals.ts` is
+  hands nobody but their holder sees, dealt by the score server to the accounts in the host's roster.
+  `controls/` turns the app's input events into named intents: `schemes.ts` the intents, the creator's schemes by
+  the SDK's enum names and `rebindControls`, `mapper.ts` the pure mapping from events to intents (dead zone, steps,
+  keys and sticks added), `controls.ts` the wiring to the scene's events. Anything a player steers takes these intents.
+  `mounts/` holds who rides each mount: `record.ts` a mount's rider lock and the requests for it, `host.ts` what the
+  host serves and when it frees a mount or sends it home, `intentLink.ts` the intents to the mount's graph on change at
+  a capped rate, `mounts.ts` the wiring (claim through the host, the rider's beat, getting on and off through the
+  graph, blocking the app's own use of the controls while riding). The mount moves in its own graph, never the page.
+  `environments/` is the room's one look: `look.ts` presets as data over a base, the blend and the text the scene's
+  environment graph reads (the layout `unity/Editor/EnvironmentGraph.cs` shares), `schedule.ts` presets by hours and
+  days, `record.ts` the record and the requests for it, `host.ts` who may switch and what the host serves, and
+  `environments.ts` the wiring (requests through the host, the record as a key it owns, each page sending its graph the
+  blend at this moment and the seconds left, effects fired once per event, the schedule applied on the host).
+  `shows.ts` plays a timeline from its shared start: the cue a late joiner lands in with the seconds into it, every
+  later cue on time, every cue a late timer slept through. `comfortSettings.ts` keeps each player's own comfort
+  choices (turning, reduced flashing, reduced motion) through `savedChoices` for whatever the world turns, flashes or
+  shakes. `visibility.ts` shows or hides objects by who the local player is in this room (the world's owner, a room
+  admin, anyone) and which instance it is, from the room the app reports, hidden until it does. `xpRewards/` is XP rewards: `status.ts` reads the app's status as the page may rely on it, `rewards.ts` names
+  the world's keys to the app, keeps the newest status (an event outranks the first reply) and grants through the
+  scene's one Grant XP with each key throttled apart, nothing from a watch-only page, and `heldHere.ts` counts the
+  rounds this page saw finish in the current game. `pageScreens.ts`'s `wireScreenAim` follows the laser on a screen in sheet pixels through the aim filter.
   `travelVeil.ts` pins a world's shell round the page's own player's head and plays one 0-to-1 timeline in `_Tint`'s
   alpha (`_Glow` the swirl's colour): shut at `VEIL_SHUT_AT`, the jump, the rush to `VEIL_OPEN_FROM`, then open; a failed
   jump still opens. The world's shader draws every beat from that value.
-- `src/text.ts` holds every sentence the kit writes, to a player or the console. Words a player reads that belong to a
-  world come in as parameters.
+  `areaTravel/` follows the room's current area: `record.ts` the record and its reader, `host.ts` the records a host
+  decision or doorway change leads to and the pure rule for when a page carries its player, `areaTravel.ts` the wiring
+  (the record as a key the host owns, carries only on the host's one-shot, once per decision and once for a joiner
+  after the room settles, the spawn point following the area, the doorway, `travelVeil` round each carry).
+- `src/text.ts` holds every sentence the kit writes, to a player or the console, but the maths', which
+  `src/math/messages.ts` holds so math imports nothing outside math. Words a player reads that belong to a world come
+  in as parameters.
 - `checks/` is what each world runs: `biome-base.jsonc`, `style-rules.ts` (each rule a function over files),
+  `bundle-stamp.ts` (the optional report on a page bundle's build banner),
   `check-boot.mjs`, `jscpd.json`, `world-checks.yml` (a thin caller of the kit's reusable `.github/workflows/world-checks.yml`) and `world-words.json` (the genre words nothing
   that ships may use). `sdk-watch.mjs` and `sdk-watch.yml` (a thin caller of the reusable `.github/workflows/sdk-watch.yml`) compare a world's pinned creator
   SDK with the registry's newest: every SDK name the kit and the world use must survive, the docs' changes are listed,
   and each entry of `sdk-workarounds.json` (a gap the SDK leaves and how the kit or a world covers it, with search
-  terms) whose terms the new docs mention is flagged as possibly solved natively.
+  terms) whose terms the new docs mention is flagged as possibly solved natively. `sdk-assumptions.json` lists each
+  documented value the kit relies on with its page and words, which `scripts/sdk-shape.mjs` checks, with `bs.ts`'s
+  shapes, against the SDK the skills are checked against.
 
 ## Rules every area keeps
 
 - Nothing in the kit names a world or a world's things, and no game's rules live here: a battle, a shop or a score
-  belongs to the world that plays it. Examples are invented.
+  belongs to the world that plays it. Examples are invented. The drop-and-merge template is a genre's mechanics with
+  every size and score the world's.
+- The score server's `src/kit/` is a byte-for-byte copy of the pure files its replay and deals need (`math/circles`,
+  `math/hash`, `math/random` and its `messages`, `net/session/game` and `replay`, `features/dropAndMerge/game`), so a deployed server needs no kit install; a test
+  fails when they differ.
 - The page decides when something changes and Unity carries it in between. Every call crosses the app's bridge
   asynchronously, which is fine for tens of changes a second and wrong for anything per frame, so nothing moves, fades
   or animates from the page per frame: a route unit gets one pace per straight stretch, and a panel fades in a handful
@@ -110,7 +189,7 @@ the services the creator chooses, and a first-run check.
 **Adopting it.** Install the newest tag, then name it in the shorthand npm resolves the same way on every machine
 (`docs/page-package.md`, Using it from a world, has both lines). A world's CI starts from `checks/world-checks.yml`.
 
-**Moving a world's pin.** The install line above with the new tag, the dependency set to it, `npx altspacevr-kit-skills`
+**Moving a world's pin.** The install line above with the new tag, the dependency set to it, `npx --no altspacevr-kit-skills`
 in `page/` so the world's agents read the skills of that tag, the world's `npm run check`, and one commit (`build: pin
 the kit at v<x.y.z>`). Code a world needs that left the kit (a game's rules) becomes the world's own, copied from
 the tag it last pinned.
@@ -134,7 +213,7 @@ the rows that need them; the pick weighs performance first, then reliability.
 | Trigger zones | `new BS.GameObject`, `SetLayer` to the zone layer, `BoxCollider` with `isTrigger`, `ColliderEvents` | Fires for the same parts as a scene-built zone in the same place, within 0 to 14 ms of it: body, head, hands and feet (the event's `detail.tag` names which; Play mode has the body only). Twenty page zones beside fifteen scene ones raise no errors; frame time wasn't measured, as a zone only raises events and the page polls nothing. | The page creates them. Anything that reacts to a hand is a clickable or a grab handle. |
 | Clickables | The same with a solid collider on the UI layer | Clicks arrive under the same pointer range as a scene object's (about 3 m for the desktop laser); the event carries the hit `point` and `normal`. | The page creates them. |
 | Grab handles | `GrabHandle` on a page-made body with a `Rigidbody` | Grab and drop events arrive, and a distance pull carries the object to the hand. A direct hand grab registers but binds no joint, so the object keeps its own physics; the fix to prove is a World Object on the body, which a mounted body needed before it would swing. | Page-made where a distance pull is enough; anything carried in the hand stays scene-built until the fix is proven. |
-| Synced objects and mounts | `SyncedObject`, joints | Not measured from the page. | Scene-built. |
+| Synced objects and mounts | `SyncedObject`, joints | Not measured from the page. | Scene-built. A mount's drive graph moves it; the page holds the rider lock and sends intents (`features/mounts`). |
 | Sound | Scene-built pooled `AudioSource`s the page moves with `SetPosition` and plays by clip index | A moved pooled source plays at its new spot. A page can also play a sound from a URL (`PlayOneShotFromUrl`). | Scene-built pools, clips by index; long music streams from the world's assets. |
 | Animation | Legacy clips on scene objects, restarted by `SetActive` off and on | As built. | Scene-built. |
 | Visibility and transforms | `SetActive`, `SetPosition`, `SetLocalScale` on scene objects | As built. | The page drives scene objects. |

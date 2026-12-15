@@ -34,13 +34,19 @@ declare global {
     interface TransformValue {
       position: VectorValue;
       rotation: QuaternionValue;
+      localRotation: QuaternionValue;
     }
 
     interface PropertyName {
       readonly propertyName: unique symbol;
     }
 
-    const PN: { readonly position: PropertyName; readonly rotation: PropertyName; readonly localScale: PropertyName };
+    const PN: {
+      readonly position: PropertyName;
+      readonly rotation: PropertyName;
+      readonly localRotation: PropertyName;
+      readonly localScale: PropertyName;
+    };
 
     interface ComponentTypes {
       readonly AudioSource: { readonly componentType: "AudioSource" };
@@ -65,6 +71,7 @@ declare global {
     }
 
     interface SpaceStateDetail {
+      // a whole snapshot: on joining, after a reconnect, when a value turns protected or public; it can come more than once
       full: boolean;
       changes: SpaceStateChange[];
     }
@@ -81,6 +88,108 @@ declare global {
       fromAdmin: boolean;
     }
 
+    // a key's Unity KeyCode number, from a physical keyboard, in the app and in Play mode
+    interface KeyDetail {
+      key: number;
+    }
+
+    // controller events reach the page in the app only, never in Play mode
+    interface ButtonDetail {
+      button: number;
+      side: number;
+    }
+
+    interface StickDetail {
+      hand: number;
+      x: number;
+      y: number;
+    }
+
+    interface TriggerDetail {
+      hand: number;
+      value: number;
+    }
+
+    interface PointerDetail {
+      point: VectorValue;
+      normal: VectorValue;
+      side: number;
+    }
+
+    interface TeleportDetail {
+      position: VectorValue;
+      rotation: VectorValue;
+      isSpawn: boolean;
+    }
+
+    // Unity's KeyCode names and numbers, and the controller's buttons and hands, each by its name
+    const KeyCode: Readonly<Record<string, number>>;
+    const ButtonType: Readonly<Record<string, number>>;
+    const HandSide: { readonly LEFT: number; readonly RIGHT: number };
+
+    interface ToastOptions {
+      // seconds
+      timeout?: number;
+      delay?: number;
+      // the card's accent, RGBA from 0 to 1; the app's own colour when left out
+      color?: Vector4;
+    }
+
+    // an app service's push to the page: `command` names the service, `evt` what happened
+    interface HostExtensionEvent {
+      command: string;
+      evt: string;
+      data: unknown;
+    }
+
+    // a host extension's answer: `ok` false with an `error` code on a refusal or a timeout, the service's fields beside it
+    interface HostExtensionReply {
+      ok: boolean;
+      error?: string;
+      message?: string;
+      [field: string]: unknown;
+    }
+
+    // "" until the room is joined
+    type RoomKind = "public" | "private" | "event" | "";
+
+    type InstanceAccess = "private" | "friends" | "friends_plus";
+
+    // the same in a world's public instance and in every private or event instance of it
+    interface WorldInfo {
+      id: string;
+      name: string;
+      description: string;
+      imageUrl: string | null;
+      bannerUrl: string | null;
+      // 1000 is public, anything lower restricted
+      accessLevel: number;
+      // the creator of a private instance is its admin, not the world's owner
+      isOwner: boolean;
+    }
+
+    // also the `data` of the host-ext event `instances`/`room`, raised each time the player has joined a room
+    interface RoomInfo {
+      roomKind: RoomKind;
+      isPrivateInstance: boolean;
+      isEventInstance: boolean;
+      // null in the public instance; names the instance and is no secret
+      key: string | null;
+      // 0 outside an event's instance
+      eventsV2Id: number;
+      access: InstanceAccess | null;
+      // 0 when the app doesn't know
+      maxOccupancy: number;
+      canOverflow: boolean;
+      canCreate: boolean;
+      // a private instance's creator while inside it, and the world's owner and moderators everywhere: isSpaceAdmin
+      isAdmin: boolean;
+      // null outside a SideQuest world
+      world: WorldInfo | null;
+    }
+
+    type RoomInfoReply = ({ ok: true } & RoomInfo) | { ok: false; error: string; message?: string };
+
     interface RoleToken {
       token: string;
       role: "owner" | "moderator" | "staff" | "visitor";
@@ -94,24 +203,66 @@ declare global {
       objects?: Record<string, GameObject | undefined>;
       localUser?: UserData;
       users: Record<string, UserData | undefined>;
-      On(event: "space-state", handler: (event: CustomEvent<SpaceStateDetail>) => void): void;
+      SetSettings(settings: SceneSettings): Promise<void>;
+      On(event: "space-state" | "world-state", handler: (event: CustomEvent<SpaceStateDetail>) => void): void;
+      // once Unity destroyed an object the page knew; the page has already dropped it from `objects`
+      On(event: "object-removed", handler: (event: CustomEvent<{ unityId: number | string; object: GameObject }>) => void): void;
       On(event: "unity-loaded", handler: () => void): void;
       On(event: "user-joined" | "user-left", handler: (event: CustomEvent<UserData>) => void): void;
       On(event: "user-leaving", handler: (event: CustomEvent<LeavingDetail>) => void): void;
       On(event: "one-shot", handler: (event: CustomEvent<OneShotDetail>) => void): void;
+      On(event: "key-press" | "key-release", handler: (event: CustomEvent<KeyDetail>) => void): void;
+      On(event: "button-pressed" | "button-released", handler: (event: CustomEvent<ButtonDetail>) => void): void;
+      On(event: "controller-axis-update", handler: (event: CustomEvent<StickDetail>) => void): void;
+      On(event: "trigger-axis-update", handler: (event: CustomEvent<TriggerDetail>) => void): void;
+      // the local player moved by a teleport of any kind: a script's, a portal's, a seat's, a respawn
+      On(event: "player-teleported", handler: (event: CustomEvent<TeleportDetail>) => void): void;
+      On(event: "host-ext", handler: (event: CustomEvent<HostExtensionEvent>) => void): void;
+      // each stops the app using that control, while the page still hears it; a block stays until lifted
+      SetBlockLeftThumbstick(blocked: boolean): Promise<void>;
+      SetBlockRightThumbstick(blocked: boolean): Promise<void>;
+      SetBlockRightPrimary(blocked: boolean): Promise<void>;
+      SetBlockRightSecondary(blocked: boolean): Promise<void>;
+      SetBlockLeftTrigger(blocked: boolean): Promise<void>;
+      SetBlockRightTrigger(blocked: boolean): Promise<void>;
+      // the left stick's click runs, the right one's recentres a seated player
+      SetBlockLeftThumbstickClick(blocked: boolean): Promise<void>;
+      SetBlockRightThumbstickClick(blocked: boolean): Promise<void>;
+      // the app's toast, for the local player only; an app from before it has none
+      ShowToast?(text: string, options?: ToastOptions): Promise<void>;
+      // the settings named, leaving every other one as it is, where SetSettings sends them all
+      SetSomeSettings(settings: Readonly<Record<string, number | boolean>>): Promise<void>;
+      // holds players in the loading cage while the page builds, up to the app's own time limit
+      SetWorldBuilding(building: boolean): Promise<void>;
       OneShot(message: object): Promise<void>;
       Find(name: string): Promise<GameObject | null>;
+      // resolves once Unity reports the scene loaded, its objects carrying an id sent into `objects` before it
+      WaitForUnityLoaded(): Promise<void>;
+      // a hierarchy path, each object on it carrying a BS Object Id; a top-level object's path is its plain name
+      FindByPath(path: string): Promise<GameObject | undefined>;
       SpaceStateGet(path: string): Promise<unknown>;
       SpaceStateSet(path: string, value: unknown): Promise<void>;
+      // the local player's own user state, which nobody else can write and everyone can read
+      UserStateSet(key: string, value: unknown): Promise<void>;
+      // the local player's value, or another participant's with their uid
+      UserStateGet(key: string, uid?: string): Promise<unknown>;
       // every public key at once, with the revision a later space-state event is newer than
       SpaceStateGetAll(): Promise<{ revision?: number; public: Record<string, unknown> }>;
       SpaceStateDelete(path: string): Promise<void>;
+      // shared by the public instance and its overflows, app only: every call rejects while it is unavailable
+      WorldStateGet(path: string): Promise<unknown>;
+      WorldStateSet(path: string, value: unknown, options?: { protected?: boolean }): Promise<void>;
+      WorldStateDelete(path: string, options?: { protected?: boolean }): Promise<void>;
+      // the last values heard, kept while world state is unavailable
+      worldStateJson?: { public: Record<string, unknown>; protected: Record<string, unknown> };
       // takes back a handler given to On, which it must be the same function as
       Off(event: string, handler: (event: never) => void): void;
       GetRoleToken(nonce?: string): Promise<RoleToken>;
       SetSpawnPoint(east: number, up: number, north: number, yaw: number): Promise<void>;
-      // which room this is and the world it belongs to; `world` is null outside a SideQuest world (Play mode)
-      GetRoomInfo?(): Promise<{ world: { isOwner: boolean } | null }>;
+      // asks an app service (`xp`, `instances`, `match`); it resolves with `ok` false rather than rejecting
+      HostExtension?(extension: string, command: string, data: object): Promise<HostExtensionReply>;
+      // which room this is and its world; `ok` false with `app_unavailable` in SDK Play mode
+      GetRoomInfo?(): Promise<RoomInfoReply>;
       // reaches a graph's On BullSchript Callback Received with this return id, on any object, with no object id needed
       SendToVisualScripting(returnId: string, data: unknown): Promise<void>;
       // moves the local player, turned to `yaw` degrees, their own movement stopped when `stop` holds
@@ -126,28 +277,51 @@ declare global {
       // the parent's unityId as a string, "0" at the top of the scene
       parent?: string;
       SetActive(active: boolean): Promise<void>;
-      SetPosition(position: Vector3): void;
-      SetRotation(rotation: Quaternion): void;
-      SetLocalPosition(position: Vector3): void;
-      SetLocalRotation(rotation: Quaternion): void;
-      WatchTransform(properties: PropertyName[], handler: (transform: TransformValue) => void): void;
+      Destroy(): Promise<void>;
+      SetPosition(position: Vector3): Promise<void>;
+      SetRotation(rotation: Quaternion): Promise<void>;
+      SetLocalPosition(position: Vector3): Promise<void>;
+      SetLocalRotation(rotation: Quaternion): Promise<void>;
+      WatchTransform(properties: PropertyName[], handler: (transform: TransformValue) => void): Promise<void>;
       AddComponent<T extends Component>(component: T): Promise<T>;
-      SetLocalScale(scale: Vector3): void;
+      SetLocalScale(scale: Vector3): Promise<void>;
       // with `worldPositionStays` false the object keeps its local pose, now measured from the new parent
       SetParent(parent: GameObject, worldPositionStays: boolean): Promise<void>;
+      // makes the local player let go of this object; false when they don't hold it, another player's grab included
+      ReleaseGrab(): Promise<boolean>;
       GetComponent(type: ComponentTypes["AudioSource"]): AudioSource | null;
       GetComponent(type: ComponentTypes["Rigidbody"]): Rigidbody | null;
       GetComponent(type: ComponentTypes["Light"]): Light | null;
       // only components on objects that carry a BS Object Id come back
       GetComponentAsync<Kind>(type: abstract new () => Kind): Promise<Kind | null>;
       GetComponentsInChildrenAsync<Kind>(type: abstract new () => Kind, includeInactive: boolean): Promise<Kind[]>;
-      On(event: "trigger-enter" | "trigger-exit", handler: (event: CustomEvent<{ user?: UserData }>) => void): void;
+      // needs a ColliderEvents on the object; `tag` names what came in, a BS.PlayerTag for a part of the local player
+      On(
+        event: "trigger-enter" | "trigger-exit",
+        handler: (event: CustomEvent<{ user?: UserData; tag?: string; name?: string }>) => void,
+      ): void;
+      // a player's hand takes the object or lets it go
+      On(event: "grab" | "drop", handler: (event: CustomEvent<{ point?: VectorValue; side: number }>) => void): void;
       On(event: "world-option", handler: (event: CustomEvent<{ isOn: boolean }>) => void): void;
       On(event: "click", handler: (event: CustomEvent<{ point: VectorValue }>) => void): void;
+      // the laser or mouse on a UI-layer collider of this object, at most once a frame and only once it has moved
+      On(event: "pointer-enter" | "pointer-move", handler: (event: CustomEvent<PointerDetail>) => void): void;
+      On(event: "pointer-exit", handler: (event: CustomEvent<{ side: number }>) => void): void;
+      // a graph's Send Page Message aimed at this object, its text as sent
+      On(event: "browser-message", handler: (event: CustomEvent<string>) => void): void;
       Off(event: string, handler: (event: never) => void): void;
     }
 
     class Component {}
+
+    // changes the local player's movement while enabled, by the settings' keys; disabling it puts the world's own back
+    class PlayerPhysics extends Component {
+      constructor(options: { changes: MovementChanges });
+      changes: MovementChanges;
+    }
+
+    // settings by the keys the SDK's Every Setting page lists, such as `physics_move_speed`
+    type MovementChanges = Readonly<Record<string, number | boolean>>;
 
     // The SDK's component bridge ships undocumented: a page reads what the app has of it with `readCapabilities` first.
     namespace Unity {
@@ -171,6 +345,11 @@ declare global {
       class Renderer {
         SetMaterialColor(name: string, colour: Colour): Promise<void>;
         ClearMaterialProperties(): Promise<void>;
+      }
+
+      // sends any event key through the scene's Grant XP component; its Minimum Seconds counts every key together
+      class GrantXP {
+        GrantKey(key: string): Promise<void>;
       }
 
       // Stop ends the emission and lets the pieces already out live out their life
@@ -202,10 +381,34 @@ declare global {
 
     const AvatarBoneName: { readonly HEAD: number };
 
-    // pins its object to the local player, whatever uid it is given; a head point follows every look
+    // pins its object to the local player, whatever uid it is given; `autoSync` shows it on the wearer to everyone else
     class AttachedObject extends Component {
-      constructor(options: { avatarAttachmentPoint: number; attachmentPosition: Vector3 });
+      constructor(options: {
+        avatarAttachmentPoint: number;
+        attachmentPosition: Vector3;
+        attachmentRotation?: Quaternion;
+        autoSync?: boolean;
+      });
       Attach(uid: string): Promise<void>;
+      Detach(uid: string): Promise<void>;
+    }
+
+    // sends the object's collisions and trigger contacts to the page as events on it
+    class ColliderEvents extends Component {}
+
+    // the local player's own parts, as a trigger or collision event's `tag` names them
+    const PlayerTag: {
+      readonly HEAD: string;
+      readonly BODY: string;
+      readonly LEFT_HAND: string;
+      readonly RIGHT_HAND: string;
+      readonly FEET: string;
+    };
+    function IsPlayerTag(tag: string): boolean;
+
+    // what the space lets the local player do and hear; a setting left unset goes out at its default, and altvr.app's win
+    class SceneSettings {
+      VoiceDistanceMultiplier: number;
     }
 
     // turns its object to each viewer's camera position, the forward axis pointing away from them; the app runs it per viewer
@@ -226,18 +429,20 @@ declare global {
 
     class UIElement {
       style: UIStyles;
-      AddClass(name: string): void;
       SetStyles(styles: UIStyles): void;
       Destroy(): void;
     }
 
     class UIVisualElement extends UIElement {
       constructor(panel: UIPanel, parent?: UIElement);
+      // on each concrete element, not on their UIElement base
+      AddClass(name: string): void;
       OnClick(handler: () => void): void;
     }
 
     class UIKitText extends UIElement {
       constructor(panel: UIPanel, parent?: UIElement);
+      AddClass(name: string): void;
       text: string;
       variant: string;
       wrap: boolean;
@@ -245,6 +450,7 @@ declare global {
 
     class UIKitButton extends UIElement {
       constructor(panel: UIPanel, parent?: UIElement);
+      AddClass(name: string): void;
       text: string;
       variant: string;
       size: string;
@@ -258,6 +464,7 @@ declare global {
 
     class UIKitToggle extends UIElement {
       constructor(panel: UIPanel, parent?: UIElement);
+      AddClass(name: string): void;
       checked: boolean;
       label: string;
       OnChange(handler: (event: UIChange) => void): void;
@@ -265,6 +472,7 @@ declare global {
 
     class UIKitSlider extends UIElement {
       constructor(panel: UIPanel, parent?: UIElement);
+      AddClass(name: string): void;
       value: number;
       minValue: number;
       maxValue: number;
@@ -278,6 +486,7 @@ declare global {
 
     class UIKitProgressBar extends UIElement {
       constructor(panel: UIPanel, parent?: UIElement);
+      AddClass(name: string): void;
       value: number;
       tone: string;
       size: string;
@@ -285,6 +494,7 @@ declare global {
 
     class UIKitCard extends UIElement {
       constructor(panel: UIPanel, parent?: UIElement);
+      AddClass(name: string): void;
       image: string;
       title: string;
       subtitle: string;

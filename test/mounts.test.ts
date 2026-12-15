@@ -1,0 +1,667 @@
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it } from "node:test";
+import {
+  CONTROL_SCHEMES,
+  type MountOptions,
+  type Mounts,
+  NEUTRAL_INTENTS,
+  rebindControls,
+  wireMounts,
+} from "../src/features/index.ts";
+import { arcadeRoom, BUILD, playerOf } from "./support/arcadeRoom.ts";
+import {
+  advance,
+  closeRooms,
+  crash,
+  elapsed,
+  type FakePage,
+  join,
+  leave,
+  linesSince,
+  type Network,
+  runAs,
+} from "./support/fakeRoom.ts";
+import { type GraphMessage, recordGraphMessages } from "./support/graphMessages.ts";
+
+const TIMING = { beatSeconds: 2, silentReleaseAfterSeconds: 8, homeAfterSeconds: 30 };
+const GRAPHS = ["mount-a", "mount-b"];
+const KEY_CODES = {
+  UpArrow: 273,
+  DownArrow: 274,
+  RightArrow: 275,
+  LeftArrow: 276,
+  Return: 13,
+  F: 102,
+  Backspace: 8,
+  Space: 32,
+};
+
+// every wiring reads the scheme's desktop keys by the app's names
+beforeEach(() => {
+  Object.defineProperty(globalThis, "BS", {
+    configurable: true,
+    value: {
+      KeyCode: KEY_CODES,
+      ButtonType: { PRIMARY: 2, SECONDARY: 3, TRIGGER_ACTION: 6 },
+      HandSide: { LEFT: 0, RIGHT: 1 },
+    },
+  });
+});
+afterEach(() => {
+  closeRooms();
+  Reflect.deleteProperty(globalThis, "BS");
+});
+
+// a mount's root as the page knows it, where its drive graph's Send Page Message lands
+class FakeBody {
+  private readonly listeners = new Set<(event: { detail: string }) => void>();
+  On(_event: string, listener: (event: { detail: string }) => void): void {
+    this.listeners.add(listener);
+  }
+  Off(_event: string, listener: (event: { detail: string }) => void): void {
+    this.listeners.delete(listener);
+  }
+  say(text: string): void {
+    for (const listener of this.listeners) listener({ detail: text });
+  }
+}
+
+interface Stable {
+  network: Network;
+  pages: FakePage[];
+  mounts: Mounts[];
+  // what each page's scene graphs were sent, and which of the app's controls each page has blocked and every block call
+  graph: Map<string, GraphMessage[]>;
+  blocked: Map<string, Set<string>>;
+  blockCalls: Map<string, [string, boolean][]>;
+  bodies: Map<string, FakeBody[]>;
+}
+
+const BLOCKERS = [
+  "SetBlockLeftThumbstick",
+  "SetBlockRightThumbstick",
+  "SetBlockRightPrimary",
+  "SetBlockRightSecondary",
+  "SetBlockLeftTrigger",
+  "SetBlockRightTrigger",
+];
+const STEER_BLOCKS = ["SetBlockLeftThumbstick", "SetBlockRightPrimary", "SetBlockRightSecondary"];
+
+// the app's side of one page's scene: the graphs it messages and the blocks it holds, minus any setter an older app lacks
+function wire(world: Stable, page: FakePage, options: Partial<MountOptions> = {}, lacking: string[] = []): Promise<Mounts> {
+  world.graph.set(page.uid, []);
+  world.blocked.set(page.uid, new Set());
+  world.blockCalls.set(page.uid, []);
+  world.bodies.set(
+    page.uid,
+    GRAPHS.map(() => new FakeBody()),
+  );
+  const setters = BLOCKERS.filter((setter) => !lacking.includes(setter)).map((setter) => [
+    setter,
+    (on: boolean): Promise<void> => {
+      world.blockCalls.get(page.uid)!.push([setter, on]);
+      if (on) world.blocked.get(page.uid)!.add(setter);
+      else world.blocked.get(page.uid)!.delete(setter);
+      return Promise.resolve();
+    },
+  ]);
+  Object.assign(page.scene, {
+    SendToVisualScripting: recordGraphMessages(world.graph.get(page.uid)!),
+    ...Object.fromEntries(setters),
+  });
+  for (const setter of lacking) Reflect.deleteProperty(page.scene, setter);
+  const bodies = world.bodies.get(page.uid)! as unknown as BS.GameObject[];
+  const all = { path: "stable.mounts", tag: "stable", graphs: GRAPHS, bodies, timing: TIMING, ...options };
+  return runAs(page, () => wireMounts(page.scene as unknown as BS.Scene, page.store, page.game, all));
+}
+
+async function stable(count: number, options: Partial<MountOptions> = {}): Promise<Stable> {
+  const network = await arcadeRoom(count);
+  const pages = [...Array(count).keys()].map((index) => network.page(playerOf(index).uid));
+  const world: Stable = {
+    network,
+    pages,
+    mounts: [],
+    graph: new Map(),
+    blocked: new Map(),
+    blockCalls: new Map(),
+    bodies: new Map(),
+  };
+  for (const page of pages) world.mounts.push(await wire(world, page, options));
+  await advance(1000);
+  return world;
+}
+
+// the player's page loads again while they stay in the world, as a reload does
+async function reload(world: Stable, index: number): Promise<void> {
+  const old = world.pages[index]!;
+  old.dead = true;
+  world.network.members = world.network.members.filter((member) => member.uid !== old.uid);
+  const page = await join(world.network, playerOf(index), BUILD);
+  world.pages[index] = page;
+  world.mounts[index] = await wire(world, page);
+}
+
+const act = (page: FakePage, work: () => unknown): Promise<unknown> => runAs(page, work);
+const sent = (stable: Stable, page: FakePage, id: string): GraphMessage[] =>
+  stable.graph.get(page.uid)!.filter((message) => message.id === id);
+const riders = ({ mounts }: Stable, mount: number): (string | null)[] => mounts.map((each) => each.view(mount).rider);
+
+async function mounted(count: number, riderIndex: number, options: Partial<MountOptions> = {}): Promise<Stable> {
+  const world = await stable(count, options);
+  await act(world.pages[riderIndex]!, () => world.mounts[riderIndex]!.ride(0));
+  await advance(3000);
+  return world;
+}
+
+describe("a mount's rider lock", () => {
+  it("is granted through the host, shown on every page, and gets the rider on through the mount's graph", async () => {
+    const world = await mounted(3, 1);
+    const { pages, mounts, blocked } = world;
+    assert.deepEqual(riders(world, 0), [pages[1]!.uid, pages[1]!.uid, pages[1]!.uid]);
+    assert.deepEqual(
+      mounts.map((each) => each.view(0).mine),
+      [false, true, false],
+    );
+    assert.equal(mounts[2]!.view(0).riderName, "Player 1");
+    assert.equal(mounts[1]!.riding(), 0);
+    assert.deepEqual(
+      sent(world, pages[1]!, "mount-a:ride").map((message) => message.data),
+      [1],
+    );
+    assert.deepEqual(sent(world, pages[2]!, "mount-a:ride"), [], "only the rider's own graph seats anyone");
+    assert.deepEqual([...blocked.get(pages[1]!.uid)!].sort(), STEER_BLOCKS);
+  });
+
+  it("goes to one of two players asking at once, and the other is turned down and stops asking", async () => {
+    const world = await stable(3);
+    const { pages, mounts } = world;
+    const from = elapsed();
+    await act(pages[1]!, () => mounts[1]!.ride(0));
+    await act(pages[2]!, () => mounts[2]!.ride(0));
+    await advance(8000);
+    const rider = mounts[0]!.view(0).rider;
+    assert.ok(rider === pages[1]!.uid || rider === pages[2]!.uid);
+    assert.deepEqual(riders(world, 0), [rider, rider, rider]);
+    const loser = rider === pages[1]!.uid ? 2 : 1;
+    assert.equal(mounts[loser]!.riding(), null);
+    assert.equal(mounts[loser]!.view(0).asking, false);
+    assert.equal(sent(world, pages[loser]!, "mount-a:ride").length, 0);
+    assert.equal(linesSince(from, "Mount 0: the host turned down").length, 1, "turned down once, never asked again");
+  });
+
+  it("doesn't ask for a mount the page sees ridden, nor a second mount for a rider", async () => {
+    const world = await mounted(3, 1);
+    const { network, pages, mounts } = world;
+    const asks = network.oneShots.filter((shot) => shot.tag === "stable:ask").length;
+    const from = elapsed();
+    await act(pages[2]!, () => mounts[2]!.ride(0));
+    await act(pages[1]!, () => mounts[1]!.ride(1));
+    await advance(3000);
+    assert.equal(network.oneShots.filter((shot) => shot.tag === "stable:ask").length, asks);
+    assert.equal(linesSince(from, "Player 1 is riding it").length, 1);
+    assert.equal(linesSince(from, "already rides mount 0").length, 1);
+    assert.equal(mounts[0]!.view(1).rider, null);
+  });
+
+  it("frees the mount when the rider gets off, stands them up and gives the controls back", async () => {
+    const world = await mounted(3, 1);
+    const { pages, mounts, blocked } = world;
+    await act(pages[1]!, () => mounts[1]!.dismount());
+    assert.equal(mounts[1]!.riding(), null, "off at once on the rider's own page");
+    assert.deepEqual(
+      sent(world, pages[1]!, "mount-a:ride").map((message) => message.data),
+      [1, 0],
+    );
+    assert.deepEqual([...blocked.get(pages[1]!.uid)!], []);
+    await advance(3000);
+    assert.deepEqual(riders(world, 0), [null, null, null]);
+    await act(pages[2]!, () => mounts[2]!.ride(0));
+    await advance(3000);
+    assert.deepEqual(riders(world, 0), [pages[2]!.uid, pages[2]!.uid, pages[2]!.uid], "the next player can ride");
+  });
+
+  it("tells the rider's page each time its player gets on or off, by dismount or by exit", async () => {
+    const world = await stable(2);
+    const { pages, mounts } = world;
+    const heard: (number | null)[] = [];
+    const stopHearing = mounts[1]!.onRidingChange((mount) => heard.push(mount));
+    await act(pages[1]!, () => mounts[1]!.ride(0));
+    await advance(3000);
+    await act(pages[1]!, () => mounts[1]!.dismount());
+    await advance(3000);
+    await act(pages[1]!, () => mounts[1]!.ride(0));
+    await advance(3000);
+    await act(pages[1]!, () => mounts[1]!.steer({ ...NEUTRAL_INTENTS, exit: true }));
+    stopHearing();
+    await act(pages[1]!, () => mounts[1]!.ride(0));
+    await advance(3000);
+    assert.deepEqual(heard, [0, null, 0, null]);
+  });
+
+  it("gets the rider off when they press exit", async () => {
+    const world = await mounted(2, 1);
+    const { pages, mounts } = world;
+    await act(pages[1]!, () => mounts[1]!.steer({ ...NEUTRAL_INTENTS, exit: true }));
+    await advance(3000);
+    assert.deepEqual(riders(world, 0), [null, null]);
+  });
+
+  it("frees the mount of a rider who leaves the world", async () => {
+    const world = await mounted(3, 2);
+    const { network, pages, mounts } = world;
+    const from = elapsed();
+    crash(network, pages[2]!.uid);
+    await advance(3000);
+    assert.deepEqual([mounts[0]!.view(0).rider, mounts[1]!.view(0).rider], [null, null]);
+    assert.equal(linesSince(from, "Mount 0: the host frees it from").length, 1);
+  });
+
+  it("frees the mount of a rider whose page goes quiet, and that page gets them off when it wakes", async () => {
+    const world = await mounted(2, 1);
+    const { pages, mounts } = world;
+    pages[1]!.stalled = true;
+    await advance((TIMING.silentReleaseAfterSeconds - 2) * 1000);
+    assert.equal(mounts[0]!.view(0).rider, pages[1]!.uid, "a short silence is not leaving");
+    await advance(4000);
+    assert.equal(mounts[0]!.view(0).rider, null);
+    pages[1]!.stalled = false;
+    await advance(4000);
+    assert.equal(mounts[1]!.riding(), null);
+    assert.deepEqual(
+      sent(world, pages[1]!, "mount-a:ride").map((message) => message.data),
+      [1, 0],
+    );
+  });
+
+  it("keeps the rider through a host handover, and the new host frees them once they go quiet", async () => {
+    const world = await mounted(3, 2);
+    const { network, pages, mounts } = world;
+    crash(network, pages[0]!.uid);
+    await advance(12_000);
+    assert.equal(pages[1]!.game.host, pages[1]!.uid, "the next in line hosts");
+    assert.equal(mounts[1]!.view(0).rider, pages[2]!.uid, "the rider's beats kept the lock through the handover");
+    assert.equal(mounts[2]!.riding(), 0);
+    pages[2]!.stalled = true;
+    await advance((TIMING.silentReleaseAfterSeconds + 2) * 1000);
+    assert.equal(mounts[1]!.view(0).rider, null);
+  });
+
+  it("gets the rider off when a teleport moves them, but not for the seat's own on getting on", async () => {
+    const world = await stable(2);
+    const { pages, mounts } = world;
+    const teleport = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, isSpawn: false };
+    await act(pages[1]!, () => mounts[1]!.ride(0));
+    await advance(600);
+    await act(pages[1]!, () => pages[1]!.scene.emit("player-teleported", teleport));
+    assert.equal(mounts[1]!.riding(), 0, "a teleport just after getting on is the seat's own");
+    await advance(3000);
+    await act(pages[1]!, () => pages[1]!.scene.emit("player-teleported", teleport));
+    await advance(3000);
+    assert.deepEqual(riders(world, 0), [null, null]);
+  });
+});
+
+describe("a rider who leaves the seat on their own", () => {
+  it("is got off with the controls given back when the mount's graph says so, and the mount is freed", async () => {
+    const world = await mounted(3, 1);
+    const { pages, mounts, blocked, bodies } = world;
+    const from = elapsed();
+    await act(pages[1]!, () => bodies.get(pages[1]!.uid)![0]!.say("mount-a:left"));
+    assert.equal(mounts[1]!.riding(), null);
+    assert.deepEqual([...blocked.get(pages[1]!.uid)!], []);
+    assert.equal(linesSince(from, "its graph says the rider left the seat").length, 1);
+    await advance(3000);
+    assert.deepEqual(riders(world, 0), [null, null, null]);
+  });
+
+  it("isn't taken from another mount's graph, another message or a page that doesn't ride", async () => {
+    const world = await mounted(3, 1);
+    const { pages, mounts, bodies } = world;
+    await act(pages[1]!, () => bodies.get(pages[1]!.uid)![1]!.say("mount-b:left"));
+    await act(pages[1]!, () => bodies.get(pages[1]!.uid)![0]!.say("mount-a:ride"));
+    await act(pages[2]!, () => bodies.get(pages[2]!.uid)![0]!.say("mount-a:left"));
+    await advance(3000);
+    assert.equal(mounts[1]!.riding(), 0);
+    assert.deepEqual(riders(world, 0), [pages[1]!.uid, pages[1]!.uid, pages[1]!.uid]);
+  });
+
+  it("is heard no more once the page disposes its mounts", async () => {
+    const world = await stable(2);
+    const { pages, mounts, bodies } = world;
+    await act(pages[1]!, () => mounts[1]!.dispose());
+    const from = elapsed();
+    await act(pages[1]!, () => bodies.get(pages[1]!.uid)![0]!.say("mount-a:left"));
+    assert.equal(linesSince(from, "left the seat").length, 0);
+  });
+});
+
+describe("a mount nobody rides", () => {
+  it("goes home once, through the host's graph, after the idle time since its rider got off", async () => {
+    const world = await mounted(2, 1);
+    const { pages, mounts } = world;
+    await act(pages[1]!, () => mounts[1]!.dismount());
+    const freedAt = elapsed();
+    await advance((TIMING.homeAfterSeconds - 3) * 1000);
+    assert.deepEqual(sent(world, pages[0]!, "mount-a:home"), [], "not before the idle time");
+    await advance(5000);
+    const homes = sent(world, pages[0]!, "mount-a:home");
+    assert.equal(homes.length, 1);
+    assert.ok(homes[0]!.at - freedAt >= TIMING.homeAfterSeconds * 1000);
+    await advance(TIMING.homeAfterSeconds * 2000);
+    assert.equal(sent(world, pages[0]!, "mount-a:home").length, 1, "one idle stretch sends it once");
+    assert.deepEqual(sent(world, pages[0]!, "mount-b:home"), [], "a mount nobody rode stays where the scene put it");
+    assert.deepEqual(sent(world, pages[1]!, "mount-a:home"), [], "only the host sends it");
+  });
+
+  it("isn't sent home while ridden, and is again after its next ride", async () => {
+    const world = await mounted(2, 1);
+    const { pages, mounts } = world;
+    await advance(TIMING.homeAfterSeconds * 2000);
+    assert.deepEqual(sent(world, pages[0]!, "mount-a:home"), []);
+    await act(pages[1]!, () => mounts[1]!.dismount());
+    await advance((TIMING.homeAfterSeconds + 2) * 1000);
+    await act(pages[1]!, () => mounts[1]!.ride(0));
+    await advance(3000);
+    await act(pages[1]!, () => mounts[1]!.dismount());
+    await advance((TIMING.homeAfterSeconds + 2) * 1000);
+    assert.equal(sent(world, pages[0]!, "mount-a:home").length, 2);
+  });
+});
+
+describe("intents to the ridden mount's graph", () => {
+  it("are sent on change only, at most ten a second each, the last value landing", async () => {
+    const world = await mounted(2, 1);
+    const { pages, mounts } = world;
+    const before = world.graph.get(pages[1]!.uid)!.length;
+    let frame = 0;
+    // a stick swept back and forth at a headset's frame rate, a new value every frame
+    const sweep = (await act(pages[1]!, () =>
+      setInterval(() => {
+        frame += 1;
+        mounts[1]!.steer({ ...NEUTRAL_INTENTS, moveY: ((frame % 21) - 10) / 10 });
+      }, 1000 / 90),
+    )) as ReturnType<typeof setInterval>;
+    await advance(2000);
+    clearInterval(sweep);
+    const last = ((frame % 21) - 10) / 10;
+    await advance(500);
+    const moves = sent(world, pages[1]!, "mount-a:moveY");
+    assert.ok(frame > 170, "the stick changed every frame");
+    assert.ok(moves.length <= 21, `${moves.length} sends in two seconds`);
+    assert.equal(moves.at(-1)!.data, last);
+    for (let index = 1; index < moves.length; index++) assert.ok(moves[index]!.at - moves[index - 1]!.at >= 100);
+    const others = world.graph
+      .get(pages[1]!.uid)!
+      .slice(before)
+      .filter((message) => message.id !== "mount-a:moveY");
+    assert.deepEqual(others, [], "intents that never changed are never sent");
+  });
+
+  it("sends a change after a quiet spell at once, and nothing at all from a page that doesn't ride", async () => {
+    const world = await mounted(2, 1);
+    const { pages, mounts } = world;
+    const at = elapsed();
+    await act(pages[1]!, () => mounts[1]!.steer({ ...NEUTRAL_INTENTS, turn: -0.5, jump: true }));
+    await act(pages[0]!, () => mounts[0]!.steer({ ...NEUTRAL_INTENTS, turn: 1 }));
+    await act(pages[1]!, () => mounts[1]!.steer({ ...NEUTRAL_INTENTS, turn: -0.5, jump: true }));
+    assert.deepEqual(
+      sent(world, pages[1]!, "mount-a:turn").map((message) => [message.data, message.at]),
+      [[-0.5, at]],
+    );
+    assert.deepEqual(
+      sent(world, pages[1]!, "mount-a:jump").map((message) => message.data),
+      [1],
+    );
+    assert.deepEqual(
+      world.graph.get(pages[0]!.uid)!.filter((message) => message.id.startsWith("mount-a:turn")),
+      [],
+    );
+    await act(pages[1]!, () => mounts[1]!.dismount());
+    await act(pages[1]!, () => mounts[1]!.steer({ ...NEUTRAL_INTENTS, turn: 1 }));
+    await advance(1000);
+    assert.equal(sent(world, pages[1]!, "mount-a:turn").length, 1, "nothing goes once the rider is off");
+  });
+});
+
+describe("a mount's rider lock through trouble", () => {
+  const record = (world: Stable, page: FakePage, value: unknown): Promise<unknown> =>
+    act(page, () => world.network.apply("stable.mounts.0", value, page));
+
+  it("stands up a player whose page reloads mid-ride, zeroes the mount's intents and frees it", async () => {
+    const world = await mounted(2, 1);
+    await reload(world, 1);
+    const { pages, mounts } = world;
+    assert.equal(mounts[1]!.riding(), null);
+    assert.deepEqual(
+      world.graph.get(pages[1]!.uid)!.map((message) => [message.id, message.data]),
+      [["mount-a:ride", 0], ...["moveX", "moveY", "turn", "jump", "action"].map((intent) => [`mount-a:${intent}`, 0])],
+    );
+    assert.deepEqual(
+      world.blockCalls.get(pages[1]!.uid),
+      STEER_BLOCKS.map((setter) => [setter, false]),
+      "the blocks a page before it left are lifted once",
+    );
+    await advance(3000);
+    assert.deepEqual(riders(world, 0), [null, null]);
+  });
+
+  it("gets the rider off and frees the mount when the page disposes its mounts", async () => {
+    const world = await mounted(2, 1);
+    const { pages, mounts } = world;
+    await act(pages[1]!, () => mounts[1]!.dispose());
+    assert.deepEqual(
+      sent(world, pages[1]!, "mount-a:ride").map((message) => message.data),
+      [1, 0],
+    );
+    assert.deepEqual([...world.blocked.get(pages[1]!.uid)!], []);
+    await advance(3000);
+    assert.equal(mounts[0]!.view(0).rider, null);
+  });
+
+  it("serves no request and tends nothing once the host's page disposes its mounts", async () => {
+    const world = await stable(2);
+    const { pages, mounts } = world;
+    await act(pages[0]!, () => mounts[0]!.dispose());
+    await act(pages[1]!, () => mounts[1]!.ride(0));
+    await advance(8000);
+    assert.equal(mounts[1]!.riding(), null);
+    assert.equal(mounts[0]!.view(0).rider, null);
+  });
+
+  it("puts back no record once the host's page disposes its mounts", async () => {
+    const world = await stable(2);
+    const { network, pages, mounts } = world;
+    await advance(5000);
+    await act(pages[0]!, () => mounts[0]!.dispose());
+    const written = { ride: 7, rider: pages[1]!.uid };
+    await act(pages[1]!, () => pages[1]!.scene.SpaceStateSet("stable.mounts.0", written));
+    await advance(1000);
+    assert.deepEqual(network.valueAt("stable.mounts.0"), written);
+  });
+
+  it("keeps the rider on through a free record any player writes, once the host puts its own back", async () => {
+    const world = await mounted(3, 1);
+    const { pages, mounts } = world;
+    const from = elapsed();
+    await record(world, pages[2]!, { ride: 1 });
+    await advance(6000);
+    assert.equal(mounts[1]!.riding(), 0);
+    assert.deepEqual(riders(world, 0), [pages[1]!.uid, pages[1]!.uid, pages[1]!.uid]);
+    assert.deepEqual(
+      sent(world, pages[1]!, "mount-a:ride").map((message) => message.data),
+      [1],
+      "never stood up",
+    );
+    assert.equal(linesSince(from, "the host turned down").length, 0);
+  });
+
+  it("gets the rider back on when the host's record comes back only after they got off", async () => {
+    const world = await mounted(3, 1);
+    const { network, pages, mounts } = world;
+    network.writeDelay = (page, path) => (page === pages[0] && path.startsWith("stable.mounts") ? 4000 : 0);
+    await record(world, pages[2]!, { ride: 1 });
+    await advance(3500);
+    assert.equal(mounts[1]!.riding(), null, "a record that stays free gets the rider off");
+    await advance(3000);
+    assert.equal(mounts[1]!.riding(), 0);
+    assert.deepEqual(
+      sent(world, pages[1]!, "mount-a:ride").map((message) => message.data),
+      [1, 0, 1],
+    );
+    assert.deepEqual(riders(world, 0), [pages[1]!.uid, pages[1]!.uid, pages[1]!.uid]);
+  });
+
+  it("keeps a ride the old host granted as it handed over", async () => {
+    const world = await stable(3);
+    const { network, pages, mounts } = world;
+    network.stateDelays = (page, path) => (page === pages[1] && path.startsWith("stable.mounts") ? 300 : 0);
+    await act(pages[2]!, () => mounts[2]!.ride(0));
+    await advance(50);
+    await leave(network, pages[0]!.uid);
+    await advance(5000);
+    assert.equal(pages[1]!.game.host, pages[1]!.uid);
+    assert.equal(mounts[2]!.riding(), 0);
+    assert.deepEqual([mounts[1]!.view(0).rider, mounts[2]!.view(0).rider], [pages[2]!.uid, pages[2]!.uid]);
+  });
+
+  it("gives the mount to a player who clicks it just after its rider left the world", async () => {
+    const world = await mounted(3, 1);
+    const { network, pages, mounts } = world;
+    crash(network, pages[1]!.uid);
+    await advance(50);
+    await act(pages[2]!, () => mounts[2]!.ride(0));
+    assert.equal(mounts[2]!.view(0).asking, true);
+    await advance(8000);
+    assert.equal(mounts[2]!.riding(), 0);
+    assert.equal(mounts[2]!.view(0).asking, false);
+    assert.deepEqual([mounts[0]!.view(0).rider, mounts[2]!.view(0).rider], [pages[2]!.uid, pages[2]!.uid]);
+  });
+});
+
+describe("the app's controls while riding", () => {
+  it("blocks what the rider's scheme takes over (the right stick for twin-stick) but never a trigger it reads", async () => {
+    const twin = await mounted(2, 1, { scheme: "twin-stick" });
+    assert.deepEqual([...twin.blocked.get(twin.pages[1]!.uid)!].sort(), [...STEER_BLOCKS, "SetBlockRightThumbstick"].sort());
+    closeRooms();
+    const throttle = await mounted(2, 1, { scheme: "throttle" });
+    assert.deepEqual([...throttle.blocked.get(throttle.pages[1]!.uid)!].sort(), STEER_BLOCKS);
+    assert.ok(
+      throttle.blockCalls.get(throttle.pages[1]!.uid)!.every(([setter]) => !setter.endsWith("Trigger")),
+      "the throttle's trigger is never blocked",
+    );
+  });
+
+  it("blocks what an older app can, and warns once about the rest", async () => {
+    const world = await stable(2);
+    const { pages } = world;
+    const from = elapsed();
+    await act(pages[1]!, () => world.mounts[1]!.dispose());
+    world.mounts[1] = await wire(world, pages[1]!, {}, ["SetBlockRightPrimary"]);
+    for (let ride = 0; ride < 2; ride++) {
+      await act(pages[1]!, () => world.mounts[1]!.ride(0));
+      await advance(3000);
+      await act(pages[1]!, () => world.mounts[1]!.dismount());
+      await advance(3000);
+    }
+    assert.ok(world.blockCalls.get(pages[1]!.uid)!.some(([setter, on]) => setter === "SetBlockLeftThumbstick" && on));
+    assert.equal(linesSince(from, "WARN", "inputBlocking", "SetBlockRightPrimary").length, 1);
+  });
+
+  it("turns down a send rate that isn't a positive number, saying which", async () => {
+    const network = await arcadeRoom(1);
+    const page = network.page(playerOf(0).uid);
+    const bodies = GRAPHS.map(() => new FakeBody() as unknown as BS.GameObject);
+    for (const sendsPerSecond of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const options = { path: "stable.mounts", tag: "stable", graphs: GRAPHS, bodies, sendsPerSecond };
+      await assert.rejects(
+        runAs(page, () => wireMounts(page.scene as unknown as BS.Scene, page.store, page.game, options)),
+        /sendsPerSecond/,
+      );
+    }
+  });
+});
+
+describe("one wiring's options", () => {
+  const wireWith = async (options: Partial<MountOptions>): Promise<Mounts> => {
+    const network = await arcadeRoom(1);
+    const page = network.page(playerOf(0).uid);
+    const bodies = GRAPHS.map(() => new FakeBody() as unknown as BS.GameObject);
+    const all = { path: "stable.mounts", tag: "stable", graphs: GRAPHS, bodies, ...options };
+    return runAs(page, () => wireMounts(page.scene as unknown as BS.Scene, page.store, page.game, all));
+  };
+
+  it("turns down two control schemes, as one wiring blocks and reads one", async () => {
+    const two = ["steer", "twin-stick"] as unknown as MountOptions["scheme"];
+    await assert.rejects(wireWith({ scheme: two }), /scheme is a list of 2, and one wireMounts takes one control scheme/);
+  });
+
+  it("turns down bodies that don't match the graphs one for one", async () => {
+    const bodies = [new FakeBody() as unknown as BS.GameObject];
+    await assert.rejects(wireWith({ bodies }), /bodies holds 1 objects for 2 graphs/);
+  });
+});
+
+describe("the rider's desktop keys", () => {
+  it("pass the scheme's desktop keys to the graph and leave the controller to it", async () => {
+    const world = await mounted(2, 1);
+    const rider = world.pages[1]!;
+    await act(rider, () => rider.scene.emit("key-press", { key: KEY_CODES.UpArrow }));
+    await act(rider, () => rider.scene.emit("controller-axis-update", { hand: 0, x: 1, y: 0 }));
+    await act(rider, () => rider.scene.emit("button-pressed", { button: 2, side: 1 }));
+    await advance(500);
+    assert.deepEqual(
+      sent(world, rider, "mount-a:moveY").map((message) => message.data),
+      [1],
+    );
+    assert.deepEqual(sent(world, rider, "mount-a:turn"), [], "the stick is the graph's to read");
+    assert.deepEqual(sent(world, rider, "mount-a:jump"), [], "so is the A button");
+    await act(rider, () => rider.scene.emit("key-press", { key: KEY_CODES.Backspace }));
+    assert.equal(world.mounts[1]!.riding(), null, "the exit key still gets the rider off");
+  });
+
+  it("merge with a held wheel's turn into one send, the keys' turn back once it is let go", async () => {
+    const world = await mounted(2, 1);
+    const rider = world.pages[1]!;
+    const mounts = world.mounts[1]!;
+    await act(rider, () => rider.scene.emit("key-press", { key: KEY_CODES.UpArrow }));
+    await act(rider, () => rider.scene.emit("key-press", { key: KEY_CODES.LeftArrow }));
+    await advance(500);
+    await act(rider, () => mounts.holdTurn(0.5));
+    await advance(500);
+    await act(rider, () => rider.scene.emit("key-release", { key: KEY_CODES.UpArrow }));
+    await advance(500);
+    await act(rider, () => mounts.holdTurn(null));
+    await advance(500);
+    assert.deepEqual(
+      sent(world, rider, "mount-a:turn").map((message) => message.data),
+      [-1, 0.5, -1],
+      "the wheel's turn stands in for the keys' while held, and the keys' own returns on release",
+    );
+    assert.deepEqual(
+      sent(world, rider, "mount-a:moveY").map((message) => message.data),
+      [1, 0],
+      "the keys' throttle carries on beside the wheel",
+    );
+  });
+
+  it("turn down a scheme on the app's own keys and leave nothing running", async () => {
+    const world = await mounted(2, 1);
+    const [host, rider] = world.pages as [FakePage, FakePage];
+    await act(rider, () => world.mounts[1]!.dismount());
+    await act(host, () => world.mounts[0]!.dispose());
+    const scheme = rebindControls(CONTROL_SCHEMES.steer, { keyButtons: { jump: ["Space"] } });
+    await assert.rejects(wire(world, host, { scheme }), /"Space" \(bound to jump\) is the app's own desktop key/);
+    await advance((TIMING.homeAfterSeconds + 5) * 1000);
+    assert.deepEqual(world.graph.get(host.uid), [], "the host's page sends its graphs nothing, home included");
+  });
+
+  it("are read no more once the page disposes its mounts", async () => {
+    const world = await mounted(2, 1);
+    const rider = world.pages[1]!;
+    await act(rider, () => world.mounts[1]!.dispose());
+    await act(rider, () => rider.scene.emit("key-press", { key: KEY_CODES.UpArrow }));
+    await advance(500);
+    assert.deepEqual(sent(world, rider, "mount-a:moveY"), []);
+  });
+});

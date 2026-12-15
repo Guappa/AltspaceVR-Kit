@@ -35,14 +35,14 @@ async function roomWith(guests: readonly Player[]): Promise<{ network: Network; 
 const read = (page: FakePage, work: () => number | null): Promise<number | null> => runAs(page, work);
 
 function trackedPlots(host: FakePage): { seen: unknown[]; write(value: Record<string, number>): Promise<void> } {
-  const key = { path: PATHS.plots, feature: "Plots", current: () => host.garden.plots };
+  const key = { path: PATHS.slots, feature: "Slots", current: () => host.board.slots };
   const owned = guardOwned(host.store, host.game, [key]);
   const seen: unknown[] = [];
   host.store.watch(key.path, (value) => seen.push(value));
   return {
     seen,
     write(value) {
-      host.garden.plots = value;
+      host.board.slots = value;
       return owned.write(key, value);
     },
   };
@@ -51,51 +51,51 @@ function trackedPlots(host: FakePage): { seen: unknown[]; write(value: Record<st
 afterEach(closeRooms);
 
 describe("keys the host owns", () => {
-  it("puts back a sold plot when its already-echoed bought record is replayed within three seconds", async () => {
+  it("puts back a sold slot when its already-echoed bought record is replayed within three seconds", async () => {
     const { network, host, pages } = await roomWith([GUEST]);
     const guest = pages[0]!;
-    const plots = trackedPlots(host);
-    const bought = { rose: 1 };
-    await runAs(host, () => plots.write(bought));
+    const slots = trackedPlots(host);
+    const bought = { a1: 1 };
+    await runAs(host, () => slots.write(bought));
     await advance(200);
-    await runAs(host, () => plots.write({}));
+    await runAs(host, () => slots.write({}));
     await advance(200);
-    await runAs(guest, () => guest.scene.SpaceStateSet(PATHS.plots, bought));
+    await runAs(guest, () => guest.scene.SpaceStateSet(PATHS.slots, bought));
     await advance(500);
-    assert.deepEqual(host.garden.plots, {});
-    assert.equal(network.valueAt(PATHS.plots), undefined);
-    assert.deepEqual(plots.seen, [bought, undefined, undefined]);
+    assert.deepEqual(host.board.slots, {});
+    assert.equal(network.valueAt(PATHS.slots), undefined);
+    assert.deepEqual(slots.seen, [bought, undefined, undefined]);
   });
 
   it("accepts two quick host writes whose echoes arrive in order", async () => {
     const { network, host } = await roomWith([]);
-    const plots = trackedPlots(host);
+    const slots = trackedPlots(host);
     const from = elapsed();
     let deliveries = 0;
-    network.stateDelays = (page, path) => (page === host && path === PATHS.plots ? ++deliveries * 200 : 0);
+    network.stateDelays = (page, path) => (page === host && path === PATHS.slots ? ++deliveries * 200 : 0);
     await runAs(host, async () => {
-      await plots.write({ rose: 1 });
-      await plots.write({ rose: 2 });
+      await slots.write({ a1: 1 });
+      await slots.write({ a1: 2 });
     });
     await advance(700);
-    assert.deepEqual(plots.seen, [{ rose: 1 }, { rose: 2 }]);
+    assert.deepEqual(slots.seen, [{ a1: 1 }, { a1: 2 }]);
     assert.equal(linesSince(from, "changed by someone other").length, 0);
-    assert.equal(network.writes.filter((write) => write.path === PATHS.plots && write.at >= from).length, 2);
+    assert.equal(network.writes.filter((write) => write.path === PATHS.slots && write.at >= from).length, 2);
   });
 
   it("puts back an older echo arriving after the newest one even when the newest matches the current value", async () => {
     const { network, host } = await roomWith([]);
-    const plots = trackedPlots(host);
+    const slots = trackedPlots(host);
     const from = elapsed();
     let deliveries = 0;
-    network.stateDelays = (page, path) => (page === host && path === PATHS.plots && ++deliveries === 1 ? 400 : 0);
+    network.stateDelays = (page, path) => (page === host && path === PATHS.slots && ++deliveries === 1 ? 400 : 0);
     await runAs(host, async () => {
-      await plots.write({ rose: 1 });
-      await plots.write({ rose: 2 });
+      await slots.write({ a1: 1 });
+      await slots.write({ a1: 2 });
     });
     await advance(800);
-    assert.deepEqual(plots.seen, [{ rose: 2 }, { rose: 2 }]);
-    assert.deepEqual(network.valueAt(PATHS.plots), { rose: 2 });
+    assert.deepEqual(slots.seen, [{ a1: 2 }, { a1: 2 }]);
+    assert.deepEqual(network.valueAt(PATHS.slots), { a1: 2 });
     assert.equal(linesSince(from, "changed by someone other").length, 1);
   });
 
@@ -104,20 +104,51 @@ describe("keys the host owns", () => {
     const [guest, troll] = pages as [FakePage, FakePage];
     const from = elapsed();
     for (let index = 1; index <= 4; index++) {
-      await runAs(guest, () => guest.requests.send({ plot: `rose${index}`, level: 1 }));
+      await runAs(guest, () => guest.requests.send({ slot: `a1${index}`, level: 1 }));
       await advance(30);
     }
     await advance(3000);
     assert.equal(linesSince(from, "changed by someone other").length, 0);
-    const goldAfterPresses = host.garden.gold;
+    const coinsAfterPresses = host.board.coins;
     for (const forged of [99_999, 5000]) {
-      await runAs(troll, () => troll.scene.SpaceStateSet(PATHS.gold, forged));
+      await runAs(troll, () => troll.scene.SpaceStateSet(PATHS.coins, forged));
       await advance(3000);
     }
-    assert.equal(host.garden.gold, goldAfterPresses);
-    assert.equal(network.valueAt(PATHS.gold), goldAfterPresses);
-    assert.ok(network.livePages().every((page) => page.garden.gold === goldAfterPresses));
+    assert.equal(host.board.coins, coinsAfterPresses);
+    assert.equal(network.valueAt(PATHS.coins), coinsAfterPresses);
+    assert.ok(network.livePages().every((page) => page.board.coins === coinsAfterPresses));
     assert.equal(linesSince(from, "changed by someone other").length, 1);
+  });
+
+  it("still puts back a stranger's later write when the echo of the host's earlier restore arrives after it", async () => {
+    const { network, host, pages } = await roomWith([GUEST, TROLL]);
+    const [guest, troll] = pages as [FakePage, FakePage];
+    const kept = host.board.coins;
+    network.stateDelays = (page, path) => (page === host && path === PATHS.coins && network.valueAt(path) === kept ? 500 : 0);
+    for (let forged = 0; forged < 2; forged++) {
+      await runAs(troll, () => troll.scene.SpaceStateSet(PATHS.coins, 222));
+      await advance(300);
+    }
+    await advance(3000);
+    assert.equal(host.board.coins, kept);
+    assert.equal(network.valueAt(PATHS.coins), kept);
+    assert.equal(guest.board.coins, kept);
+  });
+
+  it("are no longer put back, nor written, once the guard is disposed", async () => {
+    const { network, host, pages } = await roomWith([GUEST]);
+    const guest = pages[0]!;
+    const key = { path: PATHS.slots, feature: "Slots", current: () => ({ a1: 1 }) };
+    const owned = guardOwned(host.store, host.game, [key]);
+    await runAs(host, () => owned.write(key, { a1: 1 }));
+    await advance(500);
+    owned.dispose();
+    await runAs(guest, () => guest.scene.SpaceStateSet(PATHS.slots, { b2: 2 }));
+    await advance(500);
+    assert.deepEqual(network.valueAt(PATHS.slots), { b2: 2 });
+    await runAs(host, () => owned.write(key, { a1: 3 }));
+    await advance(500);
+    assert.deepEqual(network.valueAt(PATHS.slots), { b2: 2 });
   });
 });
 
@@ -127,24 +158,24 @@ describe("the snapshot link", () => {
     const [guest, troll] = pages as [FakePage, FakePage];
     network.roundOn = true;
     await advance(2000);
-    const heard = guest.garden.snapshotsHeard;
+    const heard = guest.board.snapshotsHeard;
     assert.ok(heard >= 3, `heard ${heard}`);
     network.roundOn = false;
     await advance(1000);
-    const before = guest.garden.snapshotsHeard;
+    const before = guest.board.snapshotsHeard;
     await runAs(troll, () => troll.scene.OneShot({ tag: SNAPSHOT_TAG, snapshot: 1, t: 0 }));
     await advance(1000);
-    assert.equal(guest.garden.snapshotsHeard, before);
+    assert.equal(guest.board.snapshotsHeard, before);
   });
 
   it("keeps back a snapshot the app's one-shot limit would drop, and says so", async () => {
     const { host, pages } = await roomWith([GUEST]);
     const [guest] = pages as [FakePage];
-    const before = guest.garden.snapshotsHeard;
+    const before = guest.board.snapshotsHeard;
     const from = elapsed();
     await runAs(host, () => host.link.send({ snapshot: 1, t: 0, padding: "x".repeat(ONE_SHOT_BYTES) }));
     await advance(500);
-    assert.equal(guest.garden.snapshotsHeard, before);
+    assert.equal(guest.board.snapshotsHeard, before);
     assert.equal(linesSince(from, "over the app's 4089-byte limit").length, 1);
     assert.equal(oneShotBytes({ text: "é" }), '{"text":"é"}'.length + 1);
   });

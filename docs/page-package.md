@@ -13,31 +13,33 @@ Each area imports only the ones below it, and Biome fails the lint on an import 
 
 | Import | Holds | May import |
 | --- | --- | --- |
-| `altspacevr-kit/math` | Plain maths every page computes alike: vector and quaternion maths, readers for numbers off the wire, a seeded random, fades eased at a capped rate, and wall-clock cycles that put every page at the same moment. No SDK. | nothing |
-| `altspacevr-kit/sdk` | With `ui`, the only code that touches `BS.*`: the app's type declarations, the space-state store, presence in a trigger zone, one-shot parsing, whether the local player owns the world, what the app has of the undocumented component bridge (renderer colours, particle stop and play). | `math` |
-| `altspacevr-kit/ui` | Everything a world draws on a panel or the radial menu, in one theme: panels, cards, titles, read-outs, buttons, toggles, sliders, offer cards, menus of them, boards and radial options. | `math`, `sdk` |
-| `altspacevr-kit/net` | Host election over the newest build in the room, silence takeover, the alive stamp and the empty-room reset, updates while people play, the snapshot link and its phase beat, a schema that packs, reads and checks what a snapshot carries, requests that resend until answered, are capped per sender and say whether the world's owner sent them, the host's guard over the keys it owns. | `math`, `sdk` |
-| `altspacevr-kit/features` | Features many worlds share: version boards and HTML screens on the world's browser texture. | `math`, `sdk`, `ui`, `net` |
+| `altspacevr-kit/math` | Plain maths every page computes alike: vector and quaternion maths, readers for numbers off the wire, a seeded random, fades eased at a capped rate, wall-clock cycles that put every page at the same moment, a day's shared seed, timelines of cues from one start, an aim filter for a shaking laser, big numbers named by scale (12.5M, 1.23e45), unbiased crypto picks and shuffles, hashes, and deterministic 2D circle physics in whole numbers. No SDK. | nothing |
+| `altspacevr-kit/sdk` | With `ui`, the only code that touches `BS.*`: the app's type declarations, the space-state store and its key limits, which player this page is, settings kept on the device, presence in a trigger zone, one-shot parsing, whether the local player owns the world, what the app has of the undocumented component bridge (renderer colours, particle stop and play), pools of scene-built effects and sounds, areas that change how the player moves, and the reader of the objects Unity's scene export marks. | `math` |
+| `altspacevr-kit/ui` | Everything a world draws on a panel or the radial menu, in one theme: panels, cards, titles, read-outs, buttons, toggles, sliders, offer cards, menus of them, boards and radial options; and the world's words in the player's language. | `math`, `sdk` |
+| `altspacevr-kit/net` | Host election over the newest build in the room, silence takeover, the alive stamp and the empty-room reset, updates while people play, the snapshot link and its phase beat, a schema that packs, reads and checks what a snapshot carries, requests that resend until answered, are capped per sender and say whether the world's owner sent them, the host's guard over the keys it owns, and deterministic sessions: one page plays, the rest replay its inputs. | `math`, `sdk` |
+| `altspacevr-kit/features` | Features many worlds share: version boards, HTML screens on the world's browser texture, the score server link, play credits and dealt secrets on it, arcade stations, the drop-and-merge template, tables of seated players taking turns with hands sealed by their host, mounts one player rides at a time, the room's look switched between presets and faded by a graph, controller and keyboard input as named intents, shows and rides played from one shared start, each player's own comfort choices, XP rewards, and objects shown only to the world's owner or a room's admins, or only in some instances. | `math`, `sdk`, `ui`, `net` |
 | `altspacevr-kit/checks/*` | The shared Biome config, the style rules, the boot check, the jscpd base and a CI template. | |
 
-Nothing in the kit names a world or a world's things; the world passes in what is its own. A lantern garden, say:
+Nothing in the kit names a world or a world's things; the world passes in what is its own. A game, say:
 
 ```ts
 import { guardOwned, watchForUpdates, wireBuilds, wireRequests, wireRoom, wireSnapshots } from "altspacevr-kit/net";
 import { createStore, sharedStateAvailable } from "altspacevr-kit/sdk";
 
 const store = createStore(scene);
-const link = wireSnapshots(scene, garden, { tag: "lantern-garden-snapshot", read: readGardenSnapshot });
-const channel = { tag: "lantern-garden", read: readGardenRequest, answered: lanternLit };
-const requests = wireRequests(scene, garden, channel, { heartbeat: link });
-store.shared = await sharedStateAvailable(scene, "garden.host", "the lanterns and the score");
-const owned = guardOwned(store, garden, [{ path: "garden.score", feature: "Score", current: () => garden.score }]);
-const builds = await wireBuilds(store, garden, { buildsPath: "garden.builds", build: GARDEN_BUILD });
-const room = await wireRoom(scene, store, garden, link, { hostPath: "garden.host", alivePath: "garden.alive", builds, resetGame });
-watchForUpdates(garden, builds, { scriptUrl: new URL("script.js", location.href).href, onUpdate: showUpdateNotice });
+const link = wireSnapshots(scene, game, { tag: "game-snapshot", read: readGameSnapshot });
+const channel = { tag: "game", read: readGameRequest, answered: requestServed };
+const requests = wireRequests(scene, game, channel, { heartbeat: link });
+store.shared = await sharedStateAvailable(scene, "game.host", "the board and the score");
+const owned = guardOwned(store, game, [{ path: "game.score", feature: "Score", current: () => game.score }]);
+const builds = await wireBuilds(store, game, { buildsPath: "game.builds", build: GAME_BUILD });
+const room = await wireRoom(scene, store, game, link, { hostPath: "game.host", alivePath: "game.alive", builds, resetGame });
+watchForUpdates(game, builds, { scriptUrl: new URL("script.js", location.href).href, onUpdate: showUpdateNotice });
 ```
 
-`garden` is the world's `HostedRoom`: who hosts, whether this page only watches, who is in the room. The host writes the
+`game` is the world's `HostedRoom`: who hosts, whether this page only watches, who is in the room. Its `me()` returns
+`localPlayer(scene)?.uid`, which finds this page's player in the room's list when the app's `localUser` carries only a
+session id or the not-joined placeholder, and is undefined until the app names the player. The host writes the
 keys it owns through `owned.write`, so the guard tells its own writes from anyone else's, and calls
 `link.beat({ id, elapsedSeconds })` between rounds, which `phaseElapsed(link.heardPhase(), id, Date.now())` reads back on
 every page whatever its clock says. Beat about once a second: a newer build counts a beat as the game it could carry on
@@ -47,6 +49,19 @@ handover.
 After applying a map change, call `room.deferSilence()` so delayed messages get a fresh silence grace. Long frame stalls
 and pending store writes get that grace automatically. Rate-limited writes retry with the latest queued value per key;
 owned writes stop when this page loses the host role.
+
+The store refuses a write whose key, or any member name of the object written, breaks the app's key limits
+(`STATE_KEY_LIMITS`, from the SDK's scene API page: the length of a dotted part, tighter for characters the app
+encodes, of the whole key and the number of parts, and no empty part), warning once per key with the part at fault,
+so Play mode catches what the app would refuse with `invalid_path`. `stateWriteProblem(path, value)` is the same check
+for a test. A part built from a player's id or a name goes through `keyPart(text)`, which keeps text that fits and
+turns longer text, or text with a dot, into the same short hash on every page; the value carries the original:
+
+```ts
+import { keyPart } from "altspacevr-kit/sdk";
+
+await store.write(`game.progress.${keyPart(uid)}`, { uid, progress }, "Progress");
+```
 
 Every panel and radial button comes from `altspacevr-kit/ui`, and the style rule `constructsUi` fails a world's test on a
 `new BS.UI...` or `new BS.WorldOption` of its own, so each world looks alike and a fix to one control reaches them all.
@@ -63,17 +78,17 @@ option that applies only some of the time hides with `show(false)` and keeps its
 import { board, openPanel, radialMenu, DEFAULT_THEME } from "altspacevr-kit/ui";
 
 const radial = radialMenu(ownsWorld(scene));
-radial.add({ label: "Light the lanterns", press: () => requests.send({ kind: "light" }) });
-radial.add({ label: "Reset the garden", ownerOnly: true, press: () => requests.send({ kind: "reset" }) });
-const opened = await openPanel(scene, "GardenSign", "the sign at the garden's entrance", [400, 475]);
+radial.add({ label: "Start a round", press: () => requests.send({ kind: "start" }) });
+radial.add({ label: "Reset the game", ownerOnly: true, press: () => requests.send({ kind: "reset" }) });
+const opened = await openPanel(scene, "InfoSign", "the sign at the room's entrance", [400, 475]);
 if (opened) {
   const layout = [
-    { kind: "line", key: "lit", variant: "title" },
-    { kind: "line", key: "keepers", variant: "body", gapAbove: 8 },
+    { kind: "line", key: "score", variant: "title" },
+    { kind: "line", key: "players", variant: "body", gapAbove: 8 },
   ] as const;
   const sign = board(opened, DEFAULT_THEME, { face: "painted", layout });
-  const keepers = { names: garden.keeperNames(), compose: (names: readonly string[]) => `Kept by ${names.join(", ")}` };
-  sign.set({ lines: { lit: `${garden.lit} lanterns lit`, keepers } });
+  const players = { names: game.playerNames(), compose: (names: readonly string[]) => `Played by ${names.join(", ")}` };
+  sign.set({ lines: { score: `${game.score} points`, players } });
 }
 ```
 
@@ -95,8 +110,8 @@ one-shot, the one thing about a sender a host can trust, and null for a press ma
 shows. A space still loading refuses the role token, so `ownsWorld` asks again for up to a minute before it answers no.
 
 Lookups hand every caller the same object for a name, and the SDK keeps one transform watch per object, so a page watches
-through `watchTransform(object, properties, handler)`, which shares it; the `watchesTransformDirectly` style rule fails a
-direct `WatchTransform` call. A click reaches the page only on the object holding the collider, and only if it carries a
+through `watchTransform(object, properties, handler)`, which shares it and returns a stop for that handler alone; the
+`watchesTransformDirectly` style rule fails a direct `WatchTransform` call. A click reaches the page only on the object holding the collider, and only if it carries a
 BS Object Id; `childrenOf(scene, object)` lists the children that do, for a control whose colliders sit on its parts.
 
 A snapshot is declared once as a schema, a field per key with its rounding and its check, and packing and reading both
@@ -105,10 +120,10 @@ come from it. Rows travel as bare arrays, and a row that fails any check turns t
 ```ts
 import { FIELDS, packRecord, readRecord, type Schema } from "altspacevr-kit/net";
 
-const LANTERN: Schema<Lantern> = { id: FIELDS.count, glow: FIELDS.decimal(2), colour: FIELDS.oneOf(COLOURS) };
-const GARDEN: Schema<GardenSnapshot> = { t: FIELDS.decimal(3), lanterns: FIELDS.listOf(FIELDS.rowOf(LANTERN)) };
-const readGardenSnapshot = (message: unknown): GardenSnapshot | null => readRecord(message, GARDEN);
-link.send(packRecord(snapshot, GARDEN));
+const LIGHT: Schema<Light> = { id: FIELDS.count, glow: FIELDS.decimal(2), colour: FIELDS.oneOf(COLOURS) };
+const GAME: Schema<GameSnapshot> = { t: FIELDS.decimal(3), lights: FIELDS.listOf(FIELDS.rowOf(LIGHT)) };
+const readGameSnapshot = (message: unknown): GameSnapshot | null => readRecord(message, GAME);
+link.send(packRecord(snapshot, GAME));
 ```
 
 Each build knows itself: the world's build script stamps a `BuildStamp` (`id`, `builtAt`, a `compatibility` number
@@ -119,7 +134,8 @@ app reloads the whole space, leaves the room and keeps the loading cage shut, an
 fresh instance with no state. So every update reaches `onUpdate` for the world to ask its players to rejoin, a
 compatible one with the page playing on, an incompatible one with the page set watch-only and out of the line of hosts.
 The notice names the newer build's version. Only pages on the room's highest compatibility host; a newer build takes the role from an older one
-only once it has heard the game it would carry on. Every interval and limit is a parameter with a named default.
+only once it has heard the game it would carry on, and only if it is the build the live script serves: any page can
+write an announcement, so one newer than the live build goes to the back of the line of hosts. Every interval and limit is a parameter with a named default.
 
 Every build shows its version on a board, over a few notes in players' words from a hand-written notes file keyed by
 minor version. A patch keeps its minor's notes and adds at most one line; a pre-release version (`0.3.0-test.<id>`)
@@ -137,13 +153,17 @@ import { carriesSceneBuild, placeBeside } from "altspacevr-kit/sdk";
 import { vec } from "altspacevr-kit/math";
 import { DEFAULT_THEME, floatingPanel } from "altspacevr-kit/ui";
 
-const status = versionStatus(GARDEN_WORDS.version);
+const status = versionStatus(GAME_WORDS.version);
 if (!(await carriesSceneBuild(scene, SCENE_STAMP))) status.holdForScene();
-watchForUpdates(garden, builds, { ...watching, onUpdate: (notice) => status.follow(notice, () => garden.phase !== "dusk") });
+watchForUpdates(game, builds, { ...watching, onUpdate: (notice) => status.follow(notice, () => game.phase !== "playing") });
 const opened = await floatingPanel("VersionBoard", [380, 400]);
 placeBeside(opened.holder, sign, vec(1.8, 0, 0));
-versionBoard(opened, DEFAULT_THEME, { version: GARDEN_BUILD.version, notes: GARDEN_NOTES, words: GARDEN_WORDS.version, status });
+versionBoard(opened, DEFAULT_THEME, { version: GAME_BUILD.version, notes: GAME_NOTES, words: GAME_WORDS.version, status });
 ```
+
+`bundleStampReport(bundlePath)` in `altspacevr-kit/checks/bundle-stamp` is an optional report a world's test or upload
+step may log before an upload: one block when the bundle's first line is no build banner, or a banner whose stamp
+doesn't read (an id, `builtAt` and `compatibility`), and nothing when it carries one.
 
 The build script stops on `notesProblem(notes, version)`: notes missing for the version, not one-line texts, or more
 than a board holds (`NOTES_FIT`, or a world's own fit for a board of another size).
@@ -194,9 +214,76 @@ refresh.force();
 `MenuContent.current` optionally supplies the current panel's image, name, line, tier/tiers and health.
 `pageCurrent` and `pageFooter` can join the assembly; header/body/footer slots can be omitted or supplied by the world.
 Each part retains its nodes and compares fields before writing. `pageChanges` skips repeated per-board keys.
+
+Words a player reads come from the world's language files, a JSON file per language of keyed rows: text with `{name}`
+placeholders, or a plural row with a form per count the language tells apart, picked by `count`.
+
+```ts
+import { catalogProblems, pageWords } from "altspacevr-kit/ui";
+import en from "./words/en.json" with { type: "json" };
+import sv from "./words/sv.json" with { type: "json" };
+
+const words = pageWords({ en, sv }, { fallback: "en" });
+title.set(words.say("points", { count: game.score }));
+const odds = words.number(pick.chance, { style: "percent" });
+const writeTitle = words.fitted(titleElement, skin.title, measure);
+writeTitle("welcome", { name: player.name });
+onAppLanguage((language) => words.useLanguage(language) && refresh.force());
+// in the world's test
+assert.deepEqual(catalogProblems({ en, sv }, "en"), []);
+```
+
+`pageWords` picks the app's language, then the browser's, then the fallback, by tag, by the same language of another
+region or by a language's name (the app names it, such as `English`); `useLanguage` takes the app's when it arrives
+later and says whether the words changed. `say` reads the fallback's row for a key the language lacks and warns once,
+and formats every number for the language with `Intl`. `fitted` writes a row through `fittedPageText`.
+`catalogProblems` lists every key a language lacks or adds, every row whose placeholders differ from the fallback's and
+every plural form a language needs and lacks.
 `screenPacer` defaults to a 250 ms beat, a 100 ms change request and three changed faces per animation frame;
 call `request()` after changes and `force()` after a press. `register()` returns an unregister callback; dispose
 the pacer and sheet when removing the UI. Canvas measurements are memoised and invalidated when fonts finish loading.
+
+Any large number reads through `formatBigNumber` in
+`altspacevr-kit/math`: three significant figures with a short-scale name (`1.00k`, `12.5M`, `456B`, on through `Dc`
+for a decillion), then scientific notation (`1.23e45`). Rounding carries into the next name, so 999,950 reads `1.00M`.
+
+```ts
+import { formatBigNumber } from "altspacevr-kit/math";
+
+formatBigNumber(gold); // "12.5M"
+formatBigNumber(gold, { style: "long" }); // "12.5 million"
+formatBigNumber(gold, { style: "scientific" }); // "1.25e7"
+formatBigNumber(10n ** 400n); // "1.00e400": a BigInt or a string of digits passes Number's 1.8e308
+const SCALES: Record<string, readonly string[]> = { sv: [" tn", " mn", " md"] };
+const point = new Intl.NumberFormat(words.language).formatToParts(1.5).find((part) => part.type === "decimal")?.value;
+const shown = formatBigNumber(gold, { suffixes: SCALES[words.language], decimalSeparator: point });
+writeTitle("goldHeld", { gold: shown });
+```
+
+A world in more than one language keeps its scale names per language beside its words and passes the formatted text
+as a string value, which `say` leaves as it is; past a language's last name the number reads in scientific notation.
+Negatives keep their sign, infinities read `∞`, and NaN or a string that isn't whole digits throws, saying why.
+The text fit shortens a board's long numbers with it too.
+
+The `long` style spells the scale out, thousand through decillion (`1.23 quadrillion`), with a language's own words as
+`names`, each written after a space. On a board, `fitBigNumber(value, style, measure, options)` in
+`altspacevr-kit/ui` picks the longest style whose row fits near the board's size, in the order long, short,
+scientific, so the name reads in full while there is room and shortens as the board narrows. `row` builds the line
+the number sits in; the result goes to a `fittedPageText` writer, which still shrinks it to the floor if even scientific
+notation runs wide.
+
+```ts
+const NAMES: Record<string, readonly string[]> = { sv: ["tusen", "miljoner", "miljarder"] };
+const writeGold = fittedPageText(goldElement, skin.title, measure);
+writeGold(
+  fitBigNumber(gold, skin.title, measure, {
+    names: NAMES[words.language],
+    suffixes: SCALES[words.language],
+    decimalSeparator: point,
+    row: (shown) => words.say("goldHeld", { gold: shown }),
+  }),
+); // "Gold: 1.23 quadrillion", or "Gold: 1.23Qa" on a narrow board
+```
 
 The neutral skin uses solid `--board-background`, `--board-title-background`, `--board-card-background`,
 `--board-plaque-background` and `--board-action-background` tokens, with corresponding ink
@@ -206,11 +293,600 @@ configured minimum and then ellipsise without reading layout. Bundle HTML, CSS a
 Scene quads stay active at load with a BS Object Id, UI-layer collider and pointer range; UV v runs from the bottom.
 
 A page that drives what a player sees by themselves (their own light levels, colours and sound volumes) keeps its
-settings in `deviceStorage` and writes scene lights (`BS.CT.Light`), sound volumes and graph messages directly: each
+settings with `savedChoices` (on `deviceStorage`) and writes scene lights (`BS.CT.Light`), sound volumes and graph messages directly: each
 change reaches only that player. `objectsUnder(scene, "Room/Lights")` finds a holder's family by path from the object
 table with no bridge call, `hexColour` packs a colour for a graph, `cyclePhase` and `cycleBlend` give every page the same
 moment of a slow wall-clock drift, and `stepFade` eases each channel at a capped rate, turning round from where it got to
 when a player changes their mind. The page steps fades a few times a second, never per frame.
+
+A page that binds scene objects by role reads them from the scene export instead of paths and positions typed into
+its code. In Unity, GameObject > AltspaceVR-Kit > Mark for the page as puts an EditorOnly child named
+`PageExport:<kind>[:<name>]` under each object (the Builder leaves EditorOnly objects out of the world, so marking
+ships nothing), and Tools > AltspaceVR-Kit > Export scene objects to the page, or `SceneExport.Export()` from MCP or a
+generator, writes `page/src/sceneExport.ts`: format, scene file, and per object its name, kind (`button`, `seat`,
+`spawn`, `screen`, `sound`, `custom`), path, world position and rotation, sorted by name and rounded to four places so a
+rerun on an unchanged scene changes nothing. It refuses, writing nothing, a scene that is unsaved or open beside
+another, a marked object without a BS Object Id on it and on every parent (the page builds paths from those alone), one
+switched off at load or EditorOnly (itself or a parent), and a name two objects share or a path the page would see twice
+(counted as the page counts: objects active at load with an id, each path restarting below a parent without one).
+
+```ts
+import { bindSceneExport, sceneExportProblems } from "altspacevr-kit/sdk";
+import { sceneExport } from "./sceneExport.ts";
+
+// waits for Unity to load the scene, so a page calls it once as it boots rather than at module load
+const objects = await bindSceneExport(scene, sceneExport);
+for (const button of objects.byKind("button")) button.object.On("click", () => press(button.name));
+const door = objects.one("Door");
+// in the world's test, with any names the page reads from data rather than code
+assert.deepEqual(sceneExportProblems(sceneExport, layout.screenNames), []);
+```
+
+`bindSceneExport` waits for `WaitForUnityLoaded`, then resolves every entry from the object table the SDK hands the page,
+building each path once with no bridge call. An entry whose path the table lacks lands in `missing`, and one whose path
+two loaded objects share lands in `ambiguous` rather than on either of them, each list with one warning; `byKind` leaves
+them out and `one` throws naming the path. `one` takes only names the
+export holds, so a typo or a name unmarked since is a type error. `sceneExportProblems` is what can be checked without
+Unity: the format this kit reads, the file as the export writes it (sorted, no shared names or paths, known kinds,
+numeric poses) and the names the page passes; whether the scene still matches the file is the export's to say, rerun
+in Unity.
+
+A world whose scores or saves must hold against a modified page sends them to a server of its own with
+`scoreServer(scene, { url, tell })` (`altspacevr-kit/features`), which proves the player with a single-use role token on
+every request; the server to copy is `template/score-server/` (`share-state-and-sessions` says when and how).
+`loadSave(slot)` answers `{ data, savedAt, now }`, the last two by the server's clock, so `now - savedAt` is the time
+the player was away without trusting the device's clock. A slot the world lists in the server's `src/world/saves.ts`
+is checked on every save and may feed save boards: `readSaveBoard(board)` reads one with no token, and `onSaved` hands
+the page the player's own place after each save.
+
+Play credits and secrets dealt a seat at a time ride on the same server and the same proof. The server keeps every
+balance and draws every outcome from the world's own tables (`src/ledger.ts`, `src/deals.ts` in the template), and the
+page only names what it wants:
+
+```ts
+import { creditLedger, serverDeals } from "altspacevr-kit/features";
+
+const credits = creditLedger(scene, { url: SCORES_URL });
+const shown = await credits.balance();
+if (shown.ok) oddsBoard.set(shown.value.games["colour-wheel"]!);
+// the table's host starts the round and puts its id and closesAt in the table's record
+const round = await credits.round("colour-wheel");
+await credits.stake({ game: "colour-wheel", roundId: table.state.roundId, pick: "gold", amount: 10 });
+// every staker, once closesAt has passed
+const settled = await credits.settle("colour-wheel", table.state.roundId);
+const deals = serverDeals(scene, { url: SCORES_URL });
+// the host, from the account each seated page published: one entry a seat, null for an empty one
+const dealt = await deals.start("number-tiles", table.state.accounts);
+const mine = await deals.items("number-tiles", table.state.dealId, mySeat);
+```
+
+Rounds and deals are the server's: `round` (the table's host) gets a round id that takes stakes until its `closesAt`,
+the game's `stakeSeconds` after the start, and settles only after it, so no staker can close a round early or stake on
+one the server never issued. `stake` and `settle` are each taken once per player and round, so a page resends either
+after a fault; the outcome is drawn on the first settle after the window, the same for every player in it. `balance()`
+carries every game's odds (each pick's chance, what it pays and its average return) for the page to show beside the
+stake, and the top-ups left in the last 24 hours, or `topUp: "off"` where the world gives none. `account()` is this
+player's account id as the server knows it; each seated page publishes it, and the host's `start` names those accounts
+in the deal's roster and gets the deal id. `items` deals a seat only to the account the roster names, on the first ask
+and the same after, `show` shows that seat at the end and `shown` reads every shown seat from the server. Each answer
+is `{ ok, value }` or `{ ok: false, reason, message }`, as the score server's are.
+
+## Shows, effects and small helpers
+
+A show or a ride every player sees at the same moment is a `Timeline` of cues at seconds after one shared start. The
+page that starts it writes `{ stampedAt, leadSeconds }` through the host; every page, a late joiner included, turns the
+record into a start and plays it:
+
+```ts
+import { runShow } from "altspacevr-kit/features";
+import { timelineStartedAt, type Timeline } from "altspacevr-kit/math";
+
+const LIGHT_SHOW: Timeline<"rise" | "burst" | "glow"> = {
+  cues: [{ name: "rise", at: 0 }, { name: "burst", at: 12 }, { name: "glow", at: 14.5 }],
+  lastsSeconds: 40,
+};
+const startedAt = timelineStartedAt(record, heardLive, Date.now());
+const show = runShow(LIGHT_SHOW, {
+  startedAt,
+  onCue: (cue, secondsInto) => {
+    if (cue.name === "burst") bursts.burstAt(stageTop);
+    else void lights.CrossFadeInFixedTime(cue.name, 0.2, 0, secondsInto);
+  },
+  onEnd: () => bringRiderHome(),
+});
+```
+
+A page joining mid-show gets the cue under way with the seconds into it, which an Animator takes as its offset; each
+later cue fires on time, and a page whose timer ran late gets every cue it slept through, each with how late it is.
+`show.stop()` ends it. A start heard live counts from this page's clock and one read on joining from its stamp, since a
+sender's clock may be off this one's; the SDK's shared clock is read only in the scene, never by a page. The SDK's
+Sync Loop and Spline Clock Rider run on that clock for loops that need no start.
+
+### Shared events
+
+A page has no shared clock: the SDK's is read only by scene components and graphs, and each page's `Date.now()` can be
+seconds or minutes off another player's. A one-off or repeating event every player plays in step is a
+`SharedEventRecord`: its start on the sender's clock, who sent it and when, and who timed it. Every page moves it onto
+its own clock as it arrives, and plays it from there:
+
+```ts
+import { runSharedEvent } from "altspacevr-kit/features";
+import { newSharedEvent, onMyClock, readSharedEventRecord, stampEachSend } from "altspacevr-kit/math";
+import { timesSharedEvent } from "altspacevr-kit/net";
+
+// the page that times the door opens it two seconds from now, stamped as each try is sent
+if (timesSharedEvent(game, builds, current))
+  void store.write("door.opening", stampEachSend(newSharedEvent(game.me()!, Date.now(), 2)), FEATURE);
+
+store.watch("door.opening", (value, live) => {
+  const record = readSharedEventRecord(value);
+  if (!record) return;
+  current = onMyClock(record, live ? "live" : "snapshot", game.me()!, Date.now());
+  opening?.stop();
+  opening = runSharedEvent(DOOR_OPENING, { schedule: { startsAt: current.startsAt }, lateJoin: "catch-up", onCue });
+});
+```
+
+- `stampEachSend` restamps the record's send time at each try of the write, so a write the store retries is never
+  read as clock skew. `store.write` and `store.share` call any function value afresh for each try.
+- `onMyClock` shifts a live arrival by the time since it was sent, and takes this page's own echo and the snapshot read
+  on joining as they stand. That snapshot is on its sender's clock, so a joiner can be that skew off until the next
+  live write; a host that sends joiners a snapshot one-shot passes the record through `onMyClock` as it sends, which
+  makes it live.
+- `lateJoin` is the world's choice for a page arriving mid-event: `"catch-up"` joins in step, `"wait-for-next"` sits
+  it out until the next run, `"from-start"` plays it from the top on its own. A start no more than
+  `LATE_JOIN_GRACE_SECONDS` back plays in step under every choice, and a finished one-off plays for nobody.
+- `{ everySeconds, epoch }` repeats an event from one stamped epoch, with nothing stored between runs;
+  `sharedEventPlan` and `runStartAt` are the maths under it.
+- `timesSharedEvent(game, builds, record)` is true on the one page that times the event: whoever timed it while they
+  are present and in the line of hosts (never left watch-only), else the room's host, so a newcomer never re-times one
+  under way.
+- A request from another player is timed from when this page heard it.
+- `deviceClockReport(root, files)` in `altspacevr-kit/checks/style-rules` is an optional report a world's test may log:
+  one block naming each line that shares or schedules a device time (`deviceClockTiming` is the rule under it), with
+  `shared-clock-exception: <why>` for a line that is right as it is.
+
+Effects and sounds come from pools the scene holds. `effectPool(effects, lastsMs).burstAt(point)` takes a free member
+(else the one playing longest), moves it, switches it on, which restarts its clips and particles, and off after
+`lastsMs`; `dispose()` switches off every effect still on. `soundPool(sources, { clipMs }).playAt(clip, point)`
+gathers the sounds asked for in one turn of the page, a clip asked twice within `mergeMetres` played once and never
+more at once than the pool holds, and moves each source with an awaited `SetPosition` before its `PlayOneShot`.
+
+```ts
+import { effectPool, soundPool, surfaceArea } from "altspacevr-kit/sdk";
+import { comfortSettings, wireScreenAim } from "altspacevr-kit/features";
+import { dailySeed, seededRandom, shuffled } from "altspacevr-kit/math";
+
+const bursts = effectPool(sparkObjects, 1500);
+const chimes = soundPool(chimeSources, { clipMs: 2000 });
+const pond = await surfaceArea(pondZone, null);
+pond.change(frozen ? { physics_move_acceleration: 2.2, physics_move_speed: 3 } : null);
+const stopAim = wireScreenAim(quad, layout.region, (point) => moveCrosshair(point));
+const comfort = comfortSettings();
+comfort.watch(({ reducedFlashing }) => lightFlicker(!reducedFlashing));
+const todays = seededRandom(dailySeed(Date.now(), "route"));
+const todaysRoute = shuffled(STOPS, (bound) => Math.floor(todays() * bound));
+```
+
+`surfaceArea(zone, changes)` switches the SDK's Player Physics on while the local player stands in the zone and off as
+they leave, which puts the world's own values back; `change` swaps the surface or makes it ordinary ground (null),
+and `stop` ends it for good, removing the holder it made. It
+needs the world's "Scripts may change physics" set to Any script, and a surface that never changes is a Settings Zone
+in the scene instead (`configure-world-settings`). `wireScreenAim(face, rect, aim)` follows the laser on a page screen in
+sheet pixels through `aimFilter`, a 1€ filter that holds a resting aim still and keeps up with a sweep, and hands
+`null` when the laser leaves; the function it returns stops following. `comfortSettings({ defaults, resetAt, storage })`
+keeps a player's turning, reduced flashing and reduced motion on their device, reads back only the fields that still
+check out (a snap turn held between 1 and 180 degrees), hands out choices that can't be changed in place, and tells
+each watcher at once and on every change, one that throws logged without keeping the change from the rest.
+
+Settings a player keeps on their device are versioned through `savedChoices({ storage, key, defaults, resetAt })` in
+`altspacevr-kit/sdk`, which `comfortSettings` and a slider's `rememberAs` use too. Only the fields a player chose are
+saved, each with the world's default it was chosen against and the settings version: `chosen()` hands back a choice
+only while that default is unchanged, so a default the world changes reaches everyone who left the field alone and
+replaces a choice made against the old one. A field whose meaning changes while its default stays is listed in
+`resetAt` with the next version (`{ glow: 2 }`), which drops older saves of it and keeps every other choice; the
+highest version there is the one new saves carry. A save from before versions is read by the `unversioned` option
+into the fields that still read right, and each one away from today's default is kept as a choice made against it;
+without that option such a save keeps nothing. `resetAt` takes whole counts and throws on anything else. `chosen()`
+returns what the device kept, unchecked, for the caller to read as it reads anything untrusted.
+`dailySeed(ms, salt)` is the same for everyone on one UTC day. `fairRandomInt(bound)` and `shuffled(items)` draw from
+`crypto.getRandomValues` with rejection sampling, so no number is favoured; `shuffled` takes a seeded `below` where
+every page must shuffle alike.
+
+## Owner-only and room-admin objects
+
+An owner's tools (a reset panel, a settings board) belong to the world's owner, while a room's tools (a kick or a
+start button) may belong to whoever runs the room. In a private instance its creator is the room's admin (`isAdmin`,
+`isSpaceAdmin`) but not the world's owner, so a panel shown by `isSpaceAdmin` reaches them too. `wireVisibility` reads
+the difference from the room:
+
+```ts
+import { wireGrants, wireVisibility } from "altspacevr-kit/features";
+
+const visibility = await wireVisibility(scene, [
+  { name: "ownerPanel", object: "Admin/OwnerPanel", who: "owner" },
+  { name: "startButton", object: startButton, who: "roomAdmins", where: "private" },
+  { name: "lobbySign", object: lobbySign, who: "everyone", where: ["public", "event"] },
+  { name: "resetLever", who: "owner", apply: (allowed) => lever.setEnabled(allowed) },
+  { name: "lightDesk", object: "Stage/LightDesk", who: "granted" },
+]);
+// a key only the owner and moderators write, holding the granted players' uids
+wireGrants(store, "world.granted", visibility);
+visibility.onChange(({ room, allowed }) => showNote(allowed.ownerPanel ? words.ownerTools : ""));
+```
+
+Each rule names one `object` (a scene object, or its hierarchy path, found in the scene's table first and by
+`FindByPath` after), switched with `SetActive`, or an `apply` given true or false for anything else (a button's
+interactivity, a collider). `who` is `"owner"` (`world.isOwner`), `"roomAdmins"` (`isAdmin`: the owner and moderators
+in every room, and a private instance's creator inside it), `"granted"` (the owner, and each player whose uid is in the
+list last passed to `setGranted(uids)`, which the world keeps in a protected key) or `"everyone"`; `where` is `"any"`
+(the default), `"public"`, `"private"`, `"event"` or a list of them. `wireGrants(store, path, visibility)` passes that
+key to `setGranted`: the list already there when it is wired, then every change, dropping a first read that answers
+after a newer change. Everything is hidden at wiring and stays hidden until the app
+names the room (`roomKind` empty means not joined yet), and a `"granted"` rule stays hidden from every player but the
+owner until a `setGranted` call names them, and is read again when the local player joins, so a list that arrives
+before the player's uid still counts; the rules are read again on every `instances`/`room` event, which the app raises after each join and reconnect, and that event outranks the reply to the first `GetRoomInfo`. Each object
+is switched only when its answer changes; `current()` is `{ room, allowed }` and `onChange` hears each change.
+SDK Play mode has no room (`app_unavailable`), so every rule is hidden there; `playMode: "shown"` shows them all for
+testing in the editor, and since an app too old for room info answers the same, a world drops it before publishing.
+Without the app's `roomInfo` capability every rule stays hidden, said once. Bad rules throw with every problem named;
+the lines read from `TEXT.visibility`. `dispose()` stops listening and leaves each object as it was.
+
+These flags come from the player's own app: right for what a page shows, never proof. A modified app can show itself
+any object, so anything that changes shared or server state checks the player again where it lands: the host carries
+out an owner's request only with the one-shot's `fromAdmin` (`wireRequests`), and the world's server only with a
+verified role token ([World Roles](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/world-roles.md),
+Verifying on your server).
+
+## XP rewards
+
+A world grants XP by event keys, each paid by a rule set on altvr.app
+([share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md), XP rewards). The page names every key once and
+grants through the scene's one Grant XP component, which the Unity package's `Tools/AltspaceVR-Kit/Add the XP rewards
+holder` adds as `XpRewards`:
+
+```ts
+import { roundsHeldHere, wireXpRewards } from "altspacevr-kit/features";
+
+const xp = await wireXpRewards(scene, game, ["round_won", "game_finished"], {
+  onWeeklyLimitReached: () => showNote(words.weeklyLimit),
+});
+const held = roundsHeldHere();
+xp?.onStatus(() => lightGlow(xp.canEarn("game_finished")));
+
+function roundFinished(gameId: string, round: number, rounds: number): void {
+  held.roundDone(gameId, round);
+  xp?.grant("round_won");
+  if (round === rounds && held.heldShare(rounds, 2 / 3)) xp?.grant("game_finished");
+}
+```
+
+`wireXpRewards(scene, room, keys, { holder, onWeeklyLimitReached })` throws on a key the app would refuse (anything but
+1 to 64 of `a-z 0-9 _ . -`) or on more keys than the app names, and is `null`, said once in the log, where the app lacks
+Grant XP or the scene lacks its holder. It listens for the app's status before asking for it, so a status event always
+outranks the first reply, and `status()` is the newest: `loaded`, `signedIn`, `xpLimitReached`, `weeklyLimit` and each
+named key's `canEarn`, `state`, `xp` and limits, every field missing from the app read as can't earn.
+`onWeeklyLimitReached` runs once, the first time the player is at their weekly limit. `grant(key)` answers `"sent"`,
+`"watching"` (the room's `watchOnly`, which sends nothing), `"too-soon"` (the same key within `XP_GRANT_GAP_MS` of its
+last grant) or `"unnamed"`; the holder's own cooldown is 0, since it counts every key together. Whether a sent grant pays
+is the key's rule, and the app shows the rule's toast when it does. `roundsHeldHere()` counts the rounds this page saw
+finish in the current game, a new game id or a lower round starting it over, so a reward for the whole game pays only
+those present for `heldShare(rounds, share)` of it. `xpRewards({ scene, room, keys, grantKey })` is the same with the
+grant given, for a test.
+
+## Arcade machines
+
+A machine one player plays while the room watches runs a pure, deterministic game on every page: the player's page
+plays it live, every other page replays its inputs a little behind, and the score server can replay a finished run.
+The world gives the game as a `DeterministicGame<State, Input>` (`altspacevr-kit/net`): `newGame(seed)`, a fixed-tick
+`step`, `accepts` (whether an input would change anything now, so the page never sends one the rules refuse),
+`applyInput`, `save` and `load` as plain JSON, `hash`, `tick`, `readInput` for an input off the wire, `over`, `score`
+and `mostTicks`, the tick cap where every page ends a run and the score server's replay stops. The kit's drop-and-merge template is one, built on the circle physics in `altspacevr-kit/math`:
+
+```ts
+import { dropAndMergeGame, dropAndMergeScreen, dropAt, scoreServer, wireScreenClicks, wireStations } from "altspacevr-kit/features";
+import { watchLocalPresence } from "altspacevr-kit/sdk";
+
+const rules = {
+  width: 600, height: 800, lineHeight: 680, overAfterTicks: 150, dropEveryTicks: 24, ticksPerSecond: 60, gravity: 1500,
+  mostTicks: 20 * 60 * 60,
+  sizes: [14, 19, 25, 31, 38, 46, 55, 64, 75, 88, 102].map((radius, index) => ({ radius, score: 2 + index * (index + 3) })),
+  dropSizes: 5,
+};
+const dropAndMerge = dropAndMergeGame(rules);
+const near = [false, false];
+zones.forEach((zone, machine) => watchLocalPresence(zone, (inside) => (near[machine] = inside)));
+const machines = await wireStations(scene, store, game, {
+  path: "game.machines", tag: "game-machines", count: 2, game: dropAndMerge, tickMs: 1000 / rules.ticksPerSecond,
+  near: (machine) => near[machine]!,
+  scores: { server: scoreServer(scene, { url: SCORES_URL, tell }), game: "drop-and-merge" },
+});
+const screen = dropAndMergeScreen(screenArea(sheet.root, layout.machine, layout.design), layout.design, rules, look, "drop");
+wireScreenClicks(quad, layout.machine, ({ across }) => machines.input(0, dropAt(rules, across)), sheet);
+requestAnimationFrame(function draw() {
+  screen.draw(machines.view(0).state, aim);
+  requestAnimationFrame(draw);
+});
+```
+
+`claim`, `again` and `leave` go to the host as requests naming the run they mean; the host keeps one record per machine
+under `path` as keys it owns, serves one machine a player, and frees a machine after a game over
+(`overFreeAfterSeconds`), when its player leaves the world, sends nothing (`silentFreeAfterSeconds`) or, with
+`idleFreeAfterSeconds`, drops nothing; a player whose `near` stays false for `awayFreeAfterSeconds` leaves by their own
+page. Anyone can write a record, so a page plays or watches the run the host names by one-shot on `${tag}:host` as it
+serves it and every few seconds after, and the player's page the run the record shows served for its own request.
+`view(machine)` gives the record (`idle`, `playing` or `over`, the player, the run, the seed, the score), the
+state this page plays or watches, and `scoreChecked`: whether this page's own copy of the run ended on that score, since
+the score in the record is the one the player's page reported. A run that reaches the game's `mostTicks` ends where it
+stands and scores what it has. `dispose()` stops the stations' timers and sessions.
+
+Under the stations, `wireSessions(scene, room, { tag, game, tickMs })` runs any number of sessions on one one-shot
+tag. Inputs go out numbered with their tick (applied before that tick's step on every page); the player's page sends a
+beat with its hash at every `beatEvery` ticks (30, so twice a second at 60 ticks); watching pages run `delayTicks` (18,
+0.3 s) behind, keep a checkpoint every `checkpointEvery` ticks (10, the last 30 kept, five seconds), roll back to one
+for an input that arrives after its tick, ask the player's page for inputs they lost, and load a snapshot when they
+join mid-run, fall twenty beats behind or find a hash that differs. A snapshot travels in parts under the one-shot
+limit, one part every 100 ms, at most 64 parts and one snapshot every three seconds; a page in step ignores a snapshot
+another page asked for. A page too slow to keep up slows its game rather than jumping it (`mostStepsPerAdvance`).
+
+With `scores`, a claim starts the run on the world's score server and plays the seed it issues, and the game over
+submits the run's inputs; `template/score-server/` lists the drop-and-merge game as an example in `src/games.ts`, and
+replays it with the kit's own files copied into `src/kit/`. Copy them from the tag the page pins: the kit's test fails
+when the template's copy differs from `src/`, and a world's copy that differs from its page's kit scores runs wrong.
+
+The circle physics (`stepWorld(world, physics, merge)`) works in whole fine units: the template uses 1024 to a layout
+unit, four substeps a tick, and a position-based solver (move, push apart, take each speed from how far the body
+moved) with sleep, a mass ratio cap so a small body isn't crushed, merged bodies that grow into their gap, and a merge
+hook over touching pairs in a fixed order. Every busy machine costs every page: a full container of the example's sizes
+(about 80 pieces) measured about 0.1 ms a tick in Node on a desktop, unmeasured on Quest; measure a room of busy
+machines there before adding machines.
+
+## Seats, turns and tables
+
+Tables where seated players take turns run on `wireTables` (`altspacevr-kit/features`). The world gives its game as a
+pure `TableGame<State, Action>`: `fresh()`, `readState`, `readAction`, `act(state, seat, action)` returning the next
+state and whether the turn ends (or null to turn it down), and `timeUp(state, seat)` for a player out of time:
+
+```ts
+import { wireTables } from "altspacevr-kit/features";
+import { watchLocalPresence } from "altspacevr-kit/sdk";
+
+const near = [false, false];
+tableZones.forEach((zone, table) => watchLocalPresence(zone, (inside) => (near[table] = inside)));
+const tables = await wireTables(scene, store, game, builds, {
+  path: "game.tables", tag: "game-tables", count: 2, seats: 4, game: race,
+  rules: { minPlayers: 2, turnSeconds: 20, freeAfterMissedTurns: 3 },
+  near: (table) => near[table]!,
+});
+seatObjects[0][1].On("click", () => tables.sit(0, 1));
+pushButton.On("click", () => tables.act(0, { steps: 2 }));
+const { seats, actor, myTurn, secondsLeft, state } = tables.view(0);
+```
+
+The SDK's Seat component raises no events, so the world calls `sit` from the seat's click (or its own join button,
+which calls the seat's `Sit()`) and `stand` when the player gets up. Each table keeps one record under
+`${path}.${table}.record`, a key its host owns: the seats, whose turn it is, a `move` count every action names so a
+repeat is stale, a `turn` count, each seat's missed turns in a row and the game's state. `sit`, `stand` and `act` go
+to the table's host as requests, and the host serves an action only from the seated player whose turn it is. Turns
+run in seat order once `minPlayers` sit; a turn past `turnSeconds` runs `timeUp` and passes on, a player who leaves on
+their turn gets the same, a player who lets `freeAfterMissedTurns` turns run out is stood up, and a table everyone
+leaves returns to `fresh()`. `view(table)` gives every page the same seats, actor, turn and state, with `secondsLeft`
+counted from the host's beat.
+
+Every table runs the room's own election (`wireRoom`) over its own candidates: its seated players in seat order, or
+with nobody seated the players near it (each page writes its own `near` flag under `${path}.${table}.near`), within the room's line of
+hosts. A table with nobody at it stays with the room's line. So busy tables spread over their own players' pages, a
+silent table host is taken over from by the next player at that table alone, and the new host carries the turn on with
+the clock it heard in the old host's last beat (`${tag}:${table}:beat`, once a second), so the old host's silence
+isn't charged to the player. `hosted()` lists the tables this
+page hosts. Each table host also writes the table's alive stamp, so a room arriving empty starts every table fresh.
+`hostChange(table, change)` runs an async change to the game's state on the table's host alone and keeps it as a move
+only if nothing moved while it awaited, for work `act` can't do, such as sealing a deal.
+
+A game whose dealer may know every hand but nobody else may seals them in the table's state. Each page keeps a key
+pair on its device, under the world's own name, and publishes the public half in its own user state; the host commits to each seat's items and
+seals them to that seat's key, each player opens their own, and every page checks the openings shown at the end:
+
+```ts
+import { checkShowdown, dealSealed, openSeat, publishSealKey, sealContext, sealKeyOf, sealKeys } from "altspacevr-kit/features";
+import { shuffled } from "altspacevr-kit/math";
+import { deviceStorage } from "altspacevr-kit/sdk";
+
+const keys = await sealKeys(deviceStorage(warn), "game");
+await publishSealKey(scene, keys);
+const context = (seat: number): string => sealContext("game-tables", 0, dealId, seat);
+await tables.hostChange(0, async ({ seats }) => {
+  const pile = shuffled(TILES);
+  const hands = new Map<number, { items: string[]; publicKey: string }>();
+  for (const [seat, uid] of seats.entries()) {
+    const publicKey = uid === null ? null : await sealKeyOf(scene, uid);
+    if (publicKey) hands.set(seat, { items: pile.splice(0, 5), publicKey });
+  }
+  const dealt = await dealSealed(hands, context);
+  return { ...tables.view(0).state, dealId, sealed: dealt.seats };
+});
+const mine = await openSeat(keys, view.state.sealed[String(view.mySeat)]!, context(view.mySeat!));
+const { held, broken } = await checkShowdown(view.state.sealed, shownOpenings, TILES);
+```
+
+`readSealedSeats(value, seats)` reads them back in the game's `readState`. An opening the player shows travels any
+way the world likes (an action, a request), since one that doesn't match its seat's commitment, repeats another seat's
+item or names one the pile never held breaks that seat in `checkShowdown`. The dealer still reads every hand; where
+nobody may, the score server deals them (`serverDeals`).
+
+## The room's look
+
+A world's look (fog, ambient, the sun, global shader values, the sky, particles) switches between named presets the page
+holds as data, and the scene's environment graph (built by the Unity package's `EnvironmentGraph`) fades it, as
+`skills/switch-the-world-look` lays out.
+
+```ts
+import { wireEnvironment } from "altspacevr-kit/features";
+
+const look = await wireEnvironment(scene, store, game, {
+  path: "game.look", tag: "game-look", graph: "environment",
+  skies: ["clear", "stars"], particles: ["snowfall"], effects: ["fireworks"],
+  base: { fog: { colour: "#9fb4c8", density: 0.012 }, sky: "clear", shaderFloats: { _Frost: 0 }, particles: { snowfall: false } },
+  presets: { day: {}, night: { fog: { colour: "#0b1020" }, sky: "stars" }, winter: { shaderFloats: { _Frost: 1 }, particles: { snowfall: true } } },
+  initial: "day",
+  switchers: { ownerGrants: true },
+  schedule: { entries: [{ preset: "night", hours: ["20:00", "06:00"] }], otherwise: "day" },
+});
+const answer = look.switchTo("winter"); // { sent: false, refusal, explanation } when this player may not
+look.fire("fireworks");
+const { preset, previous, progress, switchers, mayAsk } = look.view();
+```
+
+The host keeps one record at `path`: `serial` and `change` (counts of writes and switches), `preset`, `previous`,
+`from` (the look players saw when the switch landed, four numbers a channel in `compileLooks`' order), `fadeStartedAt`
+(the host's clock) and `fadeSeconds`, `scheduled` (the schedule entry last applied, -1 for `otherwise`), `effect`
+(the count of effects fired), `effectsServed` (each player's own count of effects the host served them, the last 64
+players kept), and `grants` and `switchers`. Requests travel as `${tag}:ask`, each naming the count it follows (an
+effect names the asker's own count, so two players firing at once are both served), so a repeat is stale; a page sends one request of each kind at a time, the next once the record shows the
+last answered, so presses made together never name the same count. Every page sends its graph `${graph}:look` with `lookPayload`'s text: the
+blend at this moment, the seconds left and where in them skies and particles switch, so a late joiner lands where
+everyone else is and a switch mid-fade turns round from the blend on show. The host announces each effect it serves, and each
+change to `switchers`, as a one-shot on `${tag}:host`; a page fires `${graph}:effect` (the effect's index) and
+`onEffect` only for an effect whose sender is the host the room knows, never from a record anyone could write. The
+host decides from the switchers it served or heard so announced, never from the record's list, so a record written
+over the handover can't grant anyone; each announcement carries the whole list and its `grants` number, and a page that
+never heard the number the record shows hosts with no granted switchers, so a missed revoke never comes back. The host serves a switch
+or an effect from the owner (`fromAdmin`, or `ownsWorld` on its own page) unless `switchers.owner` is false, a uid in
+`switchers.uids`, or one the owner granted with `grant` where `switchers.ownerGrants` is set; `grant` and `revoke` are
+the owner's alone. With a `schedule`, the host switches at each boundary (`scheduledEntry`: the first entry whose `hours`
+and `days` hold on the host's clock moved by `utcOffsetMinutes`), and a switch by hand holds until the next. A switch
+asked while one is still unanswered waits and goes once it is, the latest kept; effects, grants and revokes wait their
+turn and all go. Bad options throw with every problem
+named; refusals and turn-downs read from `TEXT.environments`. `LOOK_CHANNEL_KINDS` and `LOOK_PAYLOAD` are the layout
+`unity/Editor/EnvironmentGraph.cs` parses, and a test holds the two to it.
+
+The coat the Unity package's shaders lay over a world's own surfaces reads named globals a preset sets through
+`shaderFloats` and `shaderColours`, which zero leaves off: `_KitSnowAmount`, `_KitSnowSoftness`, `_KitSnowNoise`,
+`_KitWetness` and `_KitGlow` as floats, `_KitSnowColour`, `_KitTint` and `_KitBakedTint` (the night tint on baked light)
+as colours whose alpha is how much applies. They live in `unity/Shaders/KitCoat.hlsl`, which `Coat Lit` uses and a
+world's own shaders include; a test holds the skill's table to the include. Snowfall that follows each player is a
+particle system the Unity package's `PlayerSnowfall` attaches to the local player, named in `particles` like any other.
+
+## Travel between areas
+
+A world with several areas follows one current area the host decides, as `skills/make-scene-transitions` lays out.
+
+```ts
+import { travelVeil, wireAreaTravel } from "altspacevr-kit/features";
+
+const veil = await travelVeil(veilShell, { sounds: veilShell.GetComponent(BS.CT.AudioSource) });
+const travel = await wireAreaTravel(scene, store, game, {
+  path: "game.area", tag: "game-area", initial: "hall",
+  areas: {
+    hall: { arrival: { point: vec(0, 0, 0), yaw: 0 }, zone: hallZone },
+    yard: { arrival: { point: vec(40, 0, 12), yaw: 90 }, zone: yardZone, veil: { tint: dusk, glow: amber } },
+  },
+  doorway: yardDoorway, veil,
+});
+travel.decide("yard", { carry: true }); // on the host; false and nothing changes on any other page
+travel.openDoorway(true);
+const { area, standing, doorwayOpen, decision } = travel.view();
+```
+
+The host keeps one record at `path`, `guardOwned` putting it back over anyone else's: `serial` (a count of writes),
+`decision` (the deciding host page's own count of its decisions in its session), `area`, `carry`, `resetAt` (the host's clock when the decision was a `decide(area, { reset: true })`,
+0 when not) and `doorwayOpen`. Every page moves its spawn point to the record's area's arrival whenever the area changes. A
+carry happens only on the host's own one-shot on `${tag}:host`, believed from the host the room knows, never from a
+record anyone could write: once per decision, known by the sender's session as the app reports it and its `decision`, and only for a player standing in an area's zone (`watchLocalPresence`)
+other than the decided one, when the decision says `carry`. A reset carries everyone standing in an area to the
+arrival once, like any other decision; a joiner takes one only when it was not in the record read on loading
+and is newer than its join, less a minute for clocks that disagree. No record or other host feeds a page's count, and
+a page that stops hosting stops repeating its word. A joiner is weighed once when the room has settled (`ROOM_SETTLE_MS`, or `settleMs`) against the record then:
+carried if it stands in another area. A player in no zone is between areas and is never carried. The doorway carries a
+player on each entry while the record holds it open, unless they already stand in the current area. A carry plays
+behind `veil` where both it and the area's `veil` look are given; a failed one warns with Respawn and rejoining to try.
+The host repeats its latest word every 2 s for 10 s after each change, so a page that missed one is still carried, once,
+and says its current state every 3 s, never with a carry past those 10 s, so a page that missed every repeat still follows the area and doorway.
+A word names its page's tenure (the times it has become host in its session) and revision: a guest takes only a word outranking all
+it heard from that session, and a page hosting again carries nobody until it is heard in a tenure above the last one its guests knew.
+A new host that heard no host word since joining takes a record landing just after the handover; otherwise it starts from the last word it took.
+Without the app's `teleport` or `spawnPoint` capability nothing moves, said once at wiring. A watch-only page carries
+nobody and decides nothing. Bad options throw with every problem named; the lines read from `TEXT.areaTravel`.
+
+## Mounts and controls
+
+A mount (a horse, a cart, a boat) is scene-built: a synced physics body with an SDK seat on it and a drive graph that
+moves it and reads the rider's VR controller, as `skills/make-grabbables-and-seats` lays out. The page holds the rider
+lock and passes on what the desktop keys and the world's own controls want; it never moves the body.
+
+```ts
+import { CONTROL_SCHEMES, rebindControls, wireMounts } from "altspacevr-kit/features";
+import { findObjects } from "altspacevr-kit/sdk";
+
+const graphs = ["Mount1", "Mount2"];
+const bodies = await findObjects(scene, graphs, "a mount's body");
+const scheme = rebindControls(CONTROL_SCHEMES.steer, { keyButtons: { exit: ["Delete"] } });
+const mounts = await wireMounts(scene, store, game, {
+  path: "game.mounts", tag: "game-mounts", graphs, bodies, scheme,
+  timing: { homeAfterSeconds: 120 },
+});
+mountTargets.forEach((target, mount) => target.On("click", () => mounts.ride(mount)));
+const { rider, riderName, mine, asking } = mounts.view(mount);
+```
+
+`ride` and `leave` go to the host as requests naming the ride they mean; the host keeps one record per mount under
+`${path}.${mount}` (`ride`, a count, and `rider`) as keys it owns, and serves a mount to one rider, one mount a rider.
+The granted page sends the mount's graph `${graph}:ride` 1 (the graph takes ownership and sits the player) and blocks
+the app's own use of the controls its one `scheme` (the default `steer`) takes over, each the app has, except a trigger
+the scheme reads (`blockWhileRiding`, on by default); getting off sends `ride` 0 and lifts the blocks, as every load
+does first. A list of schemes throws: mounts steered another way take their own `wireMounts`. `bodies` holds each
+mount's root object in the order of `graphs` (it must be as long; a missing one is `null`), and its drive graph's Send
+Page Message `${graph}:left` gets the rider off, as the seat tells the page nothing when they jump off. The lock is
+released when the rider gets off (`dismount()`, the `exit` intent or `${graph}:left`), leaves the world, sends no beat
+(`${tag}:beat`, every `beatSeconds`, 5) for `silentReleaseAfterSeconds` (20), or is teleported off the seat more than two seconds after getting on; a page
+that finds its player riding from before it loaded sends `ride` 0 and every intent at 0, then lets go. A rider's page
+acts on a record that drops them only once it has stayed two seconds, as any player can write it and the host puts its
+own back, and gets back on if the host's record returns. A new host takes on a record with a higher ride written in its
+first three seconds, as its predecessor's last grant. `sendsPerSecond` must be a positive finite number. A mount ridden
+and then left free for `homeAfterSeconds` (90) is sent `${graph}:home` once, from the host's page. The drive graph
+reads the VR controller itself; `wireMounts` watches only the scheme's desktop keys (`watchControls` with
+`devices: "keyboard"`) and steers with them. `steer(intents)`, which the keys feed and a world's own control can call
+too, passes `moveX`, `moveY`, `turn`, `jump` and `action` to the ridden mount's graph as
+`${graph}:<intent>`, each only when it changes and at most `sendsPerSecond` (10) times a second, the latest value
+landing last; a page that rides nothing sends nothing. The graph takes these beside its own controller read.
+`holdTurn(turn)` holds a turn (a wheel the rider holds) that replaces the keys' `turn` in every send until it is
+`null`, while `moveX`, `moveY` and the buttons stay the keys'.
+`view(mount)` gives the ride count, the rider and their name, whether this page's player rides it and whether it is
+still asking; `riding()` names the mount this player rides, and
+`onRidingChange(listener)` hears them get on (the mount) and off (null) however it happened, returning its unsubscribe.
+
+`watchControls(scene, { scheme, onChange })` turns the app's `key-press`, `key-release`, `button-pressed`,
+`button-released`, `controller-axis-update` and `trigger-axis-update` events (only the first two with
+`devices: "keyboard"`) into `ControlIntents`: `moveX`, `moveY` and `turn` from -1 to 1 in tenths, and `jump`, `action`
+and `exit` held or not, told to `onChange` only on a change. A scheme names its bindings as the SDK's enums do
+(`BS.KeyCode`, `BS.ButtonType`, `BS.HandSide`), read once the app has loaded, and a name the app lacks is warned about once. `steer` is the default (left stick and the up and down arrows
+drive, its sideways and the left and right arrows turn), `twin-stick` moves on the left stick or I, J, K and L and turns
+on the right stick or the arrows, and `throttle` drives with the left trigger; all three jump on the right A or Return,
+act on `TRIGGER_ACTION` (the right hand's only in `throttle`) or F, and get off on B, Y or Backspace.
+`takenControls(scheme)` names the app's controls a scheme takes over. `rebindControls(scheme, changes)` replaces only
+the entries named. `APP_DESKTOP_KEYS` names the app's own desktop keys and what it does on each, and the mapper throws
+on a scheme binding one (`appKeyBindings(scheme)` lists them), naming each key, its intent and the app's use. The mapper underneath (`createIntentMapper`) is pure, so anything else a player steers
+can take the same intents.
+
+```ts
+import { wireSteeringWheels } from "altspacevr-kit/features";
+
+const wheels = wireSteeringWheels({ mounts, wheels: [{ mount: 0, wheel: cartWheel }] });
+```
+
+`wireSteeringWheels({ mounts, wheels, shape })` steers a mount from a wheel its rider grabs and turns. Each wheel names
+its `mount` and the grabbable `wheel` on its hinge, a child of a column fixed to the mount at the wheel's centred
+rotation, and optionally the hinge's `axis` in the column's space (default +Z). The rule: the axis points away from the
+rider, and the rim's top turning to their right steers right. While this page's player rides that mount and holds the
+wheel (either hand, or both), the page watches the wheel's local rotation, which the mount turning leaves alone, reads
+its twist about the axis (`wheelAngle`) and maps it to a `turn` from -1 to 1 (`wheelSteer`): nothing inside
+`deadZoneDegrees` (5), full at `rangeDegrees` (135, under 180, the hinge's limit), in steps of one over
+`stepsPerUnit` (10). That turn goes to `mounts.holdTurn`, which merges it into the keys' intents (`withWheel`) at the
+mounts' rate, so throttle and buttons stay the scheme's; once the rider lets go it holds `null` and the keys steer
+again. In VR the drive graph reads the controller itself, and the wheel's turn arrives as the page's `turn` intent, which
+the graph takes when it is further from zero than the stick. A grab from a
+player not riding that mount is let go at once (`ReleaseGrab`) and steers nothing, and a rider who gets off holding
+the wheel lets go of it, by exit, `dismount()` or anything else (`onRidingChange`). `turn()` gives the wheel's current turn, or null while nobody on this page holds it.
 
 The kit ships as built JavaScript with type declarations (`prepare` runs `tsc` on install, since Node won't strip types
 inside `node_modules`). A world pins a tag, so a kit change reaches it only when the world moves its pin. Use the newest tag
@@ -226,10 +902,11 @@ then set the dependency to the shorthand, which the lockfile resolves the same w
 "dependencies": { "altspacevr-kit": "github:your-account/AltspaceVR-Kit#vX.Y.Z" }
 ```
 
-Then copy that tag's skills into the world, where agents look for them, and again after every pin move:
+Then copy that tag's skills into the world, where agents look for them, and again after every pin move, in `page/`
+(`--no` runs only the kit installed there, never a package of that name fetched from the registry):
 
 ```sh
-npx altspacevr-kit-skills
+npx --no altspacevr-kit-skills
 ```
 
 
@@ -239,6 +916,11 @@ The world's checks build on the kit's:
   entry per area with `noRestrictedImports`.
 - The style test imports `altspacevr-kit/checks/style-rules` (`stackedComments`, `jsDocBlocks`, `moduleScopeMutables`,
   `singleLetterNames`, `constructsUi`, each taking the root and the files to read) and adds the world's own rules.
+  It may also log the optional reports, which never fail it: `deviceClockReport` (Shared events, above) and
+  `kitFeatureReport`, one block naming each line of page code that hand-rolls a kit feature (an owner check beside
+  `SetActive` instead of `wireVisibility`, a one-shot request loop that writes shared state instead of `wireRequests`),
+  with the feature, its entry and the skill that teaches it; `kit-feature-exception: <why>` allows a line.
+  `reimplementsKitFeature` is the rule under it. `npm run check` runs the test, so both show before every upload.
 - `node node_modules/altspacevr-kit/checks/check-boot.mjs src --entry src/main.ts --bundle <built script>` loads every module
   without `BS` under Node's type stripper, then evaluates the bundle against a stub window.
 - `jscpd --config node_modules/altspacevr-kit/checks/jscpd.json --threshold <what the tree meets> <folders>`.

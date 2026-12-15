@@ -48,7 +48,7 @@ export interface Offer {
 }
 
 export interface OfferCard {
-  // a later offer with the same face takes over the card's button, so its press and label stay current
+  // a later offer takes over the card's face and button, so its words, press and label stay current
   follow(offer: Offer): void;
   relabel(): void;
 }
@@ -58,11 +58,26 @@ export function offerCard(panel: BS.UIPanel, parent: BS.UIElement, theme: Theme,
   const gap = pixels(theme.spacing.offerGap);
   const cell = element(panel, parent, [], { width: pixels(theme.sizes.offerWidth), marginLeft: gap, marginRight: gap });
   const made = new BS.UIKitCard(panel, cell);
-  made.image = pageFile(first.face.image);
-  made.title = first.face.title;
-  for (const words of [first.face.line, ...(first.face.notes ?? [])]) text(panel, made, words, WORDS).wrap = true;
-  made.stats = first.face.price;
-  if (first.face.badge) made.badges = first.face.badge;
+  let shownFace: OfferFace | null = null;
+  let shownWords: BS.UIKitText[] = [];
+  const showFace = (face: OfferFace): void => {
+    if (face.image !== shownFace?.image) made.image = pageFile(face.image);
+    if (face.title !== shownFace?.title) made.title = face.title;
+    // the price is one entry of the card's `;` list of stats, so a semicolon in it is escaped as the UI Kit asks
+    if (face.price !== shownFace?.price) made.stats = face.price.replaceAll(";", "\\;");
+    if ((face.badge ?? "") !== (shownFace?.badge ?? "")) made.badges = face.badge ?? "";
+    const words = [face.line, ...(face.notes ?? [])];
+    if (JSON.stringify(words) !== JSON.stringify(shownFace && [shownFace.line, ...(shownFace.notes ?? [])])) {
+      for (const shown of shownWords) shown.Destroy();
+      shownWords = words.map((line) => {
+        const shown = text(panel, made, line, WORDS);
+        shown.wrap = true;
+        return shown;
+      });
+    }
+    shownFace = face;
+  };
+  showFace(first.face);
   let offer = first;
   let open = false;
   let shownText: string | null = null;
@@ -73,6 +88,7 @@ export function offerCard(panel: BS.UIPanel, parent: BS.UIElement, theme: Theme,
   return {
     follow(next) {
       offer = next;
+      showFace(next.face);
     },
     relabel() {
       const label = offer.action();
