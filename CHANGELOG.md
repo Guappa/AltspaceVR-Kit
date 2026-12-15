@@ -6,6 +6,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.65.0] - 2026-12-15
+
 ### Added
 
 - Gate a VIP area, supporters-only content or a paid perk on the score server's verified answer. The template's
