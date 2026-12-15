@@ -34,7 +34,7 @@ async function roomWith(guests: readonly Player[]): Promise<{ network: Network; 
 
 const read = (page: FakePage, work: () => number | null): Promise<number | null> => runAs(page, work);
 
-function trackedPlots(host: FakePage): { seen: unknown[]; write(value: Record<string, number>): Promise<boolean> } {
+function trackedPlots(host: FakePage): { seen: unknown[]; write(value: Record<string, number>): Promise<void> } {
   const key = { path: PATHS.slots, feature: "Slots", current: () => host.board.slots };
   const owned = guardOwned(host.store, host.game, [key]);
   const seen: unknown[] = [];
@@ -149,6 +149,20 @@ describe("keys the host owns", () => {
     await runAs(host, () => owned.write(key, { a1: 3 }));
     await advance(500);
     assert.deepEqual(network.valueAt(PATHS.slots), { b2: 2 });
+  });
+
+  it("say through writeLanded whether a write reached the room, while write resolves with nothing", async () => {
+    const { network, host, pages } = await roomWith([GUEST]);
+    const key = { path: PATHS.slots, feature: "Slots", current: () => ({ a1: 1 }) };
+    const owned = guardOwned(host.store, host.game, [key]);
+    const shareGold = (): Promise<void> => owned.write(key, { a1: 1 });
+    assert.equal(await runAs(host, shareGold), undefined);
+    assert.equal(await runAs(host, () => owned.writeLanded(key, { a1: 2 })), true);
+    assert.deepEqual(network.valueAt(PATHS.slots), { a1: 2 });
+    assert.equal(
+      await runAs(pages[0]!, () => guardOwned(pages[0]!.store, pages[0]!.game, [key]).writeLanded(key, { b2: 2 })),
+      false,
+    );
   });
 });
 

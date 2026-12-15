@@ -320,7 +320,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     const previous = records[mount]!;
     records[mount] = next;
     sync(mount, previous, "host");
-    return owned.write(keys[mount]!, next);
+    return owned.writeLanded(keys[mount]!, next);
   };
 
   block(false);
@@ -437,7 +437,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
 
   // a free record the app turned down or a later write replaced is written once more before the reset gives up on it
   const freed = async (mount: number): Promise<boolean> =>
-    (await apply(mount, freeMount(records[mount]!.ride))) || owned.write(keys[mount]!, records[mount]);
+    (await apply(mount, freeMount(records[mount]!.ride))) || owned.writeLanded(keys[mount]!, records[mount]);
 
   const hostSettles = async (): Promise<boolean> => {
     const until = Date.now() + HOST_SETTLE_MS;
