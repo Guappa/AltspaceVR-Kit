@@ -6,6 +6,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.64.0] - 2026-12-15
+
 ### Added
 
 - `bs.ts` declares more of the SDK's page API, so a world calling it typechecks without patching the kit:
