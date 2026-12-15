@@ -214,10 +214,9 @@ function checkInstall(root, version, names) {
 
 function syncHooks(root) {
   const enabled = skillHooksOn(pageRoot(root));
-  const script = path.relative(root, kitScript).split(path.sep).join("/");
   let touched;
   try {
-    touched = wireHooks(root, script, enabled);
+    touched = wireHooks(root, kitScript, enabled);
   } catch (error) {
     console.error(error.message);
     process.exit(1);

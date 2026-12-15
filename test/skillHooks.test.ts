@@ -186,7 +186,7 @@ describe("wiring the hooks into a world", () => {
     assert.deepEqual(claude.hooks.SessionStart[1].hooks[0].args.slice(1), ["hook", "claude"]);
     assert.equal(claude.hooks.UserPromptSubmit.length, 1);
     const codex = JSON.parse(fs.readFileSync(path.join(root, ".codex/hooks.json"), "utf8"));
-    assert.match(codex.hooks.UserPromptSubmit[0].hooks[0].command, /^node "\$\(git rev-parse --show-toplevel\)\/.+" hook codex$/);
+    assert.match(codex.hooks.UserPromptSubmit[0].hooks[0].command, /^node ".+\/scripts\/sync-skills\.mjs" hook codex$/);
 
     put(root, "page/package.json", JSON.stringify({ "altspacevr-kit": { skillHooks: false } }));
     const off = spawnSync(process.execPath, [script, "--to", root], { encoding: "utf8" });
@@ -247,6 +247,85 @@ describe("wiring the hooks into a world", () => {
         result.stdout.includes(`cd "${root}" && claude`),
     );
     assert.match(result.stdout, /&& codex/);
+  });
+});
+
+describe("the wired hook finds the kit wherever the world sits", () => {
+  const GIT_TOP = "$(git rev-parse --show-toplevel)";
+
+  function gitRepo(folder: string): void {
+    assert.equal(spawnSync("git", ["init", "-q", folder]).status, 0);
+  }
+
+  function gitTop(cwd: string): string {
+    const top = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd, encoding: "utf8" });
+    return top.status === 0 ? top.stdout.trim() : "";
+  }
+
+  function wiredHandler(root: string, agent: Agent) {
+    const file = agent === "claude" ? ".claude/settings.json" : ".codex/hooks.json";
+    return JSON.parse(fs.readFileSync(path.join(root, file), "utf8")).hooks.UserPromptSubmit[0].hooks[0];
+  }
+
+  // the script path as each agent expands it: Claude Code from its project folder, Codex through the shell in a session's folder
+  function calledScript(root: string, agent: Agent, cwd: string): string {
+    const handler = wiredHandler(root, agent);
+    if (agent === "claude") return handler.args[0].replace(/^\$\{CLAUDE_PROJECT_DIR\}/, () => root);
+    const target = /^node "(.+)" hook codex$/.exec(handler.command)?.[1] ?? "";
+    return target.replace(GIT_TOP, () => gitTop(cwd));
+  }
+
+  function assertHookRuns(root: string): void {
+    const page = path.join(root, "page");
+    fs.mkdirSync(page, { recursive: true });
+    for (const agent of ["claude", "codex"] as const) {
+      const run = spawnSync(process.execPath, [calledScript(root, agent, page), "hook", agent], {
+        input: hookInput(agent, "UserPromptSubmit", root, { prompt: "add a door" }),
+        encoding: "utf8",
+      });
+      assert.equal(run.status, 0, `${agent}: ${run.stderr}`);
+      assert.match(run.stdout, /make-doors-and-lifts/);
+    }
+    assert.match(status(root).stdout, /hooks wired for Claude Code and Codex/);
+  }
+
+  function sync(root: string): void {
+    const synced = spawnSync(process.execPath, [script, "--to", root], { encoding: "utf8" });
+    assert.equal(synced.status, 0, synced.stderr);
+  }
+
+  it("at the root of a git repo, anchored at the repo so a clone elsewhere works", () => {
+    const root = bareWorld();
+    gitRepo(root);
+    sync(root);
+    assert.ok(wiredHandler(root, "codex").command.startsWith(`node "${GIT_TOP}/`));
+    assertHookRuns(root);
+  });
+
+  it("in a subfolder of a larger git repo", () => {
+    const repo = tempFolder();
+    gitRepo(repo);
+    const root = bareWorld(path.join(repo, "worlds"));
+    sync(root);
+    assert.ok(wiredHandler(root, "codex").command.startsWith(`node "${GIT_TOP}/`));
+    assertHookRuns(root);
+  });
+
+  it("outside any git repo", () => {
+    const root = bareWorld();
+    sync(root);
+    assert.ok(!wiredHandler(root, "codex").command.includes(GIT_TOP));
+    assertHookRuns(root);
+  });
+
+  it("is not reported wired when its script path does not resolve", () => {
+    const root = bareWorld();
+    sync(root);
+    const relative = path.relative(root, script).split(path.sep).join("/");
+    const unanchored = { type: "command", command: `node "${GIT_TOP}/${relative}" hook codex` };
+    const events = { SessionStart: [{ hooks: [unanchored] }], UserPromptSubmit: [{ hooks: [unanchored] }] };
+    put(root, ".codex/hooks.json", JSON.stringify({ hooks: events }));
+    assert.match(status(root).stdout, /hooks wired for Claude Code\./);
   });
 });
 

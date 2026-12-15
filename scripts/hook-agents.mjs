@@ -1,5 +1,6 @@
 // What differs between the agents the skill hooks serve: where each reads its hooks, how it calls one, and its restart command.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { hookMessages } from "./hook-messages.mjs";
 import { leavesWorld } from "./world-links.mjs";
@@ -8,38 +9,55 @@ const HOOK_EVENTS = ["SessionStart", "UserPromptSubmit"];
 // a handler is the kit's only when it is exactly the call the sync writes, so a resync replaces it and leaves the world's own hooks alone
 const KIT_SCRIPT = /(?:^|\/)scripts\/sync-skills\.mjs$/;
 const CLAUDE_ROOT = `\${CLAUDE_PROJECT_DIR}/`;
-const CODEX_CALL = /^node "\$\(git rev-parse --show-toplevel\)\/(.+)" hook codex$/;
+const GIT_TOP = "$(git rev-parse --show-toplevel)/";
+const CODEX_CALL = /^node "(.+)" hook codex$/;
 // both agents cancel a hook past its timeout; the prompt hook reads a few files and needs well under this
 const TIMEOUT_SECONDS = 10;
+
+const slashed = (file) => file.split(path.sep).join("/");
+
+function gitTop(folder) {
+  try {
+    const top = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: folder, encoding: "utf8", stdio: "pipe" });
+    return realpathSync.native(top.trim());
+  } catch {
+    return null;
+  }
+}
+
+// real paths, so a short or linked spelling of the world's folder still relates to the git top git reports
+const worldAt = (root) => {
+  const real = realpathSync.native(root);
+  return { root: real, top: gitTop(real) };
+};
 
 export const AGENTS = {
   claude: {
     label: "Claude Code",
     settingsFile: ".claude/settings.json",
     command: "claude",
+    // Claude Code reads .claude/settings.json only in the folder it starts in, the one it names CLAUDE_PROJECT_DIR, so that is the world root even inside a larger repo
+    target: (world, script) => `${CLAUDE_ROOT}${slashed(path.relative(world.root, script))}`,
     // exec form passes the path as one argument, so a world under a folder with spaces still resolves
-    handler: (script) => ({
-      type: "command",
-      command: "node",
-      args: [`${CLAUDE_ROOT}${script}`, "hook", "claude"],
-      timeout: TIMEOUT_SECONDS,
-    }),
-    scriptCalled: (handler) => {
+    handler: (target) => ({ type: "command", command: "node", args: [target, "hook", "claude"], timeout: TIMEOUT_SECONDS }),
+    targetCalled: (handler) => {
       const target = handler?.args?.[0];
-      return typeof target === "string" && target.startsWith(CLAUDE_ROOT) ? target.slice(CLAUDE_ROOT.length) : null;
+      return typeof target === "string" && target.startsWith(CLAUDE_ROOT) ? target : null;
     },
+    scriptAt: (world, target) => path.join(world.root, target.slice(CLAUDE_ROOT.length)),
   },
   codex: {
     label: "Codex",
     settingsFile: ".codex/hooks.json",
     command: "codex",
-    // Codex may start in a subfolder, so the script is found from the git root; $(...) reads the same in sh and PowerShell
-    handler: (script) => ({
-      type: "command",
-      command: `node "$(git rev-parse --show-toplevel)/${script}" hook codex`,
-      timeout: TIMEOUT_SECONDS,
-    }),
-    scriptCalled: (handler) => (typeof handler?.command === "string" ? (CODEX_CALL.exec(handler.command)?.[1] ?? null) : null),
+    // Codex may start in a subfolder, so a world in git finds the script from the repo's top, which holds in any clone; $(...) reads the same in sh and PowerShell
+    target: (world, script) => (world.top === null ? slashed(script) : `${GIT_TOP}${slashed(path.relative(world.top, script))}`),
+    handler: (target) => ({ type: "command", command: `node "${target}" hook codex`, timeout: TIMEOUT_SECONDS }),
+    targetCalled: (handler) => (typeof handler?.command === "string" ? (CODEX_CALL.exec(handler.command)?.[1] ?? null) : null),
+    scriptAt: (world, target) => {
+      if (!target.startsWith(GIT_TOP)) return target;
+      return world.top === null ? null : path.join(world.top, target.slice(GIT_TOP.length));
+    },
   },
 };
 
@@ -52,8 +70,8 @@ export const warning = (text) => ({ systemMessage: text });
 const invocation = (handler) => JSON.stringify([handler?.type, handler?.command, handler?.args]);
 
 function isKitHandler(agent, handler) {
-  const script = agent.scriptCalled(handler);
-  return script !== null && KIT_SCRIPT.test(script) && invocation(handler) === invocation(agent.handler(script));
+  const target = agent.targetCalled(handler);
+  return target !== null && KIT_SCRIPT.test(target) && invocation(handler) === invocation(agent.handler(target));
 }
 
 function withoutKitHooks(agent, hooks) {
@@ -76,8 +94,9 @@ function readSettings(file) {
   }
 }
 
-// Adds the kit's hooks to each agent's settings, or takes them out; every other key and hook of the world's stays as it was.
+// Adds the kit's hooks calling the script to each agent's settings, or takes them out; every other key and hook of the world's stays as it was.
 export function wireHooks(root, script, enabled) {
+  const world = worldAt(root);
   const linkedOut = Object.values(AGENTS)
     .map((agent) => agent.settingsFile)
     .filter((file) => leavesWorld(root, path.join(root, file)));
@@ -91,7 +110,8 @@ export function wireHooks(root, script, enabled) {
     if (!enabled && settings === null) continue;
     const hooks = withoutKitHooks(agent, settings?.hooks);
     if (enabled) {
-      for (const event of HOOK_EVENTS) hooks[event] = [...(hooks[event] ?? []), { hooks: [agent.handler(script)] }];
+      for (const event of HOOK_EVENTS)
+        hooks[event] = [...(hooks[event] ?? []), { hooks: [agent.handler(agent.target(world, script))] }];
     }
     const next = { ...settings, hooks };
     if (Object.keys(hooks).length === 0) delete next.hooks;
@@ -103,15 +123,24 @@ export function wireHooks(root, script, enabled) {
   return touched;
 }
 
-// The agents whose settings in this world hold the kit's hooks.
+// a hook whose path misses the kit's script fails in the session, so it does not count as wired
+function callsScript(agent, world, handler) {
+  if (!isKitHandler(agent, handler)) return false;
+  const script = agent.scriptAt(world, agent.targetCalled(handler));
+  return script !== null && existsSync(script);
+}
+
+// The agents whose settings in this world hold the kit's hooks, each reaching the script it calls.
 export function agentsWired(root) {
+  const world = worldAt(root);
   return Object.entries(AGENTS)
     .filter(([, agent]) => {
       try {
         const settings = readSettings(path.join(root, agent.settingsFile));
         return Object.values(settings?.hooks ?? {}).some(
           (groups) =>
-            Array.isArray(groups) && groups.some((group) => (group.hooks ?? []).some((handler) => isKitHandler(agent, handler))),
+            Array.isArray(groups) &&
+            groups.some((group) => (group.hooks ?? []).some((handler) => callsScript(agent, world, handler))),
         );
       } catch {
         return false;
