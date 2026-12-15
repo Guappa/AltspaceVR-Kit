@@ -6,6 +6,12 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Fixed
+
+- A `wireRequests` channel that sets neither `needsAdmin` nor `ownership` serves the host's own press at once with
+  `fromAdmin` null, as in 0.62.0, so a world's handler that fills in its own ownership for that press works again.
+  A channel that sets either keeps the ownership answer, which the kit's environments switcher relies on.
+
 ## [0.63.1] - 2026-12-15
 
 ### Fixed
