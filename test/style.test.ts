@@ -59,6 +59,17 @@ describe("comment rules", () => {
 describe("code rules", () => {
   it("has no module-scope let or var in src or checks", () => assert.deepEqual(moduleScopeMutables(kitRoot, sourceFiles), []));
   it("has no single-letter names outside for loops", () => assert.deepEqual(singleLetterNames(kitRoot, checkedFiles), []));
+
+  it("leaves a declared const's name to the SDK it types, never one given a value", (context) => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "kit-names-"));
+    context.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+    const file = path.join(folder, "names.ts");
+    fs.writeFileSync(
+      file,
+      ["const L: {", "const T: () => void;", "const a: number = 1;", "const b = (x: number) => x;"].join("\n"),
+    );
+    assert.deepEqual(singleLetterNames(folder, [file]), ["names.ts:3", "names.ts:4"]);
+  });
 });
 
 describe("sdk rules", () => {

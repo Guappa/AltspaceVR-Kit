@@ -77,12 +77,15 @@ function quotedEnd(text: string, start: number, quote: string): { end: number; c
 
 const code = (file: string): string => codeOnly(source(file));
 
+// a const typed with no value, as a declaration file gives a name the SDK chose (`BS.L`)
+const AMBIENT_TYPE = /^\s*:(?:[^=]|=>)*$/;
+
 function declaredNames(codeLine: string): string[] {
   if (/\bfor\s*\(/.test(codeLine)) return [];
   const names: string[] = [];
   const declaration = /\b(?:const|let|var)\s+(?:([A-Za-z_$][\w$]*)|[[{]([^\]}=]*)[\]}])/g;
   for (const match of codeLine.matchAll(declaration)) {
-    if (match[1]) names.push(match[1]);
+    if (match[1] && !AMBIENT_TYPE.test(codeLine.slice(match.index + match[0].length))) names.push(match[1]);
     for (const part of (match[2] ?? "").split(","))
       names.push(
         part
