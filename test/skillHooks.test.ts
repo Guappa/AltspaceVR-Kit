@@ -416,4 +416,10 @@ describe("the kit update check at session start", () => {
     assert.doesNotMatch(start(root, offline), /kit update/);
     assert.ok(fs.existsSync(path.join(root, ".agents/altspacevr-kit/update-check.json")));
   });
+
+  it("still opens with the status line when the update check can't write its cache", () => {
+    const root = pinnedWorld();
+    fs.mkdirSync(path.join(root, ".agents/altspacevr-kit/update-check.json"), { recursive: true });
+    assert.match(start(root, fakeFetch(tempFolder(), {})), new RegExp(`${kitVersion.replaceAll(".", "\\.")}:`));
+  });
 });

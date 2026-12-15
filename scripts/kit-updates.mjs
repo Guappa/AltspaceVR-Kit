@@ -97,7 +97,11 @@ export async function kitUpdateCheck(world, page, installed, now = Date.now()) {
   } catch {
     note = null;
   }
-  mkdirSync(path.dirname(cacheFile), { recursive: true });
-  writeFileSync(cacheFile, `${JSON.stringify({ checkedAt: now, installed })}\n`);
+  try {
+    mkdirSync(path.dirname(cacheFile), { recursive: true });
+    writeFileSync(cacheFile, `${JSON.stringify({ checkedAt: now, installed })}\n`);
+  } catch {
+    // a cache that can't be written only means the next session checks again
+  }
   return note;
 }
