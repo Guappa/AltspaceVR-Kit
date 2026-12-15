@@ -136,5 +136,65 @@
     "page": "Docs/multiplayer/overview.md",
     "text": "`await sync.DoIOwn()` resolves `true` when you own the object",
     "where": "kit src/sdk/bs.ts SyncedObject#DoIOwn (a boolean, resolved)"
+  },
+  {
+    "id": "synced-object-take-ownership",
+    "page": "Docs/multiplayer/overview.md",
+    "text": "`TakeOwnership()` asks to become the owner.",
+    "where": "kit src/sdk/bs.ts SyncedObject#TakeOwnership"
+  },
+  {
+    "id": "synced-object-take-ownership-awaited",
+    "page": "Runtime/Resources/injection.js",
+    "text": "TakeOwnership(){return this.scene.CallMethod(this,\"TakeOwnership\",[])}",
+    "where": "kit src/sdk/bs.ts SyncedObject#TakeOwnership (a promise, as CallMethod is async)"
+  },
+  {
+    "id": "synced-object-sync-position",
+    "page": "Docs/components/special.md",
+    "text": "| `syncPosition` | boolean | true | Ignored: the position is always shared |",
+    "where": "kit src/sdk/bs.ts SyncedObject#syncPosition (an interface field, which check:sdk-shape doesn't read)"
+  },
+  {
+    "id": "synced-object-sync-rotation",
+    "page": "Docs/components/special.md",
+    "text": "| `syncRotation` | boolean | true |",
+    "where": "kit src/sdk/bs.ts SyncedObject#syncRotation (an interface field, which check:sdk-shape doesn't read)"
+  },
+  {
+    "id": "synced-object-take-on-collision",
+    "page": "Docs/components/special.md",
+    "text": "| `takeOwnershipOnCollision` | boolean | true |",
+    "where": "kit src/sdk/bs.ts SyncedObject#takeOwnershipOnCollision (an interface field, which check:sdk-shape doesn't read)"
+  },
+  {
+    "id": "synced-object-take-on-grab",
+    "page": "Docs/components/special.md",
+    "text": "| `takeOwnershipOnGrab` | boolean | true |",
+    "where": "kit src/sdk/bs.ts SyncedObject#takeOwnershipOnGrab (an interface field, which check:sdk-shape doesn't read)"
+  },
+  {
+    "id": "synced-object-kinematic-if-not-owned",
+    "page": "Docs/components/special.md",
+    "text": "| `kinematicIfNotOwned` | boolean | false |",
+    "where": "kit src/sdk/bs.ts SyncedObject#kinematicIfNotOwned (an interface field, which check:sdk-shape doesn't read)"
+  },
+  {
+    "id": "synced-object-take-on-proximity",
+    "page": "Docs/components/special.md",
+    "text": "| `takeOwnershipOnProximity` | boolean | true |",
+    "where": "kit src/sdk/bs.ts SyncedObject#takeOwnershipOnProximity (an interface field, which check:sdk-shape doesn't read)"
+  },
+  {
+    "id": "synced-object-reset-after-seconds",
+    "page": "Runtime/Resources/injection.js",
+    "text": "get resetAfterSeconds(){return this._resetAfterSeconds}",
+    "where": "kit src/sdk/bs.ts SyncedObject#resetAfterSeconds (on no docs page, so the script is its only source)"
+  },
+  {
+    "id": "synced-object-read-once",
+    "page": "Docs/components/special.md",
+    "text": "The app reads these once, a frame after the object starts, so set them when you add the component.",
+    "where": "kit src/sdk/bs.ts SyncedObject fields (writing one later changes nothing)"
   }
 ]

@@ -428,8 +428,19 @@ declare global {
       size: Vector3;
     }
 
-    // shares the object's pose with every player, one of them its owner at a time
-    class SyncedObject extends Component {
+    // shares the object's pose with every player, one of them its owner at a time; an interface, so a world's own declaration merges into it
+    interface SyncedObject extends Component {
+      // the app reads these once, a frame after the object starts; the position is shared whatever syncPosition says
+      syncPosition: boolean;
+      syncRotation: boolean;
+      takeOwnershipOnCollision: boolean;
+      takeOwnershipOnGrab: boolean;
+      kinematicIfNotOwned: boolean;
+      // in the script with a default of -1, on no docs page
+      resetAfterSeconds: number;
+      takeOwnershipOnProximity: boolean;
+      // does nothing in SDK Play mode without local multiplayer, and nothing while another player holds the object
+      TakeOwnership(): Promise<void>;
       // false always in SDK Play mode without local multiplayer
       DoIOwn(): Promise<boolean>;
     }
