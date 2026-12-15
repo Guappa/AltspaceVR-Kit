@@ -16,10 +16,13 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   leaving, speed eased on every copy and not capped below the sprint, and why getting on waits for the host's grant.
 - Steering wheels: `wireSteeringWheels` (`altspacevr-kit/features`) steers a mount from a wheel its rider grabs and
   turns on a hinge, reading the wheel's rotation in its column on the rider's page alone and
-  sending it to the mount's drive graph as the `turn` intent, through `mounts.steer` with the controls' throttle and
-  buttons; a grab from anyone not riding is let go. The mapping is pure: `wheelAngle`, `wheelSteer` (dead zone,
+  sending it to the mount's drive graph as the `turn` intent, through `mounts.holdTurn` with the desktop keys' throttle
+  and buttons; a grab from anyone not riding is let go. The mapping is pure: `wheelAngle`, `wheelSteer` (dead zone,
   range, steps), `withWheel` and `wheelShapeProblems`, with `conjugate` and `twistDegrees` in `altspacevr-kit/math`.
   The make-grabbables-and-seats skill has a Steering wheel section for the prefab, the hinge and testing.
+- `Mounts#holdTurn` holds a turn that replaces the desktop keys' turn in every send `wireMounts` makes, so a held
+  wheel and the keys reach the graph as one intent; `wireSteeringWheels` steers through it and needs no
+  `watchControls` of the page's own.
 - `Mounts#onRidingChange` hears this page's player get on and off a mount, however it happened.
 - `watchTransform` returns a stop for its handler; the object's other watchers keep hearing.
 

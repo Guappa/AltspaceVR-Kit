@@ -620,6 +620,31 @@ describe("the rider's desktop keys", () => {
     assert.equal(world.mounts[1]!.riding(), null, "the exit key still gets the rider off");
   });
 
+  it("merge with a held wheel's turn into one send, the keys' turn back once it is let go", async () => {
+    const world = await mounted(2, 1);
+    const rider = world.pages[1]!;
+    const mounts = world.mounts[1]!;
+    await act(rider, () => rider.scene.emit("key-press", { key: KEY_CODES.UpArrow }));
+    await act(rider, () => rider.scene.emit("key-press", { key: KEY_CODES.LeftArrow }));
+    await advance(500);
+    await act(rider, () => mounts.holdTurn(0.5));
+    await advance(500);
+    await act(rider, () => rider.scene.emit("key-release", { key: KEY_CODES.UpArrow }));
+    await advance(500);
+    await act(rider, () => mounts.holdTurn(null));
+    await advance(500);
+    assert.deepEqual(
+      sent(world, rider, "mount-a:turn").map((message) => message.data),
+      [-1, 0.5, -1],
+      "the wheel's turn stands in for the keys' while held, and the keys' own returns on release",
+    );
+    assert.deepEqual(
+      sent(world, rider, "mount-a:moveY").map((message) => message.data),
+      [1, 0],
+      "the keys' throttle carries on beside the wheel",
+    );
+  });
+
   it("turn down a scheme on the app's own keys and leave nothing running", async () => {
     const world = await mounted(2, 1);
     const [host, rider] = world.pages as [FakePage, FakePage];

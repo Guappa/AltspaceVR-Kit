@@ -1,8 +1,7 @@
 import { type Quat, type Vec3, vec } from "../../math/geometry.ts";
 import { watchTransform } from "../../sdk/transformWatch.ts";
 import { TEXT } from "../../text.ts";
-import { type ControlIntents, NEUTRAL_INTENTS } from "../controls/schemes.ts";
-import { WHEEL_SHAPE, type WheelShape, wheelAngle, wheelShapeProblems, wheelSteer, withWheel } from "../controls/wheel.ts";
+import { WHEEL_SHAPE, type WheelShape, wheelAngle, wheelShapeProblems, wheelSteer } from "../controls/wheel.ts";
 import type { Mounts } from "./mounts.ts";
 
 export interface SteeringWheelParts {
@@ -14,14 +13,12 @@ export interface SteeringWheelParts {
 }
 
 export interface SteeringWheelOptions {
-  mounts: Pick<Mounts, "riding" | "steer" | "onRidingChange">;
+  mounts: Pick<Mounts, "riding" | "holdTurn" | "onRidingChange">;
   wheels: readonly SteeringWheelParts[];
   shape?: Partial<WheelShape>;
 }
 
 export interface SteeringWheels {
-  // the controls' intents (watchControls' onChange); a held wheel's turn replaces theirs on the way to the mounts
-  steer(intents: ControlIntents): void;
   // the ridden mount's wheel as a turn intent while its rider holds it, null otherwise
   turn(): number | null;
   dispose(): void;
@@ -41,22 +38,20 @@ interface WheelState {
   hands: Set<number>;
 }
 
-// Steering from a wheel the rider grabs and turns, read on the rider's page alone and fed to the mounts with the controls' throttle.
+// Steering from a wheel the rider grabs and turns, read on the rider's page alone and held as the mounts' turn over the keys'.
 export function wireSteeringWheels({ mounts, wheels, shape: shapeChanges }: SteeringWheelOptions): SteeringWheels {
   const shape = { ...WHEEL_SHAPE, ...shapeChanges };
   const problems = wheelShapeProblems(shape);
   if (problems.length > 0) throw new Error(TEXT.wheels.badShape(problems));
   const states: WheelState[] = wheels.map((parts) => ({ parts, local: null, stopWatching: null, hands: new Set() }));
-  let controls: ControlIntents = NEUTRAL_INTENTS;
   let turn: number | null = null;
   let releaseWarned = false;
   let disposed = false;
 
-  const send = (): void => mounts.steer(withWheel(controls, turn));
   const setTurn = (next: number | null): void => {
     if (next === turn) return;
     turn = next;
-    send();
+    mounts.holdTurn(next);
   };
   const heldState = (): WheelState | undefined => states.find((state) => state.hands.size > 0);
 
@@ -90,12 +85,12 @@ export function wireSteeringWheels({ mounts, wheels, shape: shapeChanges }: Stee
     }
   };
 
-  // a rider who got off still holding the wheel lets go, however they got off, and steering goes back to the controls
+  // a rider who got off still holding the wheel lets go, however they got off, and steering goes back to the keys
   const stopHearingRides = mounts.onRidingChange((mount) => {
     for (const state of states) {
       if (state.hands.size === 0 || state.parts.mount === mount) continue;
       letGo(state);
-      turn = null;
+      setTurn(null);
     }
   });
 
@@ -123,10 +118,6 @@ export function wireSteeringWheels({ mounts, wheels, shape: shapeChanges }: Stee
   });
 
   return {
-    steer(intents) {
-      controls = intents;
-      send();
-    },
     turn: () => turn,
     dispose() {
       for (const state of states) if (state.hands.size > 0) letGo(state);

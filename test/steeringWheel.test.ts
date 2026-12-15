@@ -145,23 +145,19 @@ function fakeWheel(release = true) {
 
 describe("wiring a mount's steering wheel", () => {
   let riding: number | null;
-  let steered: ControlIntents[];
+  let held: (number | null)[];
   let logged: string[];
   let warned: string[];
   let ridingListeners: Set<(mount: number | null) => void>;
   const LEFT = 0;
   const RIGHT = 1;
-  // the mounts' own order: an exit press gets the rider off inside steer, and either way off is heard after
   const getOff = (): void => {
     riding = null;
     for (const listener of ridingListeners) listener(null);
   };
   const mounts = {
     riding: () => riding,
-    steer: (intents: ControlIntents) => {
-      steered.push(intents);
-      if (intents.exit && riding !== null) getOff();
-    },
+    holdTurn: (turn: number | null) => held.push(turn),
     dismount: getOff,
     onRidingChange: (listener: (mount: number | null) => void) => {
       ridingListeners.add(listener);
@@ -172,7 +168,7 @@ describe("wiring a mount's steering wheel", () => {
   beforeEach(() => {
     riding = 0;
     ridingListeners = new Set();
-    steered = [];
+    held = [];
     logged = [];
     warned = [];
     mock.method(console, "log", (line: string) => logged.push(line));
@@ -191,31 +187,27 @@ describe("wiring a mount's steering wheel", () => {
     return { wheel, wheels, grab };
   };
 
-  it("steers from the wheel while the rider holds it and hands back to the controls once they let go", () => {
+  it("holds the mounts' turn from the wheel while the rider holds it and hands back to the keys once they let go", () => {
     const { wheel, wheels, grab } = wired();
-    wheels.steer({ ...NEUTRAL_INTENTS, moveY: 1, turn: -0.2 });
     grab(LEFT);
     wheel.turn(clockwise(70));
-    assert.deepEqual(steered.at(-1), { ...NEUTRAL_INTENTS, moveY: 1, turn: 0.5 });
+    assert.equal(held.at(-1), 0.5);
     assert.equal(wheels.turn(), 0.5);
-    // the controls' throttle still reaches the mount while the wheel steers
-    wheels.steer({ ...NEUTRAL_INTENTS, moveY: 0.4, turn: -0.2 });
-    assert.deepEqual(steered.at(-1), { ...NEUTRAL_INTENTS, moveY: 0.4, turn: 0.5 });
     wheel.hand("grab", RIGHT);
     wheel.hand("drop", LEFT);
     assert.equal(wheels.turn(), 0.5);
     wheel.hand("drop", RIGHT);
     assert.equal(wheels.turn(), null);
-    assert.deepEqual(steered.at(-1), { ...NEUTRAL_INTENTS, moveY: 0.4, turn: -0.2 });
+    assert.deepEqual(held, [0, 0.5, null]);
   });
 
   it("sends only when the steering moves a step", () => {
     const { wheel, grab } = wired();
     grab(LEFT);
-    const before = steered.length;
+    const before = held.length;
     wheel.turn(clockwise(2));
     wheel.turn(clockwise(-3));
-    assert.equal(steered.length, before);
+    assert.equal(held.length, before);
   });
 
   it("steers right with the rim's top turned to the rider's right, left the other way", () => {
@@ -234,10 +226,10 @@ describe("wiring a mount's steering wheel", () => {
     wheel.carry(tilted);
     grab(LEFT);
     assert.equal(wheels.turn(), 0);
-    const before = steered.length;
+    const before = held.length;
     wheel.carry(multiply(turnedBy(20, vec(0, 1, 0)), tilted));
     assert.equal(wheels.turn(), 0);
-    assert.equal(steered.length, before);
+    assert.equal(held.length, before);
   });
 
   it("lets go of a grab from a player not riding the mount, and steers nothing from it", () => {
@@ -248,29 +240,18 @@ describe("wiring a mount's steering wheel", () => {
     assert.deepEqual(wheel.released, ["Wheel"]);
     assert.deepEqual(logged, [TEXT.wheels.notRider(0)]);
     assert.equal(wheels.turn(), null);
-    assert.equal(steered.length, 0);
+    assert.equal(held.length, 0);
   });
 
-  it("lets go once the rider presses exit while still holding the wheel", () => {
+  it("lets go and hands the turn back to the keys once the rider gets off still holding the wheel", () => {
     const { wheel, wheels, grab } = wired();
     grab(LEFT);
     wheel.turn(clockwise(135));
     assert.equal(wheels.turn(), 1);
-    wheels.steer({ ...NEUTRAL_INTENTS, exit: true });
-    assert.equal(riding, null);
-    assert.deepEqual(wheel.released, ["Wheel"]);
-    assert.equal(wheels.turn(), null);
-  });
-
-  it("lets go once the rider is taken off the mount directly while still holding the wheel", () => {
-    const { wheel, wheels, grab } = wired();
-    grab(LEFT);
-    wheel.turn(clockwise(135));
     mounts.dismount();
     assert.deepEqual(wheel.released, ["Wheel"]);
     assert.equal(wheels.turn(), null);
-    wheels.steer(NEUTRAL_INTENTS);
-    assert.deepEqual(steered.at(-1), NEUTRAL_INTENTS);
+    assert.equal(held.at(-1), null);
   });
 
   it("watches the wheel only while the rider holds it, leaving another watcher of it hearing", () => {
@@ -310,16 +291,15 @@ describe("wiring a mount's steering wheel", () => {
     assert.ok(!wheel.watchingRotation());
   });
 
-  it("lets go and hands steering back to the controls when disposed while the rider holds the wheel", () => {
+  it("lets go and hands the turn back to the keys when disposed while the rider holds the wheel", () => {
     const { wheel, wheels, grab } = wired();
-    wheels.steer({ ...NEUTRAL_INTENTS, moveY: 1, turn: -0.2 });
     grab(LEFT);
     wheel.turn(clockwise(135));
     assert.equal(wheels.turn(), 1);
     wheels.dispose();
     assert.deepEqual(wheel.released, ["Wheel"]);
     assert.equal(wheels.turn(), null);
-    assert.deepEqual(steered.at(-1), { ...NEUTRAL_INTENTS, moveY: 1, turn: -0.2 });
+    assert.equal(held.at(-1), null);
   });
 
   it("warns once when the app can't make a player let go", () => {

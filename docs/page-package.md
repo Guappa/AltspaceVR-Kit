@@ -845,10 +845,12 @@ own back, and gets back on if the host's record returns. A new host takes on a r
 first three seconds, as its predecessor's last grant. `sendsPerSecond` must be a positive finite number. A mount ridden
 and then left free for `homeAfterSeconds` (90) is sent `${graph}:home` once, from the host's page. The drive graph
 reads the VR controller itself; `wireMounts` watches only the scheme's desktop keys (`watchControls` with
-`devices: "keyboard"`) and steers with them. `steer(intents)`, which the keys feed and a world's own control (a wheel the
-rider holds) can call too, passes `moveX`, `moveY`, `turn`, `jump` and `action` to the ridden mount's graph as
+`devices: "keyboard"`) and steers with them. `steer(intents)`, which the keys feed and a world's own control can call
+too, passes `moveX`, `moveY`, `turn`, `jump` and `action` to the ridden mount's graph as
 `${graph}:<intent>`, each only when it changes and at most `sendsPerSecond` (10) times a second, the latest value
 landing last; a page that rides nothing sends nothing. The graph takes these beside its own controller read.
+`holdTurn(turn)` holds a turn (a wheel the rider holds) that replaces the keys' `turn` in every send until it is
+`null`, while `moveX`, `moveY` and the buttons stay the keys'.
 `view(mount)` gives the ride count, the rider and their name, whether this page's player rides it and whether it is
 still asking; `riding()` names the mount this player rides, and
 `onRidingChange(listener)` hears them get on (the mount) and off (null) however it happened, returning its unsubscribe.
@@ -867,10 +869,9 @@ on a scheme binding one (`appKeyBindings(scheme)` lists them), naming each key, 
 can take the same intents.
 
 ```ts
-import { watchControls, wireSteeringWheels } from "altspacevr-kit/features";
+import { wireSteeringWheels } from "altspacevr-kit/features";
 
 const wheels = wireSteeringWheels({ mounts, wheels: [{ mount: 0, wheel: cartWheel }] });
-watchControls(scene, { scheme: "throttle", onChange: (intents) => wheels.steer(intents) });
 ```
 
 `wireSteeringWheels({ mounts, wheels, shape })` steers a mount from a wheel its rider grabs and turns. Each wheel names
@@ -880,9 +881,10 @@ rider, and the rim's top turning to their right steers right. While this page's 
 wheel (either hand, or both), the page watches the wheel's local rotation, which the mount turning leaves alone, reads
 its twist about the axis (`wheelAngle`) and maps it to a `turn` from -1 to 1 (`wheelSteer`): nothing inside
 `deadZoneDegrees` (5), full at `rangeDegrees` (135, under 180, the hinge's limit), in steps of one over
-`stepsPerUnit` (10). `steer(intents)` takes the controls' intents and
-hands them to `mounts.steer` with the wheel's turn in place of theirs (`withWheel`), so throttle and buttons stay
-the scheme's and the mounts' rate cap still applies; once the rider lets go the controls steer again. A grab from a
+`stepsPerUnit` (10). That turn goes to `mounts.holdTurn`, which merges it into the keys' intents (`withWheel`) at the
+mounts' rate, so throttle and buttons stay the scheme's; once the rider lets go it holds `null` and the keys steer
+again. In VR the drive graph reads the controller itself, and the wheel's turn arrives as the page's `turn` intent, which
+the graph takes when it is further from zero than the stick. A grab from a
 player not riding that mount is let go at once (`ReleaseGrab`) and steers nothing, and a rider who gets off holding
 the wheel lets go of it, by exit, `dismount()` or anything else (`onRidingChange`). `turn()` gives the wheel's current turn, or null while nobody on this page holds it.
 

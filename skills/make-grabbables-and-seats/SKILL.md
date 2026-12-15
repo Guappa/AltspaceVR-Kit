@@ -226,8 +226,8 @@ const { rider, riderName, mine, asking } = mounts.view(mountShown);
 - One `wireMounts` takes one control scheme, and passing two throws: the controls it blocks and the keys it reads are
   that scheme's. Mounts steered another way (a cart on `steer`, a boat on `twin-stick`) get their own wiring, with
   their own path, tag, graphs and bodies.
-- `mounts.steer(intents)` is the channel for a control the world builds (a wheel or lever the rider holds): the graph
-  takes its intents beside its own controller read, as above.
+- `mounts.steer(intents)` is the channel for a control the world builds (a lever the rider holds): the graph takes its
+  intents beside its own controller read, as above. A wheel holds only the turn (`mounts.holdTurn`, below).
 - While riding, the page blocks the app's own use of the controls the rider's scheme takes over: the move stick, the
   right A (jump) and B (teleport), the right stick for `twin-stick`, and a stick click a rebinding uses (the left one
   runs, the right one recentres a seated player). The graph reads the controller, but the app still acts on it: an
@@ -282,17 +282,18 @@ trigger or stick.
   from the body's own turning, as the Animator's `Speed` is read from its motion.
 
 ```ts
-import { watchControls, wireSteeringWheels } from "altspacevr-kit/features";
+import { wireSteeringWheels } from "altspacevr-kit/features";
 
 const wheels = wireSteeringWheels({ mounts, wheels: [{ mount: 0, wheel: cartWheel }] });
-watchControls(scene, { scheme: "throttle", onChange: (intents) => wheels.steer(intents) });
 ```
 
 - Only the rider's page reads the wheel: while its player rides that mount and a hand holds the wheel, it watches the
   wheel's local rotation, maps its turn to the `turn` intent (5° dead zone, full at 135°, in tenths;
-  `shape` changes them, `axis` names a hinge axis other than +Z) and passes it on through `mounts.steer` with the
-  controls' throttle and buttons, at the mounts' rate. Letting go hands steering back to the stick and keys, so a
-  spring-centred wheel and a released stick both steer straight.
+  `shape` changes them, `axis` names a hinge axis other than +Z) and holds it with `mounts.holdTurn`. `wireMounts`
+  sends one merged intent: while the wheel is held its turn replaces the desktop keys' turn, and throttle and buttons
+  come from the keys, at the mounts' rate. In VR the drive graph reads the controller itself; the wheel's turn arrives
+  as the page's `turn` intent, which the graph prefers whenever it is further from zero than the stick. Letting go
+  hands steering back to the stick and keys, so a spring-centred wheel and a released stick both steer straight.
 - A player who grabs the wheel without riding that mount is let go at once (`ReleaseGrab`, which acts on the local
   player only), and their grab steers nothing: the drive graph hears intents from its rider's own page alone
   ([space browser](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/browser/space-browser.md)). A rider who gets

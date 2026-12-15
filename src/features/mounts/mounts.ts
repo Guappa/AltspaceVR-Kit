@@ -5,12 +5,14 @@ import { readTagged, senderOf } from "../../sdk/oneShots.ts";
 import type { Store } from "../../sdk/store.ts";
 import { TEXT } from "../../text.ts";
 import { watchControls } from "../controls/controls.ts";
+import { withWheel } from "../controls/wheel.ts";
 import {
   type AppControl,
   type ControlIntents,
   type ControlScheme,
   type ControlSchemeName,
   DEFAULT_CONTROL_SCHEME,
+  NEUTRAL_INTENTS,
   resolveScheme,
   takenControls,
 } from "../controls/schemes.ts";
@@ -55,8 +57,10 @@ export interface MountView {
 export interface Mounts {
   ride(mount: number): void;
   dismount(): void;
-  // intents from the world's own controls (a wheel the rider holds); the ridden mount's graph takes them beside its own controller read
+  // intents from the world's own controls in place of the keys'; the ridden mount's graph takes them beside its own controller read
   steer(intents: ControlIntents): void;
+  // a held wheel's turn, which replaces the keys' turn in every send until it is null again
+  holdTurn(turn: number | null): void;
   view(mount: number): MountView;
   // the mount this page's player rides, if any
   riding(): number | null;
@@ -109,6 +113,8 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   const ridingListeners = new Set<(mount: number | null) => void>();
   let asked: MountRequest | null = null;
   let exitHeld = false;
+  let controls: ControlIntents = NEUTRAL_INTENTS;
+  let heldTurn: number | null = null;
   // when the room's record stopped showing this page's ride, before the host had a chance to put it back
   let doubtedAt: number | null = null;
   // the ride this page got off once the room's record moved on, which the host putting it back gets the rider on again
@@ -116,14 +122,18 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   const tenure = hostTenure(room);
   let blockWarned = false;
   let disposed = false;
+  const send = (): void => {
+    if (riding) link.set(withWheel(controls, heldTurn));
+  };
   const steer = (intents: ControlIntents): void => {
     const exitPressed = intents.exit && !exitHeld;
     exitHeld = intents.exit;
+    controls = intents;
     if (exitPressed && riding) {
       leave(getOff());
       return;
     }
-    if (riding) link.set(intents);
+    send();
   };
   // watched before anything else is installed, as a scheme on the app's own keys throws here and must leave nothing running
   const keyboard = watchControls(scene, { scheme, devices: "keyboard", onChange: steer });
@@ -365,6 +375,11 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
       leave(getOff());
     },
     steer,
+    holdTurn(turn) {
+      if (turn === heldTurn) return;
+      heldTurn = turn;
+      send();
+    },
     view(mount) {
       const record = records[mount]!;
       return {
