@@ -11,6 +11,11 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - Inspect a selected object's Script Machines from `Tools/AltspaceVR-Kit/Inspect Selected Script Graphs`. See every
   machine's connection counts first, then page through its nodes, ports and connections without editing the graph.
 
+### Changed
+
+- `write-the-page-script` says to raise an SDK call the kit's types lack as an issue or pull request on the kit,
+  rather than patching the kit in `node_modules` or redeclaring its types in a world.
+
 ## [0.64.1] - 2026-12-15
 
 ### Fixed

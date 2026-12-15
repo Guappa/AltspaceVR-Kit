@@ -17,11 +17,11 @@ metadata:
 - A page that does more than one job is TypeScript: modules by job in the world's `page/src`, bundled by esbuild
   (`npm run build` in `page/`) into the one `Assets/WebRoot/script.js`.
   The bundle is generated but committed, as it is what ships. The SDK ships no type definitions, so the kit's
-  `sdk/bs.ts` declares the part of `BS` the kit and its worlds use, written from the SDK's docs, with each member in its
-  capability table; a member a page lacks goes there, never into a world file. Play mode still has the last word. Pure
-  logic (state, prices, menus) gets `node --test` tests in `page/test`, which Node runs as TypeScript directly, and
-  `npm run check` type-checks everything. Values a Blender tool decides (clip lengths) go into a module it writes in
-  `page/src`, never into the bundle.
+  `sdk/bs.ts` declares the part of `BS` the kit and worlds use, from the SDK's docs, each member in its capability table;
+  a missing member goes there by an issue or pull request on the kit, never a world file or a patch in `node_modules`,
+  which the next kit release breaks. Play mode has the last word. Pure logic (state, prices, menus) gets `node --test`
+  tests in `page/test`, which Node runs as TypeScript, and `npm run check` type-checks everything. Values a Blender tool
+  decides (clip lengths) go into a module it writes in `page/src`, never into the bundle.
 - The bundle in `Assets/WebRoot` is the shipped file, so nothing but an explicit build writes it: a check builds into a
   scratch folder of its own (`build.mjs --out`), or a check run after the release commit leaves a dirty test build
   there for the next upload to ship. Before an upload, read the bundle's first line: it must name the release version.
