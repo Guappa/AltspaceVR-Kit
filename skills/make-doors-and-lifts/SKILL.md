@@ -15,6 +15,10 @@ Doors open for everyone through shared state and start closed. A sliding door mo
 hinged one turns about its local y (`swing`). A door that blocks a walkway when hinged slides along the wall instead. A door's
 spill light is in [light-a-world](../light-a-world/SKILL.md). Whether a door stands open also feeds the room views that decide
 what draws (see [cull-what-cannot-be-seen](../cull-what-cannot-be-seen/SKILL.md)).
+- A door anyone may open needs no page: a graph's On Click sets a space state value, and On Space State Value Changed
+  plays the door's Animator, which a player loading in later gets from space state too (the SDK's Networking samples,
+  SetSpaceStatePropertie and ReceiveSpaceStatePropertie). A door gated by who may open it (a VIP area, a grant,
+  members) has the page decide and write the state, and the same graph plays it.
 - A door that shuts by itself stores when it opened as a shared event rather than open or shut
   ([write-the-page-script](../write-the-page-script/SKILL.md), Shared time): every player's copy closes it at the same
   moment, and a player loading in later finds it shut without anyone having to reset the state.

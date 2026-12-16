@@ -40,8 +40,9 @@ metadata:
   of where it reached (behind a queue, at a blocker's face). On a stop, slide it from where its last leg has carried it
   onto the simulation's spot over a fraction of a second; halted where it stands it sits inside the blocker, then jumps
   back on its next move.
-- Rules, state, decisions and sync live in the page, where Node tests reach them. A held object's graph carries feel
-  only (grip, aim line, trigger) and tells the page, which decides what it hit.
+- Game rules and decisions live in the page, where Node tests reach them; what moves, times or shows in the scene is a
+  graph's or a component's, driven by the page's messages or state. A held object's graph carries feel only (grip,
+  aim line, trigger) and tells the page, which decides what it hit.
 - Keep a simulation every page runs free of the SDK and the clock: pass the time into every call and draw randomness
   from a generator seeded alike on every page, so every copy steps alike and the Node tests and a balance sim run the
   same code the world plays.
@@ -92,8 +93,7 @@ metadata:
   `santa.startsAt`), read on load so a late joiner picks it up as it stands. Store a start time rather than a running
   state where everyone must agree on when something ends.
 - Every dotted part of a key, and every member name of an object written to one, has a length limit, tighter for
-  characters the app encodes, and the app refuses a key past it
-  ([scene API](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-api.md), Limits). A part
+  characters the app encodes, and the app refuses a key past it ([scene API](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-api.md), Limits). A part
   built from a player's id or a name can pass it (an id spelled out character by character did), so build such a part
   with the kit's `keyPart`, which keeps text that fits and turns longer text into the same short hash on every page,
   and carry the original in the value. The kit's store refuses a key past the limits before the app does, with a
@@ -138,8 +138,7 @@ metadata:
   reader stands and still uses the panel (for a menu, the edge of its zone) and scale from the legibility floor at arm's
   length by the ratio of the distances, so the far reader sees what the near one does
   ([Meta's typography](https://developers.meta.com/horizon/design/styles_typography/) gives that floor in its own
-  pixels). Hit targets follow the same rule
-  ([design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md)).
+  pixels). Hit targets follow the same rule ([design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md)).
 - A press goes to the nearest UI or Menu collider under the pointer (no other layer takes clicks), so a panel laid over a clickable prop must sit in front of the prop's own clickable collider: a box collider round a notice board reaches past its face and takes every press.
   Stop such a collider at the face, behind the panel, and check with a ray from where a player stands.
 - Page panels appear only once the page has loaded, well after the scene (about 20 s in Play mode). Anything that doesn't
@@ -211,8 +210,7 @@ metadata:
   never spawns them, and give a page that takes over hosting nothing to rebuild: its copy already holds the state. Test
   it in Node by running two copies side by side, one with its clock seconds off, and asserting nothing jumps.
   Correcting rather than interpolating between snapshots is what a low send rate needs: interpolation holds each copy
-  several snapshot intervals behind the host
-  ([snapshot interpolation](https://gafferongames.com/post/snapshot_interpolation)), well over a second at two a second,
+  several snapshot intervals behind the host ([snapshot interpolation](https://gafferongames.com/post/snapshot_interpolation)), well over a second at two a second,
   where a copy running the same simulation is only as far off as its last correction.
 - The app drops any one-shot over its size limit ([scene events](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-events.md)) without an error, so an oversized snapshot just leaves every other copy
   unfollowed. Send only what another copy can't work out itself (entries for what's still standing, not every one made
@@ -222,8 +220,7 @@ metadata:
 - A menu for something that fills its spot (a tower on a pad, a trap on a road) orbits the spot's centre and faces every
   player, so it reads and takes presses from any side (the kit's `spotMenu`): a page-made pivot at the centre carries
   the SDK's Billboard, Y axis only with a little smoothing (a panel read up close then doesn't jitter with each step the
-  reader takes; a health bar's billboard is set differently, as
-  [build-game-props-and-effects](../build-game-props-and-effects/SKILL.md) says), and the panel hangs off it toward the
+  reader takes; a health bar's billboard is set differently, as [build-game-props-and-effects](../build-game-props-and-effects/SKILL.md) says), and the panel hangs off it toward the
   viewer at the scene spot's distance and height. The billboard follows the camera's position, never its rotation, so
   pointing at the menu doesn't move it, and the app runs it per viewer with nothing from the page. Every such menu
   orbits unless the user names an exception (`orbit: false` stands it at the scene's pose). Never place by the head: the
@@ -297,6 +294,8 @@ metadata:
     `altspacevr-kit/net`, falling to the room's host when they leave or are left watch-only), so a player arriving
     never re-times one under way.
   - A request from another player is timed from when this page heard it, never from a time inside it.
+  - *Needs an app test:* a graph reading `BS.SyncedClock.NowSeconds` and sending it with Send Page Message gives the
+    page the shared clock; once a world proves it in the app, it takes over from the send stamps above.
   - The snapshot read on joining is on its sender's clock, so a joiner can be that skew off until the next live write;
     a host that sends joiners a snapshot one-shot closes it by passing the record through `onMyClock` as it sends.
   - The kit's optional report (`deviceClockReport`, checks/style-rules) names lines that share or schedule a device

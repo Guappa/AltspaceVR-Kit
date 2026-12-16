@@ -19,7 +19,8 @@ metadata:
   ([maintain head tracking](https://developers.google.com/vr/develop/unity/guides/maintain-head-tracking)). The cover is
   an unlit black shell on the head (an inside-out sphere attached at `HEAD`,
   [player setup](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/player-setup.md)) faded by a clip
-  the page starts, never by the page per frame. A wait longer than the fade shows a loading indicator fixed in the world
+  the page starts, never by the page per frame. *Needs an app test:* a graph on On Player Teleported can start the
+  same fade for every jump, the app's own included, with no page. A wait longer than the fade shows a loading indicator fixed in the world
   in front of the player, not pinned to the view, so the room around it still answers their head; Meta lists blinks and
   environmental sound among the ways to soften a teleport
   ([locomotion comfort](https://developers.meta.com/horizon/design/locomotion-comfort-usability/)).

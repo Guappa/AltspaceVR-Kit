@@ -134,7 +134,7 @@ Look at the result before judging it, in this order:
   fixture's light still reaches past its housing. A lamp that stands out from a wall or
   ceiling is a prop carrying its own light: its prefab holds the light beside the housing, so moving or copying the
   lamp moves its light too (rebake after).
-- The bake sees doors shut; a door can name a realtime spill light the page fades in as it opens.
+- The bake sees doors shut; a door can name a realtime spill light its Animator or graph fades in as it opens.
 - A light that flickers stays out of the bake entirely: a realtime light with no shadows, and its fixture's glowing faces
   exported as their own part with no static flags, so neither the light nor the glow bakes into the walls. One Legacy clip
   drives the light's intensity and the part's `material._EmissionColor`, keyed from the sound's loudness (off in the

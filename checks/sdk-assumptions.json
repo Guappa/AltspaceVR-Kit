@@ -69,7 +69,7 @@
     "id": "player-physics-key",
     "page": "Docs/settings/all-settings.md",
     "text": "physics_move_speed",
-    "where": "kit src/sdk/surfaces.ts, src/sdk/bs.ts MovementChanges"
+    "where": "kit src/sdk/bs.ts MovementChanges"
   },
   {
     "id": "xp-key-pattern",
@@ -106,12 +106,6 @@
     "page": "Runtime/Resources/injection.js",
     "text": "this.SendWithoutReply(b.INJECT_JS_CALLBACK,",
     "where": "kit src/features/mounts (SendToVisualScripting settles once sent, not once the graph acts, so a graph's state is read from the record)"
-  },
-  {
-    "id": "player-force-not-awaited",
-    "page": "Runtime/Resources/injection.js",
-    "text": "this.SendWithoutReply(b.ADD_PLAYER_FORCE,",
-    "where": "kit src/features/iceGlide.ts (AddPlayerForce settles once sent, so a world without Any script never rejects a push)"
   },
   {
     "id": "rigidbody-is-kinematic",

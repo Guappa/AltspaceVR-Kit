@@ -25,6 +25,17 @@ file, and when a kit feature does what the creator asks, tell them about it and 
 of your own.<!-- /core-rule --> No agent's skill loader is needed. They are synced from the pinned kit and git-ignored;
 this world's own skills sit beside them and are tracked.
 
+Graphs for the scene, the page for content: graph first for motion, physics, timing and visuals; the page for content,
+menus, servers and game rules. Visual Scripting graphs and SDK components ship in the world file, start with the scene
+and run every frame on each player's own machine; the page loads after the scene (players can wait up to a minute for
+a page's screens) and reaches it through an asynchronous bridge. So what the scene does by itself, and what players see
+or feel on arrival or every frame (moving, sliding, animating in step, fading), is a graph or a component. The page
+carries what changes after upload or needs code: server data, menus and boards, a player's choices, game rules, and who
+may do what (a VIP area, a grant, members). The usual split is the page deciding and writing the state and a graph
+playing it: a members' door opens because the page wrote it open for a member, and the door's graph animates it. Where
+the SDK does something out of the box, use it, as the kit offers no page version of it. A native route a skill marks
+*needs an app test* has no world proving it yet: try it once in the app before relying on it.
+
 Before writing any page feature (anything players see, press, share or are timed by), look for the kit's feature for
 it in the list below, the index's Asked for table or the skill itself. When one fits, tell the creator there's a
 solution in the kit: name the feature and its skill, say in a sentence or two what it does and how it is wired, and
@@ -35,7 +46,6 @@ Kit features by what creators ask (each line: an ask it answers, the features, t
 them):
 
 <!-- kit-features -->
-- players slide on ice: `iceGlide` (`altspacevr-kit/features`), [configure-world-settings](../skills/configure-world-settings/SKILL.md)
 - let players choose snap or smooth turning: `comfortSettings` (`altspacevr-kit/features`), [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md)
 - switch between day and night: `wireEnvironment` (`altspacevr-kit/features`), [switch-the-world-look](../skills/switch-the-world-look/SKILL.md)
 - a chess table: `wireTables`, `serverDeals` (`altspacevr-kit/features`), [build-a-board-game](../skills/build-a-board-game/SKILL.md)

@@ -10,6 +10,9 @@ metadata:
 # Share state and sessions
 
 The SDK covers much of what a shared game needs; reach for these before building your own, and read each page first.
+Graphs and components carry what moves, times or shows in the scene; the page carries the game's rules, who may do
+what and the server's data, and writes the state a graph then plays (the kit's rules, Graphs for the scene, the page
+for content).
 
 - **Protected keys:** space state the world's owner and moderators alone may write (scores, settings, bans). The kit's
   host election still guards keys any hosting player writes.
@@ -329,6 +332,10 @@ What a list entry can say, and when to use each:
 | Lapses on a date | `until` (ms since the epoch) on an add, checked against the server's clock | A paid month, a trial, a pass for one event; a renewal sends a new `until`. |
 | Sent twice, applied once | `eventId` on the change | A platform's webhook, which retries deliveries; a retried old add never undoes a later remove. |
 | Every list in one ask | `accessLists()` (`/access` with no list) | The page gates several things; one request answers them all. |
+
+Membership of a SideQuest group alone needs no server: the SDK's Verify Group component, or its node in a graph,
+checks it ([VerifyGroup](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/special.md#verifygroup)). The lists here are for grants the world's server
+holds.
 
 Gating in the page, with the kit's own pieces: `wireVisibility` takes `who: { access: "<list>" }`, and
 `wireAccess(scene, scores, visibility)` passes the server's answer to it once now, when the local player joins and

@@ -105,10 +105,6 @@ export const TEXT = {
     soundFailed: (name: string, reason: string): string =>
       `Sound ${name}: the app wouldn't move the pooled source (${reason}), so this sound wasn't played. Check the source carries a BS Object Id, and the page's capabilities line for missing placement or sound members.`,
   },
-  surfaces: {
-    failed: (name: string, reason: string): string =>
-      `Surface ${name}: the app turned down its movement change (${reason}), so players move there as on ordinary ground. Set "Scripts may change physics" to Any script on the world's altvr.app page, or use a BS Settings Zone in the scene, then rejoin.`,
-  },
   comfort: {
     label: "Comfort settings",
     watcherFailed: (reason: string): string =>

@@ -14,6 +14,15 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   and README, and promo shots.
 - SDK typings for snippets and bundles: `BS.snippets` (`register`, `isRegistered`), `BS.AssetBundle`, `BS.KitItem` and
   `Scene#OpenPage`.
+- The kit's rules and skills set graphs for the scene and the page for content: motion, physics, timing and visuals go
+  in Visual Scripting graphs and SDK components, which start with the scene; content, menus, servers, game rules and
+  who may do what stay on the page, which writes the state a graph plays. Native routes no world has proven yet are
+  marked as needing an app test.
+
+### Removed
+
+- Breaking: `surfaceArea` and `iceGlide` are gone; a surface that comes and goes is a trigger zone's graph running Set
+  and Clear Player Physics, and the ice glide runs in a graph (configure-world-settings).
 
 ## [0.66.0] - 2026-12-16
 

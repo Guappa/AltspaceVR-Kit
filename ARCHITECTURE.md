@@ -41,8 +41,7 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   owns the world. `quadClicks.ts` supplies world corners and click points for unit quads, reading the corners once
   per visit of the pointer (or at a click with no visit before it), and the laser's aim point on one the same way. `scenePools.ts` takes members
   of a scene-built pool in turn: `effectPool` bursts an effect at a spot and switches it off after its time,
-  `soundPool` gathers one turn's sounds, moves each source with an awaited `SetPosition` and then plays it. `surfaces.ts` switches the
-  SDK's Player Physics on while the local player stands in a zone, for ice or mud that comes and goes in play.
+  `soundPool` gathers one turn's sounds, moves each source with an awaited `SetPosition` and then plays it.
   `stateKeys.ts` holds the app's space-state key limits, the check the store runs on every write and `keyPart`, which
   shortens a too-long part to a stable hash. `localPlayer.ts` names this page's player from the room's list when the
   app's `localUser` lacks a uid. `savedChoices.ts` keeps a player's settings on the device, each choice with the default

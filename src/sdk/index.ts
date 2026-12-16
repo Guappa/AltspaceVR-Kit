@@ -16,6 +16,5 @@ export * from "./spawnPoint.ts";
 export { keyPart, STATE_KEY_LIMITS, stateKeyProblem, stateWriteProblem } from "./stateKeys.ts";
 export { LONGEST_WRITE_RETRY_MS, WRITE_RETRY_MS } from "./stateWrites.ts";
 export * from "./store.ts";
-export * from "./surfaces.ts";
 export * from "./transformWatch.ts";
 export * from "./unityBridge.ts";

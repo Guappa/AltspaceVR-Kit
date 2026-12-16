@@ -503,14 +503,12 @@ gathers the sounds asked for in one turn of the page, a clip asked twice within 
 more at once than the pool holds, and moves each source with an awaited `SetPosition` before its `PlayOneShot`.
 
 ```ts
-import { effectPool, soundPool, surfaceArea } from "altspacevr-kit/sdk";
+import { effectPool, soundPool } from "altspacevr-kit/sdk";
 import { comfortSettings, wireScreenAim } from "altspacevr-kit/features";
 import { dailySeed, seededRandom, shuffled } from "altspacevr-kit/math";
 
 const bursts = effectPool(sparkObjects, 1500);
 const chimes = soundPool(chimeSources, { clipMs: 2000 });
-const pond = await surfaceArea(pondZone, null);
-pond.change(frozen ? { physics_move_acceleration: 2.2, physics_move_speed: 3 } : null);
 const stopAim = wireScreenAim(quad, layout.region, (point) => moveCrosshair(point));
 const comfort = comfortSettings();
 comfort.watch(({ reducedFlashing }) => lightFlicker(!reducedFlashing));
@@ -518,11 +516,7 @@ const todays = seededRandom(dailySeed(Date.now(), "route"));
 const todaysRoute = shuffled(STOPS, (bound) => Math.floor(todays() * bound));
 ```
 
-`surfaceArea(zone, changes)` switches the SDK's Player Physics on while the local player stands in the zone and off as
-they leave, which puts the world's own values back; `change` swaps the surface or makes it ordinary ground (null),
-and `stop` ends it for good, removing the holder it made. It
-needs the world's "Scripts may change physics" set to Any script, and a surface that never changes is a Settings Zone
-in the scene instead (`configure-world-settings`). `wireScreenAim(face, rect, aim)` follows the laser on a page screen in
+`wireScreenAim(face, rect, aim)` follows the laser on a page screen in
 sheet pixels through `aimFilter`, a 1€ filter that holds a resting aim still and keeps up with a sweep, and hands
 `null` when the laser leaves; the function it returns stops following. `comfortSettings({ defaults, resetAt, storage })`
 keeps a player's turning, reduced flashing and reduced motion on their device, reads back only the fields that still
@@ -916,14 +910,6 @@ are sent so a leaving page stays alive for them. `SendToVisualScripting` settles
 graph acts, and a graph whose seat is still taken may ignore that home, so the host's idle home `homeAfterSeconds`
 after the record went free sends it again. A call during a running reset gets that same reset. It resolves `true`, or `false`
 with one warning when the app turned a free record down twice, so the mount may stay held until the next host's resend.
-
-Not yet confirmed in the app: `iceGlide(scene, shape)` pushes the local player with `AddPlayerForce` (a velocity
-change) along a level direction: `start(direction, speed)` pushes every `stepSeconds` (0.1) for `seconds` (1.5), each
-push `speed × pushPerSecond × stepSeconds` eased out by `glideShare`, and `stop()` ends it. `glidePushes(speed, shape)`
-lists the pushes. The world needs Scripts may change physics set to Any script
-([World Settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/settings/overview.md#scripts-may-change-physics)):
-otherwise the app ignores each push, and as `AddPlayerForce` settles once sent and the page can't read that setting,
-the glide can't tell.
 
 `watchControls(scene, { scheme, onChange })` turns the app's `key-press`, `key-release`, `button-pressed`,
 `button-released`, `controller-axis-update` and `trigger-axis-update` events (only the first two with

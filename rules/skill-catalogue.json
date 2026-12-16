@@ -288,9 +288,7 @@
     },
     {
       "ask": "players slide on ice",
-      "skill": "configure-world-settings",
-      "feature": "iceGlide",
-      "entry": "altspacevr-kit/features"
+      "skill": "configure-world-settings"
     },
     {
       "ask": "don't draw rooms the player can't see",

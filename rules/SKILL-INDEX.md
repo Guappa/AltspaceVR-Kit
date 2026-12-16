@@ -94,7 +94,7 @@ close to a row, open that skill and use that feature before writing the page's o
 | the horizon looks cut off | [build-a-low-poly-landscape](../skills/build-a-low-poly-landscape/SKILL.md) |  |
 | change how high players jump and how fast they walk | [configure-world-settings](../skills/configure-world-settings/SKILL.md) |  |
 | stop players cheating by changing values | [configure-world-settings](../skills/configure-world-settings/SKILL.md) |  |
-| players slide on ice | [configure-world-settings](../skills/configure-world-settings/SKILL.md) | `iceGlide` (`altspacevr-kit/features`) |
+| players slide on ice | [configure-world-settings](../skills/configure-world-settings/SKILL.md) |  |
 | players feel sick on the ramps | [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md) |  |
 | make it work for seated and one-handed players | [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md) |  |
 | let players choose snap or smooth turning | [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md) | `comfortSettings` (`altspacevr-kit/features`) |
