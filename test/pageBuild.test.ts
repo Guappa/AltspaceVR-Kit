@@ -108,6 +108,17 @@ describe("buildPage, the kit's page build", () => {
     await orderedBuild(reordered({ ...stamp, id: "e4f5a6b", builtAt: 2000 }), ["--out", outfile, "--verify"]);
   });
 
+  it("fails verify when the source changed its compatibility or version without a build", async () => {
+    const outfile = scratch("unbuilt.js");
+    await buildPage({ root, stamp, args: ["--out", outfile] });
+    const shown = path.relative(process.cwd(), outfile);
+    for (const changed of [{ compatibility: 2 }, { version: "1.1.0" }]) {
+      await assert.rejects(buildPage({ root, stamp: { ...stamp, ...changed }, args: ["--out", outfile, "--verify"] }), {
+        message: BUILD_TEXT.verifyDiffers(shown),
+      });
+    }
+  });
+
   it("fails verify when the shipped bundle differs from its source, or is missing", async () => {
     const outfile = scratch("stale.js");
     await buildPage({ root, stamp, args: ["--out", outfile] });

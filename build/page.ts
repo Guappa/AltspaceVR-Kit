@@ -81,6 +81,12 @@ function restamped(
   return Object.fromEntries(Object.entries(define).map(([name, value]) => [name, value === fromText ? stampText(to) : value]));
 }
 
+// the stamp's id and time differ every build, so verify takes those from the shipped bundle and the rest from the source
+function shippedStamp(shipped: string | undefined, source: BuildStamp | undefined): BuildStamp | undefined {
+  const carried = shipped === undefined ? null : readBuildBanner(shipped);
+  return carried && source ? { ...source, id: carried.id, builtAt: carried.builtAt } : source;
+}
+
 function verifyShipped(shipped: string, built: string, shown: string): void {
   if (shipped !== lineFeeds(built)) throw new Error(BUILD_TEXT.verifyDiffers(shown));
   console.log(BUILD_TEXT.verified(shown));
@@ -101,8 +107,7 @@ export async function buildPage(options: PageBuildOptions): Promise<PageBuild> {
   const outfile = args.out ? path.resolve(args.out) : path.resolve(root, options.outfile ?? DEFAULT_OUTFILE);
   const shown = path.relative(process.cwd(), outfile) || outfile;
   const shipped = args.verify ? readShipped(outfile, shown) : undefined;
-  // the stamp's id and time differ every build, so verify builds with the stamp the shipped bundle carries
-  const stamp = (shipped && readBuildBanner(shipped)) || options.stamp;
+  const stamp = shippedStamp(shipped, options.stamp);
   const banner = bannerFor(stamp, credit, esbuild.banner?.js);
   const settings: BuildOptions = {
     absWorkingDir: root,
