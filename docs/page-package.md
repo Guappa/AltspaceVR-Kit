@@ -176,6 +176,35 @@ doesn't read (an id, `builtAt` and `compatibility`), and nothing when it carries
 The build script stops on `notesProblem(notes, version)`: notes missing for the version, not one-line texts, or more
 than a board holds (`NOTES_FIT`, or a world's own fit for a board of another size).
 
+## The build script
+
+`buildPage` in `altspacevr-kit/build` is a world's whole `page/build.mjs` around esbuild, which a world installs
+beside the kit (an optional peer dependency, so the world picks its version and the page bundle never carries it). It
+bundles `src/main.ts` into `../Assets/WebRoot/script.js` as an `iife` for `es2020` in UTF-8 with names kept, writes
+`buildBanner(stamp)` first when given a stamp (`credit: false` drops the credit line, and a world's own `banner.js`
+follows it), and writes an external source map beside the bundle, which never uploads.
+
+The bundle stays readable, so an error in a player's log names a line as written. Only when the readable build
+outgrows `minifyAboveBytes` (`MINIFY_ABOVE_BYTES`, 512 KiB, unless the world passes its own) does it build again
+minified: a readable page under that size loads in a moment on Quest at each join, and past it the smaller download
+and parse earn the harder log, which the source map then places. The build logs which it chose and the size.
+
+Two arguments of the build script are read: `--out <file>` builds into a scratch file instead of the shipped bundle,
+and `--verify` builds in memory and fails when the shipped bundle differs from what its source builds, the stamp's line
+aside. `esbuild` takes the world's own settings (`define`, `plugins`, `footer`, `tsconfig`, a different `target`):
+
+```js
+import { buildPage } from "altspacevr-kit/build";
+
+const stamp = { id, builtAt, compatibility: 1, version };
+await buildPage({
+  root: import.meta.dirname,
+  stamp,
+  minifyAboveBytes: 256 * 1024,
+  esbuild: { define: { BUILD_STAMP: JSON.stringify(stamp) } },
+});
+```
+
 ## Using it from a world
 
 `pageScreens` draws several HTML screens on one `asset_browser_world` texture. Keep one rectangle table for the

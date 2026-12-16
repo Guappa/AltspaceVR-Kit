@@ -146,6 +146,9 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
 - `src/text.ts` holds every sentence the kit writes, to a player or the console, but the maths', which
   `src/math/messages.ts` holds so math imports nothing outside math. Words a player reads that belong to a world come
   in as parameters.
+- `build/` is the Node-only page build a world's `build.mjs` calls (`altspacevr-kit/build`): `page.ts` wraps esbuild,
+  readable first and minified only past a size threshold, and `messages.ts` holds its sentences, kept out of `src/text.ts`
+  so no page bundle carries them.
 - `checks/` is what each world runs: `biome-base.jsonc`, `style-rules.ts` (each rule a function over files),
   `bundle-stamp.ts` (the optional report on a page bundle's build banner),
   `check-boot.mjs`, `jscpd.json`, `world-checks.yml` (a thin caller of the kit's reusable `.github/workflows/world-checks.yml`) and `world-words.json` (the genre words nothing
