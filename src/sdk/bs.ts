@@ -301,6 +301,8 @@ declare global {
       GetRoomInfo?(): Promise<RoomInfoReply>;
       // reaches a graph's On BullSchript Callback Received with this return id, on any object, with no object id needed
       SendToVisualScripting(returnId: string, data: unknown): Promise<void>;
+      // offers a website in the player's menu browser, after a dialog; resolves once passed on, not once opened
+      OpenPage(url: string): Promise<void>;
       // moves the local player, turned to `yaw` degrees, their own movement stopped when `stop` holds
       TeleportTo(position: Vector3, yaw: number, stop: boolean): Promise<void>;
       // pushes the local player, refused unless the world lets any script change physics
@@ -420,6 +422,49 @@ declare global {
       MovePosition(position: Vector3): Promise<void>;
       MoveRotation(rotation: Quaternion): Promise<void>;
     }
+
+    // windows, osx, linux, android, ios and visionOS urls; an empty url skips that platform
+    class AssetBundle extends Component {
+      constructor(
+        windowsUrl?: string,
+        osxUrl?: string,
+        linuxUrl?: string,
+        androidUrl?: string,
+        iosUrl?: string,
+        vosUrl?: string,
+        isScene?: boolean,
+        legacyShaderFix?: boolean,
+      );
+      windowsUrl: string;
+      androidUrl: string;
+      isScene: boolean;
+      legacyShaderFix: boolean;
+    }
+
+    // instantiates a prefab from a loaded bundle by its path, `*` for the bundle's first
+    class KitItem extends Component {
+      constructor(path?: string, resetTransform?: boolean);
+      path: string;
+      resetTransform: boolean;
+    }
+
+    interface SnippetContext {
+      element: HTMLElement;
+      name: string;
+      // the element's own object, placed from its attributes; destroyed with everything under it after unmount
+      root: GameObject;
+    }
+
+    interface SnippetHandlers {
+      mount(element: HTMLElement, context: SnippetContext): void | Promise<void>;
+      unmount?(element: HTMLElement, context: SnippetContext): void | Promise<void>;
+    }
+
+    const snippets: {
+      register(name: string, handlers: SnippetHandlers): void;
+      // in the page's script, on no docs page
+      isRegistered(name: string): boolean;
+    };
 
     class BoxCollider extends Component {
       constructor(options?: { isTrigger?: boolean; center?: Vector3; size?: Vector3 });
