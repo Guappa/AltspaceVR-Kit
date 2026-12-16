@@ -23,3 +23,17 @@ jobs:
       - run: npm run check
       # bs.ts and the values the kit relies on against the SDK version the skills are checked against, from its registry
       - run: npm run check:sdk-shape
+
+  attribution:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # The description goes in through the environment, never into the command, so its text can't run.
+      - run: node scripts/check-attribution.mjs "$BASE" "$HEAD"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}

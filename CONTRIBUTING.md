@@ -25,6 +25,9 @@ npm run check
 `npm run check` runs lint, typecheck, build, the boot check, unused-code and duplicate checks, the tests, `npm audit`
 and the skill checks. A pull request passes it, and its commits follow
 [Conventional Commits](https://www.conventionalcommits.org/) (`feat(ui): ...`, `fix(skills): ...`).
+Write them under your own name: the kit takes no AI attribution, so a commit an AI tool authored, a
+`Co-Authored-By` line naming one, or a "Generated with" line fails CI until it is reworded. Your agent may help; the
+credit is yours.
 
 A pull request that changes what creators or worlds get adds a line under `## [Unreleased]` in
 [CHANGELOG.md](CHANGELOG.md); releases are tagged in batches.
