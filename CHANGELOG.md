@@ -6,6 +6,13 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- `build-a-snippet`, a skill for building a snippet other creators place by its slug: the script that registers and
+  loads its bundle, buttons a snippet's panel can take presses on, shared state in someone else's world, a pop-up for
+  flat screens and VR, live votes and quizzes, the guide wall and info page, testing, hosting and cache busting, the tag
+  and README, and promo shots.
+
 ## [0.66.0] - 2026-12-16
 
 ### Added

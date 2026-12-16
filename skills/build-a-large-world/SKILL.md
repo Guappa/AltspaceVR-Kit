@@ -14,7 +14,8 @@ metadata:
   origin moves.
 - **Snippets** are ready-made features hosted on altvr.app (a video player, a leaderboard, a jukebox) added in Unity
   with no JavaScript; check for one before building the same feature. For the community Fire-V-Player (shared YouTube
-  playlists and karaoke), see [add-fire-v-player](../add-fire-v-player/SKILL.md).
+  playlists and karaoke), see [add-fire-v-player](../add-fire-v-player/SKILL.md). To build a snippet of your own for
+  other creators to place, see [build-a-snippet](../build-a-snippet/SKILL.md).
 - A large outdoor map still follows [build-a-low-poly-landscape](../build-a-low-poly-landscape/SKILL.md) and
   [keep-players-in-bounds](../keep-players-in-bounds/SKILL.md).
 

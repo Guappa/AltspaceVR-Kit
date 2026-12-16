@@ -19,6 +19,11 @@
     { "ask": "an outdoor landscape with hills and mesas" },
     { "ask": "the horizon looks cut off" }
   ],
+  "build-a-snippet": [
+    { "ask": "a snippet other creators drop into their own worlds by its slug" },
+    { "ask": "the buttons on my snippet's panel ignore the laser" },
+    { "ask": "publish my snippet's tag and README on altvr.app" }
+  ],
   "build-characters": [
     { "ask": "make a creature that walks around" },
     { "ask": "rig and animate a character" }
