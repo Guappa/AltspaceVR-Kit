@@ -6,6 +6,11 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Fixed
+
+- The kit's credit line in a built page script is plain ASCII, so a host serving it without a charset shows it as
+  written rather than as mojibake.
+
 ## [0.65.0] - 2026-12-15
 
 ### Added

@@ -168,7 +168,7 @@ export const TEXT = {
       `Host: ${name} (${uid}) is on a newer build of this world and has caught up with the game, so they run it and this player follows.`,
   },
   updates: {
-    kitCredit: (version: string, link: string): string => `/*! Built with AltspaceVR-Kit v${version} · ${link} */`,
+    kitCredit: (version: string, link: string): string => `/*! Built with AltspaceVR-Kit v${version} - ${link} */`,
     compatible: (buildId: string): string =>
       `Update: this world was updated (build ${buildId}) and the room can carry on with it, so this page plays on. A page never reloads itself, as the app would reload the whole space; rejoin the world to pick the update up.`,
     incompatible: (buildId: string): string =>

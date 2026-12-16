@@ -43,8 +43,14 @@ describe("the bundle's build stamp, an optional report before an upload", () => 
 
 describe("the kit's credit under the stamp", () => {
   const stamp = { id: "a1b2c3d", builtAt: 1000, compatibility: 1, version: "1.0.0" };
+
+  // a host that serves the bundle without a charset shows anything past ASCII as mojibake
+  it("writes the stamp and credit in plain ASCII", () => {
+    assert.match(buildBanner(stamp), /^[\x20-\x7E\n]*$/);
+  });
+
   const kit = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-  const credit = `/*! Built with AltspaceVR-Kit v${kit.version} · github.com/Guappa/AltspaceVR-Kit */`;
+  const credit = `/*! Built with AltspaceVR-Kit v${kit.version} - github.com/Guappa/AltspaceVR-Kit */`;
   const minified = async (banner: string): Promise<string> => {
     const entry = bundle("entry.js", "export const greeting = () => console.log('hi');\n");
     const result = await build({

@@ -141,7 +141,7 @@ only once it has heard the game it would carry on, and only if it is the build t
 write an announcement, so one newer than the live build goes to the back of the line of hosts. Every interval and limit is a parameter with a named default.
 
 Under the stamp, `buildBanner` adds one line crediting the kit, its version and repository read from the installed
-kit's `package.json`: `/*! Built with AltspaceVR-Kit v<version> · github.com/Guappa/AltspaceVR-Kit */`. It is a legal
+kit's `package.json`: `/*! Built with AltspaceVR-Kit v<version> - github.com/Guappa/AltspaceVR-Kit */`. It is a legal
 comment, so a minifier keeps it, and the stamp stays the first line every reader takes. A world that wants no credit
 builds with `buildBanner(stamp, { credit: false })`.
 
