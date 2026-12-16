@@ -1,6 +1,6 @@
 ---
 name: make-sounds
-description: "Use when a world needs sound effects (footsteps, doors, hits), music, voices or ambience: generating them with ElevenLabs and sending numbered previews, levels and loudness (music too loud), replacing or importing a sound, import settings and what playback costs on Quest; rolloff curves, a world's own mixer (ducking, snapshots per area), variation pools, voice priority, ambience beds and sounds players can locate."
+description: "Use when a world needs sound effects (footsteps, doors, hits), music, voices or ambience: generating them with ElevenLabs and sending numbered previews, levels and loudness (music too loud), replacing or importing a sound, import settings and what playback costs on Quest; rolloff curves, a world's own mixer (ducking, snapshots per area), variation pools, voice priority, ambience beds and sounds players can locate. Also when players hear different random sounds for the same event."
 metadata:
   category: "sound"
   sdk-checked: "4.0.46"
@@ -109,9 +109,10 @@ playing at once.
   index with `PlayOneShot`: a source that plays when its object switches on also plays for every object left on at load.
 - A sound heard over and over (footsteps, impacts, pickups) is a pool of takes in the source's clips, played round-robin
   or at random without the same take twice in a row, with a small random pitch and volume change on each play (a few
-  percent) set from the page on the BS Audio Source
+  percent) set by the graph for scene cues or the page for game decisions on the BS Audio Source
   ([audio](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/audio.md)) before it plays; voice keeps
-  its pitch.
+  its pitch. A random roll on each copy differs per player: when everyone must hear the same take, roll once and sync
+  that choice with the event, then have each copy play it.
 - Sounds placed where things happen (hits across a field) come from a few positioned sources the page moves. The SDK has
   no call that plays several at once, so the kit's `soundPool` (`altspacevr-kit/sdk`) gathers the sounds asked for in
   one turn of the page: a clip asked for twice side by side plays once, a turn never plays more than the pool holds,

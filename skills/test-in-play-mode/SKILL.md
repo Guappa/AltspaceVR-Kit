@@ -1,6 +1,6 @@
 ---
 name: test-in-play-mode
-description: "Use when testing a world in the Unity editor's Play mode: the page running in the editor, Visual Scripting graphs, scene checks (the kit's scene report, a kit rules check, accepting a finding) and what Play mode can't show. For the real app see test-in-the-app; for several players see test-multiplayer-locally."
+description: "Use when testing a world in the Unity editor's Play mode: the page running in the editor, Visual Scripting graphs, scene checks (the kit's scene report, a kit rules check, accepting a finding), a one-click playground to tune movement feel and what Play mode can't show. For the real app see test-in-the-app; for several players see test-multiplayer-locally."
 metadata:
   category: "testing"
   sdk-checked: "4.0.46"
@@ -50,6 +50,10 @@ metadata:
   the hook-ups, then Stamp Scene Build, then `npm run build`, in that order, every time.
 - A new page build restarts the run in the local room on its first load, wiping a seeded game. Play once to let the build
   settle, stop, seed, and play again.
+- For feel-based mechanics, give the world a one-click playground editor menu item: enter Play mode, apply the required
+  state or season, and put the player in the surface's middle with room to move. Hand-tuning there is faster and more
+  reliable than noisy automated distance tests. Editor Play mode cannot steer mounts, so vehicle feel still needs the
+  app ([testing in Play mode](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md)).
 - To test a trigger zone or a teleporter without a headset, move the player's rig root (the top parent of
   `Camera.main`; [testing in Play mode](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md) describes the player), not the tagged body: a teleport moves the rig, so a body moved on its own keeps its
   offset and lands that far from the destination.

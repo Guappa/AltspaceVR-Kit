@@ -78,6 +78,15 @@ const ASKS: { prompt: string; feature: string | null; skill: string }[] = [
   { prompt: "my generator overwrote my change", feature: null, skill: "generate-geometry" },
   { prompt: "the generator undid my edit", feature: null, skill: "generate-geometry" },
   { prompt: "stop the generator replacing hand edits", feature: null, skill: "generate-geometry" },
+  { prompt: "patchy shading after taking an object out of the bake", feature: null, skill: "light-a-world" },
+  { prompt: "a mount rises every step", feature: null, skill: "make-grabbables-and-seats" },
+  { prompt: "hidden mount Animators spam warnings", feature: null, skill: "make-grabbables-and-seats" },
+  { prompt: "vehicles slide on low-grip surfaces", feature: null, skill: "make-grabbables-and-seats" },
+  { prompt: "an editor check changes model imports", feature: null, skill: "drive-unity-with-mcp" },
+  { prompt: "GetComponent returns null but AddComponent never runs", feature: null, skill: "drive-unity-with-mcp" },
+  { prompt: "players hear different random sounds for the same event", feature: null, skill: "make-sounds" },
+  { prompt: "a nameplate that resizes to its text", feature: null, skill: "write-the-page-script" },
+  { prompt: "a one-click Play-mode playground to tune movement feel", feature: null, skill: "test-in-play-mode" },
 ];
 
 describe("the prompt hook offers the kit's own solution", () => {

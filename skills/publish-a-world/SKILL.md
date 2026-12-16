@@ -19,12 +19,10 @@ worlds start Private; changing who can join is done on altvr.app and is the user
   are listed; leaving early drops the rest.
 - The host caches a missing file's 404 for a while (the SDK's [troubleshooting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/troubleshooting.md) page says how long; the page and script are never cached): check an upload only after it has finished, and with a query on the address (the kit's `pageFile` adds a `visit` one, so the game never reads a plain
   address).
-- The build checklist ([builder](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/builder.md)) is
-  the source of truth before any build; fix what it lists. It runs from code too:
-  `BS.SDKEditor.BuildChecks.BuildChecklist.Run(scenePath, null, forBuild)` (null targets for the default platforms;
-  measured on SDK 4.0.44) returns a `BuildChecklistResult` (`Issues`, `Blockers`, `Summary`, which reads "All checks
-  passed"); read the method in the installed SDK after an SDK update. Run it on the saved world scene after every scene change or Build Scene, before reporting work done or
-  committing it, and before a build.
+- The [build checklist](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/builder.md#the-build-checklist)
+  is the source of truth before any build; fix what it lists. For a call from code, read the installed SDK's method
+  signature rather than copying one between versions. Run it on the saved world scene after every scene change or
+  Build Scene, before reporting work done or committing it, and before a build.
 - A Builder build can leave the editor's quality settings stripped: only the PC level, no Mobile level for Android and
   no per-platform defaults. The Setup panel then warns "doesn't render with URP everywhere" (Android: no active quality
   level), and the next project save writes the stripped copy over `ProjectSettings/QualitySettings.asset`. The file on

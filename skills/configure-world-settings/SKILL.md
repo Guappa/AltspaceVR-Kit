@@ -23,19 +23,25 @@ them. Read Settings before building something a setting already does.
 - **Surfaces players cross (ice, mud):** the SDK has no friction setting, so a surface changes how hard players push off
   and how fast they walk (walking acceleration and speed, the SDK raising acceleration to its floor:
   [Every Setting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/settings/all-settings.md)). A surface that
-  stays put is a Settings Zone; a zone stays as it was published, so one that comes and goes in play (a pond that
-  freezes at night) is a trigger zone whose graph runs **Set Player Physics** (BS > Player > Physics) when the local
-  player enters and **Clear Player Physics** as they leave, which puts the world's own values back
+  needs only fixed regional physics uses a Settings Zone. Surface contact, including a pond that freezes at night,
+  uses a graph's underfoot test to run **Set Player Physics** on contact and
+  **Clear Player Physics** on leaving, which puts the world's own values back. A trigger can narrow the search,
+  but never decides contact: its volume reaches onto banks where the player stands on ordinary ground
   ([Player Physics, Visual Scripting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/settings/player-physics.md#visual-scripting)). The page decides when the
-  surface is on (the season, a game rule) and tells the graph. It needs Scripts may change physics set to Any script.
+  surface is on (the season, a game rule) and tells the graph. Keep the underfoot test, grip value and glide-sound
+  unit shared by players and vehicles. In Play mode, apply the state or season that enables the surface before
+  testing the graph. It needs Scripts may change physics set to Any script.
 - Ice that glides: lower acceleration alone makes ice slow to start, not slippery to stop. The glide runs in a graph
-  on each player's own machine: every physics step it measures the local player and, once they let go of the stick
-  on the ice, pushes a velocity change (Add Player Force) along the way they moved, easing out to nothing over about
+  on each player's own machine, proven in the app: every physics step it measures the local player and, once they let
+  go of the stick on the ice, pushes a velocity change with **Add Force To Player**
+  ([Visual Scripting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md)) along the way they moved, easing out to nothing over about
   1.5 s, and ends at once when they steer, jump, sit or leave the ice. A page measuring the pose stream and pushing over
   the bridge acts frames late, so its push reads as the player pushing off again. The page only tells the graph when a
   glide is allowed (the ice is on, the player isn't seated). It needs Scripts may change physics set to Any script
   ([World Settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/settings/overview.md#scripts-may-change-physics)). Keep the glide short: being moved without
   steering is a comfort cost ([design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md)).
+- When glide speed comes from head motion, ignore a frame whose displacement exceeds a teleport-distance threshold:
+  a teleport otherwise reads as huge speed. Reset the sampled position and restart the glide from rest.
 - **Scripts may move players** must be on for any page that calls `TeleportTo` (a lift's carry included); the
   anti-cheat page recommends turning it off when nothing needs it.
 - **Settings from the page:** change one with `SetSomeSettings`, which leaves the rest alone, rather than a second

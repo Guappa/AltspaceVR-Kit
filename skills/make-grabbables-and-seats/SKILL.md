@@ -1,6 +1,6 @@
 ---
 name: make-grabbables-and-seats
-description: "Use when adding objects players pick up and throw, seats they sit in, or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph, a steering wheel the rider grabs and turns, and the page's rider lock and controls. Asked as: a horse to ride, custom buttons to steer a cart, steer with a wheel."
+description: "Use when adding objects players pick up and throw, seats they sit in, or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph, a steering wheel the rider grabs and turns, and the page's rider lock and controls. Also a mount that rises every step, hidden Animators spamming warnings, and vehicles sliding on low-grip surfaces. Asked as: a horse to ride, custom buttons to steer a cart, steer with a wheel."
 metadata:
   category: "interaction"
   sdk-checked: "4.0.46"
@@ -126,6 +126,8 @@ wobbles, and pays a bridge round trip for every force.
 - A click target is a child collider on the clickable layer; the page hears its `click` and calls `mounts.ride(i)`.
 - A home marker is an empty object where the mount lives. The graph reads it, so moving the stable moves the home with
   no page change.
+- Snap to the ground once at placement: start the downward ray inside the feet and ignore the mount's own colliders.
+  Repeating a snap whose ray hits the mount itself lifts it every step.
 - The visual child carries the Animator: a `Speed` float through a blend tree from standing to walking to running.
 
 ### The drive graph
@@ -184,11 +186,16 @@ with the Builder's checklist on
   circle it turns at walking speed, and grip (metres a second squared) the most sideways pull it takes: the grip cap
   comes last, so at speed the rate falls as grip / speed, speed × yaw rate never passes grip and a galloping mount
   can't spin out.
+- On low-grip surfaces, reuse the player's underfoot test, grip value and glide-sound unit
+  ([configure-world-settings](../configure-world-settings/SKILL.md), Surfaces players cross), with the vehicle's own
+  braking scale; keep the response in the drive graph.
 - Jump: on `jump` turning 1, a short ray down checks the ground and a cooldown stops a second jump in the air; then one
   upward velocity change (AddForce, VelocityChange). Never write the whole velocity, which throws away the speed the
   body had ([physics](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/physics.md)).
 - Riderless and owned: brake the horizontal velocity to nothing, so a mount whose rider's app closed doesn't coast on
   across the world for whoever inherits it.
+- Never set linear or angular velocity on a kinematic body; guard velocity writes, including braking and going home,
+  with a dynamic-body check ([physics](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/physics.md)).
 - `home`: first check the seat is empty (a trigger volume around it counting players in with On Trigger Enter and out
   with On Trigger Exit) and do nothing while anyone sits or when already there; then Take Ownership, zero both
   velocities, MovePosition and MoveRotation to the home marker. The page sends it only with nobody aboard, since a
@@ -199,7 +206,8 @@ with the Builder's checklist on
   speed to read, and motion read this way keeps a mount pushing against a wall from galloping in place. Ease it on
   every copy, the owner's too, over a few frames, and cap it no lower than the sprint speed: a kinematic copy moves in
   the steps its updates bring, so the raw number jumps frame to frame, and a cap under the sprint clips the top gait,
-  and either flickers the blend tree between gaits.
+  and either flickers the blend tree between gaits. Write Animator values only while the visual is shown and the
+  Animator enabled; writing to hidden or disabled Animators fills the app's log with warnings every frame.
   Match each clip's stride to the speed it plays at ([build-characters](../build-characters/SKILL.md)).
 - Sound: hoof, wheel or engine loops play on awake and loop from load, and the graph eases only their volume and pitch
   from the same eased speed, silent at a standstill. That is what has been shown to work in the app; we recommend it
@@ -337,10 +345,10 @@ const wheels = wireSteeringWheels({ mounts, wheels: [{ mount: 0, wheel: cartWhee
 
 ### Testing
 
-- Test the ride in Play mode with the desktop keys, which the page sends, and the graph's controller read with the
-  headset's controllers in the app
-  ([testing in Play mode](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md),
-  [test-in-play-mode](../test-in-play-mode/SKILL.md), [test-in-the-app](../test-in-the-app/SKILL.md)).
+- In Play mode, check the desktop keys reach the graph as intents; test steering and ride feel in the app on desktop
+  and with the headset's controllers. For the editor's limits and a playground for tuning player movement, see
+  [testing in Play mode](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md),
+  [test-in-play-mode](../test-in-play-mode/SKILL.md), [test-in-the-app](../test-in-the-app/SKILL.md).
 - With two players ([test-multiplayer-locally](../test-multiplayer-locally/SKILL.md)): both click one mount at once,
   the rider leaves mid-ride, a third joins while it moves, and the mount goes home only after the idle time.
 

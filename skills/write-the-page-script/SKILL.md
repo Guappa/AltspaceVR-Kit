@@ -1,6 +1,6 @@
 ---
 name: write-the-page-script
-description: "Use when writing a world's page script (index.html / script.js, the BS API) and anything players press, read or share through it: shared state packed into small records, late joiners seeing the game as it is now, a game that resets when the room was empty, players on different versions of the page in one room, timed events and countdowns everyone sees at once, a hello when someone joins, trigger zones and player controls; menus, buttons, settings panels with sliders, on and off switches, floating panels, spot menus that face players, radial menu buttons, cards of choices that open and close, headings, a shop with items to buy, showing what the player is holding, scoreboards and info boards with live numbers and text that fits (long names, painted frames, web page boards with rows of cards), menus in the world's own colours, words in the player's language, and what the page can reach."
+description: "Use when writing a world's page script (index.html / script.js, the BS API) and anything players press, read or share through it: shared state packed into small records, late joiners seeing the game as it is now, a game that resets when the room was empty, players on different versions of the page in one room, timed events and countdowns everyone sees at once, a hello when someone joins, trigger zones and player controls; menus, buttons, settings panels with sliders, on and off switches, floating panels, spot menus that face players, radial menu buttons, cards of choices that open and close, headings, a shop with items to buy, showing what the player is holding, scoreboards and info boards with live numbers and text that fits (long names, painted frames, web page boards with rows of cards), a nameplate that resizes to its text, menus in the world's own colours, words in the player's language, and what the page can reach."
 metadata:
   category: "page"
   sdk-checked: "4.0.46"
@@ -132,19 +132,20 @@ metadata:
   `SetActive`, but never a page-built UI panel: switching its object back on rebuilds its tree empty. Set its root
   element's `style.display` to `"none"` instead, which also takes it out of the pointer's reach.
 - A panel reads from behind its forward axis: turn its object to look away from the reader.
-- A panel's words are sized in its own pixels: for bigger words on the same face (a billboard read from across a field),
-  give the panel fewer pixels and scale its object up by the same factor so it still covers the face.
-- Size text and buttons by the angle they fill where they are read, not by their size on the face: take the farthest a
-  reader stands and still uses the panel (for a menu, the edge of its zone) and scale from the legibility floor at arm's
-  length by the ratio of the distances, so the far reader sees what the near one does
-  ([Meta's typography](https://developers.meta.com/horizon/design/styles_typography/) gives that floor in its own
-  pixels). Hit targets follow the same rule ([design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md)).
+- A panel's words use its own pixels: for bigger words on the same face, reduce its pixels and scale its object up equally.
+- Size text and buttons for the farthest reader (a menu's zone edge): scale the arm's-length legibility floor by the
+  ratio of reading distances ([Meta's typography](https://developers.meta.com/horizon/design/styles_typography/)).
+  Hit targets follow that rule too ([design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md)).
 - A press goes to the nearest UI or Menu collider under the pointer (no other layer takes clicks), so a panel laid over a clickable prop must sit in front of the prop's own clickable collider: a box collider round a notice board reaches past its face and takes every press.
   Stop such a collider at the face, behind the panel, and check with a ray from where a player stands.
-- Page panels appear only once the page has loaded, well after the scene (about 20 s in Play mode). Anything that doesn't
-  change (rules, a sign, the paper behind live text) is a painted texture on the model, shown the moment the world loads;
-  only live text goes in a panel, laid over that face with a clear background. Paint the face from the generator with
-  Pillow, reading any number the game decides (a break's length) from the page's own constant so the two can't drift.
+- Page panels wait for the page to load. Fixed words (rules, a sign) are painted on the model and show on arrival;
+  live words use a panel over that face or scene-built text below. Paint with Pillow, taking game values from the page's
+  own constants so the two agree.
+- A label or nameplate that fits its text is scene-built BSText with the SDK's Y-axis Billboard and a 9-slice SpriteRenderer plaque
+  using a BS/Mobile unlit cutout material ([rendering](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md),
+  [special components](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/special.md)). The page supplies
+  text; on text changes alone, a graph resizes the plaque from TMP's preferred width plus padding. The graph fades the
+  label by distance and hides it by state, for example while its object is ridden or in use.
 - Panel styles: a two-value `padding` shorthand (`"64px 72px"`) isn't applied, so set each side. A column of text that
   overflows its panel squeezes its lines into each other: give text `flexShrink: 0` and fit the words to the space.
 - A panel picture (a card's `image`, a `backgroundImage`) never comes from the world's `Resources` folder: `res:` loads
@@ -239,10 +240,9 @@ metadata:
   This is the asynchronous Unity component bridge, not `GetComponent(BS.CT...)`. Await its calls: `SetBool(name, value)`
   and `SetTrigger(name)` drive controller transitions; `Play(stateName, layer, normalizedTime)`, `CrossFade` and `SetSpeed`
   control states and playback directly. State names refer to controller states, not arbitrary imported clip names.
-  One model holds all the states; a separate model per clip is unnecessary. Check the needed members in the kit's
-  capability report before calling them. A handle can be null; Animator calls require an enabled, initialized component,
-  a controller and a parameter of the expected name and type. Keep the model active so it initializes before the page
-  (objects switched off at load, above).
+  One model holds all states. Check the kit's capability report: handles can be null, and calls need an enabled,
+  initialized Animator, its controller and the right parameter name and type; keep the model active so it initializes
+  before the page (objects switched off at load, above).
 - The page sends changes in intent, such as whether a zone is occupied, rather than timing clip swaps; how the
   controller carries a change (durations, exits, reversals) is in
   [build-game-props-and-effects](../build-game-props-and-effects/SKILL.md), State changes.
@@ -501,6 +501,7 @@ The SDK's own pages are the source of truth for component fields, limits and API
 - [javascript-api/user-multiplayer.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/user-multiplayer.md)
 - [browser/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/browser/overview.md)
 - [components/special.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/special.md)
+- [components/rendering.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md)
 - [visual-scripting/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md)
 - [visual-scripting/javascript.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/javascript.md)
 - [building-in-unity/tags.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/tags.md)
