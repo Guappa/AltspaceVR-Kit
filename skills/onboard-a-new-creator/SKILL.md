@@ -77,8 +77,10 @@ Keep an existing working bridge unless a required step needs a different capabil
 Try the Kit on a disposable working copy first. Keep the existing Unity and SDK pins, assets, scene, page entry point,
 and per-project AI connection. Compare the template with the project's agent instructions and merge what applies
 instead of replacing those instructions, the package manifest, or ProjectSettings. Add the page dependency and sync
-the skills without replacing the existing page build. Review the diff before adding the optional Unity tools. Open
-the copy in its existing editor version, check the scene and bridge target, then run the saved-scene checklist.
+the skills without replacing the existing page build. Review the diff before adding the optional Unity tools.
+Before adding the kit's Unity package, delete any old copies of the kit's editor scripts already in the project:
+keeping both causes CS0436 type conflicts and duplicate menu items. Open the copy in its existing editor version,
+check the scene and bridge target, then run the saved-scene checklist.
 
 ## First-run check
 

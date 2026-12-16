@@ -140,10 +140,18 @@ with two owners. Give each object one, once:
   `EditorPrefs.SetBool(GeneratorLedger.AgentRunPreference, true)` around its runs, and batch mode needs nothing: the run
   logs `GENERATOR STOPPED` with the changes instead of opening the dialog, which is only for a person's own menu run.
   On that stop, **the agent asks the human in chat**, lists the changes and offers three choices, never answering for
-  them or recording a new baseline to get past it: **Undo it** (rerun with `acceptOverwrite: true` for that run),
-  **Make it part of the generator** (move the change into its table, overrides file or parameters, then rerun so the
-  output matches), or **Exclude it** (`GeneratorLedger.Exclude(name, path, reason)`). A generator's find-or-create and
-  its deletes skip paths where `GeneratorLedger.IsExcluded(name, path)` holds, children included.
+  them or recording a new baseline to get past it: **Undo it** calls `GeneratorLedger.Undo(name, root)` then reruns;
+  **Make it part of the generator** calls `GeneratorLedger.Adopt(name, root)` to capture the hand edit, then moves it
+  into the generator's table, overrides file or parameters and reruns; **Exclude it** calls
+  `GeneratorLedger.Exclude(name, root, path, reason)` for each object to keep (restore a deleted object first).
+  Undo and Adopt queue the expected result, including absence: the next Guard clears those objects so find-or-create
+  rebuilds them, and Record verifies the output. Reacquire or create the root after Guard if it was cleared too.
+  Excluded subtrees move to hidden holders during a run; Record returns the originals, replacing generated copies,
+  and checks their fingerprints. After an interrupted run, the next Guard restores them before checking; missing
+  parents return as transform containers for the generator to rebuild. Excluding the whole root skips its generator.
+  Generators may skip excluded paths with `GeneratorLedger.IsExcluded(name, path)`, children included.
+  **Any Record error goes back to the human**, even though
+  Record still saves the scene's current fingerprints as the baseline; never report that rerun as successful.
 - **A generator that keeps running beside hand work** takes the hand intent as input: exclusion volumes it reads, a
   layout or overrides file it applies again, painted masks. Running it changes only its own subtree.
 - **Checks run on the scene as committed**, so they catch a bad hand edit as well as a bad run, and never run a
