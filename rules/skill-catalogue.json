@@ -17,6 +17,10 @@
       "description": "Use when making an outdoor world or landscape: big simple faces, mesas, paths and props for detail, and the sky, fog, far scenery, far clipping plane and shadows outdoors; mesh ground or Terrain, scatter budgets, impostors and wayfinding (landmarks, paths and light that lead the eye). Also when the horizon looks cut off or empty."
     },
     {
+      "name": "build-a-snippet",
+      "description": "Use when building a snippet: a ready-made feature other creators drop into their own worlds by its slug on altvr.app (a <bs-snippet> tag), not a feature of one world. Covers the snippet's script and asset bundle, its tag settings and gizmos, hosting the script and bundles and cache busting, buttons in a snippet's 3D panel that ignore the laser or mouse, a panel that vanishes for good, admin tools, live votes and quizzes, a pop-up that follows the player, a guide wall and info page, a demo world, testing, releasing, the snippet's README and tag description, and promo screenshots."
+    },
+    {
       "name": "build-characters",
       "description": "Use when making a character or creature: modelling, rigging, poses, animation, colliders a hand stops at, skinning and animation cost, and checking it against its reference. Asked as: a creature that walks around, an NPC, a pet."
     },
@@ -221,6 +225,18 @@
     {
       "ask": "the horizon looks cut off",
       "skill": "build-a-low-poly-landscape"
+    },
+    {
+      "ask": "a snippet other creators drop into their own worlds by its slug",
+      "skill": "build-a-snippet"
+    },
+    {
+      "ask": "the buttons on my snippet's panel ignore the laser",
+      "skill": "build-a-snippet"
+    },
+    {
+      "ask": "publish my snippet's tag and README on altvr.app",
+      "skill": "build-a-snippet"
     },
     {
       "ask": "make a creature that walks around",
