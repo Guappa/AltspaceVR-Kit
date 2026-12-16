@@ -6,6 +6,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.67.0] - 2026-12-16
+
 ### Added
 
 - `build-a-snippet`, a skill for building a snippet other creators place by its slug: the script that registers and
