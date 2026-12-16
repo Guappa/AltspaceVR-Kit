@@ -12,6 +12,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   loads its bundle, buttons a snippet's panel can take presses on, shared state in someone else's world, a pop-up for
   flat screens and VR, live votes and quizzes, the guide wall and info page, testing, hosting and cache busting, the tag
   and README, and promo shots.
+- SDK typings for snippets and bundles: `BS.snippets` (`register`, `isRegistered`), `BS.AssetBundle`, `BS.KitItem` and
+  `Scene#OpenPage`.
 
 ## [0.66.0] - 2026-12-16
 

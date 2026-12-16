@@ -12,8 +12,8 @@ metadata:
 A snippet is a feature hosted once and placed by many creators: they add **BS > Snippet** with its slug, or paste its
 `<bs-snippet>` tag into their `index.html`, and its script and bundle load from your host
 ([snippets.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/snippets.md)). Everything
-here was learned shipping two snippets: a locator that shows players where they are in world space, and a live voting
-and quiz system with an admin panel. A world's own features belong in
+here comes from shipped snippets, from a small helper to a live vote with an admin panel. A world's own features
+belong in
 [write-the-page-script](../write-the-page-script/SKILL.md); use a snippet when the same feature should drop into worlds
 you don't own.
 
@@ -59,9 +59,9 @@ you don't own.
   tries UI panels before 3D colliders and passes through triggers (measured on SDK 4.0.45). What works: one invisible
   `BS.UIPanel` over the 3D controls, holding transparent absolutely placed `BS.UIKitButton`s, one per 3D button, whose
   presses the script handles ([ui-kit.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/ui-kit.md)).
-  A panel per button broke hover on a flat screen.
+  Keep it to one panel: a panel per button loses hover on a flat screen.
 - **Never deactivate an object holding a script-built `BS.UIPanel`, or its parent.** Its UI tree is destroyed for good
-  (measured on SDK 4.0.45); it broke voting at a live event. Scale it to 0 to hide it, or destroy and rebuild it.
+  (measured on SDK 4.0.45), and every button on it stops answering. Scale it to 0 to hide it, or destroy and rebuild it.
 - A clickable solid collider on the UI layer needs its own kinematic Rigidbody
   ([layers.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)).
 - A grab takes the first collider a small sphere around the hand finds, not the nearest (measured on SDK 4.0.45): keep
@@ -119,10 +119,13 @@ The rules for any page's shared state are in [share-state-and-sessions](../share
 
 ## A live vote or quiz
 
-- Store an end time, never a countdown; each client computes what is left, corrected by an offset learned from server
-  times.
-- Close without an owner: when time is up an admin closes at once, and anyone else waits a random few seconds and closes
-  only if nobody has. Close it even if the admin has moved to another tab.
+- Store an end time, never a countdown; each client computes what is left on a clock every player agrees on, never the
+  device's ([share-state-and-sessions](../share-state-and-sessions/SKILL.md)).
+- One page closes it when time is up, so it closes once even after the admin leaves or moves to another tab. The kit
+  has this: shared events record which page decides, and `timesSharedEvent` (`altspacevr-kit/net`) keeps that page
+  deciding while it is here and hands over to the host when it leaves; see
+  [write-the-page-script](../write-the-page-script/SKILL.md). Every page racing after a random delay closes some
+  questions twice.
 - A late joiner gets a pop-up only for a question still open, with the time left. One who arrives while results are
   showing gets nothing until the next question: keep, in memory, the ids of questions this client saw open.
 - Show players their press landed: "Vote received", then "Waiting for results" with a spinner. Results bars grow with an
@@ -134,7 +137,7 @@ The rules for any page's shared state are in [share-state-and-sessions](../share
 ## The guide wall and info page
 
 - Keep one source for the guide: an array of `{ heading, body }` sections in the script between marker comments, read
-  by both the info tab and the editor script that writes the wall. Sections that served: what it's for, how to use it,
+  by both the info tab and the editor script that writes the wall. Sections a placing creator needs: what it's for, how to use it,
   the main features, keeping your data, settings, adding it to your world (the slug, or the tag from
   `https://altvr.app/api/snippets/<slug>`), and every tag setting with its values and default.
 - A world canvas gets raycasters added unless it has a BoxCollider, so bake the guide wall into a picture (a quad and a
@@ -155,10 +158,7 @@ The rules for any page's shared state are in [share-state-and-sessions](../share
    [test-multiplayer-locally](../test-multiplayer-locally/SKILL.md).
 3. **In the app**, on a flat screen and in a headset ([test-in-the-app](../test-in-the-app/SKILL.md)). The page's console
    reaches the app's log: check which script version actually ran.
-4. When menu items are closed to the agent, a small `[InitializeOnLoad]` editor hook that polls a command file under
-   `Temp/` (in edit mode and in Play) lets it run builds, state writes, clicks and camera shots and log the results
-   ([drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md)).
-5. Before saying fixed or live, check the behaviour, not only that the file was served, and say what wasn't tried in the
+4. Before saying fixed or live, check the behaviour, not only that the file was served, and say what wasn't tried in the
    app.
 
 ## Release
