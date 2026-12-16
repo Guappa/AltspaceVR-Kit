@@ -1,6 +1,6 @@
 ---
 name: generate-geometry
-description: "Use when building a world's shell, rooms, stairs or terrain from code, or setting up stair and step colliders players walk (players trip on the stairs or bump their heads on a spiral stair): generated meshes, lightmap UVs on a rebuilt mesh (blade-shaped scratches across it), welded built-in forms, a generated skeleton with props as assets, texture families and trim sheets, and depth offset for printed marks."
+description: "Use when building a world's shell, rooms, stairs or terrain from code, or setting up stair and step colliders players walk (players trip on the stairs or bump their heads on a spiral stair): generated meshes, lightmap UVs on a rebuilt mesh (blade-shaped scratches across it), welded built-in forms, a generated skeleton with props as assets, texture families and trim sheets, and depth offset for printed marks. Also when a generator overwrote a change, undid an edit, or needs to stop replacing hand edits."
 metadata:
   category: "world"
   sdk-checked: "4.0.46"
@@ -132,6 +132,18 @@ with two owners. Give each object one, once:
 - **Each generator writes only under its own named root**, marks what it creates, deletes only marked objects there, and
   is idempotent: find or create by name, the same input gives the same output and an unchanged diff. Run it only to
   create something new or to re-derive data from changed geometry, never "to be safe".
+- **Guard every run against hand edits** with `AltspaceVRKit.Generators.GeneratorLedger`: call
+  `if (!GeneratorLedger.Guard(name, root)) return;` before writing and `GeneratorLedger.Record(name, root)` after a
+  successful run, with the scene and generated assets saved. Commit `ProjectSettings/AltspaceVRKitGenerators/<name>.json`.
+  The ledger fingerprints each object under the root (transform, components, its meshes and materials), so a run stops
+  on anything edited, added or deleted by hand since the last one. An agent sets
+  `EditorPrefs.SetBool(GeneratorLedger.AgentRunPreference, true)` around its runs, and batch mode needs nothing: the run
+  logs `GENERATOR STOPPED` with the changes instead of opening the dialog, which is only for a person's own menu run.
+  On that stop, **the agent asks the human in chat**, lists the changes and offers three choices, never answering for
+  them or recording a new baseline to get past it: **Undo it** (rerun with `acceptOverwrite: true` for that run),
+  **Make it part of the generator** (move the change into its table, overrides file or parameters, then rerun so the
+  output matches), or **Exclude it** (`GeneratorLedger.Exclude(name, path, reason)`). A generator's find-or-create and
+  its deletes skip paths where `GeneratorLedger.IsExcluded(name, path)` holds, children included.
 - **A generator that keeps running beside hand work** takes the hand intent as input: exclusion volumes it reads, a
   layout or overrides file it applies again, painted masks. Running it changes only its own subtree.
 - **Checks run on the scene as committed**, so they catch a bad hand edit as well as a bad run, and never run a

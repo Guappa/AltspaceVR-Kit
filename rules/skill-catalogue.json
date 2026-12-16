@@ -62,7 +62,7 @@
     },
     {
       "name": "generate-geometry",
-      "description": "Use when building a world's shell, rooms, stairs or terrain from code, or setting up stair and step colliders players walk (players trip on the stairs or bump their heads on a spiral stair): generated meshes, lightmap UVs on a rebuilt mesh (blade-shaped scratches across it), welded built-in forms, a generated skeleton with props as assets, texture families and trim sheets, and depth offset for printed marks."
+      "description": "Use when building a world's shell, rooms, stairs or terrain from code, or setting up stair and step colliders players walk (players trip on the stairs or bump their heads on a spiral stair): generated meshes, lightmap UVs on a rebuilt mesh (blade-shaped scratches across it), welded built-in forms, a generated skeleton with props as assets, texture families and trim sheets, and depth offset for printed marks. Also when a generator overwrote a change, undid an edit, or needs to stop replacing hand edits."
     },
     {
       "name": "generate-models",
@@ -342,6 +342,18 @@
     },
     {
       "ask": "blade-shaped scratches across a generated mesh",
+      "skill": "generate-geometry"
+    },
+    {
+      "ask": "my generator overwrote my change",
+      "skill": "generate-geometry"
+    },
+    {
+      "ask": "the generator undid my edit",
+      "skill": "generate-geometry"
+    },
+    {
+      "ask": "stop the generator replacing hand edits",
       "skill": "generate-geometry"
     },
     {

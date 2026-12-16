@@ -70,7 +70,10 @@
     { "ask": "build the rooms and walls from code" },
     { "ask": "players trip on the stairs" },
     { "ask": "players bump their heads on the spiral stairs" },
-    { "ask": "blade-shaped scratches across a generated mesh" }
+    { "ask": "blade-shaped scratches across a generated mesh" },
+    { "ask": "my generator overwrote my change" },
+    { "ask": "the generator undid my edit" },
+    { "ask": "stop the generator replacing hand edits" }
   ],
   "generate-models": [
     { "ask": "generate a 3D model from a picture" },
