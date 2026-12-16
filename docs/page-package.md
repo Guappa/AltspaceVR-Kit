@@ -190,8 +190,10 @@ minified: a readable page under that size loads in a moment on Quest at each joi
 and parse earn the harder log, which the source map then places. The build logs which it chose and the size.
 
 Two arguments of the build script are read: `--out <file>` builds into a scratch file instead of the shipped bundle,
-and `--verify` builds in memory and fails when the shipped bundle differs from what its source builds, the stamp's line
-aside. `esbuild` takes the world's own settings (`define`, `plugins`, `footer`, `tsconfig`, a different `target`):
+and `--verify` builds in memory and fails when the shipped bundle differs from what its source builds. Verify builds
+with the stamp the shipped bundle's banner carries, in the banner and in any `define` whose value is
+`JSON.stringify(stamp)`, so unchanged source verifies whatever the clock. `esbuild` takes the world's own settings
+(`define`, `plugins`, `footer`, `tsconfig`, a different `target`):
 
 ```js
 import { buildPage } from "altspacevr-kit/build";

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { type BuildOptions, build, type OutputFile } from "esbuild";
-import { BUILD_BANNER, type BuildStamp, buildBanner } from "../src/net/builds.ts";
+import { type BuildStamp, buildBanner, readBuildBanner } from "../src/net/builds.ts";
 import { BUILD_TEXT } from "./messages.ts";
 
 // a readable page under this loads in a moment on Quest at each join; past it minifying saves enough download and parse to pay for the harder log
@@ -62,15 +62,29 @@ async function bundle(settings: BuildOptions, minify: boolean): Promise<OutputFi
   return (await build({ ...settings, minify, write: false })).outputFiles ?? [];
 }
 
-// the stamp's id and time differ every build, and a checkout may turn line ends into CRLF
-function comparable(text: string): string {
-  const lines = text.replace(/\r\n/g, "\n");
-  return lines.startsWith(BUILD_BANNER) ? lines.slice(lines.indexOf("\n") + 1) : lines;
+// a checkout may turn line ends into CRLF
+const lineFeeds = (text: string): string => text.replace(/\r\n/g, "\n");
+
+function readShipped(outfile: string, shown: string): string {
+  if (!fs.existsSync(outfile)) throw new Error(BUILD_TEXT.verifyMissing(shown));
+  return lineFeeds(fs.readFileSync(outfile, "utf8"));
 }
 
-function verifyShipped(outfile: string, built: string, shown: string): void {
-  if (!fs.existsSync(outfile)) throw new Error(BUILD_TEXT.verifyMissing(shown));
-  if (comparable(fs.readFileSync(outfile, "utf8")) !== comparable(built)) throw new Error(BUILD_TEXT.verifyDiffers(shown));
+// a world's define may embed the stamp in code, so verify rebuilds it with the shipped stamp wherever the world put its own
+function restamped(
+  define: BuildOptions["define"],
+  from: BuildStamp | undefined,
+  to: BuildStamp | undefined,
+): BuildOptions["define"] {
+  if (!define || !from || !to) return define;
+  const fromText = JSON.stringify(from);
+  return Object.fromEntries(
+    Object.entries(define).map(([name, value]) => [name, value === fromText ? JSON.stringify(to) : value]),
+  );
+}
+
+function verifyShipped(shipped: string, built: string, shown: string): void {
+  if (shipped !== lineFeeds(built)) throw new Error(BUILD_TEXT.verifyDiffers(shown));
   console.log(BUILD_TEXT.verified(shown));
 }
 
@@ -84,9 +98,13 @@ function writeAll(files: readonly OutputFile[]): void {
 const kibibytes = (bytes: number): string => `${(bytes / 1024).toFixed(1)} KiB`;
 
 export async function buildPage(options: PageBuildOptions): Promise<PageBuild> {
-  const { root, stamp, credit = true, minifyAboveBytes = MINIFY_ABOVE_BYTES, esbuild = {} } = options;
+  const { root, credit = true, minifyAboveBytes = MINIFY_ABOVE_BYTES, esbuild = {} } = options;
   const args = readArguments(options.args ?? process.argv.slice(2));
   const outfile = args.out ? path.resolve(args.out) : path.resolve(root, options.outfile ?? DEFAULT_OUTFILE);
+  const shown = path.relative(process.cwd(), outfile) || outfile;
+  const shipped = args.verify ? readShipped(outfile, shown) : undefined;
+  // the stamp's id and time differ every build, so verify builds with the stamp the shipped bundle carries
+  const stamp = (shipped && readBuildBanner(shipped)) || options.stamp;
   const banner = bannerFor(stamp, credit, esbuild.banner?.js);
   const settings: BuildOptions = {
     absWorkingDir: root,
@@ -98,6 +116,7 @@ export async function buildPage(options: PageBuildOptions): Promise<PageBuild> {
     keepNames: true,
     logLevel: "warning",
     ...esbuild,
+    define: restamped(esbuild.define, options.stamp, stamp),
     entryPoints: [path.resolve(root, options.entry ?? DEFAULT_ENTRY)],
     outfile,
     // the map stays beside the bundle to place a minified error by hand; only script.js uploads
@@ -109,10 +128,9 @@ export async function buildPage(options: PageBuildOptions): Promise<PageBuild> {
   const minified = readableBytes > minifyAboveBytes;
   const files = minified ? await bundle(settings, true) : readable;
   const script = scriptOf(files, outfile);
-  const shown = path.relative(process.cwd(), outfile) || outfile;
   const result = { outfile, bytes: script.contents.byteLength, minified };
-  if (args.verify) {
-    verifyShipped(outfile, script.text, shown);
+  if (shipped !== undefined) {
+    verifyShipped(shipped, script.text, shown);
     return result;
   }
   writeAll(files);

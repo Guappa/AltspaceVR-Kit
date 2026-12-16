@@ -74,6 +74,22 @@ describe("buildPage, the kit's page build", () => {
     assert.equal(built(outfile), before, "verify writes nothing");
   });
 
+  it("verifies a bundle whose source reads the stamp through a define, whatever its stamp's id and time", async () => {
+    const stampRoot = path.join(root, "stamped");
+    fs.mkdirSync(path.join(stampRoot, "src"), { recursive: true });
+    fs.writeFileSync(
+      path.join(stampRoot, "src", "main.ts"),
+      "declare const BUILD_STAMP: { id: string };\nconsole.log(BUILD_STAMP.id);\n",
+    );
+    const stampedBuild = (buildStamp: typeof stamp, args: string[]): ReturnType<typeof buildPage> =>
+      buildPage({ root: stampRoot, stamp: buildStamp, args, esbuild: { define: { BUILD_STAMP: JSON.stringify(buildStamp) } } });
+    const outfile = scratch("stamped.js");
+    await stampedBuild(stamp, ["--out", outfile]);
+    assert.match(built(outfile), /a1b2c3d.*\n[\s\S]*a1b2c3d/, "the stamp sits in the code as well as the banner");
+    fs.writeFileSync(outfile, built(outfile).replace(/\n/g, "\r\n"));
+    await stampedBuild({ ...stamp, id: "e4f5a6b", builtAt: 2000 }, ["--out", outfile, "--verify"]);
+  });
+
   it("fails verify when the shipped bundle differs from its source, or is missing", async () => {
     const outfile = scratch("stale.js");
     await buildPage({ root, stamp, args: ["--out", outfile] });

@@ -7,7 +7,7 @@ export const BUILD_TEXT = {
   verifyMissing: (file: string): string =>
     `Verify: there is no page bundle at ${file} to compare with its source. Build the page (npm run build in page/), commit the bundle, then verify again.`,
   verifyDiffers: (file: string): string =>
-    `Verify: ${file} differs from what its source builds (the build stamp's line aside), so an upload would ship code the source no longer holds. Run npm run build in page/, commit the bundle, then upload.`,
+    `Verify: ${file} differs from what its source builds with the same build stamp, so an upload would ship code the source no longer holds. Run npm run build in page/, commit the bundle, then upload.`,
   noScript: (file: string): string =>
     `Build: esbuild produced no script for ${file}. Give buildPage an outfile (or --out) that names a .js file.`,
 };
