@@ -192,7 +192,8 @@ and parse earn the harder log, which the source map then places. The build logs 
 Two arguments of the build script are read: `--out <file>` builds into a scratch file instead of the shipped bundle,
 and `--verify` builds in memory and fails when the shipped bundle differs from what its source builds. Verify builds
 with the stamp the shipped bundle's banner carries, in the banner and in any `define` whose value is
-`JSON.stringify(stamp)`, so unchanged source verifies whatever the clock. `esbuild` takes the world's own settings
+`JSON.stringify(stamp)`, so unchanged source verifies whatever the clock. The stamp is written in one fixed
+property order wherever it lands, whatever order the world gave it in. `esbuild` takes the world's own settings
 (`define`, `plugins`, `footer`, `tsconfig`, a different `target`):
 
 ```js

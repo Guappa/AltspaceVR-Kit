@@ -90,6 +90,24 @@ describe("buildPage, the kit's page build", () => {
     await stampedBuild({ ...stamp, id: "e4f5a6b", builtAt: 2000 }, ["--out", outfile, "--verify"]);
   });
 
+  it("verifies a bundle whose stamp the world wrote in its own property order", async () => {
+    const stampRoot = path.join(root, "ordered");
+    fs.mkdirSync(path.join(stampRoot, "src"), { recursive: true });
+    fs.writeFileSync(
+      path.join(stampRoot, "src", "main.ts"),
+      "declare const BUILD_STAMP: { id: string };\nconsole.log(BUILD_STAMP);\n",
+    );
+    const reordered = (buildStamp: typeof stamp): typeof stamp => {
+      const { version, compatibility, builtAt, id } = buildStamp;
+      return { version, compatibility, builtAt, id };
+    };
+    const orderedBuild = (buildStamp: typeof stamp, args: string[]): ReturnType<typeof buildPage> =>
+      buildPage({ root: stampRoot, stamp: buildStamp, args, esbuild: { define: { BUILD_STAMP: JSON.stringify(buildStamp) } } });
+    const outfile = scratch("ordered.js");
+    await orderedBuild(reordered(stamp), ["--out", outfile]);
+    await orderedBuild(reordered({ ...stamp, id: "e4f5a6b", builtAt: 2000 }), ["--out", outfile, "--verify"]);
+  });
+
   it("fails verify when the shipped bundle differs from its source, or is missing", async () => {
     const outfile = scratch("stale.js");
     await buildPage({ root, stamp, args: ["--out", outfile] });

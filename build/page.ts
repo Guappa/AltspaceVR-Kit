@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { type BuildOptions, build, type OutputFile } from "esbuild";
-import { type BuildStamp, buildBanner, readBuildBanner } from "../src/net/builds.ts";
+import { type BuildStamp, buildBanner, readBuildBanner, stampText } from "../src/net/builds.ts";
 import { BUILD_TEXT } from "./messages.ts";
 
 // a readable page under this loads in a moment on Quest at each join; past it minifying saves enough download and parse to pay for the harder log
@@ -70,7 +70,7 @@ function readShipped(outfile: string, shown: string): string {
   return lineFeeds(fs.readFileSync(outfile, "utf8"));
 }
 
-// a world's define may embed the stamp in code, so verify rebuilds it with the shipped stamp wherever the world put its own
+// a world's define may embed the stamp in code, so the build writes the stamp it uses wherever the world put its own
 function restamped(
   define: BuildOptions["define"],
   from: BuildStamp | undefined,
@@ -78,9 +78,7 @@ function restamped(
 ): BuildOptions["define"] {
   if (!define || !from || !to) return define;
   const fromText = JSON.stringify(from);
-  return Object.fromEntries(
-    Object.entries(define).map(([name, value]) => [name, value === fromText ? JSON.stringify(to) : value]),
-  );
+  return Object.fromEntries(Object.entries(define).map(([name, value]) => [name, value === fromText ? stampText(to) : value]));
 }
 
 function verifyShipped(shipped: string, built: string, shown: string): void {
