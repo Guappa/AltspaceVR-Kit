@@ -37,9 +37,7 @@ export type EnvironmentRequest =
 
 // a press as the player makes it, before the page names the change it asks for
 export type EnvironmentPress =
-  | { want: "switch"; preset: string }
-  | { want: "effect"; effect: string }
-  | { want: "grant" | "revoke"; uid: string };
+  { want: "switch"; preset: string } | { want: "effect"; effect: string } | { want: "grant" | "revoke"; uid: string };
 
 export interface EnvironmentAuthority {
   grants: number;

@@ -23,9 +23,7 @@ export interface VisibilityRule {
 
 // where the room is known, which instance it is and who the local player is in it
 export type VisibilityRoom =
-  | { kind: InstanceKind; owner: boolean; roomAdmin: boolean }
-  | { kind: "unknown" }
-  | { kind: "play-mode" };
+  { kind: InstanceKind; owner: boolean; roomAdmin: boolean } | { kind: "unknown" } | { kind: "play-mode" };
 
 export interface VisibilityView {
   room: VisibilityRoom;

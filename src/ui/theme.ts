@@ -1,17 +1,7 @@
 import { TEXT } from "../text.ts";
 
 export type TextVariant =
-  | "caption"
-  | "eyebrow"
-  | "small"
-  | "body"
-  | "body-large"
-  | "label"
-  | "heading"
-  | "tab"
-  | "title"
-  | "display"
-  | "hero";
+  "caption" | "eyebrow" | "small" | "body" | "body-large" | "label" | "heading" | "tab" | "title" | "display" | "hero";
 
 export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger" | "warning" | "link";
 export type ButtonSize = "xs" | "sm" | "md" | "lg" | "xl" | "xxl";
