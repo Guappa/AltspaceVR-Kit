@@ -6,6 +6,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.65.1] - 2026-12-16
+
 ### Fixed
 
 - The kit's credit line in a built page script is plain ASCII, so a host serving it without a charset shows it as
