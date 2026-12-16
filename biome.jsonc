@@ -2,7 +2,7 @@
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "extends": ["./checks/biome-base.jsonc"],
   // package.json and the lockfile are npm's to write.
-  "files": { "includes": ["src/**", "checks/**", "test/**", "scripts/**"] },
+  "files": { "includes": ["src/**", "checks/**", "build/**", "test/**", "scripts/**"] },
   // Each area imports only the areas below it: math nothing, sdk the maths, ui and net both, side by side, features all four.
   "overrides": [
     {

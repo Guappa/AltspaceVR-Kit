@@ -28,8 +28,13 @@ function kitCredit(): string {
   return TEXT.updates.kitCredit(kitPackage.version, link);
 }
 
+// one fixed property order, so a stamp written anywhere reads back as the same text
+export function stampText({ id, builtAt, compatibility, version }: BuildStamp): string {
+  return JSON.stringify({ id, builtAt, compatibility, version });
+}
+
 export function buildBanner(stamp: BuildStamp, { credit = true }: BannerOptions = {}): string {
-  const stampLine = `${BUILD_BANNER}${JSON.stringify(stamp)}`;
+  const stampLine = `${BUILD_BANNER}${stampText(stamp)}`;
   return credit ? `${stampLine}\n${kitCredit()}` : stampLine;
 }
 

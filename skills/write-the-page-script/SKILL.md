@@ -22,11 +22,11 @@ metadata:
   which the next kit release breaks. Play mode has the last word. Pure logic (state, prices, menus) gets `node --test`
   tests in `page/test`, which Node runs as TypeScript, and `npm run check` type-checks everything. Values a Blender tool
   decides (clip lengths) go into a module it writes in `page/src`, never into the bundle.
+- `build.mjs` calls `buildPage` from `altspacevr-kit/build` (docs/page-package.md, The build script): it stamps the bundle and keeps it readable, minifying only once it outgrows `minifyAboveBytes` (the kit's `MINIFY_ABOVE_BYTES` unless the world sets its own), always with a source map beside it. Readable keeps a player log's errors legible; minified loads faster on Quest.
 - The bundle in `Assets/WebRoot` is the shipped file, so nothing but an explicit build writes it: a check builds into a
-  scratch folder of its own (`build.mjs --out`), or a check run after the release commit leaves a dirty test build
+  scratch folder of its own (`build.mjs --out`) or compares the committed bundle with its source (`build.mjs --verify`), as a check run after the release commit would leave a dirty test build
   there for the next upload to ship. Before an upload, read the bundle's first line: it must name the release version.
-  The second is the kit's credit; a creator who wants none gets `buildBanner(stamp, { credit: false })` in `build.mjs`.
-  A player-facing notice names a release by its version and a test build only as "a new version".
+  The second is the kit's credit; a creator who wants none passes `credit: false` to `buildPage`. A player-facing notice names a release by its version and a test build only as "a new version".
 - The page decides when something changes and Unity carries it in between. Every page call crosses the app's bridge
   asynchronously, which is fine for tens of changes a second and wrong for anything per frame, so nothing moves, fades
   or animates from the page per frame: give a moving body one velocity per straight leg and let its rigidbody carry it,

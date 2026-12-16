@@ -6,7 +6,16 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
-## [0.65.1] - 2026-12-16
+## [0.66.0] - 2026-12-16
+
+### Added
+
+- `buildPage(options)` in `altspacevr-kit/build`, a world's whole `page/build.mjs`: esbuild with the worlds' defaults
+  (`iife`, `es2020`, names kept, UTF-8), the build stamp and credit first, an external source map, `--out` for a
+  scratch build and `--verify` to fail when the shipped bundle differs from its source. The bundle stays readable so a
+  player log's errors read as written, and minifies only past `minifyAboveBytes` (512 KiB unless a world sets its
+  own). esbuild is an optional peer dependency: a world that builds already has it. `write-the-page-script` and
+  `docs/page-package.md` (The build script) explain it.
 
 ### Fixed
 

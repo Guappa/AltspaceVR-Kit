@@ -1,6 +1,6 @@
 {
   "name": "altspacevr-kit",
-  "version": "0.65.1",
+  "version": "0.66.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -42,7 +42,11 @@
       "types": "./dist/checks/bundle-stamp.d.ts",
       "default": "./dist/checks/bundle-stamp.js"
     },
-    "./checks/*": "./checks/*"
+    "./checks/*": "./checks/*",
+    "./build": {
+      "types": "./dist/build/page.d.ts",
+      "default": "./dist/build/page.js"
+    }
   },
   "files": [
     "dist",
@@ -70,7 +74,7 @@
     "typecheck": "tsc --noEmit",
     "check:boot": "node --disable-warning=ExperimentalWarning checks/check-boot.mjs src",
     "knip": "knip",
-    "dupes": "jscpd --config checks/jscpd.json --threshold 0.5 src checks test scripts",
+    "dupes": "jscpd --config checks/jscpd.json --threshold 0.5 src checks build test scripts",
     "test": "node --test \"test/*.test.ts\"",
     "coverage": "node checks/coverage-by-area.mjs",
     "audit": "npm audit",
@@ -82,6 +86,14 @@
     "check:sdk-shape": "node scripts/sdk-shape.mjs",
     "check": "npm run lint && npm run typecheck && npm run build && npm run check:boot && npm run knip && npm run dupes && npm run test && npm run audit && npm run check:private && npm run check:skills && npm run check:facts && npm run check:overlap",
     "check:overlap": "node scripts/skill-overlap.mjs"
+  },
+  "peerDependencies": {
+    "esbuild": ">=0.25.0 <1"
+  },
+  "peerDependenciesMeta": {
+    "esbuild": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

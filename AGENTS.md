@@ -44,6 +44,7 @@ Do these in order, whichever agent you are. Every step is reading files, plus co
 | Path | What |
 | --- | --- |
 | `src/` | The page package a world's script imports (`altspacevr-kit/math`, `sdk`, `net`, `ui`, `features`). Tour: [docs/page-package.md](docs/page-package.md); map: [ARCHITECTURE.md](ARCHITECTURE.md). |
+| `build/` | The page build a world's `build.mjs` calls (`altspacevr-kit/build`): esbuild with the kit's defaults, readable unless the bundle outgrows a threshold. |
 | `checks/` | The checks and CI a world runs: Biome base, style rules, boot check, jscpd, SDK watch, the world CI workflow. |
 | `skills/<name>/SKILL.md` | One skill per thing a creator wants to do, in the Agent Skills format. |
 | `template/` | A new world's `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` and `.gitignore`, and `score-server/`, the server a world copies for leaderboards and saves players can't fake. |
