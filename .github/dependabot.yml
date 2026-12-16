@@ -6,3 +6,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    # every step of a workflow must run the same CodeQL action version, so its parts move together
+    groups:
+      codeql-action:
+        patterns: ["github/codeql-action*"]
