@@ -10,6 +10,19 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 - A generator guard that detects hand edits before a rebuild and lets creators undo them, put them into the generator's inputs or exclude them from later runs.
 
+### Changed
+
+- Lighting guidance checks saved lightmap mappings after removing objects from the bake.
+- Door graphs restore the room's state after a late joiner's Animator initializes.
+- Mount guidance covers placement snaps, hidden Animators, kinematic bodies and shared low-grip behaviour.
+- Ice guidance uses underfoot contact, ignores teleport speed spikes and records the graph glide as app-proven.
+- Editor guidance restores temporary import settings and handles Unity's fake-null components explicitly.
+- Sound guidance syncs random choices when every player must hear the same take.
+- Publishing guidance links the SDK build checklist instead of copying a version-specific call signature.
+- Label guidance fits a scene-built plaque to changing text, with graph-controlled visibility.
+- Play-mode guidance adds a movement playground and sends vehicle feel testing to the app.
+- Skill hooks recognise the new lesson prompts, with matching routing tests.
+
 ### Fixed
 
 - Generator Undo and Adopt rebuild and verify the chosen result; excluded objects survive root rebuilds and interrupted runs, with fingerprint checks on return.

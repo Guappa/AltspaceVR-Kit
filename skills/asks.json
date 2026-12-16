@@ -60,7 +60,9 @@
   ],
   "drive-unity-with-mcp": [
     { "ask": "the Unity MCP call timed out" },
-    { "ask": "the editor freezes when the agent runs a command" }
+    { "ask": "the editor freezes when the agent runs a command" },
+    { "ask": "an editor check changes model imports" },
+    { "ask": "GetComponent returns null but AddComponent never runs" }
   ],
   "find-visual-glitches": [
     { "ask": "surfaces flicker where they overlap" },
@@ -90,7 +92,8 @@
   "light-a-world": [
     { "ask": "the room is too dark after baking" },
     { "ask": "light leaks through the walls" },
-    { "ask": "a TV that glows on the wall behind it" }
+    { "ask": "a TV that glows on the wall behind it" },
+    { "ask": "patchy shading after taking an object out of the bake" }
   ],
   "make-doors-and-lifts": [
     { "ask": "a door that opens" },
@@ -100,6 +103,9 @@
   "make-grabbables-and-seats": [
     { "ask": "things players can pick up and throw" },
     { "ask": "seats players sit on" },
+    { "ask": "a mount rises every step" },
+    { "ask": "hidden mount Animators spam warnings" },
+    { "ask": "vehicles slide on low-grip surfaces" },
     { "ask": "a horse players can ride", "feature": "wireMounts" },
     { "ask": "custom buttons to steer a cart", "feature": "rebindControls" },
     { "ask": "a rider stuck after jumping off a horse", "feature": "wireMounts" },
@@ -113,7 +119,8 @@
   ],
   "make-sounds": [
     { "ask": "add footstep and door sounds" },
-    { "ask": "the background music is too loud" }
+    { "ask": "the background music is too loud" },
+    { "ask": "players hear different random sounds for the same event" }
   ],
   "measure-performance": [
     { "ask": "the world stutters on Quest" },
@@ -177,7 +184,8 @@
   ],
   "test-in-play-mode": [
     { "ask": "try it in the editor's Play mode" },
-    { "ask": "check this scene against the kit's rules" }
+    { "ask": "check this scene against the kit's rules" },
+    { "ask": "a one-click Play-mode playground to tune movement feel" }
   ],
   "test-in-the-app": [
     { "ask": "test it on my Quest" },
@@ -193,6 +201,7 @@
     { "ask": "the FBX comes into Unity at the wrong scale" }
   ],
   "write-the-page-script": [
+    { "ask": "a nameplate that resizes to its text" },
     { "ask": "a timed event everyone sees", "feature": "runSharedEvent" },
     { "ask": "a countdown that starts at the same time for everyone", "feature": "timesSharedEvent" },
     { "ask": "show huge numbers like 12.5M or a billion", "feature": "formatBigNumber" },

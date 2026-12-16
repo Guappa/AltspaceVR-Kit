@@ -1,6 +1,6 @@
 ---
 name: light-a-world
-description: "Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also probe layout, light leaks, checking a bake, albedo ranges, and flicker or strobe limits for comfort."
+description: "Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also probe layout, light leaks, checking a bake, albedo ranges, flicker or strobe limits for comfort, and patchy shading after taking an object out of the bake."
 metadata:
   category: "lighting"
   sdk-checked: "4.0.46"
@@ -282,6 +282,9 @@ choice in a surface shader over the baked maps; the page itself writes only ligh
   objects and glass panes stay out of the bake; light fixtures follow their own setup (Lights, above). Small props'
   shadows show only on surfaces with a raised Scale In Lightmap. Outdoor props need outdoor probes to blend from
   (below).
+- Taking an object out of the bake leaves its saved lightmap index and offset behind, including after a reload,
+  which can give its parts patchy shading. Replace the object or rebake, then reload and check each renderer's
+  `lightmapIndex` is -1; changing its static flags alone does not clear the saved mapping.
 - What the page moves, scales or swaps (buildings players place, enemies) casts realtime shadows only and is never lightmap-static, so
   nothing it leaves in the bake goes stale when it moves. On Quest the app draws realtime shadows hard (the SDK's [performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page has the
   settings), so one touching a soft baked shadow reads as a different light: a piece that stands in one pose while people

@@ -54,7 +54,7 @@
     },
     {
       "name": "drive-unity-with-mcp",
-      "description": "Use when an agent inspects, edits or tests a Unity project through MCP for Unity or Creator Works MCP: check the project, choose supported tools, recover a pending or timed-out command without running it twice, and keep the editor from hanging: checks that only read, one call at a time, long work time-sliced or headless, batched asset writes, and keeping Editor.log. Also when an MCP call timed out or the editor freezes."
+      "description": "Use when an agent inspects, edits or tests a Unity project through MCP for Unity or Creator Works MCP: check the project, choose supported tools, recover a pending or timed-out command without running it twice, and keep the editor from hanging: checks that only read, one call at a time, long work time-sliced or headless, batched asset writes, and keeping Editor.log. Also when an MCP call timed out, the editor freezes, a check changes model imports, or GetComponent returns null but AddComponent never runs."
     },
     {
       "name": "find-visual-glitches",
@@ -78,7 +78,7 @@
     },
     {
       "name": "light-a-world",
-      "description": "Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also probe layout, light leaks, checking a bake, albedo ranges, and flicker or strobe limits for comfort."
+      "description": "Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also probe layout, light leaks, checking a bake, albedo ranges, flicker or strobe limits for comfort, and patchy shading after taking an object out of the bake."
     },
     {
       "name": "make-doors-and-lifts",
@@ -86,7 +86,7 @@
     },
     {
       "name": "make-grabbables-and-seats",
-      "description": "Use when adding objects players pick up and throw, seats they sit in, or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph, a steering wheel the rider grabs and turns, and the page's rider lock and controls. Asked as: a horse to ride, custom buttons to steer a cart, steer with a wheel."
+      "description": "Use when adding objects players pick up and throw, seats they sit in, or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph, a steering wheel the rider grabs and turns, and the page's rider lock and controls. Also a mount that rises every step, hidden Animators spamming warnings, and vehicles sliding on low-grip surfaces. Asked as: a horse to ride, custom buttons to steer a cart, steer with a wheel."
     },
     {
       "name": "make-scene-transitions",
@@ -94,7 +94,7 @@
     },
     {
       "name": "make-sounds",
-      "description": "Use when a world needs sound effects (footsteps, doors, hits), music, voices or ambience: generating them with ElevenLabs and sending numbered previews, levels and loudness (music too loud), replacing or importing a sound, import settings and what playback costs on Quest; rolloff curves, a world's own mixer (ducking, snapshots per area), variation pools, voice priority, ambience beds and sounds players can locate."
+      "description": "Use when a world needs sound effects (footsteps, doors, hits), music, voices or ambience: generating them with ElevenLabs and sending numbered previews, levels and loudness (music too loud), replacing or importing a sound, import settings and what playback costs on Quest; rolloff curves, a world's own mixer (ducking, snapshots per area), variation pools, voice priority, ambience beds and sounds players can locate. Also when players hear different random sounds for the same event."
     },
     {
       "name": "measure-performance",
@@ -146,7 +146,7 @@
     },
     {
       "name": "test-in-play-mode",
-      "description": "Use when testing a world in the Unity editor's Play mode: the page running in the editor, Visual Scripting graphs, scene checks (the kit's scene report, a kit rules check, accepting a finding) and what Play mode can't show. For the real app see test-in-the-app; for several players see test-multiplayer-locally."
+      "description": "Use when testing a world in the Unity editor's Play mode: the page running in the editor, Visual Scripting graphs, scene checks (the kit's scene report, a kit rules check, accepting a finding), a one-click playground to tune movement feel and what Play mode can't show. For the real app see test-in-the-app; for several players see test-multiplayer-locally."
     },
     {
       "name": "test-in-the-app",
@@ -162,7 +162,7 @@
     },
     {
       "name": "write-the-page-script",
-      "description": "Use when writing a world's page script (index.html / script.js, the BS API) and anything players press, read or share through it: shared state packed into small records, late joiners seeing the game as it is now, a game that resets when the room was empty, players on different versions of the page in one room, timed events and countdowns everyone sees at once, a hello when someone joins, trigger zones and player controls; menus, buttons, settings panels with sliders, on and off switches, floating panels, spot menus that face players, radial menu buttons, cards of choices that open and close, headings, a shop with items to buy, showing what the player is holding, scoreboards and info boards with live numbers and text that fits (long names, painted frames, web page boards with rows of cards), menus in the world's own colours, words in the player's language, and what the page can reach."
+      "description": "Use when writing a world's page script (index.html / script.js, the BS API) and anything players press, read or share through it: shared state packed into small records, late joiners seeing the game as it is now, a game that resets when the room was empty, players on different versions of the page in one room, timed events and countdowns everyone sees at once, a hello when someone joins, trigger zones and player controls; menus, buttons, settings panels with sliders, on and off switches, floating panels, spot menus that face players, radial menu buttons, cards of choices that open and close, headings, a shop with items to buy, showing what the player is holding, scoreboards and info boards with live numbers and text that fits (long names, painted frames, web page boards with rows of cards), a nameplate that resizes to its text, menus in the world's own colours, words in the player's language, and what the page can reach."
     }
   ],
   "asks": [
@@ -321,6 +321,14 @@
       "skill": "drive-unity-with-mcp"
     },
     {
+      "ask": "an editor check changes model imports",
+      "skill": "drive-unity-with-mcp"
+    },
+    {
+      "ask": "GetComponent returns null but AddComponent never runs",
+      "skill": "drive-unity-with-mcp"
+    },
+    {
       "ask": "surfaces flicker where they overlap",
       "skill": "find-visual-glitches"
     },
@@ -393,6 +401,10 @@
       "skill": "light-a-world"
     },
     {
+      "ask": "patchy shading after taking an object out of the bake",
+      "skill": "light-a-world"
+    },
+    {
       "ask": "a door that opens",
       "skill": "make-doors-and-lifts"
     },
@@ -412,6 +424,18 @@
     },
     {
       "ask": "seats players sit on",
+      "skill": "make-grabbables-and-seats"
+    },
+    {
+      "ask": "a mount rises every step",
+      "skill": "make-grabbables-and-seats"
+    },
+    {
+      "ask": "hidden mount Animators spam warnings",
+      "skill": "make-grabbables-and-seats"
+    },
+    {
+      "ask": "vehicles slide on low-grip surfaces",
       "skill": "make-grabbables-and-seats"
     },
     {
@@ -468,6 +492,10 @@
     },
     {
       "ask": "the background music is too loud",
+      "skill": "make-sounds"
+    },
+    {
+      "ask": "players hear different random sounds for the same event",
       "skill": "make-sounds"
     },
     {
@@ -653,6 +681,10 @@
       "skill": "test-in-play-mode"
     },
     {
+      "ask": "a one-click Play-mode playground to tune movement feel",
+      "skill": "test-in-play-mode"
+    },
+    {
       "ask": "test it on my Quest",
       "skill": "test-in-the-app"
     },
@@ -679,6 +711,10 @@
     {
       "ask": "the FBX comes into Unity at the wrong scale",
       "skill": "use-the-blender-pipeline"
+    },
+    {
+      "ask": "a nameplate that resizes to its text",
+      "skill": "write-the-page-script"
     },
     {
       "ask": "a timed event everyone sees",

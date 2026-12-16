@@ -1,6 +1,6 @@
 ---
 name: drive-unity-with-mcp
-description: "Use when an agent inspects, edits or tests a Unity project through MCP for Unity or Creator Works MCP: check the project, choose supported tools, recover a pending or timed-out command without running it twice, and keep the editor from hanging: checks that only read, one call at a time, long work time-sliced or headless, batched asset writes, and keeping Editor.log. Also when an MCP call timed out or the editor freezes."
+description: "Use when an agent inspects, edits or tests a Unity project through MCP for Unity or Creator Works MCP: check the project, choose supported tools, recover a pending or timed-out command without running it twice, and keep the editor from hanging: checks that only read, one call at a time, long work time-sliced or headless, batched asset writes, and keeping Editor.log. Also when an MCP call timed out, the editor freezes, a check changes model imports, or GetComponent returns null but AddComponent never runs."
 metadata:
   category: "start"
   sdk-checked: "4.0.45"
@@ -41,6 +41,9 @@ the validator's own output and compilation errors separately from whether the ed
 - Never edit `.unity` or `.prefab` YAML as text: edit scenes and prefabs through the editor's API. Change a prefab in place
   with `PrefabUtility.LoadPrefabContents` (or `EditPrefabContentsScope`) and save it; unpacking and saving again gives
   new file IDs and breaks every reference, and saving over a prefab matches children by name, so keep child names unique.
+- To get or add a component, read `GetComponent<T>()`, then call `AddComponent<T>()` only after an explicit `== null`
+  check. Unity's fake-null objects bypass `??`, so `GetComponent<T>() ?? AddComponent<T>()` can leave a destroyed or
+  missing component unreplaced ([Unity Object](https://docs.unity3d.com/ScriptReference/Object.html)).
 - Work in small batches and check each one before the next: read the transforms back, read the console, take
   screenshots from fixed eye-height cameras inside the space, and run the area's checks. Bake once per batch, after the
   edits settle and once the creator agrees.
@@ -54,6 +57,8 @@ no progress bar, so a stuck call looks like a quiet editor.
   touched), and never calls a generator or rebuilds geometry in memory to inspect it. Each check carries a guard that
   fails it when it built anything: no generator entry point ran during it, and the scene's root object count and
   `Scene.isDirty` are the same after it as before. Temporary probe objects it adds are removed in a `finally`, as below.
+  A check that temporarily flips a model import's `isReadable` restores the original value and reimports in `finally`,
+  even on failure; checking must not leave an import-setting diff.
 - **One call at a time, each finishing in seconds.** Never send a call while one is pending: it queues behind the stuck
   one. After a call times out, send nothing more, since it may still finish. Wait, confirm the editor answers with one
   cheap read (a single object's name), then check whether the timed-out change applied before anything else: with
@@ -89,7 +94,7 @@ no progress bar, so a stuck call looks like a quiet editor.
   there can't bake ([light-a-world](../light-a-world/SKILL.md), Settings live in code, has the diagnosis).
 - **Setup checklist**: `BS.SDKEditor.Setup.ProjectSetup.FixAll()` / `.Evaluate(check)` are public, so they run from
   `execute_code` in the open editor, or headless from a throwaway editor script via `-executeMethod` on a disposable copy.
-- **Build checklist from code** ([publish-a-world](../publish-a-world/SKILL.md) has the call): run it after any scene
+- **Build checklist from code** ([publish-a-world](../publish-a-world/SKILL.md) links the SDK checklist): run it after any scene
   change instead of waiting for the Builder.
 - **Edit the scene only outside Play mode**: changes made while playing are thrown away on stop.
 - **Revert what the open editor has loaded only through the editor, or with it closed**: a `git checkout` of the occlusion
