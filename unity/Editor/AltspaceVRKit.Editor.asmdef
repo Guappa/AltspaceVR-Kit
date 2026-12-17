@@ -1,7 +1,7 @@
 {
   "name": "AltspaceVRKit.Editor",
   "rootNamespace": "AltspaceVRKit",
-  "references": ["BS.SDK", "Banter.VisualScripting", "Unity.VisualScripting.Core", "Unity.VisualScripting.Flow"],
+  "references": ["BS.SDK", "Banter.VisualScripting", "Unity.VisualScripting.Core", "Unity.VisualScripting.Flow", "Unity.VisualScripting.State"],
   "includePlatforms": ["Editor"],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

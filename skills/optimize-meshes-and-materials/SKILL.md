@@ -245,7 +245,7 @@ Lightmap memory is small next to the texture budget (the SDK's [performance](htt
 
 Before and after an optimization, the Unity package offers these read-only reports under
 `Tools/AltspaceVR-Kit/Draw calls`, also callable in `AltspaceVRKit.SceneChecks`. They never run from a build hook or
-block a build. They include inactive and disabled renderers across open scenes, excluding EditorOnly hierarchies;
+block a build. They include inactive and disabled components across open scenes, excluding EditorOnly hierarchies;
 they do not predict which platform filters, LODs or cameras will draw them.
 
 - `MaterialBatchingCheck.Report()`: materials grouped by shader, distinct material keyword sets, property-block users
@@ -266,8 +266,10 @@ they do not predict which platform filters, LODs or cameras will draw them.
   are estimated face-on at the supplied distance with renderer scale applied; visibility and animated skin poses are
   not measured. The menu's sample inputs are illustrative, so pass the world's viewing conditions before deciding
   what to decimate.
+- `EmbeddedGraphCheck.Report()`: groups exact serialized copies of embedded Script/State graphs and counts machines
+  using graph assets, for the [shared-system rule](../../rules/WORLD.md#rules); accepts a machine list and `Accept(machine, reason)`.
 
-Each audit also accepts an explicit renderer list as its first argument. A saved scene can mark a finding intentional
+The renderer audits also accept an explicit renderer list as their first argument. A saved scene can mark a finding intentional
 with that check's `Accept(renderer, reason)`; only that explicit call writes the existing accepted-findings file in
 ProjectSettings. Unsaved scenes still report but cannot retain acceptances. Counts and raw estimates remain visible.
 Frame captures, report diffs and running the package's tests: [measure-performance](../measure-performance/SKILL.md),

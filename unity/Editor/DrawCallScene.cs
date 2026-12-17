@@ -13,18 +13,20 @@ namespace AltspaceVRKit.SceneChecks
     {
         internal const string MenuRoot = "Tools/AltspaceVR-Kit/Draw calls/";
 
-        internal static Renderer[] Renderers() => Enumerable.Range(0, SceneManager.sceneCount)
+        internal static Renderer[] Renderers() => Components<Renderer>();
+
+        internal static T[] Components<T>() where T : Component => Enumerable.Range(0, SceneManager.sceneCount)
             .Select(SceneManager.GetSceneAt).Where(scene => scene.isLoaded)
             .SelectMany(scene => scene.GetRootGameObjects())
-            .SelectMany(root => root.GetComponentsInChildren<Renderer>(true))
-            .Where(renderer => !renderer.GetComponentsInParent<Transform>(true).Any(parent => parent.CompareTag("EditorOnly")))
+            .SelectMany(root => root.GetComponentsInChildren<T>(true))
+            .Where(component => !component.GetComponentsInParent<Transform>(true).Any(parent => parent.CompareTag("EditorOnly")))
             .OrderBy(Label, StringComparer.Ordinal).ToArray();
 
         internal static Mesh MeshOf(Renderer renderer) => renderer is SkinnedMeshRenderer skin
             ? skin.sharedMesh : renderer.GetComponent<MeshFilter>()?.sharedMesh;
 
-        internal static string Label(Renderer renderer) =>
-            $"{renderer.gameObject.scene.path}:{ColliderRoles.PathOf(renderer.transform)}";
+        internal static string Label(Component component) =>
+            $"{component.gameObject.scene.path}:{ColliderRoles.PathOf(component.transform)}";
 
         internal static string AssetLabel(UnityEngine.Object asset)
         {
@@ -45,10 +47,10 @@ namespace AltspaceVRKit.SceneChecks
                 this.rule = rule;
             }
 
-            internal void Append(Renderer renderer, string detail)
+            internal void Append(Component component, string detail)
             {
-                var sceneGuid = AssetDatabase.AssetPathToGUID(renderer.gameObject.scene.path);
-                var id = GlobalObjectId.GetGlobalObjectIdSlow(renderer.gameObject).ToString();
+                var sceneGuid = AssetDatabase.AssetPathToGUID(component.gameObject.scene.path);
+                var id = GlobalObjectId.GetGlobalObjectIdSlow(component.gameObject).ToString();
                 if (!string.IsNullOrEmpty(sceneGuid))
                 {
                     if (!acceptedByScene.TryGetValue(sceneGuid, out var accepted))
@@ -59,22 +61,22 @@ namespace AltspaceVRKit.SceneChecks
                         return;
                     }
                 }
-                report.AppendLine($"- {Label(renderer)}: {detail}");
+                report.AppendLine($"- {Label(component)}: {detail}");
                 if (!string.IsNullOrEmpty(sceneGuid)) report.AppendLine($"  Rule: {rule}; accept id: {id}");
             }
 
-            internal void Complete() => report.AppendLine(
-                $"Accepted findings: {acceptedCount}. Call this check's Accept(renderer, reason) to record an intentional finding in {AcceptedFindings.FilePath}; scans never write it.");
+            internal void Complete(string subject = "renderer") => report.AppendLine(
+                $"Accepted findings: {acceptedCount}. Call this check's Accept({subject}, reason) to record an intentional finding in {AcceptedFindings.FilePath}; scans never write it.");
         }
 
-        internal static void Accept(string rule, Renderer renderer, string reason)
+        internal static void Accept(string rule, Component component, string reason)
         {
-            if (renderer == null || string.IsNullOrWhiteSpace(reason))
-                throw new ArgumentException("Accepting a finding needs its renderer and a reason. Pass the renderer named in the report and explain why it is intentional.");
-            var sceneGuid = AssetDatabase.AssetPathToGUID(renderer.gameObject.scene.path);
+            if (component == null || string.IsNullOrWhiteSpace(reason))
+                throw new ArgumentException("Accepting a finding needs its component and a reason. Pass the component named in the report and explain why it is intentional.");
+            var sceneGuid = AssetDatabase.AssetPathToGUID(component.gameObject.scene.path);
             if (string.IsNullOrEmpty(sceneGuid))
-                throw new InvalidOperationException("This renderer is in an unsaved scene. Save the scene and rerun the report before accepting a finding.");
-            AcceptedFindings.Add(rule, sceneGuid, GlobalObjectId.GetGlobalObjectIdSlow(renderer.gameObject).ToString(), Label(renderer), reason);
+                throw new InvalidOperationException("This component is in an unsaved scene. Save the scene and rerun the report before accepting a finding.");
+            AcceptedFindings.Add(rule, sceneGuid, GlobalObjectId.GetGlobalObjectIdSlow(component.gameObject).ToString(), Label(component), reason);
         }
 
         internal static void Positive(float value, string name)

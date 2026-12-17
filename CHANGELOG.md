@@ -8,7 +8,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
-- Optional Unity editor reports capture and compare draw counters, check shader compatibility and property blocks, find identical materials and duplicate meshes, and estimate tiny detail, with EditMode fixture tests.
+- Optional Unity editor reports capture and compare draw counters, check shader compatibility and property blocks, find identical materials, duplicate meshes and embedded graphs, and estimate tiny detail, with EditMode fixture tests.
 - A generator guard that detects hand edits before a rebuild and lets creators undo them, put them into the generator's inputs or exclude them from later runs.
 
 ### Changed
