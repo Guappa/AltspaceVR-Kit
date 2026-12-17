@@ -106,7 +106,7 @@
     },
     {
       "name": "optimize-meshes-and-materials",
-      "description": "Use when a world adds props or materials, or the Builder warns about its budget: merging, colliders, probes for tiny props, decimation, cheap shaders, vertex channels, texture compression, texel density and Read/Write, and lightmaps. Also when there are too many draw calls, textures are too big, or sunlit colours wash out pale."
+      "description": "Use when a world adds props or materials, or the Builder warns about its budget: merging, colliders, probes for tiny props, decimation, cheap shaders, vertex channels, texture compression, texel density and Read/Write, and lightmaps. Also when there are too many draw calls or batches, SetPass calls are high, textures are too big, or sunlit colours wash out pale."
     },
     {
       "name": "place-furniture-and-props",
@@ -516,6 +516,14 @@
     },
     {
       "ask": "too many draw calls",
+      "skill": "optimize-meshes-and-materials"
+    },
+    {
+      "ask": "too many batches",
+      "skill": "optimize-meshes-and-materials"
+    },
+    {
+      "ask": "SetPass calls are high",
       "skill": "optimize-meshes-and-materials"
     },
     {

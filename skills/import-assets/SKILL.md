@@ -41,7 +41,9 @@ metadata:
   that channel in the mesh: check `Mesh.GetVertexAttributes`. When the model imports fewer UV sets than the shader reads,
   every vertex samples the same point and the whole object pulses as one block, which looks like a lighting fault at any
   frozen moment. Give the object its own mesh copy in the world's folder with the data in the channel the shader reads,
-  keep it out of batching and the bake, and check the shader graph's UV inputs before blaming lighting.
+  keep it out of the bake, and check the shader graph's UV inputs before blaming lighting.
+  Decide its batching path with [Draw calls: the URP order](../optimize-meshes-and-materials/SKILL.md#draw-calls-the-urp-order);
+  UV animation alone is not a reason to rule batching out.
 - A texture that carries text (signs, labels, screens read at a slant) gets anisotropic filtering 8: at 1 the mip chain
   blurs the letters as soon as the face is seen at an angle. Its material is matte (smoothness 0), since a glossy face
   washes out with glare at grazing angles, and a little emission keeps it legible in a dark room.

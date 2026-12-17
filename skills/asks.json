@@ -132,6 +132,8 @@
   ],
   "optimize-meshes-and-materials": [
     { "ask": "too many draw calls" },
+    { "ask": "too many batches" },
+    { "ask": "SetPass calls are high" },
     { "ask": "textures are too big" },
     { "ask": "sunlit colours look washed out and pale" }
   ],

@@ -8,10 +8,12 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- Optional Unity editor reports capture and compare draw counters, check shader compatibility and property blocks, find identical materials and duplicate meshes, and estimate tiny detail, with EditMode fixture tests.
 - A generator guard that detects hand edits before a rebuild and lets creators undo them, put them into the generator's inputs or exclude them from later runs.
 
 ### Changed
 
+- Draw-call guidance restores Meta's cost measurements, orders URP batching and material reuse around host settings, and requires before/after Batches and SetPass evidence from repainted views.
 - Lighting guidance checks saved lightmap mappings after removing objects from the bake.
 - Door graphs restore the room's state after a late joiner's Animator initializes.
 - Mount guidance covers placement snaps, hidden Animators, kinematic bodies and shared low-grip behaviour.

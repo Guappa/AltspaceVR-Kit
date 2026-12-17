@@ -74,9 +74,11 @@ metadata:
 - Review a pose with what it holds and from the side doing the work: an overhead wind-up with an empty hand reads as
   scratching the head, and from the far side the arm is hidden behind the head. Give reviews a stand-in weapon on the
   socket bone until the real one exists, and judge motion from a rendered video of every clip, not single frames.
-- A held weapon is merged into the character's own skinned mesh, every vertex on its hand's socket bone: no draw call
-  of its own, and the death clip can still throw it clear by keying that bone out of the hand onto the ground (lying on
-  its flat side, its lowest vertex just above the ground). A separate weapon object costs a draw call per character.
+- A held weapon is merged into the character's own skinned mesh, every vertex on its hand's socket bone. To save draws,
+  it shares the character's material/submesh, following [optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md),
+  Fewer renderers; merging while keeping a separate material does not remove that material's passes. The death clip
+  can still throw it clear by keying that bone out of the hand onto the ground (lying on its flat side, its lowest
+  vertex just above the ground).
   Throw it mostly sideways, moving out first and turning late, and lift it each frame until its lowest vertex clears
   the ground: a long haft turned near the body sweeps through it, and one still turning as it lands dips under.
 - Check a skinned character's imported bounds after import: a bone scaled to nothing at rest (dust hidden until a death)

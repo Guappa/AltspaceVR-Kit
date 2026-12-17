@@ -87,6 +87,8 @@ const ASKS: { prompt: string; feature: string | null; skill: string }[] = [
   { prompt: "players hear different random sounds for the same event", feature: null, skill: "make-sounds" },
   { prompt: "a nameplate that resizes to its text", feature: null, skill: "write-the-page-script" },
   { prompt: "a one-click Play-mode playground to tune movement feel", feature: null, skill: "test-in-play-mode" },
+  { prompt: "too many batches", feature: null, skill: "optimize-meshes-and-materials" },
+  { prompt: "SetPass calls are high", feature: null, skill: "optimize-meshes-and-materials" },
 ];
 
 describe("the prompt hook offers the kit's own solution", () => {

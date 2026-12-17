@@ -1,6 +1,6 @@
 ---
 name: optimize-meshes-and-materials
-description: "Use when a world adds props or materials, or the Builder warns about its budget: merging, colliders, probes for tiny props, decimation, cheap shaders, vertex channels, texture compression, texel density and Read/Write, and lightmaps. Also when there are too many draw calls, textures are too big, or sunlit colours wash out pale."
+description: "Use when a world adds props or materials, or the Builder warns about its budget: merging, colliders, probes for tiny props, decimation, cheap shaders, vertex channels, texture compression, texel density and Read/Write, and lightmaps. Also when there are too many draw calls or batches, SetPass calls are high, textures are too big, or sunlit colours wash out pale."
 metadata:
   category: "performance"
   sdk-checked: "4.0.44"
@@ -9,10 +9,36 @@ metadata:
 
 # Optimize meshes and materials
 
+## Draw calls: the URP order
+
+Draw cost is mostly render-state switches; the measurements behind this and the host-owned settings are in
+[measure-performance](../measure-performance/SKILL.md#what-limits-a-frame). Keep its before/after Batches and SetPass
+evidence with each change, following [Unity's method selection](https://docs.unity.com/en-us/engine/6000.0/manual/analysis/graphics-performance-profiling/reduce-draw-calls/optimizing-draw-calls-choose-method):
+
+1. Check each shader's SRP Batcher compatibility with `MaterialBatchingCheck` below; keep compatible shaders and few
+   keyword variants. MaterialPropertyBlocks and per-renderer animated material properties break SRP batching.
+2. Share materials before planning an atlas: generators often produce byte-identical materials that can become one
+   shared material with no visual cost. Compare their properties with the audit; use Material Variants when only one
+   value differs, and atlas genuinely different textures when useful.
+3. Set **Batching Static** on meshes that never move; this flag alone needs no GI flag or rebake.
+4. Merge geometry sharing a material, following Fewer renderers below.
+
+Leave **Enable GPU Instancing** off for SRP-batched draws: the batcher takes priority and the checkbox adds variants;
+the SDK's [instancing tip](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md#tips) applies to
+repeated mesh/material draws on a supported non-SRP-batched path, verified in Frame Debugger.
+*Needs an app test:* static batching stays unless SDK docs confirm the host uses GPU Resident Drawer, which conflicts
+with it according to Unity's method table; neither the SDK performance page nor shader overview settles that setting.
+Content moved by a floating origin has **Batching Static** off ([SDK limits](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/large-worlds.md#limits)).
+Unity no longer recommends dynamic batching.
+
 ## Fewer renderers: merge static props
 
-- Merging is the way to cut draws for repeated scenery (trees, posts, rocks): instancing is off the table (see Materials)
-  and static batching, on by default, keeps one draw per renderer.
+- Share mesh assets before decimating: the Builder counts each stored mesh copy, so identical generated meshes cost
+  extra without changing the view (`DuplicateMeshCheck` below). Stacked shapes such as mist sheets use one mesh with
+  different transforms and shared materials from the order above.
+- Manual combining is a separate content change ([Unity: combining meshes](https://docs.unity.com/en-us/engine/6000.0/manual/analysis/graphics-performance-profiling/reduce-draw-calls/draw-call-batching/combining-meshes)).
+  One renderer still has draws for its material/submesh passes and shadows; sharing a shader makes them cheaper,
+  while sharing a material and combining its geometry can remove draws.
 - We recommend merging in the scene with an editor tool that owns only its own root, as the last step before the bake,
   so the bake, occlusion and the room views all see the merged meshes; merging at build time instead keeps the scene
   as authored but needs the merge to carry each piece's lightmap UVs and lightmap index. A `Merge Static
@@ -26,6 +52,7 @@ metadata:
   prop still carry its scenery.
 - Left alone: anything under an SDK component (grabbables, seats, doors, anything the page finds by BS Object Id),
   animated objects, LOD groups, transparent materials, non-URP shaders, non-Default layers, non-static objects.
+  Local-only visuals shown per player cannot merge with other players' copies.
 - A renderer retires only if every submesh found a merge partner, or a multi-material prop loses a part.
 - Lightmapped pieces keep their own lightmap unwraps: each piece's UV bounds move into a rectangle sized by its world area,
   with 3 kept texels of padding, and the merged object's Scale In Lightmap is divided by the packing coverage, since Bakery
@@ -35,11 +62,14 @@ metadata:
   lightmapped outdoor dressing, which takes no probe sample, merges in squares of about 30 m
   ([build-a-low-poly-landscape](../build-a-low-poly-landscape/SKILL.md)).
 - Merging costs memory: a merged mesh stores every copy's vertices again, where one mesh drawn many times stores them
-  once, and the SRP Batcher already keeps each separate draw cheap on the CPU
-  ([SRP Batcher](https://docs.unity.com/en-us/engine/current/manual/analysis/graphics-performance-profiling/in-urp/reduce-draw-calls-urp/srpbatcher/srpbatcher)).
-  We recommend merging small repeated dressing (few vertices, many copies, many draws saved) and leaving a detailed mesh
-  placed a handful of times (a statue, a carved door) unmerged, because merging it multiplies its memory for few draws
-  saved; alternative: merge it too where the draw count, not memory, is what the headset shows to be short.
+  once. We recommend merging small repeated dressing (few vertices, many copies, many draws saved) and leaving a
+  detailed mesh placed a handful of times (a statue, a carved door) unmerged, because merging it multiplies its memory
+  for few draws saved; alternative: merge it too where the draw count, not memory, is what the headset shows to be short.
+- For N repeated moving copies that move and show together, one merged mesh with one material/pass costs one draw and
+  N times the stored triangles; a shared mesh costs N draws and stores the triangles once. Both draw N copies' triangles.
+  Draws usually cost more, so merge where those copies can stay together and control N and per-copy detail; independently
+  moving or visible copies keep separate renderers. Never decimate detail players look at: cut invisible micro-detail
+  first (`TinyDetailCheck` below), then use the decimation workflow only where the view survives unchanged.
 
 ## Colliders: a few primitive shapes per prop
 
@@ -93,8 +123,8 @@ receives what: a probe-lit prop costs no lightmap space.
   specular off. Measure from the maps, not the sliders: smoothness is the metallic map's alpha times the slider, and an
   average hides metal regions, so a material with over 1 % metal texels or 5 % glossy texels stays Lit (a lamp whose pole
   shares a texture sheet with its shade turned cream when converted).
-- Strip keywords the new shader doesn't declare; packs carry HDRP and other pipelines' keywords. Keep one rule for all
-  materials, since the SRP Batcher batches by shader variant and odd keyword mixes split batches.
+- Strip keywords the new shader doesn't declare; packs carry HDRP and other pipelines' keywords. Follow the variant
+  rule in Draw calls: the URP order above when converting a material family.
 - In Simple Lit `_SpecularHighlights` 1 means no specular (the enum is SpecularTextureAndColor = 0, NoSpecular = 1).
   Its keywords follow its properties: URP derives them again on import, so set the properties and call the editor's
   `SimpleLitShader.ValidateMaterial` (by reflection from `execute_code`) rather than enabling keywords by hand.
@@ -119,8 +149,6 @@ receives what: a probe-lit prop costs no lightmap space.
   Quest from the same viewpoint ([measure-performance](../measure-performance/SKILL.md)) before making cards a world's
   default.
 - Leave reflection-probe blending and box projection on (the app has them on).
-- Leave each material's GPU Instancing box off: URP batches through the SRP Batcher, and instancing only adds variants
-  (VRChat's advice to tick it is for the Built-in pipeline). Skinned meshes can't be instanced at all.
 - Scenery that only ever shows baked light (far cliffs, a skyline) can use Baked Lit, the cheapest lit shader, but no
   realtime light or shadow lands on it, and a second shader costs every draw that switches to it. Worth it only for
   heavy, far-off draws; ground that enemy and tower shadows fall on stays Simple Lit.
@@ -145,8 +173,8 @@ receives what: a probe-lit prop costs no lightmap space.
   Bubbles painted on the surface read as dots stuck to the glass.
 - Light glowing through many soft pieces at once (a cotton ceiling with lights in it) is one world-space overlay mesh
   per colour, built from every piece's triangles that colour reaches past a cutoff and carrying its falloff in vertex
-  colours: four colours cost four transparent draws and about the cotton's own triangle count, where an overlay per
-  piece per colour costs a draw each (a cotton-glow overlay builder).
+  colours: submissions then grow with colours instead of pieces times colours (a cotton-glow overlay builder).
+  Material passes still count as described in Fewer renderers; check the resulting overdraw on the headset.
 - Per-pixel randomness that must agree across pixels (which bubble a cell holds) gets identical inputs everywhere: pass
   a per-object seed `nointerpolation` (interpolating even a constant drifts its last bits), hash integers rather than
   floats (a float hash blows those bits up into a different answer per pixel), and never mark an empty slot with a zero
@@ -213,6 +241,38 @@ receives what: a probe-lit prop costs no lightmap space.
 Supersampling and the rest of the bake settings are in [light-a-world](../light-a-world/SKILL.md).
 Lightmap memory is small next to the texture budget (the SDK's [performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page), so sharper lightmaps are cheap at runtime.
 
+## Optional editor audits
+
+Before and after an optimization, the Unity package offers these read-only reports under
+`Tools/AltspaceVR-Kit/Draw calls`, also callable in `AltspaceVRKit.SceneChecks`. They never run from a build hook or
+block a build. They include inactive and disabled renderers across open scenes, excluding EditorOnly hierarchies;
+they do not predict which platform filters, LODs or cameras will draw them.
+
+- `MaterialBatchingCheck.Report()`: materials grouped by shader, distinct material keyword sets, property-block users
+  and groups with identical shaders, keywords and property values (including texture references, scale and offset).
+  It calls the internal [ShaderUtil.GetSRPBatcherCompatibilityCode](https://github.com/Unity-Technologies/UnityCsReference/blob/6000.3/Editor/Mono/ShaderUtil.bindings.cs)
+  by reflection for each subshader: code 0 is compatible, other codes are incompatible and included in the report;
+  only a missing method falls back to unknown. Confirm the active draw in Frame Debugger
+  ([Unity's SRP Batcher guide](https://docs.unity.com/en-us/engine/6000.0/manual/analysis/graphics-performance-profiling/in-urp/reduce-draw-calls-urp/srpbatcher/srpbatcher)). The keyword count excludes
+  engine/global keywords and passes; matching material groups are candidates to review before sharing, not an automatic edit.
+- `DuplicateMeshCheck.Report()`: distinct assets or generated meshes with identical vertex/index buffers (positions,
+  normals and every UV included), submeshes and bounds; lists users and potential buffer bytes saved by sharing an
+  asset. Different layouts/order are not matched, and skinning/blend shapes are reported as unchecked. This saves
+  geometry storage, not draws; other references may retain a duplicate. It reads non-readable meshes through
+  [MeshUtility.AcquireReadOnlyMeshData](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/MeshUtility.AcquireReadOnlyMeshData.html)
+  without changing import settings.
+- `TinyDetailCheck.Report(distanceMetres, thresholdPixels, viewHeightPixels, verticalFieldOfView)`: per mesh/renderer,
+  triangles below a projected equivalent-square side and bounds area per triangle, worst offenders first. All faces
+  are estimated face-on at the supplied distance with renderer scale applied; visibility and animated skin poses are
+  not measured. The menu's sample inputs are illustrative, so pass the world's viewing conditions before deciding
+  what to decimate.
+
+Each audit also accepts an explicit renderer list as its first argument. A saved scene can mark a finding intentional
+with that check's `Accept(renderer, reason)`; only that explicit call writes the existing accepted-findings file in
+ProjectSettings. Unsaved scenes still report but cannot retain acceptances. Counts and raw estimates remain visible.
+Frame captures, report diffs and running the package's tests: [measure-performance](../measure-performance/SKILL.md),
+Measuring in the editor.
+
 ## SDK docs
 
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
@@ -220,3 +280,5 @@ The SDK's own pages are the source of truth for component fields, limits and API
 - [reference/performance.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)
 - [building-in-unity/builder.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/builder.md)
 - [components/special.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/special.md)
+- [shaders/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md)
+- [building-in-unity/large-worlds.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/large-worlds.md)

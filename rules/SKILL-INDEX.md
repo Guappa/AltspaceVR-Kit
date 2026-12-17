@@ -45,7 +45,7 @@ others where they meet. Each link is the skill's file, relative to this one.
 - [cull-what-cannot-be-seen](../skills/cull-what-cannot-be-seen/SKILL.md): Use when a world has rooms or areas hidden from each other: occlusion culling (and Unity deprecating its baked form), occluder settings outdoors, and drawing only what can be seen from where the player stands. Also when rooms the player can't see still cost frames.
 - [find-visual-glitches](../skills/find-visual-glitches/SKILL.md): Use when checking a scene for z-fighting (surfaces that flicker where they overlap), flicker or ground the player can see through, or comparing views against stored visual baselines after a change (an optimization, a rebake, a regenerated area).
 - [measure-performance](../skills/measure-performance/SKILL.md): Use before and after adding content, to see what limits a frame and measure its cost in the editor. Asked as: the world stutters or drops frames on Quest, what makes the frame rate drop.
-- [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md): Use when a world adds props or materials, or the Builder warns about its budget: merging, colliders, probes for tiny props, decimation, cheap shaders, vertex channels, texture compression, texel density and Read/Write, and lightmaps. Also when there are too many draw calls, textures are too big, or sunlit colours wash out pale.
+- [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md): Use when a world adds props or materials, or the Builder warns about its budget: merging, colliders, probes for tiny props, decimation, cheap shaders, vertex channels, texture compression, texel density and Read/Write, and lightmaps. Also when there are too many draw calls or batches, SetPass calls are high, textures are too big, or sunlit colours wash out pale.
 
 ### Interaction and games
 
@@ -141,6 +141,8 @@ close to a row, open that skill and use that feature before writing the page's o
 | the world stutters on Quest | [measure-performance](../skills/measure-performance/SKILL.md) |  |
 | what is making the frame rate drop | [measure-performance](../skills/measure-performance/SKILL.md) |  |
 | too many draw calls | [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md) |  |
+| too many batches | [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md) |  |
+| SetPass calls are high | [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md) |  |
 | textures are too big | [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md) |  |
 | sunlit colours look washed out and pale | [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md) |  |
 | a YouTube player everyone watches together | [add-fire-v-player](../skills/add-fire-v-player/SKILL.md) |  |

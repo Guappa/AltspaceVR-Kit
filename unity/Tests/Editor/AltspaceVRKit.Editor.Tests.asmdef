@@ -1,0 +1,14 @@
+{
+  "name": "AltspaceVRKit.Editor.Tests",
+  "rootNamespace": "AltspaceVRKit.SceneChecks.Tests",
+  "references": ["AltspaceVRKit.Editor", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+  "includePlatforms": ["Editor"],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

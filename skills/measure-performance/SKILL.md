@@ -19,15 +19,20 @@ after screenshots from the same viewpoints for every change, up close for anythi
 
 ## What limits a frame
 
-- **Draw calls first, as a starting guess** until the headset says otherwise (below). Meta's per-frame ranges for a busy app (avatars and networking count as busy): Quest 2 about 80-200,
-  Quest 3 about 200-300; medium 200-300 / 400-600. A static baked interior with hundreds of small props blows past that
-  long before it runs out of triangles. Per-object cost is CPU: culling, light lists, state setup.
+- **Draw calls first, as a starting guess** until the headset says otherwise (below). Meta's per-frame ranges for a busy
+  app (avatars and networking count as busy): Quest 2 about 80-200, Quest 3 about 200-300; medium 200-300 / 400-600
+  ([Meta's Unity performance guidance](https://developers.meta.com/horizon/documentation/unity/unity-perf/)). A static
+  baked interior with hundreds of small props blows past that long before it runs out of triangles. Per-object cost
+  is CPU: culling, light lists, state setup.
 - **Then fill rate**: per-pixel shader cost (URP Lit's PBR maths and reflection-probe lookups), transparent overdraw (glass,
   frost decals, particles, all twice in VR), and anything that turns off Adreno's early depth rejection: alpha clip,
   alpha blending, alpha to coverage, a shader writing depth. Opaque geometry is the cheap default; a solid faceted canopy
   beats leaf cards.
-- **Draw calls aren't equal.** Meta measured a draw that switches shader at about 175 % more than one that doesn't, and a
-  material switch at about 64 %; a texture or colour change costs little. One shader and as few materials as possible.
+- **Draw calls aren't equal.** Meta measured a draw that switches shader at about 175 % more than one that doesn't,
+  and a material switch at about 64 %; a texture or colour change costs little
+  ([Meta's Unity performance guidance](https://developers.meta.com/horizon/documentation/unity/unity-perf/),
+  [draw-call analysis](https://developers.meta.com/horizon/documentation/unity/po-draw-call-analysis/)). The order of work
+  is in [optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md#draw-calls-the-urp-order).
 - **Triangles usually last.** [Meta's guidance](https://developers.meta.com/horizon/documentation/unity/unity-perf/) and the
   SDK's [performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page give the per-device triangle budgets. Those figures include every avatar in the room, so a world aims well under them (VRChat's Quest guidance
   is about 250k for the world). Tiny (under 4 px) and long thin triangles cost more on the tiled GPU; near-equilateral
@@ -43,7 +48,9 @@ after screenshots from the same viewpoints for every change, up close for anythi
   captured sessions from the headset
   ([OVR Metrics Tool](https://developers.meta.com/horizon/documentation/unity/ts-ovrmetricstool/)). A pass fails on
   stale frames in the busy moments, not on an average frame rate.
-- The host controls MSAA, foveation, render scale, multiview, SRP Batcher and quality settings; content controls the rest, and the project's URP assets still decide which shader variants ship (a feature stripped there is gone in the app).
+- The host owns its URP asset, MSAA, foveation, render scale, multiview, SRP Batcher and quality settings. Leave those
+  switches to the app; the project's URP assets decide which shader variants ship, not the host's rendering setup
+  ([SDK build times](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md#build-times)).
 
 ## Page costs seen in worlds
 
@@ -71,34 +78,46 @@ missed frames or loaded slowly did one of these; each has a fix that costs nothi
 A measurement that sweeps every room is too long for one editor call: split it the way
 [drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md), Keeping the editor responsive, says.
 
-- **Draw calls in Play mode**: `UnityStats.drawCalls`, `setPassCalls`, `triangles` and `shadowCasters` after the frame
-  drawn at a viewpoint (move the player's rig root, the top parent of `Camera.main`, and its head, queue a player-loop
-  update, then read). Measure where
-  players stand and a staged worst case (every build spot filled, a late wave's enemies in view). Static batching doesn't cut draw
-  calls: each visible batched renderer is still its own draw, and only the SRP Batcher's set-pass count stays low.
+- **Before and after each change**, record **Batches and SetPass calls**, plus draw calls and triangles, after a frame
+  has drawn from each named viewpoint. Use the Game view's Rendering Statistics, the Profiler's Rendering section or
+  `UnityStats.batches`, `setPassCalls`, `drawCalls` and `triangles` in Play mode
+  ([Unity: checking draw calls](https://docs.unity.com/en-us/engine/6000.0/manual/analysis/graphics-performance-profiling/reduce-draw-calls/optimizing-draw-calls)).
+  Keep the numbers with the change, with identical poses, resolution, camera projection and staged content, including
+  the worst case. Check the same pass on the headset using the timing method above; editor counters do not establish
+  a Quest saving. Batches counts submissions, while SetPass exposes shader-pass/state switches; use both.
 
 - **What a camera draws**, with or without occlusion culling: toggle every MeshRenderer off and on (`Renderer.isVisible` only
   resets between editor frames, so this clears it), `Camera.Render()` into a RenderTexture, then count renderers with
-  `isVisible` and sum their triangles. Repeat from fixed viewpoints in every room. `UnityStats` and profiler counters stay
-  frozen outside Play mode.
+  `isVisible` and sum their triangles. Repeat from fixed viewpoints in every room. This counts renderers, not draws;
+  `UnityStats` stays frozen outside Play mode.
+- **Read a repainted frame**: `UnityStats` reflects the last frame the editor drew; scripted `Camera.Render()` does not
+  update it. In Play mode, move the player rig per view, focus Game view with other rendering views closed, wait for a
+  repaint and read twice across repaints; use the Profiler if numbers stay stale. Renderer × material counts are only
+  an upper bound for the main visible pass, not measured draws (extra passes can add more). Review scenes showing every
+  alternative look at once inflate the count; stage the looks players actually see together.
+- **Optional capture**: `Tools/AltspaceVR-Kit/Draw calls/Capture current Game view` logs JSON in unpaused Play mode.
+  `AltspaceVRKit.SceneChecks.DrawCallMeasurements.CaptureViews(camera, viewpoints, scenario, completed)` observes
+  `Viewpoint { name, position, rotation }` entries in order; move the rig yourself and hold each pose for settling.
+  In the callback, `WriteReport(json, "before.json")` saves to `Captures/DrawCalls/`; `Diff(beforeJson, afterJson)` gives
+  signed deltas by view name and flags incomparable or missing views. Material, mesh and tiny-detail audits:
+  [optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md#optional-editor-audits).
 - **Why draws don't batch**: Unity's Frame Debugger steps through a frame's draws and names why each didn't join the one
   before (a different shader variant, a different material property block), and URP's Rendering Debugger shows overdraw,
   where transparent layers stack
   ([Rendering Debugger](https://docs.unity.com/en-us/engine/6000.0/manual/analysis/graphics-performance-profiling/in-urp/understand-performance/rendering-debugger)).
   Both run on the PC renderer, so they find causes; the headset gives the cost.
 - **Triangle audit**: sum triangles per hierarchy area and per source mesh (instances times triangles) to find heavy props.
-  The Builder's scene size (the SDK's `SceneQuickStats`) sums every mesh in every model file and mesh asset the scene
-  depends on, used or not: a prop placed many times costs its triangles once, every distinct variant (a numbered
-  sign each) costs its own, and a mesh a model file carries that nothing draws still counts. Budget against that
-  number (call `SceneQuickStats.Compute` with the scene path), not a count of what renderers draw.
-- **Stacked copies share one mesh**: layers that are one shape at different heights or strengths (mist sheets, water
-  levels, glow shells) are one mesh asset placed several times, the height on the transform and the strength on a
-  material property; three copies of a 3,919-triangle mist sheet cost the Builder's count 7,838 for nothing on screen.
+  Compare with the Builder's asset count (`SceneQuickStats.Compute` with the scene path); storage budgets and sharing
+  mesh copies live in [optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md#the-builders-budget-warning-and-mesh-memory).
 - **Lettering**: a number or word on a model is one flat face per glyph at the lowest curve resolution, a centimetre
   proud of its plaque (the export check refuses faces closer than 8 mm, which flicker on Quest); an extruded or
   boolean-carved glyph costs several times the triangles for depth nobody sees past arm's length.
 - **What the outside contributes**: temporary mesh colliders on every opaque renderer (removed in a `finally`), rays from a
   grid of standing and seated eye points in every room to sample points on each exterior renderer; glass lets rays through.
+
+For fixture tests, install Unity Test Framework, merge `"testables": ["com.altspacevr-kit.creator-tools"]` into the
+world's `Packages/manifest.json`, then run `AltspaceVRKit.Editor.Tests` in Test Runner's EditMode tab
+([package test setup](https://docs.unity.com/en-us/engine/6000.0/manual/packages-list/cus-pkg-development/cus-tests)).
 
 ## SDK docs
 

@@ -84,13 +84,15 @@ metadata:
   keep the sway small against the mesh (the page says why). On URP, a copy of Simple Lit (a `Sway.shader`) reads the
   share from the second UV channel; keep the copy's stereo macros (`UNITY_SETUP_INSTANCE_ID`,
   `UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO`) in the edited vertex function and check it in a headset: a shader that drops
-  them shows in one eye only, which flat Play mode never shows. Either needs no script, keeps static batching and costs
-  no draw call, where a transform clip per tree costs a draw each. The second UV channel is free only on probe-lit
+  them shows in one eye only, which flat Play mode never shows. Either bends vertices without a transform clip or an
+  extra animation pass; its shader variant can still change batching. Follow the draw-path rules in
+  [Draw calls: the URP order](../optimize-meshes-and-materials/SKILL.md#draw-calls-the-urp-order). The second UV channel is free only on probe-lit
   meshes, so a lightmapped mesh that sways takes a BS/Mobile shader with its share in a vertex colour.
 - Small static dressing (tufts, flowers, bushes, rocks, logs, fences, lamps) is merged into one mesh per square of
   ground ([optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md) has the merge and the square's
-  size) and lightmapped with the map's own models: placed one by one, every tuft is a draw call and hundreds stand in
-  view. Only what moves, sways or the page and hook-ups look up by name stays a piece.
+  size) and lightmapped with the map's own models, subject to that skill's material and culling constraints. Hundreds
+  can stand in view, so compare the worst view with [measure-performance](../measure-performance/SKILL.md).
+  Only what moves, sways or the page and hook-ups look up by name stays a piece.
 - Check the merged dressing against the triangle budget from the worst viewpoint (the walkable spot that sees the most
   squares at once), not square by square. Give each merged square of small dressing (tufts, flowers, pebbles) an LOD
   Group whose last level is Culled a short way out ([cull-what-cannot-be-seen](../cull-what-cannot-be-seen/SKILL.md)),
@@ -121,7 +123,7 @@ metadata:
   depth comes from that and the scene fog. Volumetric fog assets raymarch from a runtime script or renderer feature,
   which the app never runs.
 - Fog that fills the air (not only the ground) is thick scene fog plus soft cloud cards hanging at every height, the one
-  exception to opaque-only effects: every card in one mesh (one draw), turned to the viewer in the vertex shader (no
+  exception to opaque-only effects: every card in one mesh on a shared material, turned to the viewer in the vertex shader (no
   script, no BS Billboard), and dissolved within a few metres so a player walks into clear air and the cards nearest
   the eye, the ones that fill the screen, never draw. Measure the frame on a Quest before adding more cards.
 - Far scenery is a few big merged faces (mesas, a ridge strip). Billboards that turn to face the viewer warp with head

@@ -52,9 +52,10 @@ rooms off corridors, where doors stand open for long stretches and have porthole
   holes), once with the doors shut and once open. An object covering at least 6 pixels from some eye counts as seen.
   Seen only with doors open, the view needs the door of the room the viewer stands in, or else of the room looked into:
   always a necessary door, so the page can only show too much. It takes about 25 s.
-- **Groups**: props with the same set of zones (and doors) merge together, under `MergedProps/MergedViewNN`. Near-identical
-  sets are combined, or a tiny set released to draw everywhere, by whichever adds the least weight (a draw call plus
-  triangles per 1000) where it isn't seen, and only within one part of the building (hall, wing, upper floor, outside), or a
+- **Groups**: props with the same set of zones (and doors) merge together, under `MergedProps/MergedViewNN`, subject to
+  [optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md), Fewer renderers. Near-identical
+  sets are combined, or a tiny set released to draw everywhere, by comparing the views with
+  [measure-performance](../measure-performance/SKILL.md), not a fixed weight per draw. Merge only within one part of the building (hall, wing, upper floor, outside), or a
   ceiling seen from both floors drags a whole floor's props along. Props seen from every zone stay ungrouped.
 - **Page**: the tool writes `VIEW_ZONES`/`VIEW_GROUPS` into `script.js` between marker comments (only `index.html` and
   `script.js` are uploaded). A group is shown while the local player is in a zone that sees it, through any door it names

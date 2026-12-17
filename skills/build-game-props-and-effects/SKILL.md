@@ -13,7 +13,9 @@ metadata:
 
 - A prop the page aims at its targets (a turret) is one skinned mesh on a few bones: Yaw turning it on its mount, Pitch
   tilting it about its axle, each part's vertices on its bone alone. The game sets Yaw and Pitch toward the target; it
-  stays one renderer, one draw call. Write its bone names, aim limits and muzzle (relative to the Pitch pivot) beside it
+  stays one renderer; its material/submesh passes determine the draws
+  ([optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md), Fewer renderers).
+  Write its bone names, aim limits and muzzle (relative to the Pitch pivot) beside it
   for the game. A mounted weapon a player aims by hand is a grabbed, jointed body instead
   ([make-grabbables-and-seats](../make-grabbables-and-seats/SKILL.md)).
 - Its clips never key the aim bones: Legacy clips write every bone they key, so a Fire clip keying Pitch snaps the aim
@@ -131,9 +133,10 @@ metadata:
   Once stops on its last key (check that key is the rest pose), and switching the object off and on still
   restarts it. Measured in the editor with every road piece built: 83 clips sampling, legacy animation 0.16 ms a
   frame; with Once, 9 and 0.11 ms.
-- A health bar costs a draw per plate (a backing and a fill), so its cull distance is a draw-call budget: in a staged
+- A health bar's backing and fill add renderer submissions, so check its cull distance with
+  [measure-performance](../measure-performance/SKILL.md): in a staged
   worst case of 40 hurt enemies on one road, bars seen within 8 m added 20 draws to 164 and within 25 m added 80, with
-  no change in set-pass calls (one material).
+  no change in SetPass calls (one material). Those are measured results for that setup, not a per-plate draw guarantee.
 - Particles cost overdraw first. Their automatic culling only works in procedural mode, which world-space simulation, rate
   over distance, gravity curves or script edits break; keep counts and sizes small, and prefer a mesh with a short clip.
 - A particle system serialized in a scene costs about 115 KB of YAML (measured on SDK 4.0.37), so a pool of a few hundred (every pooled shot,
