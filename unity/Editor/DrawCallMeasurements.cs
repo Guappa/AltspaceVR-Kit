@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using UnityEditor;
+using UnityEditorInternal;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -51,7 +52,7 @@ namespace AltspaceVRKit.SceneChecks
             }
             CaptureViews(camera, new[] { new Viewpoint { name = "current", position = camera.transform.position, rotation = camera.transform.rotation } },
                 "manual Game view", Debug.Log);
-            Debug.Log("Waiting for the Game view to render at this pose. Keep it focused and hold still; the capture does not move the camera.");
+            Debug.Log("Waiting for the Game view to render at this pose. Keep a Game view open and hold still; the capture does not move the camera.");
         }
 
         [MenuItem(DrawCallScene.MenuRoot + "Capture current Game view", true)]
@@ -61,7 +62,7 @@ namespace AltspaceVRKit.SceneChecks
             double timeoutSeconds = 120, int settlingFrames = 3)
         {
             if (!EditorApplication.isPlaying || EditorApplication.isPaused || camera == null || !camera.isActiveAndEnabled)
-                throw new InvalidOperationException("Draw-call capture needs an active camera in unpaused Play mode. Focus the Game view, then start the capture again.");
+                throw new InvalidOperationException("Draw-call capture needs an active camera in unpaused Play mode with a Game view open. Enter Play mode, then start the capture again.");
             if (double.IsNaN(timeoutSeconds) || double.IsInfinity(timeoutSeconds) || timeoutSeconds <= 0 || settlingFrames < 1)
                 throw new ArgumentException("Capture timeout and settling frames must be positive. Allow enough time to visit each named viewpoint.");
             if (string.IsNullOrWhiteSpace(scenario) || completed == null)
@@ -205,11 +206,16 @@ namespace AltspaceVRKit.SceneChecks
                 {
                     var missing = views[samples.Count].name;
                     Dispose();
-                    Debug.LogWarning($"Draw-call capture stopped before '{missing}' rendered at its pose. Keep Play mode running, focus Game view and visit the named poses in order, or allow a longer timeout. No partial report was written.");
+                    Debug.LogWarning($"Draw-call capture stopped before '{missing}' rendered at its pose. Keep Play mode running with a Game view open and visit the named poses in order, or allow a longer timeout. No partial report was written.");
                     return;
                 }
-                if (pending == null) return;
-                // Read on the next editor tick, after the camera's complete render frame.
+                if (pending == null)
+                {
+                    // An unfocused editor stops drawing the Game view, so each tick asks for a frame and a repaint.
+                    EditorApplication.QueuePlayerLoopUpdate();
+                    InternalEditorUtility.RepaintAllViews();
+                    return;
+                }
                 pending.batches = UnityStats.batches;
                 pending.setPassCalls = UnityStats.setPassCalls;
                 pending.drawCalls = UnityStats.drawCalls;

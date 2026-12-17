@@ -23,7 +23,8 @@ namespace AltspaceVRKit.SceneChecks
             .OrderBy(Label, StringComparer.Ordinal).ToArray();
 
         internal static Mesh MeshOf(Renderer renderer) => renderer is SkinnedMeshRenderer skin
-            ? skin.sharedMesh : renderer.GetComponent<MeshFilter>()?.sharedMesh;
+            ? skin.sharedMesh
+            : renderer is MeshRenderer && renderer.TryGetComponent(out MeshFilter filter) ? filter.sharedMesh : null;
 
         internal static string Label(Component component) =>
             $"{component.gameObject.scene.path}:{ColliderRoles.PathOf(component.transform)}";

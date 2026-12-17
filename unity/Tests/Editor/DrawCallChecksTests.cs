@@ -124,6 +124,16 @@ namespace AltspaceVRKit.SceneChecks.Tests
         }
 
         [Test]
+        public void RenderersWithoutAMeshFilterAreSkipped()
+        {
+            var particles = new GameObject("particles").AddComponent<ParticleSystem>().GetComponent<ParticleSystemRenderer>();
+            var mesh = Triangle();
+            var renderers = new Renderer[] { particles, Renderer("first", mesh), Renderer("second", mesh) };
+            StringAssert.Contains("Duplicate groups: 0", DuplicateMeshCheck.Report(renderers));
+            Assert.DoesNotThrow(() => TinyDetailCheck.Report(renderers, 10, 1, 1080, 60));
+        }
+
+        [Test]
         public void SharingOneMeshIsNotReportedAsDuplicateStorage()
         {
             var mesh = Triangle();

@@ -91,7 +91,7 @@ A measurement that sweeps every room is too long for one editor call: split it t
   `isVisible` and sum their triangles. Repeat from fixed viewpoints in every room. This counts renderers, not draws;
   `UnityStats` stays frozen outside Play mode.
 - **Read a repainted frame**: `UnityStats` reflects the last frame the editor drew; scripted `Camera.Render()` does not
-  update it. In Play mode, move the player rig per view, focus Game view with other rendering views closed, wait for a
+  update it. In Play mode, move the player rig per view, keep a Game view open (the capture repaints it when the editor is unfocused) with other rendering views closed, wait for a
   repaint and read twice across repaints; use the Profiler if numbers stay stale. Renderer × material counts are only
   an upper bound for the main visible pass, not measured draws (extra passes can add more). Review scenes showing every
   alternative look at once inflate the count; stage the looks players actually see together.
