@@ -6,6 +6,12 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.68.0] - 2026-12-17
+
+### Known
+
+- The generator guard's undo, adopt and exclude choices are unconfirmed on a world's own generators until a world next runs one.
+
 ### Added
 
 - Optional console, BS Material shader/screen-sharing, Animator controller, lightmap UV/bake-count, disabled-light and catch-trigger audits with tests; console classification is shared with the session status hook and a Node app-log mode.
