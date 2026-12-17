@@ -4,6 +4,8 @@ import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, globSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkPageAttributes, worldPageFile } from "../dist/checks/page-attributes.js";
+import { kitStampProblem, pinnedKitVersion, templateDrift } from "../dist/checks/world-build.js";
 import { wireHooks } from "./hook-agents.mjs";
 import { hookMessages } from "./hook-messages.mjs";
 import { kitStatus, placeOf, SKILL_HOMES, SKILLS_MANIFEST as MANIFEST, statusReport, UNITY_PACKAGE } from "./kit-status.mjs";
@@ -190,12 +192,27 @@ function checkHome(root, home, version, names, docsRoot) {
 }
 
 function checkInstall(root, version, names) {
+  for (const warning of templateDrift(root)) console.warn(`Template drift: ${warning}`);
+  const stampProblem = kitStampProblem(root);
+  if (stampProblem) {
+    console.error(stampProblem);
+    process.exitCode = 1;
+  }
+  const pageProblem = checkPageAttributes(worldPageFile(root));
+  if (pageProblem) {
+    console.error(pageProblem);
+    process.exitCode = 1;
+  }
   const manifest = packageManifest(root);
   const docsRoot = installedDocs(root, manifest);
   const homes = SKILL_HOMES.map((home) => checkHome(root, home, version, names, docsRoot)).filter(Boolean);
   const ref = manifest?.dependencies?.[UNITY_PACKAGE];
   const unity = typeof ref === "string" ? UNITY_PIN.exec(ref)?.[1] : undefined;
+  const pagePin = pinnedKitVersion(root);
   const skew = [
+    pagePin &&
+      pagePin !== version &&
+      `page/package.json pins v${pagePin}, but the installed kit is v${version}; run npm install in page/ and sync again`,
     homes.length && `${homes.join("; ")}; review any local edits, then run npx --no -- altspacevr-kit-skills in page/`,
     ref !== undefined &&
       !unity &&
@@ -205,7 +222,10 @@ function checkInstall(root, version, names) {
     unity && unity !== version && `the Unity package is pinned at v${unity}; set Packages/manifest.json to #v${version}`,
   ].filter(Boolean);
   if (skew.length === 0) {
-    console.log(`AltspaceVR-Kit ${version}: page, skills${unity ? " and Unity package" : ""} agree.`);
+    if (!pageProblem && !stampProblem)
+      console.log(
+        `AltspaceVR-Kit ${version}: page, skills${unity ? " and Unity package" : ""} agree; world-asset and kit stamp are valid.`,
+      );
     return;
   }
   console.error(`AltspaceVR-Kit: the page is on ${version}, but ${skew.join(", and ")}.`);
@@ -227,7 +247,9 @@ function syncHooks(root) {
 function syncWorld(root, names, version) {
   const docsRoot = installedDocs(root, packageManifest(root));
   const homes = SKILL_HOMES.map((home) => path.join(root, home));
-  const linkedOut = [...homes, path.join(root, RULES_HOME)].filter((home) => leavesWorld(root, home));
+  const pageFile = worldPageFile(root);
+  const buildFile = path.join(root, "page/build.mjs");
+  const linkedOut = [...homes, path.join(root, RULES_HOME), pageFile, buildFile].filter((home) => leavesWorld(root, home));
   for (const home of linkedOut) {
     console.error(
       `${home} is a link to a folder outside the world, so the sync wrote nothing; make it a plain folder, then sync again.`,
@@ -241,6 +263,18 @@ function syncWorld(root, names, version) {
   if (clashes.length > 0) process.exit(1);
   for (const home of homes) syncInto(home, names, version, docsRoot);
   syncRules(root);
+  if (!lstatSync(pageFile, { throwIfNoEntry: false })) {
+    mkdirSync(path.dirname(pageFile), { recursive: true });
+    cpSync(path.join(kitRoot, "template", "WebRoot", "index.html"), pageFile, { errorOnExist: true, force: false });
+    console.log(`Added ${pageFile} from the kit's page template.`);
+  }
+  const pageProblem = checkPageAttributes(pageFile);
+  if (pageProblem) console.warn(pageProblem);
+  if (!lstatSync(buildFile, { throwIfNoEntry: false })) {
+    mkdirSync(path.dirname(buildFile), { recursive: true });
+    cpSync(path.join(kitRoot, "template/page/build.mjs"), buildFile, { errorOnExist: true, force: false });
+    console.log(`Added ${buildFile} from the kit's build template.`);
+  }
   const { added, unpointed } = addEntryFiles(root);
   const docs = docsRoot ? ", linked to the installed SDK's docs" : "";
   console.log(`Synced ${names.length} skills and the world rules from AltspaceVR-Kit ${version}${docs}.`);

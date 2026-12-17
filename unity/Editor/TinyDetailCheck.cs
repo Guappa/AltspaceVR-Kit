@@ -31,8 +31,7 @@ namespace AltspaceVRKit.SceneChecks
             var report = new StringBuilder(FormattableString.Invariant($"Tiny detail: distance {distanceMetres} m, threshold {thresholdPixels} px equivalent square side, height {viewHeightPixels} px, vertical FOV {verticalFieldOfView} degrees.\n"));
             report.AppendLine("Estimate: transformed triangle area times pixels/metre squared, face-on at one distance. No visibility, perspective depth variation, occlusion or current skinned pose is measured. Bounds density uses the largest world AABB face per triangle; this is a review list, not a deletion rule.");
             var findings = new List<(Renderer renderer, Mesh mesh, int total, int small, double density)>();
-            var groups = renderers.Where(renderer => renderer != null).Distinct()
-                .Select(renderer => (renderer, mesh: DrawCallScene.MeshOf(renderer))).Where(entry => entry.mesh != null).GroupBy(entry => entry.mesh);
+            var groups = DrawCallScene.Meshes(renderers, report).GroupBy(entry => entry.mesh);
             foreach (var group in groups)
             {
                 using var snapshot = MeshUtility.AcquireReadOnlyMeshData(group.Key);

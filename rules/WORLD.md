@@ -21,8 +21,10 @@ its fix.
 The kit's skills sit in `.agents/skills/<name>/SKILL.md` (and a copy in `.claude/skills/`). Each starts with a one-line
 description of when to read it, and the Skill index at the end of this file lists them all by topic, with each
 skill's file. <!-- core-rule -->Before any task, open every skill whose line in the index matches it, by reading its
-file, and when a kit feature does what the creator asks, tell them about it and how it works before building anything
-of your own.<!-- /core-rule --> No agent's skill loader is needed. They are synced from the pinned kit and git-ignored;
+file. Use the kit's build, features, checks and skills by default. Tell the creator which kit solution you are using
+and how it works, then use it. Where it falls short, build on it or around it in the world, and offer to open a GitHub
+issue on the kit naming the missing capability and generic use case, with no personal or world-specific details.
+Bypass a fitting kit solution only when the creator explicitly asks.<!-- /core-rule --> No agent's skill loader is needed. They are synced from the pinned kit and git-ignored;
 this world's own skills sit beside them and are tracked.
 
 Graphs for the scene, the page for content: graph first for motion, physics, timing and visuals; the page for content,
@@ -40,7 +42,7 @@ Before writing any page feature (anything players see, press, share or are timed
 it in the list below, the index's Asked for table or the skill itself. When one fits, tell the creator there's a
 solution in the kit: name the feature and its skill, say in a sentence or two what it does and how it is wired, and
 what it already handles that a version written by hand would miss (a room not yet known, a host that changes, a clock
-another player doesn't share). Then let the creator choose, and follow their choice. When none fits, say so and why.
+another player doesn't share). Follow the core rule above. When none fits, say so and why.
 
 Kit features by what creators ask (each line: an ask it answers, the features, their entry, the skill that explains
 them):
@@ -97,7 +99,7 @@ them):
 <!-- /kit-features -->
 
 In Claude Code and Codex, the kit's hooks add the same at the start of each session and with each request: the
-matching skills, and the kit features to offer. They run from the world root only after a fresh session there; a
+matching skills, and the kit features to use. They run from the world root only after a fresh session there; a
 creator who wants them off sets `"altspacevr-kit": { "skillHooks": false }` in `page/package.json` and syncs again.
 
 A skill keeps the method; the SDK's docs keep every fact the SDK owns (versions, limits, sizes, layers, menus, APIs), and
@@ -109,11 +111,22 @@ the skill says it measured the app doing otherwise. A skill checked against an o
 ## Definition of done
 
 Work is done only when it is built into the scene, the SDK build checklist passes on the saved world scene
-(`publish-a-world` says how), the world's checks pass, and screenshots from the creator's own angles
+(`publish-a-world` says how), the page-attribute and spawn-floor checks pass, the world's checks pass, and screenshots from the creator's own angles
 have been shown. Until then call it queued or not built yet.
 
 ## Rules
 
+- The agent reads Unity's console at session start and runs the console audit and the kit's applicable scene checks
+  automatically after each save batch, build and Play run. Explain every new warning in plain words: what happened,
+  whether it matters, and what you are doing about it; fix what you can without waiting to be asked. Creators never
+  need to open the Unity console. Audit both logs: Unity's `Editor.log` through
+  [drive-unity-with-mcp](../skills/drive-unity-with-mcp/SKILL.md), and the app's `Player.log` after every app test through
+  [test-in-the-app](../skills/test-in-the-app/SKILL.md).
+- Every work report lists warnings and errors with counts, grouped as ours, known platform/SDK noise, accepted and
+  unknown. Nothing of ours is left unexplained. A skipped check is named with its reason, never reported as passed.
+- A solved warning or error that is world-agnostic and mechanically detectable becomes a tested kit check. New audits
+  return findings but never gate a build; agents still run them. The world-asset and spawn-floor guard remains a
+  failing guard. Contributing to the kit follows its CONTRIBUTING.md.
 - The creator starts Unity. Never launch the interactive editor from a shell; a headless batch run on a disposable copy
   of the project is allowed (`drive-unity-with-mcp`).
 - Bake lighting only with the creator's yes, once per batch of changes, never between requests.

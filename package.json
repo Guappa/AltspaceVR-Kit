@@ -63,6 +63,10 @@
     "template/AGENTS.md",
     "template/CLAUDE.md",
     "template/GEMINI.md",
+    "template/WebRoot",
+    "template/page",
+    "unity/Editor/PageAttributeRules.json",
+    "unity/Editor/ConsoleAuditRules.json",
     "tools",
     "rules"
   ],

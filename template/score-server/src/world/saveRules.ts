@@ -1,4 +1,4 @@
-// Pure save rules both the page and the server run; this folder imports nothing outside itself, so it copies byte for byte.
+// Pure save rules both the page and the server run from byte-identical copies with the same kit math pin.
 
 // null keeps the save; a sentence refuses it, and the server answers that sentence as the refusal's reason
 export type SaveCheck = (previousData: unknown, previousSavedAt: number | null, nextData: unknown, now: number) => string | null;

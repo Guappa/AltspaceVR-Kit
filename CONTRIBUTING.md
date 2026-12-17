@@ -10,6 +10,8 @@ security problem privately, as [SECURITY.md](SECURITY.md) says.
 
 - What any world can stand on: page code, checks, skills, the world template and tools we wrote ourselves, all as
   readable source anyone can inspect and change.
+- A solved warning or error that is world-agnostic and mechanically detectable becomes a kit check with a test.
+  New audits report findings without gating builds; agents run them after saves, builds and Play as WORLD.md requires.
 - No SDK files, no models, textures, sounds or other assets, and nothing bought or downloaded: those keep their own
   terms and stay in the world that uses them.
 - No game's rules (a battle, a shop, a score): those belong to the world that plays them.

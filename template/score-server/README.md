@@ -7,12 +7,14 @@ everything by the token's subject. The kit's page helpers in `altspacevr-kit/fea
 
 Copy this folder into the world's repo (beside `page/`), list the world's games in `src/games.ts`, and run it on one
 of the hosts below. Both serve the same endpoints and allow calls only from the world's own page origin (`WORLD_ORIGIN`).
+Replace the `altspacevr-kit` dependency's account and `vX.Y.Z` placeholder with the page's repository and release tag
+before installing; `npm run check:world` checks it against `../page/package.json`, even with a custom `WORLD_COPY`.
 
 | Path | What |
 | --- | --- |
 | `src/games.ts` | The world's games: each one's bounds, ranking and optional `replay(seed, inputs)`. |
 | `src/ledger.ts` | The world's play credits: the start balance, the ceiling, the top-up and its daily cap, and each game's stake window and outcome table. |
-| `src/world/` | The world's own pure save code, shared with its page: `saves.ts` lists the slots the server checks, each with a `check` and the `boards` its saves feed, built from the rules in `saveRules.ts`; `access.ts` lists the world's access lists. Imports nothing outside the folder, so the page keeps a byte-for-byte copy (`npm run check:world`). |
+| `src/world/` | The world's own pure save code, shared with its page: `saves.ts` lists the slots the server checks, each with a `check` and the `boards` its saves feed, built from the rules in `saveRules.ts`; `access.ts` lists the world's access lists. Imports only local shared files and `altspacevr-kit/math`; `npm run check:world` requires byte-identical copies and matching kit tags. |
 | `src/deals.ts` | The world's piles the server shuffles and deals a seat at a time: the items, the hand, the most one ask draws, the most a seat holds, the seats. |
 | `src/kit/` | The kit's pure code a replay or a deal runs (the drop-and-merge example, its circle physics, `replayRun`, the fair draw and shuffle), copied byte for byte from the kit's `src/` at the tag the page pins. Copy it again with every pin move, or the server scores runs the page played differently. |
 | `src/core/` | Everything both hosts share: token checks, nonces, bounds, replay, run ids, the board, saves, the endpoints. |

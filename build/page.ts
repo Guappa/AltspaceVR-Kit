@@ -2,7 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { type BuildOptions, build, type OutputFile } from "esbuild";
-import { type BuildStamp, buildBanner, readBuildBanner, stampText } from "../src/net/builds.ts";
+import { checkPageAttributes, worldPageFile } from "../checks/page-attributes.ts";
+import { type BuildStamp, buildBanner, kitCredit, readBuildBanner, stampText } from "../src/net/builds.ts";
+import { liveHostPage } from "./live-host.ts";
 import { BUILD_TEXT } from "./messages.ts";
 
 // a readable page under this loads in a moment on Quest at each join; past it minifying saves enough download and parse to pay for the harder log
@@ -18,6 +20,7 @@ export interface PageBuildOptions {
   outfile?: string;
   stamp?: BuildStamp;
   credit?: boolean;
+  liveHost?: string;
   minifyAboveBytes?: number;
   // the build script's own arguments, read for --out <file> and --verify
   args?: readonly string[];
@@ -47,8 +50,8 @@ function readArguments(args: readonly string[]): PageArguments {
 }
 
 function bannerFor(stamp: BuildStamp | undefined, credit: boolean, worldBanner: string | undefined): string | undefined {
-  if (!stamp) return worldBanner;
-  const stampBanner = buildBanner(stamp, { credit });
+  const stampBanner = stamp ? buildBanner(stamp, { credit }) : credit ? kitCredit() : "";
+  if (!stampBanner) return worldBanner;
   return worldBanner ? `${stampBanner}\n${worldBanner}` : stampBanner;
 }
 
@@ -105,6 +108,18 @@ export async function buildPage(options: PageBuildOptions): Promise<PageBuild> {
   const { root, credit = true, minifyAboveBytes = MINIFY_ABOVE_BYTES, esbuild = {} } = options;
   const args = readArguments(options.args ?? process.argv.slice(2));
   const outfile = args.out ? path.resolve(args.out) : path.resolve(root, options.outfile ?? DEFAULT_OUTFILE);
+  const pageFile = worldPageFile(path.resolve(root, ".."));
+  const pageFiles = new Set([pageFile]);
+  if (path.basename(path.dirname(outfile)).toLowerCase() === "webroot")
+    pageFiles.add(path.join(path.dirname(outfile), "index.html"));
+  for (const file of pageFiles) {
+    const problem = checkPageAttributes(file);
+    if (problem) throw new Error(problem);
+  }
+  const pages = [...pageFiles].map((file) => {
+    const original = fs.readFileSync(file, "utf8");
+    return { file, original, built: options.liveHost === undefined ? original : liveHostPage(original, options.liveHost) };
+  });
   const shown = path.relative(process.cwd(), outfile) || outfile;
   const shipped = args.verify ? readShipped(outfile, shown) : undefined;
   const stamp = shippedStamp(shipped, options.stamp);
@@ -133,10 +148,12 @@ export async function buildPage(options: PageBuildOptions): Promise<PageBuild> {
   const script = scriptOf(files, outfile);
   const result = { outfile, bytes: script.contents.byteLength, minified };
   if (shipped !== undefined) {
+    for (const page of pages) verifyShipped(page.original, page.built, page.file);
     verifyShipped(shipped, script.text, shown);
     return result;
   }
   writeAll(files);
+  for (const page of pages) if (page.original !== page.built) fs.writeFileSync(page.file, page.built);
   const threshold = kibibytes(minifyAboveBytes);
   console.log(
     minified

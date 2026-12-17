@@ -25,8 +25,9 @@ Do these in order, whichever agent you are. Every step is reading files, plus co
 5. In that session, read `.agents/altspacevr-kit/RULES.md` whole. The hooks open each session with a status line to
    show the creator; without hooks, run `npx --no altspacevr-kit-skills status` in `page/` and show its line instead.
    Before every task, open each skill whose index line or Asked for row matches it (the index links each skill's
-   file). When a kit feature does what the creator asks, tell them the kit has a solution, what it does and how it is
-   wired, and let them choose before building anything of your own.
+   file). Follow the core rule in `rules/WORLD.md`: explain which kit solution you are using and how it works, then
+   use it; build on it or around it where it falls short, and offer a generic GitHub issue with no personal or
+   world-specific details. Bypass a fitting kit solution only when the creator explicitly asks.
 6. No shell, only this link (a chat, a project that reads the repository)? Read [rules/WORLD.md](rules/WORLD.md) and
    [rules/SKILL-INDEX.md](rules/SKILL-INDEX.md) here, open each matching `skills/<name>/SKILL.md` straight from this
    repository, and give the creator steps 2 and 3 to run.
@@ -34,6 +35,8 @@ Do these in order, whichever agent you are. Every step is reading files, plus co
 
 ## Start here
 
+- A solved world-agnostic warning or error that can be detected mechanically becomes a kit check with a test.
+  New audits are optional reports, never build gates; agents run them as `rules/WORLD.md` requires.
 - This file is the one source of the kit's agent instructions; `CLAUDE.md`, `GEMINI.md` and
   `.github/copilot-instructions.md` only point here.
 - Working inside a world: that world's own `AGENTS.md` (copied from [template/](template/)) holds its rules, and the
@@ -157,7 +160,7 @@ Do these in order, whichever agent you are. Every step is reading files, plus co
 
 | Skill | Read it when |
 | --- | --- |
-| [publish-a-world](skills/publish-a-world/SKILL.md) | Use before building or uploading a world (is it ready to upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the right target world, and the pre-release gate a release passes first. Also a board in the world showing what's new in this version (patch notes), and telling players in the room a new version is up. |
+| [publish-a-world](skills/publish-a-world/SKILL.md) | Use before building or uploading a world (is it ready to upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the right target world, and the pre-release gate a release passes first. Also when players fall forever, the world loads empty or the scene doesn't load: world-asset and spawn-floor checks. Also a board in the world showing what's new in this version (patch notes), and telling players in the room a new version is up. |
 | [test-in-play-mode](skills/test-in-play-mode/SKILL.md) | Use when testing a world in the Unity editor's Play mode: the page running in the editor, Visual Scripting graphs, scene checks (the kit's scene report, a kit rules check, accepting a finding), a one-click playground to tune movement feel and what Play mode can't show. For the real app see test-in-the-app; for several players see test-multiplayer-locally. |
 | [test-in-the-app](skills/test-in-the-app/SKILL.md) | Use when a world must be tested where Play mode can't reach it (testing on a Quest): in the real Windows or Quest app, driven by an agent through the app's own MCP server (move, look, click, grab, read state and snapshots), with QA hooks in the page and the app's log. |
 | [test-multiplayer-locally](skills/test-multiplayer-locally/SKILL.md) | Use when players see different things, or when testing what players share (synced objects and ownership, one-shots, space and user state, seats and attachments, late joiners) with up to four players on one computer in the Unity editor, before publishing: a test matrix of who acts when, and testing under lag and packet loss. |

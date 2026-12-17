@@ -1,0 +1,30 @@
+{
+  "sdkVersion": "4.0.46",
+  "docs": "https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md#material",
+  "maintenance": "Update for every SDK version: verify shipped shaders against the installed SDK and rendering docs. Mobile names come from BS.MobileShaders.Names when exposed; mobileFallback is for SDK assemblies without that list. BSShaderResolver.Find is not an allowlist: it also finds editor-only and world shaders.",
+  "shipped": [
+    "Unlit/Diffuse",
+    "Unlit/DiffuseTransparent",
+    "Unlit/DiffuseTriplanar",
+    "Unlit/DiffuseTriplanarTransparent",
+    "Unlit/TextureVertexColor",
+    "BS/Unlit/Transparent"
+  ],
+  "mobileFallback": [
+    "BS/Mobile/Standard Lit",
+    "BS/Mobile/PBR",
+    "BS/Mobile/Diffuse",
+    "BS/Mobile/Bumped Diffuse",
+    "BS/Mobile/Bumped Specular",
+    "BS/Mobile/Parallax",
+    "BS/Mobile/Toon Lit",
+    "BS/Mobile/Toon",
+    "BS/Mobile/Toon Outline",
+    "BS/Mobile/MatCap Lit",
+    "BS/Mobile/Unlit",
+    "BS/Mobile/Stereo",
+    "BS/Mobile/Particles/Additive",
+    "BS/Mobile/Particles/Multiply",
+    "BS/Mobile/Particles/Alpha Blended"
+  ]
+}

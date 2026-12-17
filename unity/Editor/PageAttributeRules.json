@@ -1,0 +1,11 @@
+{
+  "tokens": "<!--[\\s\\S]*?(?:-->|$)|<![^>]*>|<\\?[^>]*>|<(bs-snippet|script|style|textarea|title)\\b[^>]*>[\\s\\S]*?</\\1\\s*>|<([a-z][a-z0-9:-]*)(?=[\\t\\n\\f\\r />])((?:[^\"'<>]|\"[^\"]*\"|'[^']*')*)>",
+  "attributes": "([^\\t\\n\\f\\r /=>]+)(?:[\\t\\n\\f\\r ]*(=)[\\t\\n\\f\\r ]*(?:\"([^\"]*)\"|'([^']*)'|([^\\t\\n\\f\\r >]*)))?",
+  "httpsUrl": "^https://(?:\\[[0-9a-f:.]+\\]|[^\\s/?#@:<>\"'\\\\]+)(?::[0-9]+)?(?:[/?#][^\\s<>\"'\\\\]*)?$",
+  "missingTag": "No <html> start tag was found.",
+  "missingAttribute": "The <html> tag is missing world-asset.",
+  "valuedAttribute": "world-asset has an invalid value. Use a bare attribute or an absolute https URL with a host; empty, relative and non-https values cannot load the scene.",
+  "missingFile": "The page file is missing.",
+  "fix": "The built scene will not load correctly and players can fall. Put world-asset on the <html> tag, bare for this world or world-asset=\"https://<host>\" for a live original.",
+  "docs": "https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/publishing.md#page-attributes"
+}

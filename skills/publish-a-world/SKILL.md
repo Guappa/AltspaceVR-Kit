@@ -1,6 +1,6 @@
 ---
 name: publish-a-world
-description: "Use before building or uploading a world (is it ready to upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the right target world, and the pre-release gate a release passes first. Also a board in the world showing what's new in this version (patch notes), and telling players in the room a new version is up."
+description: "Use before building or uploading a world (is it ready to upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the right target world, and the pre-release gate a release passes first. Also when players fall forever, the world loads empty or the scene doesn't load: world-asset and spawn-floor checks. Also a board in the world showing what's new in this version (patch notes), and telling players in the room a new version is up."
 metadata:
   category: "testing"
   sdk-checked: "4.0.45"
@@ -10,6 +10,29 @@ metadata:
 # Publish a world
 
 ## Publishing
+
+- `Assets/WebRoot/index.html` must carry `world-asset` on `<html>`, bare for this world's scene or an absolute HTTPS
+  URL for the live original ([page attributes](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/publishing.md#page-attributes)).
+  The page build, `npx --no -- altspacevr-kit-skills --check`, world CI and Unity's `WorldAssetBuildGuard` enforce it.
+  Plain skill sync warns about an invalid existing page and never replaces it. If the scene doesn't load, check this
+  before rebuilding geometry; the SDK's [troubleshooting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/troubleshooting.md)
+  covers the "made nothing within about 30 seconds" message.
+- Before upload, run **Tools > AltspaceVR-Kit > Check spawn floors**, or
+  `AltspaceVRKit.SceneChecks.SpawnFloorCheck.Report()`, on the saved world scene. The read-only check casts down from
+  every active SDK Spawn and any authored Scene Settings `SpawnPoint`, or the origin if neither is set. Each needs an
+  enabled non-trigger collider on a standable layer within 0.5 m below it; the Unity build guard fails otherwise.
+  A Spawn's random radius and `SpawnPoint` set by page script cannot be verified here: test those arrivals and Respawn
+  in the app. Follow the SDK's [Spawn](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/player-setup.md#spawn)
+  and [Scene Settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md) guidance.
+  The installed SDK's `BSSettings` may expose no authored spawn field; in that version the check uses Spawn objects
+  or the origin, while the runtime `BSSceneSettings.SpawnPoint` still requires an app test.
+- To keep copied assets following the live original, set `liveHost: "https://<world>.worldspace.host"` in `buildPage`.
+  It writes that absolute `world-asset`, the live `script.js` URL and `<base href>`, retaining snippet sections and
+  other content. With the option omitted, the template stays bare. Scene and scripts ship as a pair: a clone gets both
+  from the live host, so publish compatible scene and page changes together. **Needs an app test:** loading world-asset
+  from another host, and whether a clone's own editor placements survive. Do not promise either from a local build.
+- After every build and Play run, the agent runs the audits and explains the findings as WORLD.md requires;
+  [drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md) owns the console method. The new audits never block a build.
 
 Build and upload go through the Builder window, signed in with the user's SideQuest account (https://altvr.app/link).
 Uploading publishes to the world's `https://<address>.<world host>` (the address the Builder shows): confirm with the user before every upload. New
@@ -61,7 +84,7 @@ fail apps most on frame rate and comfort
 ([common review failures](https://developers.meta.com/horizon/resources/publish-common-vrc-failures/)), and a world is
 no different:
 
-1. The build checklist is clean on the saved world scene (Publishing, above).
+1. The build checklist, page-attribute check and spawn-floor check pass on the saved world scene (Publishing, above).
 2. Every error and warning in the console is accounted for ([test-in-play-mode](../test-in-play-mode/SKILL.md)).
 3. The page's QA hooks print `[QA] DONE` with no `[QA] FAIL` in the uploaded test world
    ([test-in-the-app](../test-in-the-app/SKILL.md)).
@@ -78,3 +101,5 @@ The SDK's own pages are the source of truth for component fields, limits and API
 - [building-in-unity/publishing.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/publishing.md)
 - [building-in-unity/builder.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/builder.md)
 - [reference/troubleshooting.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/troubleshooting.md)
+- [components/player-setup.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/player-setup.md#spawn)
+- [javascript-api/scene-settings.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md)

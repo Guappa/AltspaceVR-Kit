@@ -26,7 +26,7 @@ metadata:
 - The bundle in `Assets/WebRoot` is the shipped file, so nothing but an explicit build writes it: a check builds into a
   scratch folder of its own (`build.mjs --out`) or compares the committed bundle with its source (`build.mjs --verify`), as a check run after the release commit would leave a dirty test build
   there for the next upload to ship. Before an upload, read the bundle's first line: it must name the release version.
-  The second is the kit's credit; a creator who wants none passes `credit: false` to `buildPage`. A player-facing notice names a release by its version and a test build only as "a new version".
+  The second is the kit's version and repository credit, checked against the page pin by sync and CI. A player-facing notice names a release by its version and a test build only as "a new version".
 - The page decides when something changes and Unity carries it in between. Every page call crosses the app's bridge
   asynchronously, which is fine for tens of changes a second and wrong for anything per frame, so nothing moves, fades
   or animates from the page per frame: give a moving body one velocity per straight leg and let its rigidbody carry it,
@@ -447,10 +447,10 @@ metadata:
     for placement and verification on every map; a failure names the board, map, blocker and a fix to try.
   - After any hook-up that builds screens, run the world's Play-mode screen check: it draws each screen head-on and
     compares it with the sheet region its UVs name, catching a stale mesh or a wrong region that every number misses.
-  - The screen's shader must be unlit and read `_MainTex`, where BS Material puts the page: the SDK's `Unlit/Diffuse`
-    is lit despite its name (sun washes the page out, shade dims it) and URP's Unlit reads `_BaseMap`, so it shows
-    plain white. A world's own small unlit shader on `_MainTex` does it.
-  - `index.html` needs `<html hide-space-info>`, or the SDK's own "Loading..." space details draw on the sheet.
+  - Screens use the SDK's shipped unlit shader reading `_MainTex`, never a world's own shader on a [BS Material](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md#material).
+    The crop lives in the mesh's UVs, as [PageScreens.cs](../../unity/Editor/PageScreens.cs) builds it from the layout. Run `BSMaterialShaderCheck.Report()`.
+    A frame never shares the screen material: the app replaces its texture with the page, turning a shared frame page-coloured.
+  - `index.html` needs `<html world-asset hide-space-info>`: keep `world-asset`, bare or an absolute HTTPS URL, so the built scene loads; without it players can fall. `hide-space-info` hides the SDK's "Loading..." details. The kit's checks and build guard enforce it; see [page attributes](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/publishing.md#page-attributes) and [publish-a-world](../publish-a-world/SKILL.md).
   - SDK Play mode keeps the space browser's page between Play runs; a rebuilt `script.js` loads only on the run after
     (its log shows a new page id), so check a screen change after a Play restart.
   - Clicks: each screen's quad has a collider and the page keeps its world corners (bottom-left, bottom-right,
@@ -476,8 +476,7 @@ metadata:
   a world page reach 127.0.0.1 is unverified) or a cloud relay (the host page connects to a server; commands carry a
   signature the page checks with a public key, since the host is any player's client). The app's own MCP endpoint
   only plays as a person and can't run a world's script.
-- Self-hosting a world's files (altvr.app "Host it yourself") would let page fixes ship by a push; it is untested
-  here, so try it on a scratch world first.
+- Self-hosting a world's files (altvr.app "Host it yourself") could let page fixes ship by a push; try it on a scratch world first, as it is untested here.
 
 - A graph tells the page with Send Page Message, cheap enough for every frame, rather than Inject BullSchript, and never
   builds code from text another player sent; the page calls graphs only after `unity-loaded`

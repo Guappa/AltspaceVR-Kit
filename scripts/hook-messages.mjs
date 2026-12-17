@@ -31,10 +31,11 @@ export const hookMessages = {
   promptInline: (name, file, body) => `--- ${name} (${file}), already here; no need to open it ---\n${body.trim()}`,
 
   promptFeatures: (offers) =>
-    `${PREFIX}: the kit already has a solution for this. Before building anything of your own, tell the creator ` +
-    "there's a solution in the kit: name the feature and its skill, explain in a sentence or two what it does and how " +
-    "it is wired (the skill's section on it says), and offer it beside building their own. Then follow the creator's " +
-    `choice.\n${offers.map(({ feature, entry, skill, ask }) => `- \`${feature}\` (\`${entry}\`), skill ${skill}: for "${ask}"`).join("\n")}`,
+    `${PREFIX}: use the kit's solution by default, following the core rule in ${RULES_FILE}. Tell the creator ` +
+    "which feature and skill you are using and how it works, then use it. Where it falls short, build on it or around it " +
+    "in the world, and offer a GitHub issue naming the missing capability and generic use case, with no personal or " +
+    "world-specific details. Bypass a fitting kit solution only when the creator explicitly asks. " +
+    `\n${offers.map(({ feature, entry, skill, ask }) => `- \`${feature}\` (\`${entry}\`), skill ${skill}: for "${ask}"`).join("\n")}`,
 
   kitUpdate: ({ installed, latest, bump, unity, changes, fullChanges }) =>
     `${PREFIX}: a kit update is out. This world's page has ${installed}; the latest release is ${latest}. Early in this ` +

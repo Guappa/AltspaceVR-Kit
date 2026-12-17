@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, it } from "node:test";
 import { pathToFileURL } from "node:url";
+import { kitCredit } from "../src/net/builds.ts";
 
 const kitRoot = path.join(import.meta.dirname, "..");
 const script = path.join(kitRoot, "scripts", "sync-skills.mjs");
@@ -19,7 +20,13 @@ const worlds: string[] = [];
 function world(files: Record<string, string> = {}): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "kit-sync-"));
   worlds.push(root);
-  for (const [name, text] of Object.entries(files)) {
+  for (const [name, text] of Object.entries({
+    "page/package.json": JSON.stringify({
+      dependencies: { "altspacevr-kit": `git+https://github.com/example/AltspaceVR-Kit.git#v${kitVersion}` },
+    }),
+    "Assets/WebRoot/script.js": kitCredit(),
+    ...files,
+  })) {
     fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
     fs.writeFileSync(path.join(root, name), text);
   }
@@ -51,6 +58,63 @@ afterEach(() => {
 });
 
 describe("syncing the kit's skills into a world", () => {
+  it("fails a missing or stale kit stamp while template drift stays a warning", () => {
+    const root = world();
+    assert.equal(sync(root).status, 0);
+    const original = snapshot(root);
+    assert.match(check(root).stderr, /Template drift/);
+    assert.equal(check(root).status, 0);
+    assert.deepEqual(snapshot(root), original);
+    fs.writeFileSync(path.join(root, "Assets/WebRoot/script.js"), "unstamped bundle");
+    assert.equal(check(root).status, 1);
+    assert.match(check(root).stderr, /stamp is missing/);
+    fs.writeFileSync(path.join(root, "Assets/WebRoot/script.js"), kitCredit().replace(kitVersion, "0.0.1"));
+    assert.match(check(root).stderr, /stamp is v0.0.1/);
+    const build = path.join(root, "page/build.mjs");
+    assert.match(fs.readFileSync(build, "utf8"), /buildPage/);
+    fs.writeFileSync(build, "world's own build");
+    assert.equal(sync(root).status, 0);
+    assert.equal(fs.readFileSync(build, "utf8"), "world's own build");
+  });
+  it("creates a missing page from the template, then preserves it", () => {
+    const root = world();
+    assert.equal(sync(root).status, 0);
+    const file = path.join(root, "Assets/WebRoot/index.html");
+    assert.equal(fs.readFileSync(file, "utf8"), fs.readFileSync(path.join(kitRoot, "template/WebRoot/index.html"), "utf8"));
+    fs.writeFileSync(file, '<html lang="sv" world-asset><body>Own page</body></html>');
+    const before = fs.readFileSync(file, "utf8");
+    assert.equal(sync(root).status, 0);
+    assert.equal(fs.readFileSync(file, "utf8"), before);
+    assert.equal(check(root).status, 0);
+  });
+
+  it("warns on an invalid existing page and fails check without changing it", () => {
+    const html = '<html hide-space-info lang="en">';
+    const root = world({ "Assets/WebRoot/index.html": html });
+    const synced = sync(root);
+    assert.equal(synced.status, 0);
+    assert.match(synced.stderr, /missing world-asset/);
+    const before = snapshot(root);
+    const checked = check(root);
+    assert.equal(checked.status, 1);
+    assert.match(checked.stderr, /missing world-asset/);
+    assert.deepEqual(snapshot(root), before);
+    fs.unlinkSync(path.join(root, "Assets/WebRoot/index.html"));
+    assert.match(check(root).stderr, /page file is missing/);
+  });
+
+  it("refuses to create a template through a WebRoot linked outside the world", () => {
+    const root = world();
+    const outside = world();
+    fs.unlinkSync(path.join(root, "Assets/WebRoot/script.js"));
+    fs.rmdirSync(path.join(root, "Assets/WebRoot"));
+    fs.symlinkSync(outside, path.join(root, "Assets/WebRoot"), "junction");
+    const result = sync(root);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /outside the world/);
+    assert.equal(fs.existsSync(path.join(outside, "index.html")), false);
+  });
+
   it("checks both installed homes and their owned skill contents without modifying the world", () => {
     const root = world();
     assert.equal(check(root).status, 1);

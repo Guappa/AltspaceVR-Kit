@@ -11,6 +11,8 @@ metadata:
 
 ## Generated geometry
 
+- A generator that rebuilds a lightmapped mesh regenerates its UV2 after the final geometry change, before baking.
+  Run the kit's `LightmapUvCheck` afterwards; [light-a-world](../light-a-world/SKILL.md) owns that report and the bake-count check.
 - Triangle crossings alone miss aligned penetrating boxes and fully enclosed solids. For closed parts with overlapping
   bounds, also test interior surface samples against the other volume. Signed contacts use outward normals after any
   coordinate-system reflection. Mutation fixtures include an aligned overlap, a contained solid and detached piping.

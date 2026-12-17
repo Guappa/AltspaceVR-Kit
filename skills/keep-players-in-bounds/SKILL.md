@@ -14,6 +14,9 @@ metadata:
 Players teleport onto any collider the arc reaches: roofs, hull tops, ledges outside the windows. Every world gets guards
 that send anyone who lands outside back to the spawn. Cap the arc too with Scene Settings `TeleportMaxRange` (metres along the ground; 0 keeps each player's own range) where a short reach keeps it off roofs. The app's own safety net catches anyone below Y = -250 (`SafetyNetHeight`).
 
+A return point needs solid ground too: run the [spawn-floor check](../publish-a-world/SKILL.md) before upload.
+Respawning onto a missing floor only repeats the fall.
+
 - A guard is the SDK's `BSTeleporter` on a trigger box on a user layer (the SDK's [layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md) page): override destination the BS Spawn object, Stop
   Velocity on, cooldown 1 s, Show Runtime Visual and Destination Image off. Its settings are private serialized fields, so
   code sets them through `SerializedObject`. A guard needs no mesh, but adding the teleporter in the editor gives it the

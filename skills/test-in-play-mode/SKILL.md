@@ -11,6 +11,8 @@ metadata:
 
 ## Play mode and the page
 
+- After each Play run the agent runs the console audit and applicable kit checks itself, fixes what it can, and
+  explains each finding and count under WORLD.md. [drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md) owns the method.
 - Tool names such as `execute_code` and `read_console` below are for CoplayDev. With Creator Works, follow
   [drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md) for the supported equivalents and C#-only steps.
 - Entering Play Mode and loading the page are separate checks. Look for the page's ready signal or an observable
@@ -121,7 +123,7 @@ metadata:
   the text), reads the active scene against the kit's rules: scenery past the far plane, Baked lights still needing a
   bake, walkable mesh colliders and colliders off their role's layer, objects past Quest's per-object light limit,
   textures over the Builder's Android size, and objects marked for the page as a button with no collider on a layer
-  clicks reach ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md), Click). It is a check a creator or agent chooses to run: it changes nothing, and no
+  clicks reach ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md), Click). The agent runs it after save batches, builds and Play: it changes nothing, and no
   build, Play mode or CI waits on it. Like any check it only reads, and a scene too large for it to return in seconds
   follows [drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md), Keeping the editor responsive.
 - Everything comes in one console message grouped by rule. Each rule's heading carries its id in parentheses; each

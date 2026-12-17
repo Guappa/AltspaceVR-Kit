@@ -118,7 +118,7 @@
     },
     {
       "name": "publish-a-world",
-      "description": "Use before building or uploading a world (is it ready to upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the right target world, and the pre-release gate a release passes first. Also a board in the world showing what's new in this version (patch notes), and telling players in the room a new version is up."
+      "description": "Use before building or uploading a world (is it ready to upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the right target world, and the pre-release gate a release passes first. Also when players fall forever, the world loads empty or the scene doesn't load: world-asset and spawn-floor checks. Also a board in the world showing what's new in this version (patch notes), and telling players in the room a new version is up."
     },
     {
       "name": "set-up-creation-services",
@@ -549,6 +549,18 @@
     {
       "ask": "convert UdonSharp scripts",
       "skill": "port-udon-behaviour"
+    },
+    {
+      "ask": "players fall forever",
+      "skill": "publish-a-world"
+    },
+    {
+      "ask": "the world loads empty",
+      "skill": "publish-a-world"
+    },
+    {
+      "ask": "the scene doesn't load",
+      "skill": "publish-a-world"
     },
     {
       "ask": "is the world ready to upload",

@@ -32,7 +32,34 @@ If the intended project is closed, let the creator open it for live checks, or u
 validator on a disposable copy. Do not send live calls to a different open project. For a batch check, report
 the validator's own output and compilation errors separately from whether the editor exited cleanly.
 
-## Editing with either bridge
+## Console audit and routine checks
+
+At session start read the intended editor's console through its bridge, or its `Editor.log`. After every save batch,
+build or Play run, the agent runs `AltspaceVRKit.SceneChecks.ConsoleAudit.Report()` and the applicable kit checks,
+then explains what it found and fixed in plain words. Follow WORLD.md's report rule; the creator need not open Console.
+Use the short per-area reports; large scans follow Keeping the editor responsive below. Include `KitRuleReport`,
+`AnimatorControllerCheck`, `LightmapUvCheck`, `DisabledLightCheck` and `BSMaterialShaderCheck`; run `CatchTriggerCheck` for the world's supplied
+catch colliders. Each returns a report, never a build veto. Name unsupported and destroyed objects as skipped and
+continue scanning; no silent skip or clean result from an incomplete scan.
+
+`ConsoleAudit` reads since the last domain reload, groups repeated messages after stripping numbers and paths, and
+counts ours (Assets, page or kit), known platform/SDK noise, accepted, and unknown. A group with no acceptance fails
+the audit report. Fix each new group or record an intentional one with a one-line reason:
+`ConsoleAudit.Accept(message, reason)` writes the existing `ProjectSettings/AltspaceVRKitAcceptedFindings.json`.
+For a world's recurring warnings, commit `ProjectSettings/AltspaceVRKitKnownWarnings.json` with
+`{"patterns":[{"pattern":"specific message regex","reason":"why it is safe here","docs":"optional source URL"}]}`.
+Keep patterns narrow; a new occurrence in our code never inherits a platform-noise exception.
+
+The shared `unity/Editor/ConsoleAuditRules.json` owns grouping and classification for both Unity and the session
+status hook. Its `noise` entries use that same pattern/reason/docs shape; add only verified platform noise, with an
+SDK doc link where one exists. Unlabelled native lines with no severity or warning stack need the bridge console;
+a missing log is reported as unavailable. Unity documents OS log locations in
+[log files](https://docs.unity3d.com/6000.3/Documentation/Manual/log-files.html); pass a custom log path to `Report(path)`
+when the editor uses `-logFile`. Large logs use a bounded tail: if it holds no domain-reload marker, the count is
+explicitly incomplete. Read the bridge console or capture a smaller run log; never call that audit clean. Preserve
+the log before restarting after a build.
+
+## Save batches
 
 - Commit before each batch of edits: git is the safety net, since Undo can merge several operations into one group.
   Scripted edits still record Undo (`Undo.RecordObject`, `Undo.RegisterCreatedObjectUndo`, and on a prefab instance also
@@ -70,6 +97,11 @@ no progress bar, so a stuck call looks like a quiet editor.
   [`Progress`](https://docs.unity3d.com/ScriptReference/Progress.html) (shown in the status bar) and writes its result
   to a file under `Captures/` that the agent reads instead of asking the editor. The agent polls one job at a time and
   sends no other change until it ends; how often to poll is not yet proven.
+- **Reloads lose job state.** A [`ScriptableSingleton`](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/ScriptableSingleton_1.html)
+  retains serializable fields across a domain reload, but not a `Queue<T>` or delegate
+  ([serialization rules](https://docs.unity3d.com/6000.3/Documentation/Manual/script-serialization-rules.html)). On its
+  next tick, a time-sliced job detects missing working state before using it, then restarts from a safe checkpoint or
+  stops with a clear message explaining the reload and how to rerun it; a surviving cursor alone is not enough.
 - **Mesh maths runs off the main thread**: read with
   [`Mesh.AcquireReadOnlyMeshData`](https://docs.unity3d.com/ScriptReference/Mesh.AcquireReadOnlyMeshData.html), compute
   in a job, check `JobHandle.IsCompleted` on later ticks (never `Schedule().Complete()` inline, which blocks the editor

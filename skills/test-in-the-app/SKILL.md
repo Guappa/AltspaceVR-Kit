@@ -52,12 +52,22 @@ and speaks as them: ask before using `say` in a space with people.
 
 ## The app's log
 
-- The Windows app logs to `%USERPROFILE%\AppData\LocalLow\SideQuest\AltspaceVR\Player.log` (measured on SDK 4.0.46),
+- After every app test, read the app's `Player.log` and report in plain words every "was not found", "Falling back",
+  page script error and failed fetch: what failed, what it affects and what you fixed or will try. Follow WORLD.md's
+  warning counts; a successful screenshot or QA hook does not replace the log audit.
+- Run `node node_modules/altspacevr-kit/checks/check-console.mjs --app-log <log-file> <world-root>` from `page/`.
+  It uses the same `ConsoleAuditRules.json` as the editor audit, classifies shader resolution failures, fallbacks,
+  page errors and failed fetches as ours, and reports findings without gating a build. It reads the whole captured
+  run up to its tail limit; a partial tail or missing file is incomplete, never a clean test. Capture a fresh run
+  or a test-only log if the tail is partial, and preserve the log before restarting the app.
+- The Windows app logs to `%USERPROFILE%\AppData\LocalLow\SideQuest\AltspaceVR\Player.log`
+  ([SDK log locations](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/ai-agents-mcp.md#read-the-logs)),
   the run before in `Player-prev.log`, the page's console (`[Ora JS]`) and the graphs' errors included. A problem that
   shows only in the app is read here, not in Play mode. A feature that works for everyone but one player
   (video screens that stay dark) is often a script the page couldn't load: look for `failed to load`, then resolve
   that host. A home DNS filter such as a Pi-hole answers `0.0.0.0` for a blocked one; allow the exact domain and its
-  CNAME target, and flush the PC's DNS cache.
+  CNAME target, and flush the PC's DNS cache. On Quest, capture Unity's logcat output to a file from before opening
+  the world, following that SDK page, and pass the captured file to `--app-log`.
 - Something silent or dead in the app (a sound, a graph, a feature) goes in this order before anything is changed:
   read the log first (a graph error such as "Variable not found" repeats every step); then the room's saved switches
   in space state that gate it, as an admin switch survives visits and uploads; then what it shares with something

@@ -1,0 +1,64 @@
+{
+  "maxLogBytes": 4194304,
+  "reload": "(?:Begin MonoManager ReloadAssembly|Reloading assemblies|Domain Reload Profiling)",
+  "severity": "\\b(?:warning|error|exception|assertion|failed)\\b|\\b[A-Za-z]+Exception\\b|Animator Controller is not valid",
+  "error": "\\b(?:error|exception|assertion|failed)\\b|\\b[A-Za-z]+Exception\\b",
+  "stackSeverity": "UnityEngine\\.(?:Debug|Logger):Log(Warning|Error|Exception|Assertion)",
+  "logStack": "UnityEngine\\.(?:Debug|Logger):Log",
+  "reportStart": "^Console audit since last domain reload",
+  "reportEnd": "^End of console audit\\.$",
+  "stackLine": "^(?:UnityEngine\\.|UnityEditor\\.|\\s+at |[^ ]+:[A-Za-z].*\\(|\\(Filename:)",
+  "ours": "(?:^|[/\\\\ (])Assets[/\\\\]|(?:^|[/\\\\ (])page[/\\\\]|\\[Ora JS\\]|com\\.altspacevr-kit\\.creator-tools|AltspaceVRKit\\.",
+  "appLog": {
+    "warning": "\\bwas not found\\b|\\bFalling back\\b",
+    "error": "\\b(?:Uncaught|Unhandled(?: promise)? rejection|[A-Za-z]+Error|failed to (?:fetch|load)|fetch failed|net::ERR_[A-Z_]+|Could not get texture)\\b|\\[Ora JS\\][^\\r\\n]*\\b(?:error|exception|rejection)\\b|\\bpage(?: script)? error\\b",
+    "ours": "\\[BSShaderResolver\\][^\\r\\n]*was not found|\\bFalling back to\\b",
+    "docs": "https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/ai-agents-mcp.md#read-the-logs"
+  },
+  "normalizers": [
+    { "pattern": "(?:[A-Za-z]:)?[/\\\\](?:[^\\s():]+[/\\\\])*[^\\s():]+|(?:Assets|Packages|page)[/\\\\][^\\s():]+", "replacement": "<path>" },
+    { "pattern": "\\b0x[0-9a-f]+\\b|\\b[0-9]+(?:\\.[0-9]+)*\\b", "replacement": "#" },
+    { "pattern": "\\s+", "replacement": " " }
+  ],
+  "noise": [
+    {
+      "pattern": "\\basset_browser_world\\b",
+      "reason": "This exact texture reference belongs to the SDK's space browser; the SDK binds it when the page draws.",
+      "docs": "https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/browser/textures.md"
+    },
+    {
+      "pattern": "Serialized reference type mismatch: field '_grappleLines' expects 'LineRenderer' but the stored reference is a 'Transform'",
+      "reason": "The SDK/app player's grapple-line references have a serialized type mismatch, outside the world's code."
+    },
+    {
+      "pattern": "Serialization depth[\\s\\S]*\\bArgumentCache\\b",
+      "reason": "The SDK/app's UnityEvent ArgumentCache serialization reaches Unity's depth limit, outside the world's code."
+    },
+    {
+      "pattern": "\\bBurst\\b[\\s\\S]*\\bOra(?:[. ]Audio|Audio)[A-Za-z0-9_.+]*Job\\b|\\bOra(?:[. ]Audio|Audio)[A-Za-z0-9_.+]*Job\\b[\\s\\S]*\\bBurst\\b",
+      "reason": "Ora's audio job triggers this Burst diagnostic in SDK/app internals, outside the world's code."
+    },
+    {
+      "pattern": "\\bOra speaker\\b[^\\r\\n]*\\bmanaged\\b",
+      "reason": "Ora's speaker reports its managed audio path from SDK/app internals, outside the world's code."
+    },
+    {
+      "pattern": "\\bBSStarterUpper not found, adding one\\.",
+      "reason": "The SDK automatically adds its Play-mode bootstrap when the scene has none; builds leave it out.",
+      "docs": "https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md"
+    },
+    {
+      "pattern": "^\\[Banter\\]",
+      "reason": "The Banter prefix identifies SDK/app internal diagnostics rather than the world's code."
+    },
+    {
+      "pattern": "This cannot be used during play mode[\\s\\S]*WorldLinkStamp",
+      "reason": "The SDK Builder refreshes its world list during Play through WorldLinkStamp; this editor-only refresh does not stop world gameplay (recorded in test-in-play-mode).",
+      "docs": "https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md"
+    }
+  ],
+  "knownWarningsFile": "ProjectSettings/AltspaceVRKitKnownWarnings.json",
+  "acceptedFile": "ProjectSettings/AltspaceVRKitAcceptedFindings.json",
+  "acceptRule": "console-warning",
+  "logDocs": "https://docs.unity3d.com/6000.3/Documentation/Manual/log-files.html"
+}

@@ -16,6 +16,7 @@
     "check:world": "node scripts/check-world-copy.ts"
   },
   "dependencies": {
+    "altspacevr-kit": "github:your-account/AltspaceVR-Kit#vX.Y.Z",
     "jose": "6.3.1"
   },
   "devDependencies": {

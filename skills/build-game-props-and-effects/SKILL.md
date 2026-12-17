@@ -81,6 +81,10 @@ metadata:
 
 ## Shots and effects
 
+- For a catch trigger that counts falling items, pass its colliders to
+  `AltspaceVRKit.SceneChecks.CatchTriggerCheck.Report(triggers)`. This opt-in, read-only report casts down through
+  each centre and requires a solid collider inside the trigger's height; a failure names the catch to fix. It never
+  gates a build. Test edge falls and fast bodies in Play too: one centre ray cannot prove full coverage.
 - A shot in flight is a pooled Rigidbody with no collider, launched once by the page with the velocity that lands it on
   the target after a chosen flight time; the page plays the impact when that time is up, so nothing has to collide or
   report back. A falling shot gets a steady spin that tips its nose from launch heading to landing heading.

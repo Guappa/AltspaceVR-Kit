@@ -30,6 +30,10 @@ namespace AltspaceVRKit.SceneChecks
         public static HashSet<(string rule, string id)> Load(string sceneGuid) =>
             new HashSet<(string rule, string id)>(Read().accepted.Where(entry => entry.scene == sceneGuid).Select(entry => (entry.rule, entry.id)));
 
+        public static Dictionary<string, string> Reasons(string rule, string scene) => Read().accepted
+            .Where(entry => entry.rule == rule && entry.scene == scene && !string.IsNullOrWhiteSpace(entry.reason))
+            .GroupBy(entry => entry.id).ToDictionary(group => group.Key, group => group.Last().reason);
+
         // the path only helps a person reading the file; the scene and object ids are what match a finding
         public static void Add(string rule, string sceneGuid, string id, string path, string reason)
         {

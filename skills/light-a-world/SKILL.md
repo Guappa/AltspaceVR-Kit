@@ -88,6 +88,14 @@ test reads the committed scene for the same (for example `page/test/sceneBake.te
 
 ## Checking a bake
 
+Run `AltspaceVRKit.SceneChecks.LightmapUvCheck.Report()`: it flags lightmapped ContributeGI meshes with no UV2 and
+no importer lightmap-UV generation, and a lightmap-count drop against the last recorded bake. After inspecting a
+successful bake, call `LightmapUvCheck.RecordBake()` and commit `ProjectSettings/AltspaceVRKitLightmapCounts.json`.
+Do not record an unexplained drop to silence it. Presence alone does not prove UV charts are non-overlapping.
+Run `DisabledLightCheck.Report()` too: delete unused disabled baked lights and disabled realtime lights in baked
+scenes, or explain which graph enables them. `UnbakedLightGuard` names already-disabled baked lights once per light
+per editor session, telling the agent to delete unused ones. These review reports never gate a build.
+
 Look at the result before judging it, in this order:
 
 - The Scene view's Baked Lightmap draw mode shows each surface's texels: a surface with far bigger or smaller texels

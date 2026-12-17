@@ -29,6 +29,8 @@ jobs:
           cache: npm
           cache-dependency-path: ${{ inputs.page }}/package-lock.json
       - run: npm ci
+      - run: node node_modules/altspacevr-kit/checks/check-page-attributes.mjs "${{ github.workspace }}"
+      - run: node node_modules/altspacevr-kit/checks/check-world-build.mjs "${{ github.workspace }}"
       - run: npx --no -- altspacevr-kit-skills
       - run: npx --no -- altspacevr-kit-skills --check
       - run: npm run check

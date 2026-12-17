@@ -7,7 +7,8 @@ import { BUILD_TEXT } from "../build/messages.ts";
 import { buildPage } from "../build/page.ts";
 import { readBuildBanner } from "../src/net/index.ts";
 
-const root = fs.mkdtempSync(path.join(os.tmpdir(), "page-build-"));
+const worldRoot = fs.mkdtempSync(path.join(os.tmpdir(), "page-build-"));
+const root = path.join(worldRoot, "page");
 const stamp = { id: "a1b2c3d", builtAt: 1000, compatibility: 1, version: "1.0.0" };
 const source = [
   "/*! Example notice, kept with the bundle */",
@@ -21,18 +22,84 @@ const source = [
 
 before(() => {
   mock.method(console, "log", () => {});
-  fs.mkdirSync(path.join(root, "src"));
+  fs.mkdirSync(path.join(root, "src"), { recursive: true });
+  fs.mkdirSync(path.join(worldRoot, "Assets/WebRoot"), { recursive: true });
+  fs.writeFileSync(path.join(worldRoot, "Assets/WebRoot/index.html"), "<html world-asset>");
   fs.writeFileSync(path.join(root, "src", "main.ts"), source);
 });
 after(() => {
   mock.restoreAll();
-  fs.rmSync(root, { recursive: true, force: true });
+  fs.rmSync(worldRoot, { recursive: true, force: true });
 });
 
 const scratch = (name: string): string => path.join(root, "out", name);
 const built = (file: string): string => fs.readFileSync(file, "utf8");
 
 describe("buildPage, the kit's page build", () => {
+  it("writes live scene, script and base URLs while retaining snippet sections and other content", async () => {
+    const page = path.join(worldRoot, "Assets/WebRoot/index.html");
+    const original =
+      '<html world-asset hide-space-info lang="en"><head><title>World</title><script src="script.js" defer></script></head><body><!-- keep --><bs-snippet slug="example"><script src="script.js"></script></bs-snippet></body></html>';
+    fs.writeFileSync(page, original);
+    const outfile = scratch("live.js");
+    try {
+      await buildPage({ root, liveHost: "https://world.example", args: ["--out", outfile] });
+      const html = built(page);
+      assert.match(html, /world-asset="https:\/\/world.example"/);
+      assert.match(html, /<base href="https:\/\/world.example\/">/);
+      assert.match(html, /<script src="https:\/\/world.example\/script.js" defer>/);
+      assert.ok(html.includes('<bs-snippet slug="example"><script src="script.js"></script></bs-snippet>'));
+      assert.match(built(outfile), /Built with AltspaceVR-Kit v/);
+      await buildPage({ root, liveHost: "https://world.example", args: ["--out", outfile, "--verify"] });
+      assert.equal(built(page), html);
+      await assert.rejects(buildPage({ root, liveHost: "http://world.example", args: ["--out", outfile] }), /absolute https/);
+      assert.equal(built(page), html);
+      fs.writeFileSync(page, original);
+      await assert.rejects(
+        buildPage({ root, liveHost: "https://world.example", args: ["--out", outfile, "--verify"] }),
+        /differs/,
+      );
+      assert.equal(built(page), original);
+    } finally {
+      fs.writeFileSync(page, "<html world-asset>");
+    }
+  });
+
+  it("keeps default page bytes and replaces an existing base without duplicating it", async () => {
+    const page = path.join(worldRoot, "Assets/WebRoot/index.html");
+    const original = '<html world-asset><head><base href="/" target="_blank"><script src="script.js"></script></head></html>';
+    fs.writeFileSync(page, original);
+    try {
+      await buildPage({ root, args: ["--out", scratch("default.js")] });
+      assert.equal(built(page), original);
+      await buildPage({ root, liveHost: "https://world.example/", args: ["--out", scratch("base.js")] });
+      assert.equal((built(page).match(/<base /g) ?? []).length, 1);
+      assert.match(built(page), /target="_blank"/);
+    } finally {
+      fs.writeFileSync(page, "<html world-asset>");
+    }
+  });
+  it("rejects an invalid world page before overwriting a redirected bundle", async () => {
+    const page = path.join(worldRoot, "Assets/WebRoot/index.html");
+    const outfile = scratch("guarded.js");
+    fs.mkdirSync(path.dirname(outfile), { recursive: true });
+    fs.writeFileSync(outfile, "shipped bundle");
+    fs.writeFileSync(page, "<html hide-space-info>");
+    try {
+      await assert.rejects(buildPage({ root, args: ["--out", outfile] }), /missing world-asset/);
+      assert.equal(built(outfile), "shipped bundle");
+      assert.equal(fs.existsSync(`${outfile}.map`), false);
+    } finally {
+      fs.writeFileSync(page, "<html world-asset>");
+    }
+  });
+
+  it("checks index.html beside an output in another WebRoot", async () => {
+    const outfile = scratch("WebRoot/script.js");
+    await assert.rejects(buildPage({ root, args: ["--out", outfile] }), /page file is missing/);
+    assert.equal(fs.existsSync(outfile), false);
+  });
+
   it("keeps a bundle under the threshold readable, with its map beside it", async () => {
     const outfile = scratch("readable.js");
     const result = await buildPage({ root, stamp, args: ["--out", outfile] });
@@ -75,7 +142,7 @@ describe("buildPage, the kit's page build", () => {
   });
 
   it("verifies a bundle whose source reads the stamp through a define, whatever its stamp's id and time", async () => {
-    const stampRoot = path.join(root, "stamped");
+    const stampRoot = path.join(worldRoot, "stamped");
     fs.mkdirSync(path.join(stampRoot, "src"), { recursive: true });
     fs.writeFileSync(
       path.join(stampRoot, "src", "main.ts"),
@@ -91,7 +158,7 @@ describe("buildPage, the kit's page build", () => {
   });
 
   it("verifies a bundle whose stamp the world wrote in its own property order", async () => {
-    const stampRoot = path.join(root, "ordered");
+    const stampRoot = path.join(worldRoot, "ordered");
     fs.mkdirSync(path.join(stampRoot, "src"), { recursive: true });
     fs.writeFileSync(
       path.join(stampRoot, "src", "main.ts"),

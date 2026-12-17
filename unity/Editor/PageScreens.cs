@@ -27,7 +27,7 @@ namespace AltspaceVRKit.PageBoards
             var width = (float)layout["sheet"]["width"];
             var height = (float)layout["sheet"]["height"];
             var shader = Shader.Find(settings.shader);
-            if (shader == null) throw new InvalidOperationException($"Page shader {settings.shader} is missing. Import the world's unlit _MainTex shader and retry the screen hook-up.");
+            if (shader == null) throw new InvalidOperationException($"Page shader {settings.shader} is missing. Choose the SDK's shipped unlit _MainTex shader and retry the screen hook-up; see the SDK's components/rendering.md.");
             var left = rect.x / width;
             var right = (rect.x + rect.width) / width;
             var bottom = 1f - (rect.y + rect.height) / height;

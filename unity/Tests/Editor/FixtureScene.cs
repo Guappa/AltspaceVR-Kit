@@ -21,6 +21,7 @@ namespace AltspaceVRKit.SceneChecks.Tests
         public static void Close(Scene fixture, Scene previous)
         {
             if (SceneManager.sceneCount > 1) EditorSceneManager.CloseScene(fixture, true);
+            else EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             if (previous.IsValid() && previous.isLoaded) SceneManager.SetActiveScene(previous);
         }
     }

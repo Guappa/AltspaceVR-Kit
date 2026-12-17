@@ -64,6 +64,12 @@ app, and an existing project on another version isn't the place to start a new w
    [start-a-world](../start-a-world/SKILL.md) says, and the kit's Unity tools from the same tag as the page's pin
    (Package Manager, git URL `https://github.com/<account>/AltspaceVR-Kit.git?path=/unity#vX.Y.Z`).
 3. `page/` with the kit pinned to a release tag, then `npx --no altspacevr-kit-skills` there (`--no` runs only that installed kit, never one fetched from the registry).
+   Sync supplies the kit's `template/WebRoot/index.html` at `Assets/WebRoot/index.html` only if no page exists.
+   Keep its bare `world-asset` on `<html>` so the scene loads
+   ([page attributes](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/publishing.md#page-attributes));
+   the kit's checks and Unity build guard enforce it. Existing pages are checked, never overwritten.
+   Sync also supplies `template/page/build.mjs` when missing. Set the page's build script to `node build.mjs`, add
+   `src/main.ts` and esbuild, and run it: the kit build stamps `script.js`. Follow WORLD.md's core rule for kit defaults.
 4. A first commit with no generated folders in it (`git status` shows no `Library/`).
 
 ## Services
@@ -77,7 +83,10 @@ Keep an existing working bridge unless a required step needs a different capabil
 Try the Kit on a disposable working copy first. Keep the existing Unity and SDK pins, assets, scene, page entry point,
 and per-project AI connection. Compare the template with the project's agent instructions and merge what applies
 instead of replacing those instructions, the package manifest, or ProjectSettings. Add the page dependency and sync
-the skills without replacing the existing page build. Review the diff before adding the optional Unity tools.
+the skills and adapt the existing page build to call `buildPage` from `altspacevr-kit/build`, keeping its options.
+Follow WORLD.md's core rule: use the kit first, build on it or around gaps, and offer a GitHub issue naming the missing
+capability and generic use case without personal or world-specific details. Only an explicit creator request bypasses
+a fitting kit solution. Review the diff before adding the Unity tools.
 Before adding the kit's Unity package, delete any old copies of the kit's editor scripts already in the project:
 keeping both causes CS0436 type conflicts and duplicate menu items. Open the copy in its existing editor version,
 check the scene and bridge target, then run the saved-scene checklist.
@@ -89,6 +98,7 @@ Report each line as passed or failed with what to do:
 - Every tool in the table answers its check in a fresh terminal.
 - With the world open in Unity, the agent reads the intended scene through the chosen editor bridge.
 - The SDK's Builder checklist runs on the saved scene ([publish-a-world](../publish-a-world/SKILL.md)).
+- The page-attribute and spawn-floor checks pass ([publish-a-world](../publish-a-world/SKILL.md)); the arrival point has a solid floor.
 - The kit's skills are in `.agents/skills/` and `.claude/skills/`, and the world's `AGENTS.md`, `CLAUDE.md` and
   `GEMINI.md` lead to `.agents/altspacevr-kit/RULES.md`.
 - `npx --no altspacevr-kit-skills status` in `page/` names the kit, the skills' version and the hook wiring with no

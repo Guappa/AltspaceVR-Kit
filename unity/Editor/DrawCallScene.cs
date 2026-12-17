@@ -19,12 +19,23 @@ namespace AltspaceVRKit.SceneChecks
             .Select(SceneManager.GetSceneAt).Where(scene => scene.isLoaded)
             .SelectMany(scene => scene.GetRootGameObjects())
             .SelectMany(root => root.GetComponentsInChildren<T>(true))
-            .Where(component => !component.GetComponentsInParent<Transform>(true).Any(parent => parent.CompareTag("EditorOnly")))
+            .Where(component => component != null && !component.GetComponentsInParent<Transform>(true).Any(parent => parent.CompareTag("EditorOnly")))
             .OrderBy(Label, StringComparer.Ordinal).ToArray();
 
         internal static Mesh MeshOf(Renderer renderer) => renderer is SkinnedMeshRenderer skin
             ? skin.sharedMesh
             : renderer is MeshRenderer && renderer.TryGetComponent(out MeshFilter filter) ? filter.sharedMesh : null;
+
+        internal static IEnumerable<(Renderer renderer, Mesh mesh)> Meshes(IEnumerable<Renderer> renderers, StringBuilder report)
+        {
+            foreach (var renderer in renderers.Distinct())
+            {
+                if (renderer == null) { report.AppendLine("Skipped Renderer (destroyed or missing): object no longer exists."); continue; }
+                var mesh = MeshOf(renderer);
+                if (mesh == null) { report.AppendLine($"Skipped {Label(renderer)}: no supported MeshFilter/shared mesh (renderer type {renderer.GetType().Name})."); continue; }
+                yield return (renderer, mesh);
+            }
+        }
 
         internal static string Label(Component component) =>
             $"{component.gameObject.scene.path}:{ColliderRoles.PathOf(component.transform)}";
@@ -50,6 +61,7 @@ namespace AltspaceVRKit.SceneChecks
 
             internal void Append(Component component, string detail)
             {
+                if (component == null) { report.AppendLine("Skipped finding: its component was destroyed during the scan."); return; }
                 var sceneGuid = AssetDatabase.AssetPathToGUID(component.gameObject.scene.path);
                 var id = GlobalObjectId.GetGlobalObjectIdSlow(component.gameObject).ToString();
                 if (!string.IsNullOrEmpty(sceneGuid))

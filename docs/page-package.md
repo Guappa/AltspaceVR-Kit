@@ -178,11 +178,26 @@ than a board holds (`NOTES_FIT`, or a world's own fit for a board of another siz
 
 ## The build script
 
+Every page build checks `Assets/WebRoot/index.html` for `world-asset` on `<html>`, bare or an absolute HTTPS URL, before writing any bundle,
+including builds redirected with `--out`. An output inside another WebRoot also checks the page beside it.
+Skill sync supplies `template/WebRoot/index.html` only when the page is missing, warns about an invalid existing page,
+and `--check` fails on one. World CI checks the page before sync can create it. The Unity build guard also rejects an
+invalid existing page and a spawn without a nearby solid floor; see [publish-a-world](../skills/publish-a-world/SKILL.md).
+
 `buildPage` in `altspacevr-kit/build` is a world's whole `page/build.mjs` around esbuild, which a world installs
 beside the kit (an optional peer dependency, so the world picks its version and the page bundle never carries it). It
 bundles `src/main.ts` into `../Assets/WebRoot/script.js` as an `iife` for `es2020` in UTF-8 with names kept, writes
 `buildBanner(stamp)` first when given a stamp (`credit: false` drops the credit line, and a world's own `banner.js`
 follows it), and writes an external source map beside the bundle, which never uploads.
+The kit credit includes its version and repository even without a world stamp. Sync `--check` and world CI fail
+when the shipped `script.js` lacks that credit or differs from the release pinned in `page/package.json`.
+Use the synced `template/page/build.mjs`; template drift checks warn about missing HTML attributes or script tags,
+workflow tags that disagree with the page pin, and a build that does not call `buildPage`. World content is preserved.
+
+Optional `liveHost: "https://<world>.worldspace.host"` rewrites only the scene's `world-asset`, the page's `script.js`
+source and the head's base URL; snippet sections stay intact. The default does not rewrite HTML. `--verify` checks
+these URLs without writing them. See [publish-a-world](../skills/publish-a-world/SKILL.md) for the scene/script pair
+and the cross-host clone behaviour that still needs an app test.
 
 The bundle stays readable, so an error in a player's log names a line as written. Only when the readable build
 outgrows `minifyAboveBytes` (`MINIFY_ABOVE_BYTES`, 512 KiB, unless the world passes its own) does it build again
@@ -968,8 +983,9 @@ npx --no altspacevr-kit-skills
 The same command wires the kit's skill hooks into the world's `.claude/settings.json` (Claude Code) and
 `.codex/hooks.json` (Codex), merged with the world's own hooks and settings. At the start of a session they add the
 kit's status line, its core rule and, at most once a day, news of a newer kit release; with each request they add the
-skills that match it and, where a kit feature fits, an instruction to offer that feature to the creator before building
-anything. They never block a tool. Agents load hooks and skills when a session starts in the world root, so start a
+skills that match it and, where a kit feature fits, the core rule to explain and use it by default. The status line
+also counts new console warning/error groups from Editor.log with the Unity audit's shared rules. Hooks never block
+a tool. Agents load hooks and skills when a session starts in the world root, so start a
 fresh session there after the first sync. `npx --no altspacevr-kit-skills status` prints the same status line at any
 time. To turn the hooks off, set `"altspacevr-kit": { "skillHooks": false }` in `page/package.json` and sync again;
 the sync takes out the kit's wiring and leaves the world's own. Codex runs a project's hooks only once the project is
@@ -986,7 +1002,7 @@ The world's checks build on the kit's:
   `kitFeatureReport`, one block naming each line of page code that hand-rolls a kit feature (an owner check beside
   `SetActive` instead of `wireVisibility`, a one-shot request loop that writes shared state instead of `wireRequests`),
   as a suggestion ("the kit has `wireVisibility` for this; see skill share-state-and-sessions") that the agent passes
-  to the creator to choose; `kit-feature-exception: <why>` allows a line.
+  under WORLD.md's core rule: explain and use it unless the creator explicitly asks otherwise; `kit-feature-exception: <why>` records an intentional exception.
   `reimplementsKitFeature` is the rule under it. `npm run check` runs the test, so both show before every upload.
 - `node node_modules/altspacevr-kit/checks/check-boot.mjs src --entry src/main.ts --bundle <built script>` loads every module
   without `BS` under Node's type stripper, then evaluates the bundle against a stub window.

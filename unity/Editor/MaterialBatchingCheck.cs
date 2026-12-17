@@ -20,11 +20,13 @@ namespace AltspaceVRKit.SceneChecks
 
         public static string Report(IEnumerable<Renderer> renderers)
         {
-            var sources = renderers.Where(renderer => renderer != null).Distinct().ToArray();
+            var supplied = renderers.ToArray();
+            var sources = supplied.Where(renderer => renderer != null).Distinct().ToArray();
             var materials = sources.SelectMany(renderer => renderer.sharedMaterials).Where(material => material != null).Distinct().ToArray();
             var groups = materials.GroupBy(material => material.shader).OrderBy(group => group.Key == null ? "" : group.Key.name, StringComparer.Ordinal).ToArray();
             var variants = groups.Sum(group => group.Select(KeywordSet).Distinct().Count());
             var report = new StringBuilder($"Material batching: {materials.Length} materials, {groups.Count(group => group.Key != null)} shaders, {variants} material keyword sets.\n");
+            foreach (var missing in supplied.Where(renderer => renderer == null)) report.AppendLine("Skipped Renderer (destroyed or missing): object no longer exists.");
             report.AppendLine("Includes inactive and disabled renderers in open scenes, excluding EditorOnly hierarchies. Keyword sets exclude engine/global keywords, passes and lightmap variants; they are not compiled variant counts.");
             var compatibility = typeof(ShaderUtil).GetMethod("GetSRPBatcherCompatibilityCode", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
                 null, new[] { typeof(Shader), typeof(int) }, null);
@@ -72,9 +74,14 @@ namespace AltspaceVRKit.SceneChecks
 
         static void AppendIdenticalMaterials(StringBuilder report, IEnumerable<Material> materials)
         {
-            var groups = materials.Where(material => material.shader != null)
-                .OrderBy(DrawCallScene.AssetLabel, StringComparer.Ordinal)
-                .GroupBy(material => new MaterialSignature(material)).Where(group => group.Count() > 1).ToArray();
+            var signatures = new List<(Material material, MaterialSignature signature)>();
+            foreach (var material in materials.OrderBy(DrawCallScene.AssetLabel, StringComparer.Ordinal))
+            {
+                if (material == null || material.shader == null) { report.AppendLine($"Skipped material {(material == null ? "(destroyed)" : material.name)}: no material or shader."); continue; }
+                try { signatures.Add((material, new MaterialSignature(material))); }
+                catch (NotSupportedException error) { report.AppendLine($"Skipped {DrawCallScene.AssetLabel(material)}: {error.Message}"); }
+            }
+            var groups = signatures.GroupBy(entry => entry.signature, entry => entry.material).Where(group => group.Count() > 1).ToArray();
             report.AppendLine($"\nIdentical material groups: {groups.Length}");
             report.AppendLine("Matches shader, keywords, declared property values, texture references/transforms, render queue, instancing/GI flags and pass switches. Review animation, runtime overrides and variant inheritance before sharing.");
             foreach (var group in groups)

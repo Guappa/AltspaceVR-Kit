@@ -23,8 +23,9 @@ Do these in order, whichever agent you are. Every step is reading files, plus co
 5. In that session, read `.agents/altspacevr-kit/RULES.md` whole. The hooks open each session with a status line to
    show the creator; without hooks, run `npx --no altspacevr-kit-skills status` in `page/` and show its line instead.
    Before every task, open each skill whose index line or Asked for row matches it (the index links each skill's
-   file). When a kit feature does what the creator asks, tell them the kit has a solution, what it does and how it is
-   wired, and let them choose before building anything of your own.
+   file). Follow the core rule in `rules/WORLD.md`: explain which kit solution you are using and how it works, then
+   use it; build on it or around it where it falls short, and offer a generic GitHub issue with no personal or
+   world-specific details. Bypass a fitting kit solution only when the creator explicitly asks.
 6. No shell, only this link (a chat, a project that reads the repository)? Read [rules/WORLD.md](rules/WORLD.md) and
    [rules/SKILL-INDEX.md](rules/SKILL-INDEX.md) here, open each matching `skills/<name>/SKILL.md` straight from this
    repository, and give the creator steps 2 and 3 to run.

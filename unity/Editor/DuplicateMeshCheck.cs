@@ -20,10 +20,8 @@ namespace AltspaceVRKit.SceneChecks
 
         public static string Report(IEnumerable<Renderer> renderers)
         {
-            var users = renderers.Where(renderer => renderer != null).Distinct()
-                .Select(renderer => (renderer, mesh: DrawCallScene.MeshOf(renderer))).Where(entry => entry.mesh != null)
-                .GroupBy(entry => entry.mesh).ToArray();
             var report = new StringBuilder("Duplicate meshes: exact buffer content, including vertices, normals, all UVs, indices, submesh layout and bounds. Read-only, including non-readable imports.\n");
+            var users = DrawCallScene.Meshes(renderers, report).GroupBy(entry => entry.mesh).ToArray();
             report.AppendLine("Different vertex order or buffer layouts are not matched. Skinning and blend shapes are not compared. Sharing an asset saves stored geometry, not renderer draws; other asset references can keep a duplicate alive.");
             var fingerprints = new List<(Mesh mesh, Renderer[] users, string hash, long bytes)>();
             foreach (var group in users)

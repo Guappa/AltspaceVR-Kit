@@ -23,7 +23,7 @@ export interface BannerOptions {
 }
 
 // a legal comment, which minifiers keep
-function kitCredit(): string {
+export function kitCredit(): string {
   const link = kitPackage.repository.url.replace(/^git\+https?:\/\//, "").replace(/\.git$/, "");
   return TEXT.updates.kitCredit(kitPackage.version, link);
 }

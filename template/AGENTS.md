@@ -5,6 +5,9 @@
 Every agent (Claude Code, Codex, Cursor, Gemini CLI, Copilot) reads this file. Read
 `.agents/altspacevr-kit/RULES.md` next: the kit's rules for every world, synced from the pinned kit, with how to use its
 skills. This file adds only what this world needs.
+Follow its core rule: explain and use the kit's solution first; build on it or around it where it falls short, and
+offer a GitHub issue describing the gap and generic use case without personal or world-specific details.
+Bypass a fitting kit solution only on the creator's explicit request.
 
 ## First run
 

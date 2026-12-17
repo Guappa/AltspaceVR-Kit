@@ -16,11 +16,19 @@ Worlds for the relaunched Altspace (SideQuest), built in Unity with the **SideQu
 ## One project per world
 
 Every scene in a Unity project shares the one `Assets/WebRoot/index.html`, so a second scene leaks its scripts into the
-first world. A new world is a new Unity project in its own repo: copy the kit's `template/` into it, then copy an existing world's
+first world. A new world is a new Unity project in its own repo: copy the kit's `template/` agent entry files and `.gitignore` into its root, then copy an existing world's
 `Packages/manifest.json` and `ProjectSettings/` only after checking its editor and SDK match the SDK's installation page
 (below), or create from the Universal 3D template and add the scoped registry below. Never copy the SDK's own folder
 into `Packages/`: Package Manager then lists it as Custom and never updates it; the Setup panel offers to replace such
 a copy ([installation](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/installation.md)).
+
+For the page, use `template/WebRoot/index.html` at `Assets/WebRoot/index.html`; skill sync creates it only when missing.
+Its `<html world-asset hide-space-info lang="en">` loads the scene through the bare `world-asset` attribute
+([page attributes](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/publishing.md#page-attributes)).
+Keep it when editing the page: the kit's checks and Unity build guard enforce it. Place a solid floor below the
+arrival point and run the [publishing checks](../publish-a-world/SKILL.md) before the first upload.
+Use the synced `page/build.mjs` from `template/page/build.mjs` for the first page build. It calls the kit's `buildPage`;
+sync check and CI fail on a missing or stale kit version stamp and warn on missing template parts.
 
 ## Hard constraints
 

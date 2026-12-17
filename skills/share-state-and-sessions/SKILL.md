@@ -186,8 +186,7 @@ Saves the server checks, when a world wants it: the page checks what it can, the
   `onlyGrows` (an older save sent again can't roll a value back), `numberWithin`, `mostBytes`, and `boundedGain`
   (below). The server refuses an implausible save with the world's reason and keeps the one it had; the page tells the
   player and goes on from it.
-- `src/world/` is pure and imports nothing outside itself, so the page can keep a byte-for-byte copy and run the same
-  check before it saves; `npm run check:world` in the server fails when the copies drift.
+- `src/world/` imports only itself and pure `altspacevr-kit/math` helpers (no BS); `npm run check:world` requires byte-identical page/server copies and matching kit release tags in their `package.json` files.
 - `loadSave` answers `savedAt` (when the slot was last kept, null for a new player) and `now`, both from the server's
   clock, for any rule that needs to know how much time passed; never take that from the device, which a player can
   wind forward.

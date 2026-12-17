@@ -146,6 +146,9 @@
     { "ask": "convert UdonSharp scripts" }
   ],
   "publish-a-world": [
+    { "ask": "players fall forever" },
+    { "ask": "the world loads empty" },
+    { "ask": "the scene doesn't load" },
     { "ask": "is the world ready to upload" },
     { "ask": "a board showing what's new in this version", "feature": "versionBoard" },
     { "ask": "tell players in the room a new version is up", "feature": "watchForUpdates" }

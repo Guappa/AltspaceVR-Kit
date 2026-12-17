@@ -70,6 +70,8 @@ before any script. Where a mechanism lives in another skill, this one links it.
 
 ## Arrival
 
+- Keep the whole arrival area over solid ground, including any Spawn radius. Run the
+  [spawn-floor check](../publish-a-world/SKILL.md) and test randomized arrivals in the app before upload.
 - Arrivals spread out: give the Spawn a radius, or place several, so players joining together don't land in one another
   ([player setup](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/player-setup.md); VRChat's spawn
   radius does the same, [first world](https://creators.vrchat.com/worlds/creating-your-first-world/)).

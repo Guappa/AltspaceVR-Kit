@@ -66,7 +66,7 @@ others where they meet. Each link is the skill's file, relative to this one.
 
 ### Testing and publishing
 
-- [publish-a-world](../skills/publish-a-world/SKILL.md): Use before building or uploading a world (is it ready to upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the right target world, and the pre-release gate a release passes first. Also a board in the world showing what's new in this version (patch notes), and telling players in the room a new version is up.
+- [publish-a-world](../skills/publish-a-world/SKILL.md): Use before building or uploading a world (is it ready to upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the right target world, and the pre-release gate a release passes first. Also when players fall forever, the world loads empty or the scene doesn't load: world-asset and spawn-floor checks. Also a board in the world showing what's new in this version (patch notes), and telling players in the room a new version is up.
 - [test-in-play-mode](../skills/test-in-play-mode/SKILL.md): Use when testing a world in the Unity editor's Play mode: the page running in the editor, Visual Scripting graphs, scene checks (the kit's scene report, a kit rules check, accepting a finding), a one-click playground to tune movement feel and what Play mode can't show. For the real app see test-in-the-app; for several players see test-multiplayer-locally.
 - [test-in-the-app](../skills/test-in-the-app/SKILL.md): Use when a world must be tested where Play mode can't reach it (testing on a Quest): in the real Windows or Quest app, driven by an agent through the app's own MCP server (move, look, click, grab, read state and snapshots), with QA hooks in the page and the app's log.
 - [test-multiplayer-locally](../skills/test-multiplayer-locally/SKILL.md): Use when players see different things, or when testing what players share (synced objects and ownership, one-shots, space and user state, seats and attachments, late joiners) with up to four players on one computer in the Unity editor, before publishing: a test matrix of who acts when, and testing under lag and packet loss.
@@ -217,6 +217,9 @@ close to a row, open that skill and use that feature before writing the page's o
 | players on different versions of the page in one room | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `wireBuilds` (`altspacevr-kit/net`) |
 | pack shared state into a small record | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `packRecord` (`altspacevr-kit/net`) |
 | late joiners see the game as it is now | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `wireSnapshots` (`altspacevr-kit/net`) |
+| players fall forever | [publish-a-world](../skills/publish-a-world/SKILL.md) |  |
+| the world loads empty | [publish-a-world](../skills/publish-a-world/SKILL.md) |  |
+| the scene doesn't load | [publish-a-world](../skills/publish-a-world/SKILL.md) |  |
 | is the world ready to upload | [publish-a-world](../skills/publish-a-world/SKILL.md) |  |
 | a board showing what's new in this version | [publish-a-world](../skills/publish-a-world/SKILL.md) | `versionBoard` (`altspacevr-kit/features`) |
 | tell players in the room a new version is up | [publish-a-world](../skills/publish-a-world/SKILL.md) | `watchForUpdates` (`altspacevr-kit/net`) |

@@ -1,6 +1,7 @@
 // Where a session sits against its world, and whether the world's skills and hooks match the installed kit: one check for the start line and the status command.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { consoleStatus } from "../dist/checks/console-audit.js";
 import { agentsWired } from "./hook-agents.mjs";
 import { hookMessages } from "./hook-messages.mjs";
 
@@ -52,11 +53,12 @@ export function kitStatus(place, version, { hooksOn, sessionAgent = null }) {
     hookMessages.statusHooks(hooksOn, wired, sessionAgent),
     ...(sessionAgent !== null && place.inRoot ? [hookMessages.statusFolderOk()] : []),
   ];
-  return { problems, facts };
+  return { problems, facts, console: consoleStatus(place.root) };
 }
 
 // The start line names only what is wrong when anything is; the status command names everything.
-export const statusLine = (version, { problems, facts }) =>
-  hookMessages.statusLine(version, problems.length > 0 ? problems : facts);
+export const statusLine = (version, { problems, facts, console }) =>
+  hookMessages.statusLine(version, [...(problems.length > 0 ? problems : facts), ...(console ? [console] : [])]);
 
-export const statusReport = (version, { problems, facts }) => hookMessages.statusLine(version, [...facts, ...problems]);
+export const statusReport = (version, { problems, facts, console }) =>
+  hookMessages.statusLine(version, [...facts, ...problems, ...(console ? [console] : [])]);

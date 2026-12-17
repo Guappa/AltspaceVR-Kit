@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Unity.Collections;
 using UnityEditor;
 using UnityEngine;
 
@@ -46,7 +47,11 @@ namespace AltspaceVRKit.ScenePlacement
             var problems = new List<string>();
             foreach (var piece in pieces)
             {
-                var corners = MeshSurfaces.CornersOf(piece.GetComponent<MeshFilter>());
+                if (piece == null) { problems.Add("Skipped resting piece (destroyed or missing): object no longer exists."); continue; }
+                var filter = piece.GetComponent<MeshFilter>();
+                if (filter == null || filter.sharedMesh == null) { problems.Add($"Skipped {PathOf(piece)}: no MeshFilter/shared mesh."); continue; }
+                var corners = MeshSurfaces.CornersOf(filter);
+                if (corners.Length == 0) { problems.Add($"Skipped {PathOf(piece)}: mesh has no vertices."); continue; }
                 var lowest = corners.Min(corner => corner.y);
                 var buried = piece.position.y - lowest > FootBand;
                 var mostSink = mostSinkOf(piece) ?? MostSink;
@@ -67,6 +72,7 @@ namespace AltspaceVRKit.ScenePlacement
                 if (floating.lift > MostGap) problems.Add($"{PathOf(piece)} floats {floating.lift * 100f:F1} cm above the surface at {floating.spot}");
                 else if (leastSunk.sink < -mostSink) problems.Add($"{PathOf(piece)} sinks {-leastSunk.sink * 100f:F1} cm into the surface even at {leastSunk.spot}, its least sunk foot");
             }
+            problems.AddRange(surfaces.Skipped.Distinct());
             return problems;
         }
 
@@ -76,6 +82,8 @@ namespace AltspaceVRKit.ScenePlacement
             var problems = new List<string>();
             foreach (var hanging in hung)
             {
+                if (hanging.Piece == null || hanging.Support == null)
+                { problems.Add($"Skipped hanging piece {(hanging.Piece == null ? "(destroyed or missing)" : PathOf(hanging.Piece))}: piece or support no longer exists."); continue; }
                 var support = new MeshSurfaces(hanging.Support.GetComponentsInChildren<MeshFilter>(true));
                 foreach (var point in hanging.Points)
                 {
@@ -85,6 +93,7 @@ namespace AltspaceVRKit.ScenePlacement
                     if (inside ? nearest <= MostGrip : nearest <= MostTouch) continue;
                     problems.Add($"{PathOf(hanging.Piece)} holds on at {point} {(inside ? $"{nearest * 100f:F1} cm deep inside" : $"{nearest * 100f:F1} cm off")} {PathOf(hanging.Support)}");
                 }
+                problems.AddRange(support.Skipped.Distinct());
             }
             return problems;
         }
@@ -118,15 +127,39 @@ namespace AltspaceVRKit.ScenePlacement
     public sealed class MeshSurfaces
     {
         readonly List<(MeshFilter filter, Bounds bounds, Vector3[] corners, int[] triangles)> meshes;
+        public List<string> Skipped { get; } = new List<string>();
 
         public MeshSurfaces(IEnumerable<MeshFilter> filters)
         {
-            meshes = filters.Where(filter => filter != null && filter.sharedMesh != null && filter.TryGetComponent<MeshRenderer>(out _))
-                .Select(filter => (filter, filter.GetComponent<MeshRenderer>().bounds, CornersOf(filter), filter.sharedMesh.triangles))
-                .ToList();
+            meshes = new List<(MeshFilter, Bounds, Vector3[], int[])>();
+            foreach (var filter in filters)
+            {
+                if (filter == null) { Skipped.Add("Skipped MeshFilter (destroyed or missing)."); continue; }
+                if (filter.sharedMesh == null || !filter.TryGetComponent<MeshRenderer>(out var renderer))
+                { Skipped.Add($"Skipped {filter.name}: no shared mesh or MeshRenderer."); continue; }
+                using var snapshot = MeshUtility.AcquireReadOnlyMeshData(filter.sharedMesh);
+                var data = snapshot[0];
+                var triangles = new List<int>();
+                for (var index = 0; index < data.subMeshCount; index++)
+                {
+                    var submesh = data.GetSubMesh(index);
+                    if (submesh.topology != MeshTopology.Triangles)
+                    { Skipped.Add($"Skipped {filter.name} submesh {index}: {submesh.topology} is not triangles."); continue; }
+                    using var indices = new NativeArray<int>(submesh.indexCount, Allocator.Temp);
+                    data.GetIndices(indices, index, true);
+                    triangles.AddRange(indices.ToArray());
+                }
+                meshes.Add((filter, renderer.bounds, CornersOf(filter), triangles.ToArray()));
+            }
         }
 
-        public static Vector3[] CornersOf(MeshFilter filter) => filter.sharedMesh.vertices.Select(filter.transform.TransformPoint).ToArray();
+        public static Vector3[] CornersOf(MeshFilter filter)
+        {
+            using var snapshot = MeshUtility.AcquireReadOnlyMeshData(filter.sharedMesh);
+            using var vertices = new NativeArray<Vector3>(snapshot[0].vertexCount, Allocator.Temp);
+            snapshot[0].GetVertices(vertices);
+            return vertices.ToArray().Select(filter.transform.TransformPoint).ToArray();
+        }
 
         // the highest surface under `start`, not of `piece` itself when one is given
         public float? Below(Vector3 start, Transform piece = null)
@@ -134,6 +167,7 @@ namespace AltspaceVRKit.ScenePlacement
             float? best = null;
             foreach (var mesh in meshes)
             {
+                if (mesh.filter == null) { Skipped.Add("Skipped cached surface (destroyed): its MeshFilter no longer exists."); continue; }
                 if (piece != null && (mesh.filter.transform.IsChildOf(piece) || piece.IsChildOf(mesh.filter.transform))) continue;
                 var column = mesh.bounds;
                 if (start.x < column.min.x || start.x > column.max.x || start.z < column.min.z || start.z > column.max.z || column.min.y > start.y) continue;

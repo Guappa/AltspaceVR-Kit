@@ -164,8 +164,9 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   belongs to the world that plays it. Examples are invented. The drop-and-merge template is a genre's mechanics with
   every size and score the world's.
 - The score server's `src/kit/` is a byte-for-byte copy of the pure files its replay and deals need (`math/circles`,
-  `math/hash`, `math/random` and its `messages`, `net/session/game` and `replay`, `features/dropAndMerge/game`), so a deployed server needs no kit install; a test
-  fails when they differ.
+  `math/hash`, `math/random` and its `messages`, `net/session/game` and `replay`, `features/dropAndMerge/game`); a test
+  fails when they differ. The shared `src/world/` may also import `altspacevr-kit/math` from the server's kit dependency,
+  pinned to the page's release tag; `check:world` checks the tags and byte-identical world copies.
 - The page decides when something changes and Unity carries it in between. Every call crosses the app's bridge
   asynchronously, which is fine for tens of changes a second and wrong for anything per frame, so nothing moves, fades
   or animates from the page per frame: a route unit gets one pace per straight stretch, and a panel fades in a handful

@@ -26,8 +26,10 @@ namespace AltspaceVRKit.SceneChecks
             report.AppendLine("Graph IDs, layout and element order are retained: this finds serialized copies, not all behaviourally equivalent graphs. Unsaved reference identities last only for this editor session; different referenced objects do not match.");
             var copies = new List<(Component machine, string hash)>();
             int embeddedCount = 0, assetCount = 0, missingCount = 0;
-            foreach (var machine in machines.Where(IsMachine).Distinct().OrderBy(DrawCallScene.Label, StringComparer.Ordinal))
+            foreach (var machine in machines.Distinct().OrderBy(machine => machine == null ? "" : DrawCallScene.Label(machine), StringComparer.Ordinal))
             {
+                if (!IsMachine(machine))
+                { report.AppendLine($"Skipped {(machine == null ? "machine (destroyed or missing)" : DrawCallScene.Label(machine))}: not a supported ScriptMachine or StateMachine."); continue; }
                 var nest = ((IGraphNester)machine).nest;
                 if (nest.source == GraphSource.Macro)
                 {

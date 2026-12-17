@@ -68,7 +68,8 @@ namespace AltspaceVRKit.SceneChecks
         public static string Report()
         {
             var scene = SceneManager.GetActiveScene();
-            var sections = new[] { FarScenery(scene), UnbakedLights(scene), WalkableColliders(scene), LightsPerObject(scene), TextureSizes(scene), ClickLayers(scene) };
+            var sections = new[] { Inspect(FarScenery, scene), Inspect(UnbakedLights, scene), Inspect(WalkableColliders, scene),
+                Inspect(LightsPerObject, scene), Inspect(TextureSizes, scene), Inspect(ClickLayers, scene) };
             var sceneGuid = SceneGuid(scene);
             var saved = !string.IsNullOrEmpty(sceneGuid);
             if (saved)
@@ -119,6 +120,16 @@ namespace AltspaceVRKit.SceneChecks
 
         const string UnsavedSceneAccept = "Accepting a finding as intentional needs a saved scene, as an accepted finding is kept under the scene's asset. " +
                                           "Save the scene, then run the report again for the accept ids.";
+
+        static Section Inspect(Func<Scene, Section> inspect, Scene scene)
+        {
+            try { return inspect(scene); }
+            catch (MissingReferenceException error)
+            {
+                return new Section { Id = inspect.Method.Name, Rule = inspect.Method.Name,
+                    Unchecked = $"An object was destroyed during this section: {error.Message}. Rerun it after edits settle; the other sections continue." };
+            }
+        }
 
         // the one write the report makes: a finding marked intentional, kept in the world's accepted list
         public static void Accept(string ruleId, UnityEngine.Object target, string reason)

@@ -65,6 +65,9 @@ afterEach(() => {
 });
 
 const ASKS: { prompt: string; feature: string | null; skill: string }[] = [
+  { prompt: "players fall forever", feature: null, skill: "publish-a-world" },
+  { prompt: "the world loads empty", feature: null, skill: "publish-a-world" },
+  { prompt: "the scene doesn't load", feature: null, skill: "publish-a-world" },
   { prompt: "I want players to ride a horse", feature: "wireMounts", skill: "make-grabbables-and-seats" },
   { prompt: "make an admin-only menu", feature: "wireVisibility", skill: "share-state-and-sessions" },
   { prompt: "save the players' progress", feature: "scoreServer", skill: "share-state-and-sessions" },
@@ -91,7 +94,7 @@ const ASKS: { prompt: string; feature: string | null; skill: string }[] = [
   { prompt: "SetPass calls are high", feature: null, skill: "optimize-meshes-and-materials" },
 ];
 
-describe("the prompt hook offers the kit's own solution", () => {
+describe("the prompt hook uses the kit's own solution by default", () => {
   for (const agent of ["claude", "codex"] as const) {
     for (const { prompt, feature, skill } of ASKS) {
       it(`${agent}: "${prompt}" names ${feature ?? "no feature"} and ${skill}`, () => {
@@ -100,7 +103,11 @@ describe("the prompt hook offers the kit's own solution", () => {
         assert.ok(text.includes(`skills/${skill}/SKILL.md`) || text.includes(`--- ${skill} `), text);
         if (feature) {
           assert.ok(text.includes(`\`${feature}\``), text);
-          assert.match(text, /tell the creator there's a solution in the kit/);
+          assert.match(text, /use the kit's solution by default/);
+          assert.match(text, /build on it or around it/);
+          assert.match(text, /offer a GitHub issue naming the missing capability and generic use case/);
+          assert.match(text, /no personal or world-specific details/);
+          assert.match(text, /Bypass a fitting kit solution only when the creator explicitly asks/);
         } else assert.doesNotMatch(text, /solution in the kit/);
       });
     }
@@ -143,9 +150,10 @@ describe("the session start line", () => {
     assert.match(text, new RegExp(`AltspaceVR-Kit ${kitVersion}: skills synced from kit ${kitVersion}`));
     assert.match(
       text,
-      /hooks wired for Claude Code and Codex, active in this Claude Code session; working folder is the world root\./,
+      /hooks wired for Claude Code and Codex, active in this Claude Code session; working folder is the world root;/,
     );
     assert.match(text, /Before any task, open every skill/);
+    assert.match(text, /Editor.log|Console audit unavailable/);
     assert.doesNotMatch(text, /restart/);
   });
 
@@ -171,10 +179,12 @@ describe("the status command", () => {
   it("names the kit, the skills' version and both agents' wiring in a synced world", () => {
     const result = status(syncedWorld());
     assert.equal(result.status, 0);
-    assert.equal(
-      result.stdout.trim(),
-      `AltspaceVR-Kit ${kitVersion}: skills synced from kit ${kitVersion}; hooks wired for Claude Code and Codex.`,
+    assert.ok(
+      result.stdout.startsWith(
+        `AltspaceVR-Kit ${kitVersion}: skills synced from kit ${kitVersion}; hooks wired for Claude Code and Codex; `,
+      ),
     );
+    assert.match(result.stdout, /Editor.log|Console audit unavailable/);
   });
 
   it("names each missing piece with its fix", () => {
@@ -344,7 +354,7 @@ describe("the wired hook finds the kit wherever the world sits", () => {
     const unanchored = { type: "command", command: `node "${GIT_TOP}/${relative}" hook codex` };
     const events = { SessionStart: [{ hooks: [unanchored] }], UserPromptSubmit: [{ hooks: [unanchored] }] };
     put(root, ".codex/hooks.json", JSON.stringify({ hooks: events }));
-    assert.match(status(root).stdout, /hooks wired for Claude Code\./);
+    assert.match(status(root).stdout, /hooks wired for Claude Code;/);
   });
 });
 

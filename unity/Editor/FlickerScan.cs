@@ -40,7 +40,9 @@ namespace AltspaceVRKit.SceneChecks
             // the world names the folder, so only what an earlier scan wrote there is cleared, never anything else in it
             foreach (var old in Directory.GetFiles(folder).Where(IsScanOutput)) File.Delete(old);
             Physics.SyncTransforms();
-            var hidden = (hairlines ?? Enumerable.Empty<Renderer>()).Where(r => r.enabled).ToList();
+            var supplied = (hairlines ?? Enumerable.Empty<Renderer>()).ToArray();
+            var skipped = supplied.Where(renderer => renderer == null).Select(renderer => "Skipped hairline Renderer (destroyed or missing).").ToList();
+            var hidden = supplied.Where(renderer => renderer != null && renderer.enabled).ToList();
             foreach (var hairline in hidden) hairline.enabled = false;
             // a Baked light renders live until its bake, and the per-object light limit then picks a different few as the view
             // moves; once baked it is lightmap only, so the scan checks the room as players get it
@@ -84,15 +86,19 @@ namespace AltspaceVRKit.SceneChecks
             }
             finally
             {
-                foreach (var hairline in hidden) hairline.enabled = true;
-                foreach (var light in unbaked) light.enabled = true;
+                foreach (var hairline in hidden)
+                    if (hairline != null) hairline.enabled = true;
+                    else skipped.Add("Skipped hairline Renderer restore: object was destroyed during the scan.");
+                foreach (var light in unbaked)
+                    if (light != null) light.enabled = true;
+                    else skipped.Add("Skipped unbaked Light restore: object was destroyed during the scan.");
                 camera.targetTexture = null;
                 Object.DestroyImmediate(target);
                 Object.DestroyImmediate(cameraObject);
                 Object.DestroyImmediate(first);
                 Object.DestroyImmediate(second);
             }
-            File.WriteAllText(Path.Combine(folder, ReportFile), Report(findings));
+            File.WriteAllText(Path.Combine(folder, ReportFile), Report(findings) + "\n" + string.Join("\n", skipped));
             return findings;
         }
 
@@ -183,7 +189,7 @@ namespace AltspaceVRKit.SceneChecks
 
         static string NearestRenderer(Renderer[] renderers, Vector3 point)
         {
-            var best = renderers.OrderBy(renderer => renderer.bounds.SqrDistance(point)).ThenBy(renderer => renderer.bounds.size.sqrMagnitude).FirstOrDefault();
+            var best = renderers.Where(renderer => renderer != null).OrderBy(renderer => renderer.bounds.SqrDistance(point)).ThenBy(renderer => renderer.bounds.size.sqrMagnitude).FirstOrDefault();
             return best == null ? "nothing" : best.name;
         }
     }

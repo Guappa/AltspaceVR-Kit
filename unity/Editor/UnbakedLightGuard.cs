@@ -16,6 +16,11 @@ namespace AltspaceVRKit.SceneChecks
         public void OnProcessScene(Scene scene, BuildReport report)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            var disabled = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Light>(true))
+                .Where(light => light != null && (!light.enabled || !light.gameObject.activeInHierarchy) && light.lightmapBakeType == LightmapBakeType.Baked)
+                .Where(light => FirstDisabledNotice(scene.path, AltspaceVRKit.SceneColliders.ColliderRoles.PathOf(light.transform))).ToArray();
+            if (disabled.Length > 0)
+                Debug.Log($"Disabled baked lights in {scene.name}: {string.Join(", ", disabled.Select(light => light.name))}. Delete unused lights; document any a graph enables. This note appears once per light per editor session.");
             var unbaked = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Light>(true))
                 .Where(light => light.enabled && light.lightmapBakeType == LightmapBakeType.Baked && !light.bakingOutput.isBaked)
                 .ToArray();
@@ -24,6 +29,14 @@ namespace AltspaceVRKit.SceneChecks
             Debug.LogWarning($"Unbaked light guard: {unbaked.Length} Baked light(s) in {scene.name} have no bake (first: " +
                              $"{string.Join(", ", unbaked.Take(5).Select(light => light.name))}), so this build ships them off and their light " +
                              "is missing. They were rebuilt or added after the last bake; bake the scene, then build again.");
+        }
+
+        public static bool FirstDisabledNotice(string scene, string path)
+        {
+            var key = $"AltspaceVRKit.DisabledLight:{scene}:{path}";
+            if (SessionState.GetBool(key, false)) return false;
+            SessionState.SetBool(key, true);
+            return true;
         }
     }
 }

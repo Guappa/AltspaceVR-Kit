@@ -8,11 +8,19 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- Optional console, BS Material shader/screen-sharing, Animator controller, lightmap UV/bake-count, disabled-light and catch-trigger audits with tests; console classification is shared with the session status hook and a Node app-log mode.
+- A live-host page-build option, kit stamp validation in sync and world CI, a build template, and semantic template-drift warnings.
+- Page-attribute and spawn-floor checks, a Unity build guard that rejects unsafe arrivals, and a page template with bare `world-asset` supplied only when missing.
 - Optional Unity editor reports capture and compare draw counters, check shader compatibility and property blocks, find identical materials, duplicate meshes and embedded graphs, and estimate tiny detail, with EditMode fixture tests.
 - A generator guard that detects hand edits before a rebuild and lets creators undo them, put them into the generator's inputs or exclude them from later runs.
 
 ### Changed
 
+- Kit-first guidance covers building around gaps and offering generic GitHub issues; editor guidance covers job state lost across domain reloads.
+- Console audits recognise browser textures, grapple references, ArgumentCache depth, Ora audio, Play bootstrap and Banter diagnostics without hiding warnings from world code.
+- Score-server shared code may import `altspacevr-kit/math`; its kit dependency must use the page's release tag, checked by `check:world`.
+- Agents explain and use kit solutions by default, run audits at session start and after save batches, builds and Play, read Player.log after every app test, and account for warnings and errors in every report, including missing shaders, fallbacks, page errors and failed fetches.
+- Page checks accept bare world-asset or an absolute HTTPS URL; Unity reports name unsupported or destroyed objects, and disabled baked lights are noted once per editor session.
 - Draw-call guidance cites Meta's cost measurements, orders URP batching and material reuse around host settings, and asks for before/after Batches and SetPass evidence from repainted views.
 - World rules: repeated things share one prefab, graph asset or script, mesh and material, set per copy by variables; agents plan by pattern and make small fixes in one step.
 - Lighting guidance checks saved lightmap mappings after removing objects from the bake.
@@ -28,6 +36,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Fixed
 
+- Page-attribute tests use the repository's Node test runner; invalid world-asset URLs are explained, and kit builds retain their version credit without a world stamp.
+- The page-script skill keeps `world-asset` on `<html>` when hiding the SDK's space details, uses shipped SDK shaders for page screens with mesh-UV crops, and keeps frame materials separate from screen materials.
 - Generator Undo and Adopt rebuild and verify the chosen result; excluded objects survive root rebuilds and interrupted runs, with fingerprint checks on return.
 
 ## [0.67.0] - 2026-12-16
