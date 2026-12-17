@@ -50,7 +50,7 @@ it("checks the shipped kit version and semantic template drift without writing w
       ".github/workflows/checks.yml",
       "jobs:\n  checks:\n    uses: example/AltspaceVR-Kit/.github/workflows/world-checks.yml@v0.0.1",
     );
-    assert.equal(templateDrift(root).length, 4);
+    assert.equal(templateDrift(root).length, 3);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

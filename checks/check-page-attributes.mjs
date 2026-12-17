@@ -6,4 +6,4 @@ const problem = checkPageAttributes(file);
 if (problem) {
   console.error(problem);
   process.exitCode = 1;
-} else console.log(`${file}: bare world-asset is present.`);
+} else console.log(`${file}: world-asset is present.`);

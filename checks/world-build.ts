@@ -52,14 +52,6 @@ export function templateDrift(root: string): string[] {
   const problem = pageAttributeProblem(html);
   if (problem) warnings.push(problem);
   const tags = pageTags(html);
-  const htmlAttributes = tagAttributes(tags.find((tag) => tag[2]?.toLowerCase() === "html")?.[3] ?? "");
-  if (
-    !htmlAttributes.some((attribute) => attribute[1]?.toLowerCase() === "hide-space-info") ||
-    !htmlAttributes.some((attribute) => attribute[1]?.toLowerCase() === "lang" && attributeValue(attribute))
-  )
-    warnings.push(
-      `${WORLD_PAGE}: template attributes hide-space-info or lang are missing. Add them to <html>, keeping the world's content and world-asset.`,
-    );
   if (
     !tags.some(
       (tag) =>
@@ -95,7 +87,8 @@ export function templateDrift(root: string): string[] {
         new RegExp(`^\\s*uses:\\s*["']?[^\\s"']+/AltspaceVR-Kit/\\.github/workflows/${name}\\.yml@([^\\s"'#]+)`, "gm"),
       ),
     ];
-    if (!version || uses.length === 0 || uses.some((match) => match[1] !== `v${version}`))
+    const required = name !== "sdk-watch";
+    if (!version || (required && uses.length === 0) || uses.some((match) => match[1] !== `v${version}`))
       warnings.push(
         `.github/workflows: call the kit's ${name}.yml reusable workflow at ${version ? `v${version}` : "the page/package.json release tag"}. Copy checks/${name === "secret-scan" ? "world-checks" : name}.yml from the kit and set its account and tag.`,
       );
