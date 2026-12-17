@@ -6,6 +6,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.68.1] - 2026-12-17
+
 ### Fixed
 
 - The skill sync, run from a page inside a world that sits in a subfolder of its repository, writes the skills, rules and template page into that world instead of the repository root.
