@@ -217,6 +217,22 @@ describe("syncing the kit's skills into a world", () => {
     assert.match(run.stdout, /^AGENTS\.md: no mention of \.agents\/altspacevr-kit\/RULES\.md/m);
   });
 
+  it("syncs a world in a subfolder of its repository into that world, run from its page", () => {
+    const repository = world();
+    const nested = path.join(repository, "worlds", "room");
+    for (const name of ["page/package.json", "Assets/WebRoot/script.js"]) {
+      fs.mkdirSync(path.dirname(path.join(nested, name)), { recursive: true });
+      fs.copyFileSync(path.join(repository, name), path.join(nested, name));
+    }
+    fs.mkdirSync(path.join(nested, "ProjectSettings"));
+    spawnSync("git", ["init", "-q"], { cwd: repository });
+    const run = spawnSync(process.execPath, [script], { cwd: path.join(nested, "page"), encoding: "utf8" });
+    assert.equal(run.status, 0, run.stderr);
+    assert.ok(fs.existsSync(path.join(nested, ".agents/altspacevr-kit/RULES.md")));
+    assert.ok(fs.existsSync(path.join(nested, "Assets/WebRoot/index.html")));
+    assert.ok(!fs.existsSync(path.join(repository, ".agents/altspacevr-kit/RULES.md")));
+  });
+
   it("copies every skill into each home with its manifest and ignore file", () => {
     const root = world();
     assert.equal(sync(root).status, 0);

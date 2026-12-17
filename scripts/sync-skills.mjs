@@ -31,6 +31,9 @@ const IGNORE_END = "# end of altspacevr-kit-skills";
 function worldRoot() {
   const flag = process.argv.indexOf("--to");
   if (flag !== -1) return path.resolve(process.argv[flag + 1] ?? ".");
+  // a world in a subfolder of its repository is the folder holding the page the sync runs from
+  const parent = path.dirname(process.cwd());
+  if (path.basename(process.cwd()) === "page" && existsSync(path.join(parent, "ProjectSettings"))) return parent;
   try {
     return execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
   } catch {
