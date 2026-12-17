@@ -1,4 +1,44 @@
 export const TEXT = {
+  music: {
+    unavailable: "Music: this app has no audio stream bridge. Update the app and rejoin to enable the world's music controls.",
+    missing: (name: string): string =>
+      `Music: "${name}" has no Audio Stream component. Add the stream and its envelope graph in Unity, keep the holder active at load, and upload the scene.`,
+    disposed: "Music: this deck has been disposed and cannot play again. Bind a new deck when rebuilding the player's controls.",
+    noEnvelope: (graph: string): string =>
+      `Music: "${graph}" did not confirm its fade. Check its Return ID, completion message and active graph holder, then rejoin.`,
+    badSetup:
+      "Music: supply a non-empty playlist with unique ids, HTTP(S) URLs and positive durations where known; use non-negative fade seconds and a positive load timeout. Check the world's music configuration.",
+    loadingTimedOut: "the stream did not start before the load timeout",
+    exhausted:
+      "Music stopped because every attempted track failed. Check the uploaded audio URLs and supported formats, then press Play to retry.",
+    failed: (track: string, reason: string): string =>
+      `Music could not play "${track}" (${reason}). Check the connection, uploaded URL and audio format; press Play to retry.`,
+  },
+  pageControls: {
+    badRange:
+      "Page slider: the minimum must be below the maximum and the step must be positive, all finite numbers. Check the world's slider range.",
+  },
+  soundGroups: {
+    feature: "Sound groups",
+    badGroups:
+      "Sound groups: provide at least one group, each with a unique non-empty name. Use the same names in the world's controls and sound bindings.",
+  },
+  audioCues: {
+    badSetup:
+      "Sound cues: ids must be unique, durations positive, and gaps and cooldowns non-negative finite seconds. Check the world's cue table before scheduling sounds.",
+  },
+  ambience: {
+    badChannels:
+      "Ambience: channels need unique names, graph names and gains from 0 to 1. Check the world's channel table and graph Return IDs.",
+    badChannel: (name: string): string =>
+      `Ambience: "${name}" is unknown or its gain is outside 0 to 1. Use a configured channel and a finite gain in that range.`,
+  },
+  localSession: {
+    cancelled: (purpose: string): string =>
+      `${purpose} stopped while multiplayer was joining. Rejoin the room to start it again.`,
+    timeout: (purpose: string): string =>
+      `${purpose} could not find a joined multiplayer identity before the wait ended. Check the connection and rejoin the room.`,
+  },
   pageScreens: {
     noTransform: "the screen has no Transform bridge handle",
     unavailable: (name: string, reason: string): string =>
@@ -111,6 +151,8 @@ export const TEXT = {
       `Comfort settings: one part of the world threw while taking a player's new choices (${reason}), so that part may still follow the old ones; the rest were told. Look for the watch callback that throws in the page's own code.`,
   },
   presence: {
+    callbackTaken: (callback: string): string =>
+      `Zone reports: the callback "${callback}" is already reserved by another script. Choose a different callback name in the page and its graph.`,
     recheckFailed: (name: string, reason: string): string =>
       `Zone ${name}: the app wouldn't switch it off and on to find a player already standing in it (${reason}), so one standing there counts only once they step out and back in. Check the zone's BS Object Id, then rejoin.`,
   },
@@ -262,6 +304,7 @@ export const TEXT = {
       animatorFades:
         "animations can't be crossfaded to a shared moment, so page-driven characters stay in their default state; update the app.",
       sounds: "no sound the page plays is heard.",
+      audioStreams: "streamed music controls are unavailable; update the app and rejoin.",
       playerPhysics: "areas that change how a player moves (ice, mud) feel like ordinary ground.",
       bodies: "a moving body set going by the page doesn't keep its place.",
       headAttachments: "notices pinned to a player's view don't show.",
@@ -429,6 +472,10 @@ export const TEXT = {
       `Mount ${mount}: this player grabbed its steering wheel without riding it, so the page let go of it. Ride the mount first, then take the wheel.`,
   },
   environments: {
+    badLabel: (preset: string, field: string): string =>
+      `${preset}: ${field} must be a non-empty name. Give it a name chosen by the world, or omit it for no ${field}.`,
+    listenerFailed: (reason: string): string =>
+      `Environment: a subscriber could not apply the current season or weather (${reason}). The look still changes; check the world's subscription callback and resubscribe to apply the current state again.`,
     badLooks: (problems: readonly string[]): string =>
       `Environment: the options can't be shown by the graph, so nothing was wired. ${problems.join(" ")}`,
     badNumber: (where: string, field: string, value: unknown): string =>

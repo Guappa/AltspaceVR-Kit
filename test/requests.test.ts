@@ -328,6 +328,7 @@ describe("a request handler", () => {
     type Press = { want: string };
     const held: { handler?: Parameters<Requests<Press>["serve"]>[0] } = {};
     const fakeQueue: Requests<Press> = {
+      dispose() {},
       send() {},
       serve(handler) {
         held.handler = handler;

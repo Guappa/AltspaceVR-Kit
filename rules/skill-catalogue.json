@@ -86,7 +86,7 @@
     },
     {
       "name": "make-grabbables-and-seats",
-      "description": "Use when adding objects players pick up and throw, seats they sit in, or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph, a steering wheel the rider grabs and turns, and the page's rider lock and controls. Also a mount that rises every step, hidden Animators spamming warnings, and vehicles sliding on low-grip surfaces. Asked as: a horse to ride, custom buttons to steer a cart, steer with a wheel."
+      "description": "Use when adding objects players pick up and throw, grabbables locked or assigned to one player with grab, release and respawn, seats they sit in, or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph, a steering wheel the rider grabs and turns, and the page rider lock and controls. Also a mount that rises every step, hidden Animators spamming warnings, and vehicles sliding on low-grip surfaces. Asked as: a horse to ride, custom buttons to steer a cart, steer with a wheel."
     },
     {
       "name": "make-scene-transitions",
@@ -94,7 +94,7 @@
     },
     {
       "name": "make-sounds",
-      "description": "Use when a world needs sound effects (footsteps, doors, hits), music, voices or ambience: generating them with ElevenLabs and sending numbered previews, levels and loudness (music too loud), replacing or importing a sound, import settings and what playback costs on Quest; rolloff curves, a world's own mixer (ducking, snapshots per area), variation pools, voice priority, ambience beds and sounds players can locate. Also when players hear different random sounds for the same event."
+      "description": "Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas. Also when players hear different random sounds for the same event."
     },
     {
       "name": "measure-performance",
@@ -118,7 +118,7 @@
     },
     {
       "name": "publish-a-world",
-      "description": "Use before building or uploading a world (is it ready to upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the right target world, and the pre-release gate a release passes first. Also when players fall forever, the world loads empty or the scene doesn't load: world-asset and spawn-floor checks. Also a board in the world showing what's new in this version (patch notes), and telling players in the room a new version is up."
+      "description": "Use before building or uploading a world (is it ready to upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the target world and the pre-release gate. Also when players fall forever, the world loads empty or the scene does not load: world-asset and spawn-floor checks. Also a board showing what is new in this version (patch notes), release status display, update notices and telling players in the room a new version is up."
     },
     {
       "name": "set-up-creation-services",
@@ -126,7 +126,7 @@
     },
     {
       "name": "share-state-and-sessions",
-      "description": "Use when a world shares more than a simple game: keys only the owner may write, an owner-only admin panel or menu (shown only to the owner, an admin panel that shows to everyone), room-admin tools or tools for players the owner grants, hidden from everyone else (and from a private instance's creator), server-run matches, private instances and room info, world state every instance shares, XP rewards, saved progress, files a world saves, leaderboards and saves players can't fake or cheat (a score server of the world's own), play credits or coins players stake and win, secrets the server deals each player, access for some players only (a VIP area, supporters-only content, a perk only paying members can use), a clock every player agrees on, verifying who hosts and who takes over when the host leaves, a player's press the host decides on, keeping bots out, or limiting how fast each player's requests are served."
+      "description": "Use when a world shares more than a simple game: cancellable multiplayer session readiness and stale session records; keys only the owner may write; owner-only admin panels (an admin panel that shows to everyone), room-admin tools and players the owner grants; server-run matches, private instances, world state, XP rewards, saved progress, world files, leaderboards and saves players can't cheat or fake, play credits or coins staked and won, server-dealt secrets, VIP areas, supporters-only content and paying members; a clock every player agrees on, verifying who hosts and takes over when the host leaves, a player press the host decides on, keeping bots out and limiting each player request rate."
     },
     {
       "name": "show-the-outdoors-through-windows",
@@ -142,7 +142,7 @@
     },
     {
       "name": "switch-the-world-look",
-      "description": "Use when a world changes its whole look in play: named presets (day, night, winter, a party) the room fades between, one-shot effects for an event (fireworks, confetti), who may switch (the owner, named players, players the owner grants, a schedule by time of day or date), the stock environment graph that fades fog, ambient, sun, global shader values, the sky and particles, the shader coat (snow on upward faces, wet, tint, glow) a world's own shaders take, night for a baked world by tinting its baked light, and snowfall that follows each player. Also what a look can't reach (players' own objects and avatars) and its Quest budgets."
+      "description": "Use when a world changes its whole look in play: named presets (day, night, winter, a party), a season and weather changer other systems subscribe to, season or weather changed events with current state for late joiners, one-shot effects (fireworks, confetti), who may switch (owner, named players, owner grants, schedules by time or date), the environment graph fading fog, ambient, sun, global shader values, sky and particles, the shader coat (snow on upward faces, wet, tint, glow), night for a baked world by tinting its baked light, and snowfall that follows each player. Also what a look can't reach (players' own objects and avatars) and its Quest budgets."
     },
     {
       "name": "test-in-play-mode",
@@ -162,7 +162,7 @@
     },
     {
       "name": "write-the-page-script",
-      "description": "Use when writing a world's page script (index.html / script.js, the BS API) and anything players press, read or share through it: shared state packed into small records, late joiners seeing the game as it is now, a game that resets when the room was empty, players on different versions of the page in one room, timed events and countdowns everyone sees at once, a hello when someone joins, trigger zones and player controls; menus, buttons, settings panels with sliders, on and off switches, floating panels, spot menus that face players, radial menu buttons, cards of choices that open and close, headings, a shop with items to buy, showing what the player is holding, scoreboards and info boards with live numbers and text that fits (long names, painted frames, web page boards with rows of cards), a nameplate that resizes to its text, menus in the world's own colours, words in the player's language, and what the page can reach."
+      "description": "Use when writing a world page script and what players press, read or share: shared state packed into records, late joiners, game resets after an empty room, players on different page versions, timed events everyone sees and countdowns, hello on joining, buffered trigger-zone reports, player controls; menus, buttons, settings sliders, on and off switches, floating panels, summon a panel in front that follows you, pin or dismiss it, spot menus facing players, radial buttons, cards opening and closing, headings, a shop with items to buy, show what the player is holding, huge numbers like 12.5M or a billion, scoreboards, info boards and text that fits (long names, painted frames, web page boards with rows of cards), accessible page sliders and playback transport controls (play, pause, next, previous), nameplates resizing to text, menus in world colours, words in the player language, and what the page can reach."
     }
   ],
   "asks": [
@@ -475,6 +475,12 @@
       "entry": "altspacevr-kit/features"
     },
     {
+      "ask": "grabbables assigned to one player with release and respawn",
+      "skill": "make-grabbables-and-seats",
+      "feature": "wireAssignedGrabbable",
+      "entry": "altspacevr-kit/features"
+    },
+    {
       "ask": "fade to black when players teleport",
       "skill": "make-scene-transitions",
       "feature": "travelVeil",
@@ -497,6 +503,42 @@
     {
       "ask": "players hear different random sounds for the same event",
       "skill": "make-sounds"
+    },
+    {
+      "ask": "a music player with a shuffled playlist and crossfades",
+      "skill": "make-sounds",
+      "feature": "musicPlayer",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "mute named sound groups for everyone",
+      "skill": "make-sounds",
+      "feature": "wireSoundGroups",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "sound cues with minimum gaps and cooldowns",
+      "skill": "make-sounds",
+      "feature": "cueScheduler",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "sound variation with a shuffle bag",
+      "skill": "make-sounds",
+      "feature": "shuffleBag",
+      "entry": "altspacevr-kit/math"
+    },
+    {
+      "ask": "ambience placed around areas or objects",
+      "skill": "make-sounds",
+      "feature": "wireAmbience",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "place ambience emitters along a path",
+      "skill": "make-sounds",
+      "feature": "pointsAlongPath",
+      "entry": "altspacevr-kit/math"
     },
     {
       "ask": "the world stutters on Quest",
@@ -579,6 +621,12 @@
       "entry": "altspacevr-kit/net"
     },
     {
+      "ask": "release status display with update notices",
+      "skill": "publish-a-world",
+      "feature": "releaseStatusDisplay",
+      "entry": "altspacevr-kit/features"
+    },
+    {
       "ask": "hook up ElevenLabs or Tripo for the agent",
       "skill": "set-up-creation-services"
     },
@@ -659,6 +707,18 @@
       "entry": "altspacevr-kit/net"
     },
     {
+      "ask": "cancellable multiplayer session readiness",
+      "skill": "share-state-and-sessions",
+      "feature": "waitForLocalSession",
+      "entry": "altspacevr-kit/sdk"
+    },
+    {
+      "ask": "reject stale session records",
+      "skill": "share-state-and-sessions",
+      "feature": "sessionPresent",
+      "entry": "altspacevr-kit/sdk"
+    },
+    {
       "ask": "what players see out the windows",
       "skill": "show-the-outdoors-through-windows"
     },
@@ -684,6 +744,18 @@
     },
     {
       "ask": "switch between day and night",
+      "skill": "switch-the-world-look",
+      "feature": "wireEnvironment",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "a season and weather changer other systems subscribe to",
+      "skill": "switch-the-world-look",
+      "feature": "wireEnvironment",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "season or weather changed events with current state for late joiners",
       "skill": "switch-the-world-look",
       "feature": "wireEnvironment",
       "entry": "altspacevr-kit/features"
@@ -891,6 +963,30 @@
       "skill": "write-the-page-script",
       "feature": "wireSnapshots",
       "entry": "altspacevr-kit/net"
+    },
+    {
+      "ask": "summon a panel in front that follows you and can be pinned",
+      "skill": "write-the-page-script",
+      "feature": "wireFollowingPanel",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "accessible page sliders",
+      "skill": "write-the-page-script",
+      "feature": "pageSlider",
+      "entry": "altspacevr-kit/ui"
+    },
+    {
+      "ask": "playback transport controls with play pause next previous",
+      "skill": "write-the-page-script",
+      "feature": "pageTransport",
+      "entry": "altspacevr-kit/ui"
+    },
+    {
+      "ask": "buffer trigger-zone reports until the page listens",
+      "skill": "write-the-page-script",
+      "feature": "zoneReports",
+      "entry": "altspacevr-kit/sdk"
     }
   ]
 }

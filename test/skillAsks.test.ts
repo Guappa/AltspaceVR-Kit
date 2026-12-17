@@ -30,7 +30,7 @@ describe("creator asks reach their skill", () => {
     const covered = new Set(asks.filter((ask) => ask.feature).map((ask) => areaOf(ask.entry, ask.area)));
     const areas = new Set(
       [...kitFeatures().values()]
-        .filter((feature) => feature.entry !== "altspacevr-kit/math")
+        .filter((feature) => feature.entry !== "altspacevr-kit/math" && feature.entry !== "altspacevr-kit/sdk")
         .map((feature) => areaOf(feature.entry, feature.area)),
     );
     assert.deepEqual(

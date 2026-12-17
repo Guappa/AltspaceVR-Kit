@@ -10,6 +10,7 @@ import { type EnvironmentRefusal, maySwitch, servedEnvironment, type SwitchPolic
 import {
   blendLook,
   compileLooks,
+  type EnvironmentState,
   LOOK_PAYLOAD,
   type Look,
   type LookBook,
@@ -58,8 +59,7 @@ export interface EnvironmentOptions {
   onEffect?: (effect: string) => void;
 }
 
-export interface EnvironmentView {
-  preset: string;
+export interface EnvironmentView extends EnvironmentState {
   previous: string;
   // how far this page is through the fade to `preset`, 0..1
   progress: number;
@@ -70,6 +70,8 @@ export interface EnvironmentView {
 
 export type EnvironmentAnswer = { sent: true } | { sent: false; refusal: EnvironmentRefusal; explanation: string };
 
+export type EnvironmentListener = (current: EnvironmentState, previous: EnvironmentState | null) => void;
+
 export interface Environment {
   switchTo(preset: string): EnvironmentAnswer;
   fire(effect: string): EnvironmentAnswer;
@@ -77,6 +79,7 @@ export interface Environment {
   grant(uid: string): EnvironmentAnswer;
   revoke(uid: string): EnvironmentAnswer;
   view(): EnvironmentView;
+  subscribe(listener: EnvironmentListener, field?: keyof EnvironmentState): () => void;
   dispose(): void;
 }
 
@@ -149,7 +152,17 @@ export async function wireEnvironment(
   // a resting record differs with each page's clock, so until one is stored the host stores its own for every page to follow
   let stored = false;
   let disposed = false;
+  const listeners = new Map<object, { listener: EnvironmentListener; field: keyof EnvironmentState }>();
   const me = (): string => room.me() ?? "";
+
+  const state = (): EnvironmentState => book.states.get(record.preset)!;
+  const notify = (listener: EnvironmentListener, current: EnvironmentState, previous: EnvironmentState | null): void => {
+    try {
+      listener(current, previous);
+    } catch (error) {
+      console.warn(TEXT.environments.listenerFailed(errorCode(error)));
+    }
+  };
 
   const ownership = ownsWorld(scene);
   void ownership.then((owns) => {
@@ -219,7 +232,15 @@ export async function wireEnvironment(
       startedAt = timelineStartedAt({ stampedAt: next.fadeStartedAt, leadSeconds: 0 }, live, now);
       show(now);
     }
-    drain();
+    delivering(() => {
+      if (next.preset === previous.preset) return;
+      const current = state();
+      const before = book.states.get(previous.preset)!;
+      for (const [subscription, { listener, field }] of [...listeners]) {
+        if (disposed) break;
+        if (listeners.has(subscription) && current[field] !== before[field]) notify(listener, current, before);
+      }
+    });
   };
 
   // the outgoing host's last record can land after the handover, but so can anyone's, so only its look is taken on
@@ -377,15 +398,25 @@ export async function wireEnvironment(
     revoke: (uid) => askGrant("revoke", uid),
     view() {
       return {
-        preset: record.preset,
+        ...state(),
         previous: record.previous,
         progress: progressAt(Date.now()),
         switchers: record.switchers,
         mayAsk: mayAsk(),
       };
     },
+    subscribe(listener, field = "preset") {
+      if (disposed) return () => {};
+      const subscription = {};
+      listeners.set(subscription, { listener, field });
+      delivering(() => notify(listener, state(), null));
+      return () => {
+        listeners.delete(subscription);
+      };
+    },
     dispose() {
       disposed = true;
+      listeners.clear();
       for (const lane of Object.values(lanes)) {
         lane.asked = null;
         lane.waiting = [];

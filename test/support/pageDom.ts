@@ -8,6 +8,20 @@ export class PageElement {
   hidden = false;
   writes = 0;
   value = "";
+  attributes: Record<string, string> = {};
+  disabled = false;
+  type = "";
+  min = "";
+  max = "";
+  step = "";
+  oninput: (() => void) | null = null;
+  onclick: (() => void) | null = null;
+  setAttribute(name: string, value: string): void {
+    this.attributes[name] = value;
+  }
+  getAttribute(name: string): string | null {
+    return this.attributes[name] ?? null;
+  }
   style = {
     values: {} as Record<string, string>,
     getPropertyValue: (key: string): string => this.style.values[key] ?? "",

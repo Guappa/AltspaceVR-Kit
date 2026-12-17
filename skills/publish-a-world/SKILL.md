@@ -1,6 +1,6 @@
 ---
 name: publish-a-world
-description: "Use before building or uploading a world (is it ready to upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the right target world, and the pre-release gate a release passes first. Also when players fall forever, the world loads empty or the scene doesn't load: world-asset and spawn-floor checks. Also a board in the world showing what's new in this version (patch notes), and telling players in the room a new version is up."
+description: "Use before building or uploading a world (is it ready to upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the target world and the pre-release gate. Also when players fall forever, the world loads empty or the scene does not load: world-asset and spawn-floor checks. Also a board showing what is new in this version (patch notes), release status display, update notices and telling players in the room a new version is up."
 metadata:
   category: "testing"
   sdk-checked: "4.0.45"
@@ -93,6 +93,17 @@ no different:
    ([measure-performance](../measure-performance/SKILL.md)).
 6. The comfort pass holds ([design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md)).
 7. The destination world and its visibility are confirmed with the creator, with the patch notes.
+
+## Release status on a page board
+
+Use `releaseStatusDisplay({ version, notes, words, status })` (features) for the page-texture form of the existing
+version board. It reads the same `versionStatus` as the update notice, showing the loaded version and notes while
+current, then the world's rejoin/after-game/scene-behind message. It never reloads the room or invents a second update
+poller. `pageReleaseStatus` (ui) is the DOM part; words are plain text and changed status is a polite live region.
+Dispose a display to unsubscribe; dispose the shared status only after its last display/notice is removed.
+Check current, compatible update during play, incompatible update, scene mismatch and disposal. Test builds show
+the release whose notes they preview. This is page-owned release content; no native scene component owns it.
+
 
 ## SDK docs
 

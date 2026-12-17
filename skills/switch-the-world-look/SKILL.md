@@ -1,6 +1,6 @@
 ---
 name: switch-the-world-look
-description: "Use when a world changes its whole look in play: named presets (day, night, winter, a party) the room fades between, one-shot effects for an event (fireworks, confetti), who may switch (the owner, named players, players the owner grants, a schedule by time of day or date), the stock environment graph that fades fog, ambient, sun, global shader values, the sky and particles, the shader coat (snow on upward faces, wet, tint, glow) a world's own shaders take, night for a baked world by tinting its baked light, and snowfall that follows each player. Also what a look can't reach (players' own objects and avatars) and its Quest budgets."
+description: "Use when a world changes its whole look in play: named presets (day, night, winter, a party), a season and weather changer other systems subscribe to, season or weather changed events with current state for late joiners, one-shot effects (fireworks, confetti), who may switch (owner, named players, owner grants, schedules by time or date), the environment graph fading fog, ambient, sun, global shader values, sky and particles, the shader coat (snow on upward faces, wet, tint, glow), night for a baked world by tinting its baked light, and snowfall that follows each player. Also what a look can't reach (players' own objects and avatars) and its Quest budgets."
 metadata:
   category: "lighting"
   sdk-checked: "4.0.46"
@@ -57,6 +57,56 @@ look.fire("fireworks");
 - Use one fog mode across presets: density drives exponential fog, start and end drive linear fog
   ([Unity's fog settings](https://docs.unity3d.com/Manual/lighting-window.html)).
 - Name skies, particle systems and effects in the order the graph's lists hold them.
+
+## Seasons, weather and subscriptions
+
+Use the same `wireEnvironment` for a season/weather changer. Put optional `season` and `weather` names on each
+preset beside its look channels; names, combinations and durations belong to the world. Nothing parses the preset's
+name or assumes a calendar, climate or list of seasons. A preset without a label reports `null` for that field,
+including after one that had it. Every combination is one preset, switched through the same owner permissions and
+schedule as any other look. For example, inside the coat example's presets below:
+
+```ts
+dry: { season: "warm", weather: "clear" },
+rain: { season: "warm", weather: "rain", shaderFloats: { _KitWetness: 0.8 }, fadeSeconds: 30 },
+snow: { season: "cold", weather: "snow", shaderFloats: { _KitSnowAmount: 0.55 }, particles: { snowfall: true }, fadeSeconds: 20 },
+```
+
+`look.view()` includes `season` and `weather`. `look.subscribe(listener, field?)` delivers immutable
+`EnvironmentState` values `{ preset, season, weather }`; the listener receives `(current, previous)`. It runs
+immediately with the current state and `previous: null`, so a late joiner or a system wired later initializes
+without waiting for a change. Then it runs only when `field` changes: `"preset"` by default (every look change),
+`"season"` for season-changed events, or `"weather"` for weather-changed events. Each call returns its own unsubscribe;
+`look.dispose()` clears all subscriptions, and subscribing after disposal does nothing. A throwing listener is
+reported and does not stop other listeners or the look. These are state updates, never a replay of past events.
+
+```ts
+const stopSeason = look.subscribe((current) => {
+  void scene.SendToVisualScripting("ground:frozen", current.season === "cold");
+}, "season");
+const stopWeather = look.subscribe((current) => {
+  void scene.SendToVisualScripting("ambience:raining", current.weather === "rain");
+}, "weather");
+// When those systems are removed:
+stopSeason();
+stopWeather();
+```
+
+Wire after `unity-loaded`: the SDK's **On BullSchript Callback Received** listens for these Return IDs, with a
+boolean arriving as `true` or `false` text
+([visual-scripting/javascript.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/javascript.md)).
+The SDK provides this bridge and shared values; the kit adds preset labels and subscriptions over its existing
+record. A listener sends a decision once; its graph carries physics, movement, sound fades or visual transitions.
+Keep snow, wetness, fog and particles in `EnvironmentGraph` and Coat Lit as below. There is no second weather record,
+page polling loop or page-driven fade.
+
+Labels describe the **target preset as soon as its record is followed**, not the blend halfway through a fade.
+The graph still fades from the current blend and switches particles at its midpoint; a subscriber must not start
+those same particles. For a dependent effect that must align with the fade, extend the scene graph using its look
+payload timing. Grants, effects, duplicate records and fade progress cause no subscription calls. Subscriptions
+inherit the shared record's host-handover limits below, so they are not proof for rewards or access decisions.
+*Needs an app test:* wire a world's dependent graphs, switch season and weather separately, interrupt a fade, join
+mid-fade and hand over the host; verify each graph initializes and changes alongside the existing look.
 
 ## The shared record and late joiners
 
@@ -356,6 +406,7 @@ graph's Particles list, name it in the page's `particles`, and switch it on in t
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
 
 - [visual-scripting/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md)
+- [visual-scripting/javascript.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/javascript.md)
 - [javascript-api/scene-api.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-api.md)
 - [javascript-api/scene-events.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-events.md)
 - [multiplayer/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md)

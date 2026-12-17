@@ -1,5 +1,7 @@
 // The maths' own sentences, kept apart from src/text.ts so `altspacevr-kit/math` imports nothing outside math.
 export const MATH_TEXT = {
+  badPathSpacing:
+    "Path: emitter spacing must be a finite distance above zero. Set the world's spacing in metres before placing emitters.",
   badBound: (bound: number): string =>
     `Random: asked for a number below ${bound}, which isn't a whole number from 1 to 2^32, so there is nothing to pick from fairly. Pass the count of choices, such as a list's length.`,
   wordsNeverFair: (draws: number, unfair: number, bound: number): string =>

@@ -6,6 +6,23 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- A configurable streamed music player with ordered or shuffled playlists, one or two native decks, graph fades, volume and failure recovery.
+- Named sound groups with host-checked permissions, mute requests and late-join restoration.
+- A shuffle bag and cue admission scheduler with configurable minimum gaps and cooldowns.
+- Path and outline emitter geometry, ambience channel controls and a native graph method for overlap normalization and area blending.
+- A summonable following panel with pin/dismiss controls and a native graph method for smooth, level movement with a dead zone.
+- Assigned grabbable permissions and respawn commands backed by native grab, ownership and physics graph methods.
+
+### Changed
+
+- Environment presets carry world-defined season and weather labels, with current-state subscriptions and filtered change events for dependent systems and late joiners.
+- Local-player helpers support cancellable multiplayer readiness and rejection of stale session records.
+- Page boards include accessible range sliders and play, pause, next and previous transport buttons.
+- Version status supports disposable page-board release displays alongside the existing update notice.
+- Presence helpers buffer graph zone reports until listeners attach, with individual unsubscribe and callback disposal.
+
 ## [0.68.1] - 2026-12-17
 
 ### Fixed

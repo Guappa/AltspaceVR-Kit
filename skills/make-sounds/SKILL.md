@@ -1,6 +1,6 @@
 ---
 name: make-sounds
-description: "Use when a world needs sound effects (footsteps, doors, hits), music, voices or ambience: generating them with ElevenLabs and sending numbered previews, levels and loudness (music too loud), replacing or importing a sound, import settings and what playback costs on Quest; rolloff curves, a world's own mixer (ducking, snapshots per area), variation pools, voice priority, ambience beds and sounds players can locate. Also when players hear different random sounds for the same event."
+description: "Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas. Also when players hear different random sounds for the same event."
 metadata:
   category: "sound"
   sdk-checked: "4.0.46"
@@ -140,6 +140,121 @@ playing at once.
   since the silence is part of that timing. Give it a range that covers the approach and stops short of other rooms, so
   a shared scare doesn't cue players who are nowhere near it.
 
+## Streamed music and playlists
+
+Use the native [Audio Stream](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/audio.md#audio-stream)
+alone for a fixed URL, live station or hosted M3U/HLS playlist. It already decodes, buffers and advances those playlists.
+Use `musicPlayer` (features) only for page-owned track lists, selecting tracks from game/content decisions,
+shuffle order, transport controls or crossfades between independent streams. It does not decode audio.
+
+- Place one or two Audio Streams and their channel sources in Unity. Bind each with
+  `audioStreamDeck(scene, holder, { graph })` (sdk), after unity-loaded. A stream cannot be created by the page;
+  its lifecycle and status calls are documented on the audio page. Keep the stream and graph holders active.
+- Give `musicPlayer([deck]` or `[first, second], options)` the world's tracks (unique id, absolute HTTP(S) url,
+  optional seconds), order (in-order or shuffled), fadeSeconds, loadTimeoutMs and volume. Call `play()`,
+  `pause()`, `choose(id)`, `next()`, `previous()`, `volume(value)` from the world's controls; call
+  `update(performance.now())` on a modest status-poll interval chosen by the world and after a press.
+  The player serializes updates; it sends no per-frame volume writes.
+- With two decks, a known track length starts the next stream near the end; the outgoing deck remains audible
+  until the incoming stream reports Playing. With unknown lengths it advances at the native Stopped state.
+  Supplied lengths are estimates when a stream stalls; test the transition on a slow connection.
+  One deck fades to silence, changes the URL and fades back in. These are local playlists, not synchronized radio.
+- The native stream has Play and Stop, with no pause/seek. Pause fades out and stops; Play restarts the selected
+  track. A player that needs true seek/pause uses a native media component supporting it, not a fictional stream API.
+- The failure callback receives actionable text; load timeout, decoder failure and bridge rejection are tested.
+  Consecutive failures stop after the playlist's count; Play retries. Dispose the player when leaving, and stop the
+  world's polling timer. It disposes its decks, listeners and pending envelope acknowledgements.
+
+### Native deck envelope
+
+*Needs an app test:* build one shared Script Graph asset for the deck envelope, with per-instance source references
+and Return IDs. Use [graph messages](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/javascript.md)
+and the [allowed member nodes](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md#build-validation).
+The graph, not the page, executes the ramp:
+
+1. Object variables: Sources (the deck's AudioSources), Gain=0, Volume=1, From=0, Target=0, Start=0,
+   Seconds=0, Serial=0, Pending=false. On Start writes every source volume to zero.
+2. On BS Callback for `<graph>:fade`: strip JSON quotes, split on `|`, parse Serial, Target and Seconds
+   with String To Float Invariant Culture. Capture From=Gain and Start=Time.unscaledTime; set Pending=true.
+   The payload is `serial|gain|seconds`, including a zero-duration reset before loading.
+3. On Update, while Pending, set progress to 1 if Seconds is zero, otherwise Clamp01((unscaledTime-Start)/Seconds).
+   Set Gain=Mathf.Lerp(From, Target, progress). Write each AudioSource.volume=Gain*Volume.
+   At progress=1 clear Pending and Send Page Message `<graph>:faded:<serial>` to the stream holder with its BS Object Id.
+   Convert Serial to invariant whole-number text. Each command acknowledges once, including zero duration.
+4. On BS Callback `<graph>:volume`, parse its numeric JSON text, clamp to 0..1 and set Volume, then apply Gain*Volume
+   to all sources without restarting the ramp. The world may apply a perceptual curve before calling volume.
+5. Test a fade reversal, two decks crossfading, missing completion messages, a stopped graph, and disposal mid-fade.
+   The page times out missing acknowledgements instead of assuming a bridge send means the fade finished.
+
+## Named sound groups
+
+`wireSoundGroups(scene, store, room, { path, tag, groups, mayChange, ownership, changed })` (features) keeps the room's
+muted group names under its host's guard, using the existing request channel. Supply the group's names and
+`mayChange(uid, owner)`: the host evaluates every request, including its own, with owner proof from the channel;
+for host-or-owner use `owner || uid === room.host`. The UI uses `view().mayAsk` only to decide what to show.
+`setMuted(name, boolean)` requests a value against the current serial; repeats and stale requests do nothing.
+The initial read and subsequent records restore late joiners, and the new host inherits the mute state.
+`changed(mutedNames)` applies it to the world's sound bindings, including ambience gains and music volume.
+`dispose()` stops resends and request handling. Keep personal mute separate from room mute.
+
+For settings only the owner/moderators ever write, prefer native protected state and graph state listeners;
+the host route is for world-defined permission rules. [Share state](../share-state-and-sessions/SKILL.md) owns
+protected keys and their trust limits. Muting existing sources/mixer groups remains native
+([audio](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/audio.md)); the page only decides whose change is allowed.
+
+## Sound variation and pacing
+
+Native AudioSources and graph timing own playback. `shuffleBag(items, below?)` (math) supplies choices for page
+game decisions: every distinct item once per bag, with no adjacent repeat across bags when there is a choice.
+An empty bag returns undefined; one item repeats. Inject a seeded integer draw below a bound for reproducible games.
+`cueScheduler(cues, minimumGapSeconds, below?)` (features) combines this with cue ids, durations and cooldowns,
+all supplied by the world. `next(nowSeconds)` admits one cue or returns null; a blocked choice stays pending
+instead of skipping the bag. `finish(nowSeconds)` reports an actual early stop, starting the gap and cooldown there.
+Cooldowns count from the end, not the start. `readyAt()` gives the next possible decision time; `reset()` clears the visit.
+This is admission policy with an injected clock, not a playback timer or a queue of sounds that all fire later.
+
+For autonomous scenery, implement the same bag and gap variables directly in a graph. For page-owned content,
+the graph requests a decision on its timer, plays the returned clip natively and waits until the returned readyAt
+before asking again. Use the same monotonic clock for all scheduler calls. Give a cue its full audible duration,
+including tails; reset only after stopping active playback. When a shared event needs the same take, the host
+chooses and shares its id using the existing event path, never each listener drawing separately.
+
+## Ambience around areas or objects
+
+Use native looping spatial AudioSources first. `pointsAlongPath(points, spacing, closed)` (math) supplies authoring
+positions along a path, or a closed outline around an area or object. Spacing carries over corners and a closed
+outline has no duplicate seam. `nearestOnPath(listener, points)` is the pure projection for authoring checks;
+it returns null for an empty path. A prop's emitter points are children, so native transforms carry them with it.
+For a long continuous sound, a graph may instead place one source at the nearest path point using the same
+segment projection: clamp(dot(listener-start, end-start)/lengthSquared), treating a zero-length segment as its start.
+
+*Needs an app test:* one shared ambience graph owns all channels that overlap. Store the emitter references,
+base gains, correlation groups, area colliders, blend distances and fade rates as world configuration.
+Use Get Local User State for live listener position, never page pose-update. See
+[graph nodes](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md) and
+[AudioSource](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/audio.md).
+
+1. Each frame in the graph, find distance from the listener to each area's Collider.ClosestPoint; inside is zero.
+   Raw area weight is 1-SmoothStep(0, blendDistance, distance). For a global fallback area use
+   max(0, 1-max(rawWeights)); divide all weights by their sum when that sum exceeds 1.
+   Thus an overlap blends areas without making their combined level louder, and outside them the fallback takes over.
+2. For each correlated group (copies of the same recording), evaluate each emitter's native attenuation curve at
+   its listener distance. For a linear curve use Clamp01((maxDistance-distance)/(maxDistance-minDistance)).
+   Ease areaWeight/pageLevel with MoveTowards using delta time and the world's rate, then compute
+   heardWeight=baseGain*areaWeight*pageLevel*attenuation using those eased values.
+   Normalizer=max(heardWeights)/sum(heardWeights), or zero when silent. Muted or inactive areas contribute zero.
+   A single source gives 1; two equally audible copies give 0.5 each. Keep unrelated recordings in separate groups.
+3. Native source volume is baseGain*normalizer*areaWeight*pageLevel. Do not multiply attenuation again: the native
+   source applies it. Use the same eased areaWeight/pageLevel values used to calculate heardWeight.
+   Keep a shared group's normalization common to its sources; never smooth those sources independently.
+4. The page wires `wireAmbience(scene, [{ name, graph, gain }])` (features) and calls `set(name, gain, muted)`
+   only when content/permissions/settings change. Each channel listens to `<graph>:level` as a number, parsed
+   invariantly. `restore()` resends current effective gains after a graph reset; `dispose()` silences them.
+   The graph receives levels, not listener positions. Build all configured channel listeners in the shared graph.
+5. Check endpoints, corners, a moving prop, overlapping copies, leaving every area and a zero sum. Compare loudness
+   at a junction with one source enabled, then all copies. Test on Quest with the world's voice budget.
+
+
 ## SDK docs
 
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
@@ -148,3 +263,7 @@ The SDK's own pages are the source of truth for component fields, limits and API
 - [reference/performance.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)
 - [building-in-unity/builder.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/builder.md)
 - [javascript-api/scene-api.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-api.md)
+
+- [visual-scripting/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md)
+
+- [visual-scripting/javascript.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/javascript.md)

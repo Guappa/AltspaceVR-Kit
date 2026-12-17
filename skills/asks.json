@@ -111,7 +111,8 @@
     { "ask": "a rider stuck after jumping off a horse", "feature": "wireMounts" },
     { "ask": "steer a cart with a wheel", "feature": "wireSteeringWheels" },
     { "ask": "grab the wheel to drive", "feature": "wireSteeringWheels" },
-    { "ask": "only the player who spawned a horse may ride it", "feature": "wireMounts" }
+    { "ask": "only the player who spawned a horse may ride it", "feature": "wireMounts" },
+    { "ask": "grabbables assigned to one player with release and respawn", "feature": "wireAssignedGrabbable" }
   ],
   "make-scene-transitions": [
     { "ask": "fade to black when players teleport", "feature": "travelVeil" },
@@ -120,7 +121,13 @@
   "make-sounds": [
     { "ask": "add footstep and door sounds" },
     { "ask": "the background music is too loud" },
-    { "ask": "players hear different random sounds for the same event" }
+    { "ask": "players hear different random sounds for the same event" },
+    { "ask": "a music player with a shuffled playlist and crossfades", "feature": "musicPlayer" },
+    { "ask": "mute named sound groups for everyone", "feature": "wireSoundGroups" },
+    { "ask": "sound cues with minimum gaps and cooldowns", "feature": "cueScheduler" },
+    { "ask": "sound variation with a shuffle bag", "feature": "shuffleBag" },
+    { "ask": "ambience placed around areas or objects", "feature": "wireAmbience" },
+    { "ask": "place ambience emitters along a path", "feature": "pointsAlongPath" }
   ],
   "measure-performance": [
     { "ask": "the world stutters on Quest" },
@@ -151,7 +158,8 @@
     { "ask": "the scene doesn't load" },
     { "ask": "is the world ready to upload" },
     { "ask": "a board showing what's new in this version", "feature": "versionBoard" },
-    { "ask": "tell players in the room a new version is up", "feature": "watchForUpdates" }
+    { "ask": "tell players in the room a new version is up", "feature": "watchForUpdates" },
+    { "ask": "release status display with update notices", "feature": "releaseStatusDisplay" }
   ],
   "set-up-creation-services": [
     { "ask": "hook up ElevenLabs or Tripo for the agent" },
@@ -169,7 +177,9 @@
     { "ask": "give players XP", "feature": "wireXpRewards" },
     { "ask": "players can overwrite keys only the host should write", "feature": "guardOwned" },
     { "ask": "a player presses a button and the host decides", "feature": "wireRequests" },
-    { "ask": "who runs the game when the host leaves", "feature": "wireRoom" }
+    { "ask": "who runs the game when the host leaves", "feature": "wireRoom" },
+    { "ask": "cancellable multiplayer session readiness", "feature": "waitForLocalSession" },
+    { "ask": "reject stale session records", "feature": "sessionPresent" }
   ],
   "show-the-outdoors-through-windows": [
     { "ask": "what players see out the windows" },
@@ -185,6 +195,8 @@
   ],
   "switch-the-world-look": [
     { "ask": "switch between day and night", "feature": "wireEnvironment" },
+    { "ask": "a season and weather changer other systems subscribe to", "feature": "wireEnvironment" },
+    { "ask": "season or weather changed events with current state for late joiners", "feature": "wireEnvironment" },
     { "ask": "fireworks for a party" }
   ],
   "test-in-play-mode": [
@@ -232,6 +244,10 @@
     { "ask": "the game resets when the room was empty", "feature": "wireAliveStamp" },
     { "ask": "players on different versions of the page in one room", "feature": "wireBuilds" },
     { "ask": "pack shared state into a small record", "feature": "packRecord" },
-    { "ask": "late joiners see the game as it is now", "feature": "wireSnapshots" }
+    { "ask": "late joiners see the game as it is now", "feature": "wireSnapshots" },
+    { "ask": "summon a panel in front that follows you and can be pinned", "feature": "wireFollowingPanel" },
+    { "ask": "accessible page sliders", "feature": "pageSlider" },
+    { "ask": "playback transport controls with play pause next previous", "feature": "pageTransport" },
+    { "ask": "buffer trigger-zone reports until the page listens", "feature": "zoneReports" }
   ]
 }

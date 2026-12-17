@@ -1,6 +1,6 @@
 ---
 name: share-state-and-sessions
-description: "Use when a world shares more than a simple game: keys only the owner may write, an owner-only admin panel or menu (shown only to the owner, an admin panel that shows to everyone), room-admin tools or tools for players the owner grants, hidden from everyone else (and from a private instance's creator), server-run matches, private instances and room info, world state every instance shares, XP rewards, saved progress, files a world saves, leaderboards and saves players can't fake or cheat (a score server of the world's own), play credits or coins players stake and win, secrets the server deals each player, access for some players only (a VIP area, supporters-only content, a perk only paying members can use), a clock every player agrees on, verifying who hosts and who takes over when the host leaves, a player's press the host decides on, keeping bots out, or limiting how fast each player's requests are served."
+description: "Use when a world shares more than a simple game: cancellable multiplayer session readiness and stale session records; keys only the owner may write; owner-only admin panels (an admin panel that shows to everyone), room-admin tools and players the owner grants; server-run matches, private instances, world state, XP rewards, saved progress, world files, leaderboards and saves players can't cheat or fake, play credits or coins staked and won, server-dealt secrets, VIP areas, supporters-only content and paying members; a clock every player agrees on, verifying who hosts and takes over when the host leaves, a player press the host decides on, keeping bots out and limiting each player request rate."
 metadata:
   category: "page"
   sdk-checked: "4.0.45"
@@ -373,6 +373,21 @@ What holds and what doesn't:
 - `ACCESS_ADMIN_SECRET` lives in the host's secrets and is sent only server to server (`Authorization: Bearer`); never
   put it in the page. A platform that signs its webhooks its own way gets a small adapter in front that verifies the
   platform's signature before calling `/access/admin`; the template's README shows the shape.
+
+## Multiplayer session readiness
+
+Use `waitForLocalSession(scene, { purpose, signal, timeoutMs, recheckMs })` (sdk) before wiring anything that must
+belong to this visit. It waits for both uid and a real session id, listening for joins and rechecking because identity
+may fill in without another event. AbortSignal or user-leaving cancels it; all listeners and timers are removed on
+success, timeout or cancellation. The error names the purpose and how to recover, without dumping the room's identities.
+The SDK offers identity fields, not this cancellable readiness promise
+([UserData](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/user-multiplayer.md#userdata)).
+
+Keep `{ uid, session: user.id }` in a visit-bound record. `sessionPresent(scene, record)` requires both fields to
+match a currently joined user, so a reconnect with the same uid and a new session does not revive an old assignment.
+A placeholder is never present. This checks presence only, not permission or message authenticity; keep the host's
+sender verification and ownership checks. Existing `localPlayer` callers that need only a uid keep their current behavior.
+
 
 ## SDK docs
 

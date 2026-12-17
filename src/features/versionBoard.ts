@@ -4,6 +4,7 @@ import { type BoardPanel, board } from "../ui/board.ts";
 import type { BoardPart, BoardValues } from "../ui/boardLayout.ts";
 import type { Theme } from "../ui/theme.ts";
 import type { CardLayout } from "../ui/card.ts";
+import { pageReleaseStatus } from "../ui/pageBoards/release.ts";
 
 export interface ReleaseNotes {
   // what players see or can do since the minor before, in their words
@@ -106,7 +107,8 @@ export interface VersionStatus {
   // `playing` says whether a game is under way, which a rejoin to a compatible build waits for
   follow(notice: UpdateNotice, playing?: () => boolean): void;
   holdForScene(): void;
-  onChange(listener: () => void): void;
+  onChange(listener: () => void): () => void;
+  dispose(): void;
 }
 
 // a game's end shows on a board only through the status, so it looks this often while a newer build waits on one
@@ -127,24 +129,27 @@ function messageFor(standing: VersionStanding, words: VersionWords, playing: boo
 
 // One standing for everything that tells the player about versions, so the board and any notice always agree.
 export function versionStatus(words: VersionWords): VersionStatus {
+  let disposed = false;
   let standing: VersionStanding = { kind: "current" };
   let playing = (): boolean => false;
   let watchingGame: ReturnType<typeof setInterval> | null = null;
-  const listeners: (() => void)[] = [];
+  const listeners = new Set<() => void>();
   const tell = (): void => {
     for (const listener of listeners) listener();
   };
   const become = (next: VersionStanding): void => {
+    if (disposed) return;
     standing = next;
     tell();
   };
   // the message turns from "after this game" to "now" as the game ends, and back if another starts on this build
   const watchGame = (): void => {
-    if (watchingGame !== null) return;
+    if (disposed || watchingGame !== null) return;
     let wasPlaying = playing();
     watchingGame = setInterval(() => {
       if (standing.kind !== "newer") {
         clearInterval(watchingGame!);
+        watchingGame = null;
         return;
       }
       if (playing() === wasPlaying) return;
@@ -167,9 +172,29 @@ export function versionStatus(words: VersionWords): VersionStatus {
     },
     holdForScene: () => become({ kind: "sceneBehind" }),
     onChange(listener) {
-      listeners.push(listener);
+      if (!disposed) listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    dispose() {
+      disposed = true;
+      if (watchingGame !== null) clearInterval(watchingGame);
+      watchingGame = null;
+      listeners.clear();
     },
   };
+}
+
+export function releaseStatusDisplay(setup: VersionBoardSetup): { root: HTMLElement; dispose(): void } {
+  const display = pageReleaseStatus();
+  const refresh = (): void =>
+    display.set({
+      title: setup.words.title(shownVersion(setup.notes, setup.version)),
+      notes: notesFor(setup.notes, setup.version).map(setup.words.note),
+      message: setup.status.message(),
+    });
+  refresh();
+  const stop = setup.status.onChange(refresh);
+  return { root: display.root, dispose: stop };
 }
 
 export interface VersionBoardSetup {

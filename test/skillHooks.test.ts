@@ -65,6 +65,42 @@ afterEach(() => {
 });
 
 const ASKS: { prompt: string; feature: string | null; skill: string }[] = [
+  {
+    prompt: "a season and weather changer other systems subscribe to",
+    feature: "wireEnvironment",
+    skill: "switch-the-world-look",
+  },
+  {
+    prompt: "season or weather changed events with current state for late joiners",
+    feature: "wireEnvironment",
+    skill: "switch-the-world-look",
+  },
+  { prompt: "a music player with a shuffled playlist and crossfades", feature: "musicPlayer", skill: "make-sounds" },
+  { prompt: "mute named sound groups for everyone", feature: "wireSoundGroups", skill: "make-sounds" },
+  { prompt: "sound cues with minimum gaps and cooldowns", feature: "cueScheduler", skill: "make-sounds" },
+  { prompt: "sound variation with a shuffle bag", feature: "shuffleBag", skill: "make-sounds" },
+  { prompt: "ambience placed around areas or objects", feature: "wireAmbience", skill: "make-sounds" },
+  { prompt: "place ambience emitters along a path", feature: "pointsAlongPath", skill: "make-sounds" },
+  {
+    prompt: "grabbables assigned to one player with release and respawn",
+    feature: "wireAssignedGrabbable",
+    skill: "make-grabbables-and-seats",
+  },
+  {
+    prompt: "summon a panel in front that follows you and can be pinned",
+    feature: "wireFollowingPanel",
+    skill: "write-the-page-script",
+  },
+  { prompt: "accessible page sliders", feature: "pageSlider", skill: "write-the-page-script" },
+  {
+    prompt: "playback transport controls with play pause next previous",
+    feature: "pageTransport",
+    skill: "write-the-page-script",
+  },
+  { prompt: "buffer trigger-zone reports until the page listens", feature: "zoneReports", skill: "write-the-page-script" },
+  { prompt: "cancellable multiplayer session readiness", feature: "waitForLocalSession", skill: "share-state-and-sessions" },
+  { prompt: "reject stale session records", feature: "sessionPresent", skill: "share-state-and-sessions" },
+  { prompt: "release status display with update notices", feature: "releaseStatusDisplay", skill: "publish-a-world" },
   { prompt: "players fall forever", feature: null, skill: "publish-a-world" },
   { prompt: "the world loads empty", feature: null, skill: "publish-a-world" },
   { prompt: "the scene doesn't load", feature: null, skill: "publish-a-world" },

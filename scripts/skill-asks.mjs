@@ -8,7 +8,7 @@ const ASKS_FILE = "skills/asks.json";
 // a skill needs this many asks so an agent finds it from more than one wording
 export const ASKS_PER_SKILL = 2;
 // the page package entries whose exports are features a world's page wires; the maths are named only where an ask needs one
-const FEATURE_ENTRIES = ["features", "net", "ui", "math"];
+const FEATURE_ENTRIES = ["features", "net", "ui", "math", "sdk"];
 
 // Every value a feature entry exports, with its entry and its area: the file or folder under the entry that holds it.
 export function kitFeatures(root = kitRoot) {
@@ -57,7 +57,7 @@ export function asksProblems(registry, skills, features) {
       if (owner && owner !== skill) problems.push(`"${ask}" is claimed by ${owner} and ${skill}; an ask has one owner.`);
       owners.set(key, skill);
       if (feature !== undefined && !features.has(feature))
-        problems.push(`${skill}: "${ask}" names ${feature}, which altspacevr-kit/features, net, ui and math don't export.`);
+        problems.push(`${skill}: "${ask}" names ${feature}, which altspacevr-kit/features, net, ui, math and sdk don't export.`);
     }
   }
   for (const name of names) {

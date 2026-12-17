@@ -10,3 +10,5 @@ export * from "./random.ts";
 export * from "./readers.ts";
 export * from "./sharedEvents.ts";
 export * from "./timeline.ts";
+export * from "./paths.ts";
+export * from "./shuffleBag.ts";

@@ -368,6 +368,20 @@ declare global {
 
     // The SDK's component bridge ships undocumented: a page reads what the app has of it with `readCapabilities` first.
     namespace Unity {
+      class AudioStream {
+        SetUrl(url: string): Promise<void>;
+        SetLoop(loop: boolean): Promise<void>;
+        SetPlayOnEnable(enabled: boolean): Promise<void>;
+        Play(): Promise<void>;
+        Stop(): Promise<void>;
+        GetState(): Promise<number>;
+        GetFailureReason(): Promise<string>;
+      }
+      const BSAudioStreamState: {
+        readonly Playing: number;
+        readonly Stopped: number;
+        readonly Failed: number;
+      };
       class Transform {
         TransformPoint(point: Vector3): Promise<VectorValue>;
       }

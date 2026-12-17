@@ -1,6 +1,6 @@
 ---
 name: write-the-page-script
-description: "Use when writing a world's page script (index.html / script.js, the BS API) and anything players press, read or share through it: shared state packed into small records, late joiners seeing the game as it is now, a game that resets when the room was empty, players on different versions of the page in one room, timed events and countdowns everyone sees at once, a hello when someone joins, trigger zones and player controls; menus, buttons, settings panels with sliders, on and off switches, floating panels, spot menus that face players, radial menu buttons, cards of choices that open and close, headings, a shop with items to buy, showing what the player is holding, scoreboards and info boards with live numbers and text that fits (long names, painted frames, web page boards with rows of cards), a nameplate that resizes to its text, menus in the world's own colours, words in the player's language, and what the page can reach."
+description: "Use when writing a world page script and what players press, read or share: shared state packed into records, late joiners, game resets after an empty room, players on different page versions, timed events everyone sees and countdowns, hello on joining, buffered trigger-zone reports, player controls; menus, buttons, settings sliders, on and off switches, floating panels, summon a panel in front that follows you, pin or dismiss it, spot menus facing players, radial buttons, cards opening and closing, headings, a shop with items to buy, show what the player is holding, huge numbers like 12.5M or a billion, scoreboards, info boards and text that fits (long names, painted frames, web page boards with rows of cards), accessible page sliders and playback transport controls (play, pause, next, previous), nameplates resizing to text, menus in world colours, words in the player language, and what the page can reach."
 metadata:
   category: "page"
   sdk-checked: "4.0.46"
@@ -349,35 +349,7 @@ metadata:
 
 ## Words in the player's language
 
-- Every word a player reads is a keyed row in the world's language files (one JSON file per language tag, such as
-  `page/src/words/en.json` and `sv.json`), never a sentence in code or English output matched afterwards. A row is
-  text with `{name}` placeholders, or a plural row with a form for each count the language tells apart (`one`, `few`,
-  `many`, `other`), chosen by its `count`.
-- `pageWords({ en, sv }, { fallback: "en", appLanguage })` in `altspacevr-kit/ui` picks the player's language: the
-  app's first, then the browser's, then the fallback, matching a tag, the same language of another region, or a
-  language's name. The app tells a graph the player's language (Get Local User Language in the
-  [visual scripting overview](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md)),
-  which hands it to the page with Inject BullSchript; it can land after the page starts, so pass it to `useLanguage`
-  and redraw when that answers true.
-- `say(key, values)` fills a row and formats each number for the language with `Intl`, and `number(value, options)`
-  formats the rest (a percentage for odds). `fitted(element, style, measure)` writes a row into a page-board element
-  through the kit's text fit, which shrinks it to the readable floor and only then shortens it.
-- Any large number reads well through `formatBigNumber` (`altspacevr-kit/math`): `12.5M`,
-  `1.23Dc`, then `1.23e45`, at three significant figures so a ticking counter keeps its width. Keep the count as a
-  BigInt once it can pass 2^53, since a number loses its low digits there and overflows to Infinity past 1.8e308;
-  `formatBigNumber` reads the BigInt directly. Pass the language's scale names as `suffixes` and its decimal separator,
-  and hand the text to `say` as a string value.
-- Players like big numbers spelled out: `style: "long"` reads `1.23 quadrillion`, with the language's words as
-  `names`. On a board, `fitBigNumber(value, style, measure, { names, suffixes, decimalSeparator, row })`
-  (`altspacevr-kit/ui`) keeps the long name while the row fits and falls back to short, then scientific; `row` builds
-  the sentence from `say`, and a `fittedPageText` writer shows the result.
-- Fit boards to the longest language, not the first: German and Finnish run long, and a CJK line measures by its own
-  glyphs. A world test fits each board's rows in every language.
-- The world's test runs `catalogProblems(catalog, "en")` and expects none: every key in every language, the same
-  placeholders in each, and every plural form each language needs. A missing row reads the fallback's in the app and
-  warns once.
-- A world with many languages fetches only the player's file from its WebRoot rather than bundling them all, which
-  keeps the script Quest parses small.
+Read [words.md](words.md) for language catalogs, plural forms, large-number formatting and fitting translated text.
 
 ## Controls on the player, past the radial menu
 
@@ -490,6 +462,25 @@ metadata:
   Float Invariant Culture (a decimal comma on a Swedish-locale machine breaks `float.Parse`). A script machine brings
   its own Variables component and its graph reads the first one on the object: write object variables into that one,
   never a second, and test that the holder has exactly one.
+
+## Following panels, controls and buffered zones
+
+- For a panel summoned level in front of the player that then follows, pins or dismisses, use `wireFollowingPanel`
+  (features). Read [following-panel.md](following-panel.md) for its native graph and permission/input wiring.
+- For accessible page-board controls use `pageSlider` and `pageTransport` (ui): labelled native range inputs and
+  buttons, keyboard controls, disabled states, and matching `press(action, across)` / `press(action)` routes from
+  `wireScreenClicks`. Slider limits, steps and value text, transport labels and handlers are world inputs.
+  Include the normal page-board style, test the largest labels, and dispose the controls when their screen is removed.
+- `zoneReports(names)` (sdk) retains each configured zone's latest inside/outside report until `listen(name, handler)`
+  attaches, then replays it immediately. Each listener gets its own unsubscribe; dispose clears listeners and state.
+  `installZoneReports(window, callbackName, names)` installs the same adapter for a graph callback and restores the
+  previous descriptor on dispose, without overwriting a later replacement. Install it at page bootstrap before binding
+  features. It buffers from installation onward, not before JavaScript exists: have the graph retain its contact count
+  from scene load, then report a full inside state when the page sends ready. Use the existing local-contact rule above.
+  Prefer Send Page Message into `reports.report`; legacy fixed callback names are configurable. Unknown names and
+  malformed values are ignored, and duplicate reports do not fire twice
+  ([graph messages](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/javascript.md)).
+
 
 ## SDK docs
 

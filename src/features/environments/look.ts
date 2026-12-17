@@ -53,6 +53,14 @@ export interface Look {
 
 export interface PresetLook extends Look {
   fadeSeconds?: number;
+  season?: string;
+  weather?: string;
+}
+
+export interface EnvironmentState {
+  readonly preset: string;
+  readonly season: string | null;
+  readonly weather: string | null;
 }
 
 // what the scene's environment graph holds, by name, in the order of its Skies and Particles lists
@@ -72,6 +80,7 @@ export interface LookBook {
   channels: readonly LookChannel[];
   values: ReadonlyMap<string, readonly number[]>;
   fadeSeconds: ReadonlyMap<string, number>;
+  states: ReadonlyMap<string, EnvironmentState>;
 }
 
 type ChannelValue = readonly [number, number, number, number];
@@ -156,7 +165,14 @@ export function compileLooks(
     .sort((first, second) => LOOK_CHANNEL_KINDS.indexOf(first.kind) - LOOK_CHANNEL_KINDS.indexOf(second.kind));
   const values = new Map<string, readonly number[]>();
   const fadeSeconds = new Map<string, number>();
+  const states = new Map<string, EnvironmentState>();
   for (const [preset, look] of Object.entries(presets)) {
+    for (const field of ["season", "weather"] as const) {
+      const label = look[field];
+      if (label !== undefined && (typeof label !== "string" || label.trim().length === 0))
+        problems.push(TEXT.environments.badLabel(preset, field));
+    }
+    states.set(preset, Object.freeze({ preset, season: look.season ?? null, weather: look.weather ?? null }));
     const entries = lookEntries(look, scene, preset, problems);
     for (const key of entries.keys()) if (!baseEntries.has(key)) problems.push(TEXT.environments.notInBase(preset, key));
     values.set(
@@ -172,7 +188,7 @@ export function compileLooks(
   }
   if (values.size === 0) problems.push(TEXT.environments.noPresets);
   if (problems.length > 0) throw new Error(TEXT.environments.badLooks(problems));
-  return { channels, values, fadeSeconds };
+  return { channels, values, fadeSeconds, states };
 }
 
 // the same angle as `target`, within half a turn of `from`, so a sun swinging past 360 degrees takes the short way

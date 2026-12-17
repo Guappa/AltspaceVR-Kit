@@ -1,4 +1,43 @@
 const rules: Record<string, Record<string, string | readonly string[]>> = {
+  ":where(.page-board) :is(.page-slider,.page-transport,.page-release)": {
+    background: "var(--board-card-background,#fff)",
+    color: "var(--board-ink,#222)",
+    padding: "12px",
+    "font-size": "20px",
+  },
+  ":where(.page-board) .page-slider-input": {
+    width: "100%",
+    "min-height": "48px",
+    "accent-color": "var(--board-action-background,#333)",
+  },
+  ":where(.page-board) .page-transport": {
+    display: "flex",
+    gap: "12px",
+    "flex-wrap": "wrap",
+  },
+  ":where(.page-board) .page-transport-button": {
+    "min-width": "48px",
+    "min-height": "48px",
+    padding: "8px 16px",
+    font: "inherit",
+    background: "var(--board-action-background,#333)",
+    color: "var(--board-action-ink,#fff)",
+  },
+  ":where(.page-board) :is(.page-slider-input,.page-transport-button):focus-visible": {
+    "outline-width": "3px",
+    "outline-style": "solid",
+    "outline-color": "var(--board-focus,#005fcc)",
+    "outline-offset": "3px",
+  },
+  ":where(.page-board) .page-release-title": {
+    "font-size": "28px",
+    "margin-bottom": "12px",
+  },
+  ":where(.page-board) :is(.page-release-note,.page-release-message)": {
+    "white-space": "pre-wrap",
+    "overflow-wrap": "anywhere",
+    "margin-bottom": "8px",
+  },
   ":where(.page-board)": {
     "box-sizing": "border-box",
     display: "flex",

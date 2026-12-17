@@ -7,3 +7,6 @@ export * from "./row.ts";
 export * from "./state.ts";
 export * from "./textFit.ts";
 export * from "./title.ts";
+export * from "./slider.ts";
+export * from "./transport.ts";
+export * from "./release.ts";

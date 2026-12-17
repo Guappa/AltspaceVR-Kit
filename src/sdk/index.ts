@@ -18,3 +18,5 @@ export { LONGEST_WRITE_RETRY_MS, WRITE_RETRY_MS } from "./stateWrites.ts";
 export * from "./store.ts";
 export * from "./transformWatch.ts";
 export * from "./unityBridge.ts";
+export * from "./zoneReports.ts";
+export * from "./audioStream.ts";

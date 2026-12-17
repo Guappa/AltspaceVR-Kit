@@ -8,6 +8,7 @@ import {
   type Environment,
   type EnvironmentOptions,
   type EnvironmentSchedule,
+  type EnvironmentState,
   LOOK_CHANNEL_KINDS,
   LOOK_PAYLOAD,
   type Look,
@@ -34,14 +35,16 @@ const BASE: Look = {
   particles: { snowfall: false },
 };
 const PRESETS = {
-  day: {},
+  day: { season: "warm", weather: "clear" },
   night: {
+    season: "warm",
+    weather: "clear",
     fog: { colour: "#000010", density: 0.03 },
     sun: { intensity: 0.1, rotation: [-10, 0, 0] },
     sky: "stars",
     fadeSeconds: 10,
   },
-  winter: { shaderFloats: { _Frost: 1 }, particles: { snowfall: true }, fadeSeconds: 10 },
+  winter: { season: "cold", weather: "snow", shaderFloats: { _Frost: 1 }, particles: { snowfall: true }, fadeSeconds: 10 },
 } as const satisfies EnvironmentOptions["presets"];
 
 interface Channel {
@@ -119,6 +122,14 @@ describe("looks", () => {
           error.message.includes(part),
         ),
     );
+  });
+
+  it("keeps world-defined season and weather labels outside the graph payload and rejects empty labels", () => {
+    assert.deepEqual(book.states.get("winter"), { preset: "winter", season: "cold", weather: "snow" });
+    const plain = compileLooks(BASE, { plain: {} }, SCENE, 4);
+    assert.deepEqual(plain.states.get("plain"), { preset: "plain", season: null, weather: null });
+    assert.deepEqual(plain.channels, book.channels);
+    assert.throws(() => compileLooks(BASE, { bad: { season: "", weather: "  " } }, SCENE, 4), /season.*weather/);
   });
 
   it("blends a fade, swinging the sun the short way and switching skies and particles at the midpoint", () => {
@@ -274,6 +285,119 @@ const effectsSent = (world: Plaza, page: FakePage): unknown[] =>
     .filter((message) => message.id === `${GRAPH}:effect`)
     .map((message) => message.data);
 const presets = (world: Plaza): string[] => world.looks.map((look) => look.view().preset);
+
+describe("season and weather subscriptions", () => {
+  it("delivers the current state immediately and only changes to the chosen field afterwards", async () => {
+    const world = await plaza(3, { switchers: { ownerGrants: true } });
+    const events = world.looks.map(() => [] as string[]);
+    const seasons: Array<[string | null, string | null]> = [];
+    const weather: Array<string | null> = [];
+    for (const [index, look] of world.looks.entries()) look.subscribe((current) => events[index]!.push(current.preset));
+    world.looks[0]!.subscribe((current, previous) => seasons.push([current.season, previous?.season ?? null]), "season");
+    world.looks[0]!.subscribe((current) => weather.push(current.weather), "weather");
+    await act(world.pages[OWNER]!, () => world.looks[OWNER]!.switchTo("night"));
+    await advance(500);
+    assert.deepEqual(seasons, [["warm", null]], "a time-of-day change is not a season change");
+    await act(world.pages[OWNER]!, () => world.looks[OWNER]!.switchTo("winter"));
+    await advance(500);
+    await act(world.pages[OWNER]!, () => {
+      world.looks[OWNER]!.fire("confetti");
+      world.looks[OWNER]!.grant(world.pages[2]!.uid);
+    });
+    await advance(12_000);
+    assert.deepEqual(
+      events,
+      world.looks.map(() => ["day", "night", "winter"]),
+      "echoes, grants, effects and fade ticks stay quiet",
+    );
+    assert.deepEqual(seasons, [
+      ["warm", null],
+      ["cold", "warm"],
+    ]);
+    assert.deepEqual(weather, ["clear", "snow"]);
+  });
+
+  it("restores a late joiner's current season and weather without replaying changes", async () => {
+    const world = await plaza(2);
+    await act(world.pages[OWNER]!, () => world.looks[OWNER]!.switchTo("winter"));
+    await advance(3000);
+    await arrive(world, 2);
+    const events: Array<{ current: EnvironmentState; previous: EnvironmentState | null }> = [];
+    world.looks[2]!.subscribe((current, previous) => events.push({ current, previous }), "weather");
+    assert.deepEqual(events, [{ current: { preset: "winter", season: "cold", weather: "snow" }, previous: null }]);
+    assert.equal(world.looks[2]!.view().season, "cold");
+    assert.ok(world.looks[2]!.view().progress < 1, "the graph is still fading while the target state is available");
+    await advance(12_000);
+    assert.equal(events.length, 1);
+  });
+
+  it("reports weather-only changes and clearing labels without retaining the previous season", async () => {
+    const world = await plaza(2, { presets: { ...PRESETS, rain: { season: "warm", weather: "rain" }, plain: {} } });
+    const seasons: Array<string | null> = [];
+    const weather: Array<string | null> = [];
+    world.looks[0]!.subscribe((current) => seasons.push(current.season), "season");
+    world.looks[0]!.subscribe((current) => weather.push(current.weather), "weather");
+    for (const preset of ["rain", "plain"]) {
+      await act(world.pages[OWNER]!, () => world.looks[OWNER]!.switchTo(preset));
+      await advance(500);
+    }
+    assert.deepEqual(seasons, ["warm", null]);
+    assert.deepEqual(weather, ["clear", "rain", null]);
+  });
+
+  it("unsubscribes independently, clears subscriptions on disposal and ignores later subscriptions", async () => {
+    const world = await plaza(3);
+    const heard: string[] = [];
+    const listener = (current: EnvironmentState): void => {
+      heard.push(current.preset);
+    };
+    const stop = world.looks[2]!.subscribe(listener);
+    world.looks[2]!.subscribe(listener);
+    stop();
+    stop();
+    await act(world.pages[OWNER]!, () => world.looks[OWNER]!.switchTo("winter"));
+    await advance(500);
+    assert.deepEqual(heard, ["day", "day", "winter"]);
+    world.looks[2]!.dispose();
+    world.looks[2]!.subscribe(listener)();
+    await act(world.pages[OWNER]!, () => world.looks[OWNER]!.switchTo("night"));
+    await advance(500);
+    assert.deepEqual(heard, ["day", "day", "winter"]);
+  });
+
+  it("isolates failing subscribers and delivers reentrant switches in order to every listener", async () => {
+    const world = await plaza(2, {}, 0);
+    const look = world.looks[0]!;
+    const heard: string[] = [];
+    const from = elapsed();
+    look.subscribe(() => {
+      throw new Error("subscriber broke");
+    });
+    look.subscribe((current) => {
+      assert.equal(Object.isFrozen(current), true);
+      if (current.preset === "winter") look.switchTo("night");
+    });
+    look.subscribe((current) => heard.push(current.preset));
+    await act(world.pages[0]!, () => look.switchTo("winter"));
+    await advance(1000);
+    assert.deepEqual(heard, ["day", "winter", "night"]);
+    assert.deepEqual(presets(world), ["night", "night"]);
+    assert.equal(linesSince(from, "subscriber could not apply").length, 3);
+  });
+
+  it("continues subscriptions across a host handover without repeating the current state", async () => {
+    const world = await plaza(3);
+    const heard: string[] = [];
+    world.looks[OWNER]!.subscribe((current) => heard.push(current.preset));
+    await act(world.pages[OWNER]!, () => world.looks[OWNER]!.switchTo("winter"));
+    await advance(500);
+    await leave(world.network, world.pages[0]!.uid);
+    await advance(3000);
+    await act(world.pages[OWNER]!, () => world.looks[OWNER]!.switchTo("day"));
+    await advance(500);
+    assert.deepEqual(heard, ["day", "winter", "day"]);
+  });
+});
 
 describe("the room's look", () => {
   it("shows every page the resting look on loading, with nothing left to fade", async () => {
@@ -453,6 +577,8 @@ describe("the room's look", () => {
       otherwise: "day",
     };
     const world = await plaza(2, { schedule });
+    const heardSeasons: Array<string | null> = [];
+    world.looks[1]!.subscribe((current) => heardSeasons.push(current.season), "season");
     assert.deepEqual(presets(world), ["day", "day"]);
     const from = elapsed();
     await advance(startsAt - Date.now() + 1500);
@@ -463,6 +589,7 @@ describe("the room's look", () => {
     assert.deepEqual(presets(world), ["night", "night"], "a switch by hand holds inside the entry");
     await advance(startsAt + 3 * minute - Date.now() + 1500);
     assert.deepEqual(presets(world), ["day", "day"]);
+    assert.deepEqual(heardSeasons, ["warm", "cold", "warm"], "scheduled and manual switches use the same subscriptions");
   });
 
   it("lets only the owner grant switching, where the world allows it", async () => {

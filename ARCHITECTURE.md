@@ -127,6 +127,8 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   days, `record.ts` the record and the requests for it, `host.ts` who may switch and what the host serves, and
   `environments.ts` the wiring (requests through the host, the record as a key it owns, each page sending its graph the
   blend at this moment and the seconds left, effects fired once per event, the schedule applied on the host).
+  Presets also carry world-defined season/weather labels; the same wiring exposes current-state subscriptions,
+  optionally filtered to season or weather changes, without another shared record or scene fade system.
   `shows.ts` plays a timeline from its shared start: the cue a late joiner lands in with the seconds into it, every
   later cue on time, every cue a late timer slept through. `comfortSettings.ts` keeps each player's own comfort
   choices (turning, reduced flashing, reduced motion) through `savedChoices` for whatever the world turns, flashes or
@@ -157,6 +159,26 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   terms) whose terms the new docs mention is flagged as possibly solved natively. `sdk-assumptions.json` lists each
   documented value or script behaviour the kit relies on with its file and words, which `scripts/sdk-shape.mjs` checks, with `bs.ts`'s
   shapes, against the SDK the skills are checked against.
+
+## Audio, scene policies and page controls
+
+- `math/shuffleBag.ts` draws without replacement and avoids a repeated boundary choice. `math/paths.ts` projects
+  onto a path and spaces authoring points along paths and closed outlines.
+- `sdk/audioStream.ts` binds scene-built native streams and acknowledges their graph envelopes. It decodes nothing
+  and animates no source from the page. `features/music/music.ts` selects playlist content, sequences one or two
+  decks and handles transport, state polling and failures. The native envelope method lives in `make-sounds`.
+- `features/soundGroups/record.ts` validates mute records and revision-bound requests; `soundGroups.ts` wires them
+  through the existing host guard and request channel. `features/audioCues.ts` is cue admission policy with an
+  injected clock; native graphs own autonomous cue timing. `features/ambience.ts` sends channel levels, while the
+  sound skill owns the native spatial normalization and area-blend graph method.
+- `features/followingPanel.ts` sends permission-checked summon, pin and dismiss modes. Its graph method belongs to
+  `write-the-page-script/following-panel.md`. `features/assignedGrabbable.ts` sends assignment grants and home
+  requests; the grabbable skill owns native grabs, ownership and respawn physics. These graph methods need app tests;
+  the kit does not substitute page movement loops for them.
+- `sdk/localPlayer.ts` also waits for a joined identity and matches visit-bound records to the current session.
+  `sdk/zoneReports.ts` buffers bounded, named zone reports and owns optional callback installation/disposal.
+- `ui/pageBoards/slider.ts`, `transport.ts` and `release.ts` own accessible DOM controls and release presentation.
+  `features/versionBoard.ts` binds the latter to the existing version status, with unsubscribe/dispose lifecycles.
 
 ## Rules every area keeps
 

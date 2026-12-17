@@ -11,6 +11,7 @@ type RequestHandler<Request> = (request: Request, by: string, fromAdmin: boolean
 export interface Requests<Request> {
   send(request: Request): void;
   serve(handler: RequestHandler<Request>): void;
+  dispose(): void;
 }
 
 export interface RequestChannel<Request> {
@@ -123,6 +124,7 @@ export function wireRequests<Request extends object>(
     heartbeat,
   }: RequestPacing = {},
 ): Requests<Request> {
+  let disposed = false;
   let handler: RequestHandler<Request> | null = null;
   let pressed: Pressed<Request>[] = [];
   // the count restarts when a page reloads, so each load's ids carry when it loaded
@@ -140,6 +142,7 @@ export function wireRequests<Request extends object>(
   // a press goes at most this long after it was first sent, so the host remembers it that long to know its resends
   const resendHorizonMs = (confirmWithinSeconds * (resendsToSameHost + 1) + 1) * 1000;
   const settleOwnership = (owns: boolean): void => {
+    if (disposed) return;
     ownsHere = owns;
     if (!game.isHost()) return;
     // a host change since the last tick drops the presses the old host turned down before these are served
@@ -159,14 +162,15 @@ export function wireRequests<Request extends object>(
       settleOwnership(owns);
     });
   const withinCap = capPerSender(game, requestsPerSecond, resendHorizonMs, resendsToSameHost);
-  scene.On("one-shot", (event) => {
+  const hear = (event: CustomEvent<BS.OneShotDetail>): void => {
     if (!game.isHost() || !handler) return;
     const message = readTagged(event.detail.data, channel.tag);
     const request = message ? channel.read(message) : null;
     const sender = senderOf(scene, event.detail.fromId);
     if (request && sender && withinCap(sender.uid, message?.pressId, request, Date.now()))
       handler(request, sender.uid, event.detail.fromAdmin === true);
-  });
+  };
+  scene.On("one-shot", hear);
   const deliver = (entry: Pressed<Request>, host: string): void => {
     entry.sentTo = host;
     entry.sentAt = Date.now();
@@ -201,6 +205,7 @@ export function wireRequests<Request extends object>(
     letGo(() => false);
   };
   const send = (request: Request): void => {
+    if (disposed) return;
     if (game.watchOnly) {
       console.warn(TEXT.requests.watchOnly);
       return;
@@ -239,7 +244,7 @@ export function wireRequests<Request extends object>(
       followHostChange();
     } else if (host !== null) lastHeard = heartbeat ? heartbeat.heardAt() : now;
   };
-  setInterval(() => {
+  const recheck = setInterval(() => {
     const now = Date.now();
     catchUpHost(now);
     const host = game.host;
@@ -260,7 +265,16 @@ export function wireRequests<Request extends object>(
   return {
     send,
     serve(next) {
+      if (disposed) return;
       handler = next;
+    },
+    dispose() {
+      disposed = true;
+      handler = null;
+      pressed = [];
+      clearInterval(recheck);
+      if (ownershipDeadline !== null) clearTimeout(ownershipDeadline);
+      scene.Off("one-shot", hear);
     },
   };
 }

@@ -436,6 +436,99 @@ in the deal's roster and gets the deal id. `items` deals a seat only to the acco
 and the same after, `show` shows that seat at the end and `shown` reads every shown seat from the server. Each answer
 is `{ ok, value }` or `{ ok: false, reason, message }`, as the score server's are.
 
+## Music, sound groups and ambience
+
+For a fixed stream or hosted M3U/HLS playlist use the native Audio Stream directly. For a page-owned list with
+track selection and transport, bind one or two scene-built streams, each with the native envelope graph described
+in [make-sounds](../skills/make-sounds/SKILL.md#native-deck-envelope):
+
+```ts
+import { audioStreamDeck } from "altspacevr-kit/sdk";
+import { musicPlayer } from "altspacevr-kit/features";
+
+const deck = await audioStreamDeck(scene, musicHolder, { graph: "music" });
+const music = musicPlayer([deck], {
+  tracks: worldTracks, order: "in-order", fadeSeconds, loadTimeoutMs, volume,
+  warn: showMusicProblem,
+});
+music.play();
+const poll = setInterval(() => void music.update(performance.now()), pollMs);
+// on leaving or removing the feature
+clearInterval(poll);
+await music.dispose();
+```
+
+Tracks have `id`, absolute HTTP(S) `url`, and optional `seconds`. Pass `[first, second]` for crossfades and
+`order: "shuffled"` for a no-replacement bag. The page polls stream status; all ramps run in the native graph,
+whose completion acknowledgement is required. `play`, `pause`, `next`, `previous`, `choose(id)` and `volume(value)`
+set intent, applied on `update(nowMs)`. `view()` gives wanted/playing/loading and the selected track. Native Audio
+Stream has no pause or seek, so resume restarts the selection. Known track durations permit an early transition;
+unknown ones advance when the native stream stops. The default order has no world-specific categories or track names.
+
+`wireSoundGroups(scene, store, room, { path, tag, groups, mayChange, ownership, changed })` keeps a mute record
+through the host's guard and authenticates owner requests using the existing request channel. `mayChange(uid, owner)`
+is the world's permission rule, called on the host. `view().mayAsk` drives local controls, `setMuted(name, value)`
+requests a change, `muted(name)` reads it, and `changed(mutedNames)` restores the world's sound bindings on every
+page, including late joiners. `dispose()` stops requests and resends. For owner/moderator-only settings with no custom
+host policy, use native protected state as the skill describes. This is room mute; personal preferences remain in
+`savedChoices`.
+
+`shuffleBag(items, below?)` in math supplies `next()` and `reset()`. `cueScheduler(cues, minimumGapSeconds, below?)`
+in features admits one sound decision at a time: each cue has `id`, positive `seconds`, and non-negative
+`cooldownSeconds`. `next(nowSeconds)` returns a cue or null; `readyAt()` tells a graph when another decision can
+be attempted. `finish(nowSeconds)` ends the current reservation early, then starts its gap/cooldown; `reset()`
+clears the visit after the world stops playback. Time is injected and must use one monotonic clock.
+
+For ambience geometry use `pointsAlongPath(points, spacing, closed?)` and `nearestOnPath(point, points)` in math.
+The former preserves spacing around corners and does not duplicate a closed seam; the latter returns null on an
+empty path. These are geometry helpers, not a page listener-pose loop. The sound skill supplies the native graph
+method for correlated-emitter normalization, area weights and spatial blending.
+`wireAmbience(scene, [{ name, graph, gain }])` sends initial levels; `set(name, gain, muted?)` changes a channel,
+`restore()` resends current effective levels and `dispose()` silences them. All content, paths, groups and timing
+come from the world. The native envelope and spatial graph methods are marked **Needs an app test**.
+
+## Following panels and assigned grabbables
+
+`wireFollowingPanel(scene, { graph, allowed })` sends `summon`, `pin` and `dismiss` intent through its
+`summon()`, `pin()`, `dismiss()` methods. `refreshPermission()` dismisses after a grant is revoked; the world calls
+it on permission changes. `mode()` reports dispatch state. `dispose()` dismisses and prevents further summons.
+Input binding and permission belong to the world. The native graph keeps the panel level, follows smoothly with
+distance/height tuning and a dead zone, and preserves a pinned pose. Read the required
+[graph method](../skills/write-the-page-script/following-panel.md), marked **Needs an app test**.
+
+`wireAssignedGrabbable(scene, { graph, assignedTo, me })` sends an initial local grant and supplies `refresh()`
+for assignment/identity changes, `respawn()` for an assignee's home request, and `dispose()` to revoke the grant.
+Its boolean respawn result means dispatch, not successful ownership or motion. The existing game/host record
+supplies the assignment; native Synced Object arbitrates hands and the graph releases, takes ownership and moves
+the body. Build and verify the [grabbable graph method](../skills/make-grabbables-and-seats/SKILL.md#grabbables-assigned-to-one-player)
+before using it in a world. No scene objects or graphs are created by these page adapters.
+
+## Readiness, buffered zones and page controls
+
+`waitForLocalSession(scene, { purpose, signal?, timeoutMs?, recheckMs? })` in sdk waits for a uid and non-placeholder
+session, with join events and periodic rechecks. It rejects on cancellation, departure or timeout and cleans up
+every listener/timer. `sessionPresent(scene, { uid, session })` matches both fields against currently joined users;
+a new session under the same uid does not revive an old record. It is a presence check, not an authorization proof.
+
+`zoneReports(names)` retains the latest report for each configured zone until `listen(name, handler)` attaches,
+then returns that listener's unsubscribe. `report(name, inside)` accepts a boolean or 0/1 and ignores unknown zones,
+malformed values and duplicate states. `installZoneReports(target, callbackName, names)` installs it as a graph's
+fixed callback; disposal restores the previous descriptor unless someone replaced the callback afterward.
+Install at bootstrap. Reports before JavaScript exists need a graph-held snapshot sent after the page's ready message.
+
+`pageSlider({ action, label, min, max, step, valueText, change })` and
+`pageTransport({ actionPrefix, label, words, press })` in ui expose `root`, `set` and `dispose`, with native
+labelled range/button keyboard behavior. `slider.set(value, disabled?)` and `transport.set(playing, disabled?)`
+update without invoking actions. `slider.press(action, across)` accepts the projected screen position;
+`transport.press(action)` accepts `<actionPrefix>:play`, `pause`, `next` or `previous`. Pass them the actions from
+`wireScreenClicks` and use the standard page-board style. Only enabled, visible controls act. The world supplies
+every label, callback, size and layout; test large translations at the board's reading distance.
+
+`releaseStatusDisplay({ version, notes, words, status })` in features creates a page-board root subscribed to
+the existing `versionStatus`; it uses `pageReleaseStatus()` in ui. Current notes give way to the same status
+message the update notice reads, as plain text with a polite live region. Dispose each display to unsubscribe,
+then dispose the shared status when no consumer needs it. `versionStatus.onChange` also returns an unsubscribe.
+
 ## Shows, effects and small helpers
 
 A show or a ride every player sees at the same moment is a `Timeline` of cues at seconds after one shared start. The
@@ -818,6 +911,14 @@ asked while one is still unanswered waits and goes once it is, the latest kept; 
 turn and all go. Bad options throw with every problem
 named; refusals and turn-downs read from `TEXT.environments`. `LOOK_CHANNEL_KINDS` and `LOOK_PAYLOAD` are the layout
 `unity/Editor/EnvironmentGraph.cs` parses, and a test holds the two to it.
+
+Presets may also name `season` and `weather`, arbitrary non-empty world-defined labels. `view()` includes both
+(omitted labels are `null`). `subscribe((current, previous) => ..., field?)` immediately supplies the current
+`EnvironmentState` (`preset`, `season`, `weather`) with `previous: null`, then only changes to `field`: `"preset"`
+by default, or `"season"` or `"weather"`. It returns an unsubscribe; disposal clears listeners. Labels follow the
+target preset when its shared record arrives, while the existing graph carries the fade. No second weather record
+or graph is needed. The [season/weather method](../skills/switch-the-world-look/SKILL.md#seasons-weather-and-subscriptions)
+shows dependent graph hooks, initialization for late joiners and timing limits.
 
 The coat the Unity package's shaders lay over a world's own surfaces reads named globals a preset sets through
 `shaderFloats` and `shaderColours`, which zero leaves off: `_KitSnowAmount`, `_KitSnowSoftness`, `_KitSnowNoise`,
