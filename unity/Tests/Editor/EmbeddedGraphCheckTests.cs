@@ -17,14 +17,13 @@ namespace AltspaceVRKit.SceneChecks.Tests
         public void SetUp()
         {
             previousScene = SceneManager.GetActiveScene();
-            fixtureScene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            fixtureScene = FixtureScene.Open();
         }
 
         [TearDown]
         public void TearDown()
         {
-            EditorSceneManager.CloseScene(fixtureScene, true);
-            if (previousScene.IsValid() && previousScene.isLoaded) SceneManager.SetActiveScene(previousScene);
+            FixtureScene.Close(fixtureScene, previousScene);
             foreach (var asset in assets) UnityEngine.Object.DestroyImmediate(asset);
             assets.Clear();
         }
@@ -65,7 +64,7 @@ namespace AltspaceVRKit.SceneChecks.Tests
             StringAssert.Contains("2 machines. Share one ScriptGraphAsset", report);
             StringAssert.Contains("first embedded fixture", report);
             StringAssert.Contains("second embedded fixture", report);
-            StringAssert.Contains("rules/WORLD.md#rules", report);
+            StringAssert.Contains("rules/WORLD.md, Rules", report);
             StringAssert.Contains("embedded machines: 2; graph-asset machines: 0", report);
             Assert.AreSame(graph, first.nest.embed);
             Assert.AreSame(copy, second.nest.embed);

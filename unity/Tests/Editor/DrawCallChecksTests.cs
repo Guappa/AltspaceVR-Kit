@@ -18,14 +18,13 @@ namespace AltspaceVRKit.SceneChecks.Tests
         public void SetUp()
         {
             previousScene = SceneManager.GetActiveScene();
-            fixtureScene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            fixtureScene = FixtureScene.Open();
         }
 
         [TearDown]
         public void TearDown()
         {
-            EditorSceneManager.CloseScene(fixtureScene, true);
-            if (previousScene.IsValid() && previousScene.isLoaded) SceneManager.SetActiveScene(previousScene);
+            FixtureScene.Close(fixtureScene, previousScene);
             foreach (var asset in assets) UnityEngine.Object.DestroyImmediate(asset);
             assets.Clear();
         }
