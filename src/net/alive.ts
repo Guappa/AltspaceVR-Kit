@@ -5,8 +5,7 @@ import type { HostedRoom } from "./room.ts";
 export const ALIVE_EVERY_SECONDS = 2;
 // a solo player's own dropped connection resumes their game; a return after this is a new visit, which starts fresh
 export const RESUME_WITHIN_SECONDS = 120;
-// a host reloading for a new version is silent far longer than a few missed beats, so only a stamp older than the
-// resume window means nobody has run the game since
+// a host reloading for a new version is silent longer than a few beats, so a stamp is left behind only past the resume window
 const MISSED_BEATS = 2.5;
 export function staleAfterSeconds(aliveEverySeconds: number): number {
   return Math.max(RESUME_WITHIN_SECONDS, aliveEverySeconds * MISSED_BEATS);
