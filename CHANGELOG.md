@@ -12,6 +12,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Changed
 
+- World rules: repeated things share one prefab, graph asset or script, mesh and material, set per copy by variables; agents plan by pattern and make small fixes in one step.
 - Lighting guidance checks saved lightmap mappings after removing objects from the bake.
 - Door graphs restore the room's state after a late joiner's Animator initializes.
 - Mount guidance covers placement snaps, hidden Animators, kinematic bodies and shared low-grip behaviour.
