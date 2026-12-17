@@ -118,8 +118,9 @@ have been shown. Until then call it queued or not built yet.
 
 - The agent reads Unity's console at session start and runs the console audit and the kit's applicable scene checks
   automatically after each save batch, build and Play run. Explain every new warning in plain words: what happened,
-  whether it matters, and what you are doing about it; fix what you can without waiting to be asked. Creators never
-  need to open the Unity console. Audit both logs: Unity's `Editor.log` through
+  whether it matters, and what you are doing about it; fix what you can without waiting to be asked. Many
+  creators rely on their agent for most of the work because they have little Unity experience, so the agent watches
+  the console for them. Audit both logs: Unity's `Editor.log` through
   [drive-unity-with-mcp](../skills/drive-unity-with-mcp/SKILL.md), and the app's `Player.log` after every app test through
   [test-in-the-app](../skills/test-in-the-app/SKILL.md).
 - Every work report lists warnings and errors with counts, grouped as ours, known platform/SDK noise, accepted and
