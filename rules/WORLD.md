@@ -123,15 +123,6 @@ have been shown. Until then call it queued or not built yet.
   and edited in place, committed before each batch of edits, with git as the safety net (Undo can merge steps); never
   regenerate an area for a small change ([generate-geometry](../skills/generate-geometry/SKILL.md), Who owns an object).
 - Show the creator every visual change as pictures.
-- Repeated things (machines, stations, props, doors) share one system: one prefab with one graph asset (a Script
-  Machine set to Graph, not Embed) or one script, used by every copy and set per copy only through variables or
-  serialized fields. Never build a separate or embedded graph or script per object; a fix then lands on every copy at
-  once. Identical copies also share one mesh asset and one material, and shared control parts (a lever, a gauge) are
-  the same prefab placed on each object ([optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md),
-  Fewer renderers). When a creator asks for a feature on one copy of a repeated thing, ask whether every copy gets it.
-- Plan and estimate by pattern, not per object: name the shared system and the per-copy values, so ten copies cost
-  the same plan as one. A small fix (a value, a reference, one line) is made directly in one step and checked, without
-  a plan or a hand-off.
 - Confirm with the creator before every upload, and give every player-visible upload short plain-words patch notes.
 - Every world holds the headset's frame rate on every headset, Quest 2 included, with savings no player notices.
 - Built-in elements (shaped with the room: a bench along a wall, a shelf, a counter) are one continuous form welded
