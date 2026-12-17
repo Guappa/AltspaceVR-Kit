@@ -1,11 +1,17 @@
 import type { Store } from "../sdk/store.ts";
 import type { HostedRoom } from "./room.ts";
 
-// the host writes who it is and when on this beat, so a stamp this much older means nobody has run the game since
+// the host writes who it is and when on this beat
 export const ALIVE_EVERY_SECONDS = 2;
-export const STALE_AFTER_SECONDS = 5;
 // a solo player's own dropped connection resumes their game; a return after this is a new visit, which starts fresh
 export const RESUME_WITHIN_SECONDS = 120;
+// a host reloading for a new version is silent far longer than a few missed beats, so only a stamp older than the
+// resume window means nobody has run the game since
+const MISSED_BEATS = 2.5;
+export function staleAfterSeconds(aliveEverySeconds: number): number {
+  return Math.max(RESUME_WITHIN_SECONDS, aliveEverySeconds * MISSED_BEATS);
+}
+export const STALE_AFTER_SECONDS = staleAfterSeconds(ALIVE_EVERY_SECONDS);
 
 export interface AliveStamp {
   uid: string;

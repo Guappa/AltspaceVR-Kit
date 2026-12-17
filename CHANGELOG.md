@@ -23,6 +23,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - Version status supports disposable page-board release displays alongside the existing update notice.
 - Presence helpers buffer graph zone reports until listeners attach, with individual unsubscribe and callback disposal.
 
+### Fixed
+
+- A player arriving alone while the host reloads for a new version keeps the running game: the room counts the host's stamp as left behind only past the two-minute resume window, not after a few seconds.
+
 ## [0.68.1] - 2026-12-17
 
 ### Fixed

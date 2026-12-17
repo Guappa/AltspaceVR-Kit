@@ -168,7 +168,8 @@ metadata:
   seconds after an election claims it; the last write wins and everyone follows the key. Log every host change, as it's
   the first thing to read when presses do nothing. Space state outlives the visit (see the SDK's
   multiplayer overview), so a game left behind is still there for the next arrival: the kit's alive stamp tells a
-  left-behind game from a running one, and an arrival alone resets it.
+  left-behind game from a running one (a stamp older than the two-minute resume window, longer than a host's reload
+  for a new version), and an arrival alone resets it.
 - A page reload (`location.reload()`) reloads the whole space, not the page: the app leaves the room, destroys the
   instance and loads it again, and the loading cage stays shut, so the player can't walk and lands low. So pages never
   reload themselves: a page that sees a newer upload tells its player to rejoin (after the game, when the newer build

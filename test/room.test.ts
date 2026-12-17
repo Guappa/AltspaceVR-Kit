@@ -173,10 +173,20 @@ describe("an empty room", () => {
     assert.equal(network.page(ANNA.uid).board.slots.a1, 3);
   });
 
-  it("starts fresh for someone else arriving alone in a room its host left 6 s ago", async () => {
+  it("keeps the game for someone arriving alone while its host reloads for a new version", async () => {
     const { network, resetsBefore } = await grownRoom();
     crash(network, ANNA.uid);
-    await advance(6000);
+    await advance(30_000);
+    await join(network, DARA, FIRST);
+    await advance(7000);
+    assert.equal(network.resets, resetsBefore);
+    assert.equal(network.page(DARA.uid).board.slots.a1, 3);
+  });
+
+  it("starts fresh for someone else arriving alone in a room its host left over two minutes ago", async () => {
+    const { network, resetsBefore } = await grownRoom();
+    crash(network, ANNA.uid);
+    await advance(121_000);
     await join(network, DARA, FIRST);
     await advance(7000);
     assert.equal(network.resets, resetsBefore + 1);

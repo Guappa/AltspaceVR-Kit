@@ -1,5 +1,5 @@
 import type { RoomBuilds } from "../../net/builds.ts";
-import { ALIVE_EVERY_SECONDS, STALE_AFTER_SECONDS } from "../../net/alive.ts";
+import { staleAfterSeconds } from "../../net/alive.ts";
 import { type HostedRoom, type RoomHandover, wireRoom } from "../../net/room.ts";
 import { type SnapshotLink, wireSnapshots } from "../../net/snapshotLink.ts";
 import type { Store } from "../../sdk/store.ts";
@@ -82,7 +82,7 @@ export async function hostTable(
     builds: tableBuilds,
     resetGame: resetTable,
     aliveEverySeconds,
-    staleAfterSeconds: (aliveEverySeconds * STALE_AFTER_SECONDS) / ALIVE_EVERY_SECONDS,
+    staleAfterSeconds: staleAfterSeconds(aliveEverySeconds),
   });
   return {
     room,

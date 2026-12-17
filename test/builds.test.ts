@@ -12,6 +12,7 @@ import {
   readBuildStamp,
   roomBuilds,
   roomWasEmpty,
+  staleAfterSeconds,
   updateFor,
   wireBuilds,
 } from "../src/net/index.ts";
@@ -101,9 +102,18 @@ describe("the line of hosts", () => {
 describe("an empty room", () => {
   const NOW = 1_000_000;
 
-  it("starts fresh for someone else arriving alone once the host's stamp is over 5 s old", () => {
-    assert.equal(roomWasEmpty({ uid: "uid-a", at: NOW - 6000 }, "uid-b", false, NOW), true);
-    assert.equal(roomWasEmpty({ uid: "uid-a", at: NOW - 4000 }, "uid-b", false, NOW), false);
+  it("starts fresh for someone else arriving alone once the host's stamp is older than the resume window", () => {
+    assert.equal(roomWasEmpty({ uid: "uid-a", at: NOW - 121_000 }, "uid-b", false, NOW), true);
+    assert.equal(roomWasEmpty({ uid: "uid-a", at: NOW - 119_000 }, "uid-b", false, NOW), false);
+  });
+
+  it("keeps the game for a player arriving alone while the host reloads for a new version", () => {
+    assert.equal(roomWasEmpty({ uid: "uid-a", at: NOW - 30_000 }, "uid-b", false, NOW), false);
+  });
+
+  it("gives a slow-beating stamp at least the resume window and two and a half missed beats", () => {
+    assert.equal(staleAfterSeconds(2), 120);
+    assert.equal(staleAfterSeconds(60), 150);
   });
 
   it("lets a solo player whose own connection dropped carry on for two minutes", () => {
