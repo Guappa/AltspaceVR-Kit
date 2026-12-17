@@ -46,9 +46,20 @@ export function kitStampProblem(root: string): string | null {
   return `${SCRIPT_FILE}: ${stamp ? `kit stamp is v${stamp[1]}, but page/package.json pins v${version}` : "kit version and repository stamp is missing"}. Build with buildPage from altspacevr-kit/build (credit enabled), then run npm run build in page/ and commit the rebuilt script.js.`;
 }
 
+// one pass can leave a comment opener that a removal joined together, so strip until nothing changes
+function withoutComments(html: string): string {
+  let previous: string;
+  let current = html;
+  do {
+    previous = current;
+    current = current.replace(/<!--[\s\S]*?-->/g, "");
+  } while (current !== previous);
+  return current;
+}
+
 export function templateDrift(root: string): string[] {
   const warnings: string[] = [];
-  const html = read(root, WORLD_PAGE).replace(/<!--[\s\S]*?-->/g, "");
+  const html = withoutComments(read(root, WORLD_PAGE));
   const problem = pageAttributeProblem(html);
   if (problem) warnings.push(problem);
   const tags = pageTags(html);
