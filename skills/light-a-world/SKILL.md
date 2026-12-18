@@ -1,6 +1,6 @@
 ---
 name: light-a-world
-description: "Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also probe layout, light leaks, checking a bake, albedo ranges, flicker or strobe limits for comfort, and patchy shading after taking an object out of the bake."
+description: "Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects or an object that glows itself (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also probe layout, light leaks, checking a bake, albedo ranges, flicker or strobe limits for comfort, and patchy shading after taking an object out of the bake."
 metadata:
   category: "lighting"
   sdk-checked: "4.0.46"
@@ -177,6 +177,12 @@ Look at the result before judging it, in this order:
   smaller than a pixel at that distance, yet it still costs per-pixel lighting on everything in range. Use an unlit object
   and an additive halo on a shader without fog (a small unlit glow shader); night fog thick enough to hide the far forest hides
   any fogged light too.
+- **An object that reads as glowing itself** on Quest needs two parts together: an emissive material on the object (the
+  SDK's mobile standard lit shader, its emission map set to the base texture and a warm emission colour) and a soft
+  radial-gradient quad behind the object's centre on the SDK's additive particle shader, on a billboard pivot
+  ([shaders](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md)). An additive shell (a scaled
+  copy of the mesh) reads as a ghost outline, a ring on the floor reads as a ring, and an additive material left
+  culling front faces draws nothing on a quad.
 - **A soft glow from a lit or backlit object onto the surfaces around it** (a TV ambilight, a screen's glow, a backlit
   sign or panel, an LED strip or cove, a glowing frame, a picture light) is baked from real lights, not drawn: a
   see-through glow sheet or card over the surface shows streaks and a hard edge. Place small baked lights along the
