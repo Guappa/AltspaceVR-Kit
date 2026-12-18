@@ -15,7 +15,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - A summonable following panel with pin/dismiss controls and a native graph method for smooth, level movement with a dead zone.
 - Assigned grabbable permissions and respawn commands backed by native grab, ownership and physics graph methods.
 - Lighting guards in the Unity tools: a build stops when the scene's lightmaps came from a baker other than the world's, or when a baked object or light was moved, added, removed or changed since the last bake. Bakery is opt-in under `Tools/AltspaceVR-Kit/Lighting` (expected by default only where it is installed); `"guards": false` in `ProjectSettings/AltspaceVRKitLighting.json` turns the guards off. Commit that file and `ProjectSettings/AltspaceVRKitBakes/`.
-- Guard hooks for Claude Code and Codex: a bake with the wrong baker, or a build while a lighting guard reports a fault or the saved scene has not been checked, is refused with what to do; a turn that saved the scene asks once for `KitRuleReport.Report()` and the console audit before it ends.
+- Guard hooks for Claude Code and Codex: a bake with the wrong baker, or a build while a lighting guard reports a fault or the saved scene has not been checked, is refused with what to do; a turn that saved the scene asks once for `KitRuleReport.Report()` and the console audit before it ends. A bake also waits while scripts or packages changed since Unity last compiled, since a reload mid-bake kills it; Unity's own bake is cancelled while it compiles.
 
 ### Changed
 

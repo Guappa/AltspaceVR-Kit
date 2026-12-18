@@ -46,6 +46,11 @@ export const hookMessages = {
     `found in Assets/Bakery), so this ${used} bake was not run. Bake with ${expected} as light-a-world (Baking from code) ` +
     "says. Changing the world's baker is the creator's choice: Tools/AltspaceVR-Kit/Lighting.",
 
+  compileFirst: () =>
+    `${PREFIX} lighting guard: scripts or packages changed after Unity last compiled, and a compile or domain reload in ` +
+    "the middle of a bake kills it, so this bake was not run. Let Unity refresh and finish compiling (the console shows " +
+    "the reload; EditorApplication.isCompiling is false), then bake.",
+
   staleBake: (scene, changes) =>
     `${scene}: ${changes.length} baked object(s) or light(s) changed since the last bake (${changes.slice(0, 5).join("; ")}` +
     `${changes.length > 5 ? "; ..." : ""}); its lightmaps still show where things stood. Finish every move, then bake the ` +

@@ -35,8 +35,17 @@ namespace AltspaceVRKit.SceneChecks
         // Unity's baker ends with bakeCompleted; Bakery ends by updating the lighting data, after its maps are imported
         static BakeRecord()
         {
+            Lightmapping.bakeStarted += RefuseWhileCompiling;
             Lightmapping.bakeCompleted += RecordRebakedScenes;
             Lightmapping.lightingDataUpdated += LightmapsImported;
+        }
+
+        // a script reload in the middle of a bake kills it
+        static void RefuseWhileCompiling()
+        {
+            if (!EditorApplication.isCompiling && !EditorApplication.isUpdating) return;
+            Lightmapping.Cancel();
+            Debug.LogError("Bake cancelled: Unity is still compiling or importing, and a reload in the middle of a bake kills it. Wait until the console shows the reload finished, then bake again.");
         }
 
         [MenuItem(MenuRoot + "Accept the scene as baked")]

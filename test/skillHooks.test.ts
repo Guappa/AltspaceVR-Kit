@@ -582,6 +582,19 @@ describe("the guard hooks", () => {
     );
   });
 
+  it("holds a bake until changed scripts or packages are compiled", () => {
+    const root = guardedWorld({ [SETUP]: { baker: "bakery" } });
+    put(root, "Library/ScriptAssemblies/Assembly-CSharp.dll", "dll");
+    put(root, "Assets/Scripts/Door.cs", "class Door {}");
+    put(root, "Packages/manifest.json", "{}");
+    const past = new Date(Date.now() - 60_000);
+    fs.utimesSync(path.join(root, "Assets/Scripts/Door.cs"), past, past);
+    fs.utimesSync(path.join(root, "Packages/manifest.json"), past, past);
+    assert.equal(toolCall("claude", root, "mcp__unityMCP__execute_code", bakeryBake), "");
+    fs.utimesSync(path.join(root, "Packages/manifest.json"), new Date(), new Date(Date.now() + 60_000));
+    assert.match(toolCall("claude", root, "mcp__unityMCP__execute_code", bakeryBake), /finish compiling/);
+  });
+
   it("lets a call that only searches, reads or writes code naming a bake through", () => {
     const root = guardedWorld({ [SETUP]: { baker: "bakery" } });
     assert.equal(toolCall("claude", root, "Bash", { command: 'grep -rn "Lightmapping.BakeAsync(" Assets' }), "");

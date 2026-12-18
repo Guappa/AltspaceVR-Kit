@@ -27,7 +27,8 @@ The lighting guards hold that order for every agent:
   removed or changed since the last bake (each bake records them in `ProjectSettings/AltspaceVRKitBakes/`, to commit).
   The message names what changed. Bake the whole scene once; only when the creator has looked at the lighting and
   accepts it as it is, `Tools/AltspaceVR-Kit/Lighting/Accept the scene as baked` records the scene as it stands.
-- The agent hooks refuse a bake with the other baker, and a build while a guard reports a fault or the scene was saved
+- The agent hooks refuse a bake with the other baker, or while scripts or packages changed since Unity last compiled (a
+  reload mid-bake kills it; a pin bump compiles first), and a build while a guard reports a fault or the scene was saved
   after its last `KitRuleReport.Report()`.
 - `"guards": false` in `ProjectSettings/AltspaceVRKitLighting.json` turns the lighting guards off, on the creator's say.
 
