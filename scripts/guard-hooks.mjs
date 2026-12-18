@@ -13,6 +13,9 @@ const BAKERY_BAKE = /ftRenderLightmap|Bakery\/Render lightmap/i;
 const BUILD = /BuildPipeline\s*\.\s*Build(?:AssetBundles|Player)\s*\(|manage_build/;
 
 export const GUARDED_TOOLS = "Bash|PowerShell|mcp__.*";
+// only a call that runs code or a menu in Unity can bake or build; one that searches, reads or writes a script naming those calls can't
+const RUNS_IN_UNITY = /^mcp__.*(?:execute|menu|build)/i;
+const SHELL_RUNS_UNITY = /-executeMethod\b/;
 
 function readJson(file) {
   try {
@@ -50,7 +53,9 @@ function buildFaults(world) {
 
 export function preToolUse(input, world) {
   if (!world) return null;
-  const call = `${input.tool_name ?? ""} ${JSON.stringify(input.tool_input ?? {})}`;
+  const tool = input.tool_name ?? "";
+  const call = `${tool} ${JSON.stringify(input.tool_input ?? {})}`;
+  if (!RUNS_IN_UNITY.test(tool) && !SHELL_RUNS_UNITY.test(call)) return null;
   const baker = expectedBaker(world);
   if (baker === "bakery" && UNITY_BAKE.test(call)) return deny(hookMessages.wrongBaker("Bakery", "Unity's baker"));
   if (baker === "unity" && BAKERY_BAKE.test(call)) return deny(hookMessages.wrongBaker("Unity's baker", "Bakery"));

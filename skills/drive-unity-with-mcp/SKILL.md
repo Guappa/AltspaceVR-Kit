@@ -171,6 +171,11 @@ no progress bar, so a stuck call looks like a quiet editor.
 - EditMode tests (`run_tests`) start in an unsaved untitled scene the runner swaps in, and it restores the user's scenes
   afterwards: a test opens its own scene with `NewSceneMode.Single`, since an additive `NewScene` beside the untitled one
   throws before any test runs.
+- The kit's own tests (`AltspaceVRKit.Editor.Tests`) run only once the world lists the package as testable: install
+  Unity Test Framework, merge `"testables": ["com.altspacevr-kit.creator-tools"]` into the world's
+  `Packages/manifest.json`, then run them in Test Runner's EditMode tab or through `run_tests`
+  ([package test setup](https://docs.unity.com/en-us/engine/6000.0/manual/packages-list/cus-pkg-development/cus-tests)).
+  Without it the runner finds no kit tests and reports nothing run, not a pass.
 
 ## Scripted edits
 

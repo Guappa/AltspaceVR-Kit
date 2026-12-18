@@ -32,7 +32,12 @@ namespace AltspaceVRKit.SceneChecks
             public List<Entry> baked = new List<Entry>();
         }
 
-        static BakeRecord() => Lightmapping.bakeCompleted += RecordRebakedScenes;
+        // Unity's baker ends with bakeCompleted; Bakery ends by updating the lighting data, after its maps are imported
+        static BakeRecord()
+        {
+            Lightmapping.bakeCompleted += RecordRebakedScenes;
+            Lightmapping.lightingDataUpdated += LightmapsImported;
+        }
 
         [MenuItem(MenuRoot + "Accept the scene as baked")]
         static void AcceptFromMenu()

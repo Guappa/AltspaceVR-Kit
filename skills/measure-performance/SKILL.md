@@ -115,9 +115,8 @@ A measurement that sweeps every room is too long for one editor call: split it t
 - **What the outside contributes**: temporary mesh colliders on every opaque renderer (removed in a `finally`), rays from a
   grid of standing and seated eye points in every room to sample points on each exterior renderer; glass lets rays through.
 
-For fixture tests, install Unity Test Framework, merge `"testables": ["com.altspacevr-kit.creator-tools"]` into the
-world's `Packages/manifest.json`, then run `AltspaceVRKit.Editor.Tests` in Test Runner's EditMode tab
-([package test setup](https://docs.unity.com/en-us/engine/6000.0/manual/packages-list/cus-pkg-development/cus-tests)).
+The kit's fixture tests run as [drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md) says (the package listed as
+testable first).
 
 ## SDK docs
 

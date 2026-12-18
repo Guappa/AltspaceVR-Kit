@@ -582,6 +582,17 @@ describe("the guard hooks", () => {
     );
   });
 
+  it("lets a call that only searches, reads or writes code naming a bake through", () => {
+    const root = guardedWorld({ [SETUP]: { baker: "bakery" } });
+    assert.equal(toolCall("claude", root, "Bash", { command: 'grep -rn "Lightmapping.BakeAsync(" Assets' }), "");
+    assert.equal(toolCall("claude", root, "mcp__unityMCP__find_in_file", { pattern: "Lightmapping.BakeAsync(" }), "");
+    assert.equal(toolCall("claude", root, "mcp__unityMCP__create_script", { contents: "Lightmapping.BakeAsync();" }), "");
+    assert.match(
+      toolCall("claude", root, "mcp__unityMCP__execute_menu_item", { menu_path: "Window/Rendering/Generate Lighting" }),
+      /bakes with Bakery/,
+    );
+  });
+
   it("lets everything through when the creator turned the guards off", () => {
     const root = guardedWorld({
       [SETUP]: { baker: "bakery", guards: false },
