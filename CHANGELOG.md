@@ -17,6 +17,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Changed
 
+- Attached objects take their look from a graph on the object, with the page sending the data and resending it every few seconds.
+- Saves stay valid across a rule change for a transition period, a device copy backs the server up on rejoin, and each board labels what it counts and serves all its views from one snapshot.
 - Environment presets carry world-defined season and weather labels, with current-state subscriptions and filtered change events for dependent systems and late joiners.
 - Local-player helpers support cancellable multiplayer readiness and rejection of stale session records.
 - Page boards include accessible range sliders and play, pause, next and previous transport buttons.

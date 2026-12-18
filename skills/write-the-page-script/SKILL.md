@@ -1,6 +1,6 @@
 ---
 name: write-the-page-script
-description: "Use when writing a world page script and what players press, read or share: shared state packed into records, late joiners, game resets after an empty room, players on different page versions, timed events everyone sees and countdowns, hello on joining, buffered trigger-zone reports, player controls; menus, buttons, settings sliders, on and off switches, floating panels, summon a panel in front that follows you, pin or dismiss it, spot menus facing players, radial buttons, cards opening and closing, headings, a shop with items to buy, show what the player is holding, huge numbers like 12.5M or a billion, scoreboards, info boards and text that fits (long names, painted frames, web page boards with rows of cards), accessible page sliders and playback transport controls (play, pause, next, previous), nameplates resizing to text, menus in world colours, words in the player language, and what the page can reach."
+description: "Use when writing a world page script and what players press, read or share: shared state packed into records, late joiners, game resets after an empty room, players on different page versions, timed events everyone sees and countdowns, hello on joining, buffered trigger-zone reports, player controls, objects attached to a player the page can't change; menus, buttons, settings sliders, on and off switches, floating panels, summon a panel in front that follows you, pin or dismiss it, spot menus facing players, radial buttons, cards opening and closing, headings, a shop with items to buy, show what the player is holding, huge numbers like 12.5M or a billion, scoreboards, info boards and text that fits (long names, painted frames, web page boards with rows of cards), accessible page sliders and playback transport controls (play, pause, next, previous), nameplates resizing to text, menus in world colours, words in the player language, and what the page can reach."
 metadata:
   category: "page"
   sdk-checked: "4.0.46"
@@ -363,6 +363,10 @@ Read [words.md](words.md) for language catalogs, plural forms, large-number form
   `LegacyAttachObject` still works (SDK `Docs/reference/legacy-apis.md`), but the component is the documented path.
   With `autoSync` off only the local player sees it, so each player builds their own and owner-only buttons exist on
   the owner's page alone.
+- Once an object is attached to a player, the page can no longer change it: the app answers `DENIED: target does not
+  belong to this world`. A small graph on the object applies its look and state, and the page only sends it the data
+  (graphs for the scene, the page decides). An attachment switched off and on, or reset, comes back in its default
+  look, so the page keeps the wanted state and sends it again every few seconds; never assume a send stuck.
 - A wrist in VR; a desktop player can't turn a wrist to look at it, so pin it to a corner of the view on the head
   (Fire-V-Player's corner sits at about 0.6, -0.35, 0.5 at 0.075 scale). Offer Off and remember the choice per
   player (`savedChoices`, above), as the launcher ignores the Customize setting that hides world buttons.
