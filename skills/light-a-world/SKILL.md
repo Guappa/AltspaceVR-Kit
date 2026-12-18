@@ -1,6 +1,6 @@
 ---
 name: light-a-world
-description: "Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also probe layout, light leaks, checking a bake, albedo ranges, flicker or strobe limits for comfort, and patchy shading after taking an object out of the bake."
+description: "Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also shadows that don't match their objects or stay where something used to stand, probe layout, light leaks, checking a bake, albedo ranges, flicker or strobe limits for comfort, and patchy shading after taking an object out of the bake."
 metadata:
   category: "lighting"
   sdk-checked: "4.0.46"
@@ -9,9 +9,27 @@ metadata:
 
 # Light a world
 
-Lighting is baked with **Bakery - GPU Lightmapper** (paid; `Assets/Bakery` and `Assets/Editor/x64/Bakery`, git-ignored
-except `.meta`; restore from `%APPDATA%/Unity/Asset Store-5.x/Mr F/`, leaving out `examples` and `docs`). Manual:
-https://geom.io/bakery/wiki/index.php?title=Manual.
+Must hold every time: finish every move, then bake the whole scene once with the world's own baker, then check the bake
+(Checking a bake). Lightmaps keep the shadows of where things stood when they were baked; a partial rebake after a move
+leaves them behind.
+
+Bakery - GPU Lightmapper is the kit's recommended baker and opt-in, since it is paid (`Assets/Bakery` and
+`Assets/Editor/x64/Bakery`, git-ignored except `.meta`; restore from `%APPDATA%/Unity/Asset Store-5.x/Mr F/`, leaving out
+`examples` and `docs`; manual: https://geom.io/bakery/wiki/index.php?title=Manual). A world chooses its baker under
+`Tools/AltspaceVR-Kit/Lighting` (Bake with Bakery, or Bake with Unity's baker), which writes
+`ProjectSettings/AltspaceVRKitLighting.json` to commit; a world that never chose expects Bakery where `Assets/Bakery` is
+installed and Unity's baker otherwise. The Bakery sections below apply to a world on Bakery; on Unity's baker the same
+order holds (moves, one whole bake, the checks). The choice is the creator's: never switch it to get a bake through.
+
+The lighting guards hold that order for every agent:
+
+- A build stops when the scene's lightmaps came from the other baker, or when a baked object or light was moved, added,
+  removed or changed since the last bake (each bake records them in `ProjectSettings/AltspaceVRKitBakes/`, to commit).
+  The message names what changed. Bake the whole scene once; only when the creator has looked at the lighting and
+  accepts it as it is, `Tools/AltspaceVR-Kit/Lighting/Accept the scene as baked` records the scene as it stands.
+- The agent hooks refuse a bake with the other baker, and a build while a guard reports a fault or the scene was saved
+  after its last `KitRuleReport.Report()`.
+- `"guards": false` in `ProjectSettings/AltspaceVRKitLighting.json` turns the lighting guards off, on the creator's say.
 
 ## Light probes, in short
 

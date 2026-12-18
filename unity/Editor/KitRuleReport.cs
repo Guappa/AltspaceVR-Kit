@@ -68,6 +68,7 @@ namespace AltspaceVRKit.SceneChecks
         public static string Report()
         {
             var scene = SceneManager.GetActiveScene();
+            GuardStatus.Write(scene, checkedNow: true);
             var sections = new[] { Inspect(FarScenery, scene), Inspect(UnbakedLights, scene), Inspect(WalkableColliders, scene),
                 Inspect(LightsPerObject, scene), Inspect(TextureSizes, scene), Inspect(ClickLayers, scene) };
             var sceneGuid = SceneGuid(scene);

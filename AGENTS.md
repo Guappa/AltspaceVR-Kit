@@ -15,9 +15,10 @@ Do these in order, whichever agent you are. Every step is reading files, plus co
    Unity tools: `npm install altspacevr-kit@git+https://github.com/<account>/AltspaceVR-Kit.git#vX.Y.Z`, with the
    account and tag from the link you were given.
 3. In `page/`, run `npx --no altspacevr-kit-skills` (again after every pin move). It copies the skills into
-   `.agents/skills/` and `.claude/skills/`, the world rules and skill index into `.agents/altspacevr-kit/RULES.md`,
-   adds an `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` that point at those rules where the world has none, and wires the
-   kit's hooks for Claude Code (`.claude/settings.json`) and Codex (`.codex/hooks.json`), merged with the world's own.
+   `.agents/skills/` and `.claude/skills/`, the world rules into `.agents/altspacevr-kit/RULES.md` and the full skill
+   index beside it, adds an `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` that point at those rules where the world has none,
+   and wires the kit's hooks for Claude Code (`.claude/settings.json`) and Codex (`.codex/hooks.json`), merged with the
+   world's own.
 4. Tell the creator to start a fresh session in the world root before building anything: `cd <world> && claude` or
    `cd <world> && codex`. Agents read skills, rules files and hooks from the folder a session starts in, when it
    starts, so this session, which synced the kit partway through, and any session started in a parent folder, run
@@ -51,7 +52,7 @@ Do these in order, whichever agent you are. Every step is reading files, plus co
 | `checks/` | The checks and CI a world runs: Biome base, style rules, boot check, jscpd, SDK watch, the world CI workflow. |
 | `skills/<name>/SKILL.md` | One skill per thing a creator wants to do, in the Agent Skills format. |
 | `template/` | A new world's `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` and `.gitignore`, and `score-server/`, the server a world copies for leaderboards and saves players can't fake. |
-| `unity/` | A Unity package of editor tools, as source (`AltspaceVRKit.*`): collider roles, walkable reach, the placement and flicker scans, a build guard against unbaked lights, an opt-in scene report against the kit's rules, page screens, the scene export of marked objects to the page, the environment graph that fades a world's look, snowfall that follows each player, the XP rewards holder; shaders (`Shaders/`): the environment coat include and a lit shader that uses it; a Bakery sample for static shadow casters. |
+| `unity/` | A Unity package of editor tools, as source (`AltspaceVRKit.*`): collider roles, walkable reach, the placement and flicker scans, a build guard against unbaked lights, lighting guards (the world's baker, a bake that no longer matches the scene) with a status file the agent hooks read, an opt-in scene report against the kit's rules, page screens, the scene export of marked objects to the page, the environment graph that fades a world's look, snowfall that follows each player, the XP rewards holder; shaders (`Shaders/`): the environment coat include and a lit shader that uses it; a Bakery sample for static shadow casters. |
 | `tools/` | Creation tools a world runs (`sound.py`: ElevenLabs effects and voices, levelled for Unity). |
 | `llms.txt` | A flat index of the kit for any agent. |
 
@@ -116,7 +117,7 @@ Do these in order, whichever agent you are. Every step is reading files, plus co
 
 | Skill | Read it when |
 | --- | --- |
-| [light-a-world](skills/light-a-world/SKILL.md) | Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also probe layout, light leaks, checking a bake, albedo ranges, flicker or strobe limits for comfort, and patchy shading after taking an object out of the bake. |
+| [light-a-world](skills/light-a-world/SKILL.md) | Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also shadows that don't match their objects or stay where something used to stand, probe layout, light leaks, checking a bake, albedo ranges, flicker or strobe limits for comfort, and patchy shading after taking an object out of the bake. |
 | [switch-the-world-look](skills/switch-the-world-look/SKILL.md) | Use when a world changes its whole look in play: named presets (day, night, winter, a party), a season and weather changer other systems subscribe to, season or weather changed events with current state for late joiners, one-shot effects (fireworks, confetti), who may switch (owner, named players, owner grants, schedules by time or date), the environment graph fading fog, ambient, sun, global shader values, sky and particles, the shader coat (snow on upward faces, wet, tint, glow), night for a baked world by tinting its baked light, and snowfall that follows each player. Also what a look can't reach (players' own objects and avatars) and its Quest budgets. |
 
 ### Sound
@@ -160,7 +161,7 @@ Do these in order, whichever agent you are. Every step is reading files, plus co
 
 | Skill | Read it when |
 | --- | --- |
-| [publish-a-world](skills/publish-a-world/SKILL.md) | Use before building or uploading a world (is it ready to upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the target world and the pre-release gate. Also when players fall forever, the world loads empty or the scene does not load: world-asset and spawn-floor checks. Also a board showing what is new in this version (patch notes), release status display, update notices and telling players in the room a new version is up. |
+| [publish-a-world](skills/publish-a-world/SKILL.md) | Use before building or uploading a world (is it ready to upload, wrap it up so I can upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the target world and the pre-release gate. Also when players fall forever, the world loads empty or the scene does not load: world-asset and spawn-floor checks. Also a board showing what is new in this version (patch notes), release status display, update notices and telling players in the room a new version is up. |
 | [test-in-play-mode](skills/test-in-play-mode/SKILL.md) | Use when testing a world in the Unity editor's Play mode: the page running in the editor, Visual Scripting graphs, scene checks (the kit's scene report, a kit rules check, accepting a finding), a one-click playground to tune movement feel and what Play mode can't show. For the real app see test-in-the-app; for several players see test-multiplayer-locally. |
 | [test-in-the-app](skills/test-in-the-app/SKILL.md) | Use when a world must be tested where Play mode can't reach it (testing on a Quest): in the real Windows or Quest app, driven by an agent through the app's own MCP server (move, look, click, grab, read state and snapshots), with QA hooks in the page and the app's log. |
 | [test-multiplayer-locally](skills/test-multiplayer-locally/SKILL.md) | Use when players see different things, or when testing what players share (synced objects and ownership, one-shots, space and user state, seats and attachments, late joiners) with up to four players on one computer in the Unity editor, before publishing: a test matrix of who acts when, and testing under lag and packet loss. |

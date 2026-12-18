@@ -143,8 +143,8 @@ function syncInto(home, names, version, docsRoot) {
 function syncRules(root) {
   const home = path.join(root, RULES_HOME);
   mkdirSync(home, { recursive: true });
-  const rules = ["WORLD.md", "SKILL-INDEX.md"].map((file) => readFileSync(path.join(kitRoot, "rules", file), "utf8"));
-  writeFileSync(path.join(home, "RULES.md"), rules.join("\n"));
+  writeFileSync(path.join(home, "RULES.md"), readFileSync(path.join(kitRoot, "rules", "WORLD.md"), "utf8"));
+  writeFileSync(path.join(home, "SKILL-INDEX.md"), readFileSync(path.join(kitRoot, "rules", "SKILL-INDEX.md"), "utf8"));
   writeFileSync(path.join(home, ".gitignore"), "*\n");
 }
 

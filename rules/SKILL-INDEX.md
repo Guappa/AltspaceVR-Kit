@@ -32,7 +32,7 @@ others where they meet. Each link is the skill's file, relative to this one.
 
 ### Lighting
 
-- [light-a-world](../skills/light-a-world/SKILL.md): Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also probe layout, light leaks, checking a bake, albedo ranges, flicker or strobe limits for comfort, and patchy shading after taking an object out of the bake.
+- [light-a-world](../skills/light-a-world/SKILL.md): Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also shadows that don't match their objects or stay where something used to stand, probe layout, light leaks, checking a bake, albedo ranges, flicker or strobe limits for comfort, and patchy shading after taking an object out of the bake.
 - [switch-the-world-look](../skills/switch-the-world-look/SKILL.md): Use when a world changes its whole look in play: named presets (day, night, winter, a party), a season and weather changer other systems subscribe to, season or weather changed events with current state for late joiners, one-shot effects (fireworks, confetti), who may switch (owner, named players, owner grants, schedules by time or date), the environment graph fading fog, ambient, sun, global shader values, sky and particles, the shader coat (snow on upward faces, wet, tint, glow), night for a baked world by tinting its baked light, and snowfall that follows each player. Also what a look can't reach (players' own objects and avatars) and its Quest budgets.
 
 ### Sound
@@ -66,10 +66,73 @@ others where they meet. Each link is the skill's file, relative to this one.
 
 ### Testing and publishing
 
-- [publish-a-world](../skills/publish-a-world/SKILL.md): Use before building or uploading a world (is it ready to upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the target world and the pre-release gate. Also when players fall forever, the world loads empty or the scene does not load: world-asset and spawn-floor checks. Also a board showing what is new in this version (patch notes), release status display, update notices and telling players in the room a new version is up.
+- [publish-a-world](../skills/publish-a-world/SKILL.md): Use before building or uploading a world (is it ready to upload, wrap it up so I can upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the target world and the pre-release gate. Also when players fall forever, the world loads empty or the scene does not load: world-asset and spawn-floor checks. Also a board showing what is new in this version (patch notes), release status display, update notices and telling players in the room a new version is up.
 - [test-in-play-mode](../skills/test-in-play-mode/SKILL.md): Use when testing a world in the Unity editor's Play mode: the page running in the editor, Visual Scripting graphs, scene checks (the kit's scene report, a kit rules check, accepting a finding), a one-click playground to tune movement feel and what Play mode can't show. For the real app see test-in-the-app; for several players see test-multiplayer-locally.
 - [test-in-the-app](../skills/test-in-the-app/SKILL.md): Use when a world must be tested where Play mode can't reach it (testing on a Quest): in the real Windows or Quest app, driven by an agent through the app's own MCP server (move, look, click, grab, read state and snapshots), with QA hooks in the page and the app's log.
 - [test-multiplayer-locally](../skills/test-multiplayer-locally/SKILL.md): Use when players see different things, or when testing what players share (synced objects and ownership, one-shots, space and user state, seats and attachments, late joiners) with up to four players on one computer in the Unity editor, before publishing: a test matrix of who acts when, and testing under lag and packet loss.
+
+## Kit features
+
+Each line: an ask it answers, the features, their entry, and the skill that explains them.
+
+- let players choose snap or smooth turning: `comfortSettings` (`altspacevr-kit/features`), [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md)
+- switch between day and night: `wireEnvironment` (`altspacevr-kit/features`), [switch-the-world-look](../skills/switch-the-world-look/SKILL.md)
+- a music player with a shuffled playlist and crossfades: `musicPlayer` (`altspacevr-kit/features`), [make-sounds](../skills/make-sounds/SKILL.md)
+- mute named sound groups for everyone: `wireSoundGroups` (`altspacevr-kit/features`), [make-sounds](../skills/make-sounds/SKILL.md)
+- sound cues with minimum gaps and cooldowns: `cueScheduler` (`altspacevr-kit/features`), [make-sounds](../skills/make-sounds/SKILL.md)
+- sound variation with a shuffle bag: `shuffleBag` (`altspacevr-kit/math`), [make-sounds](../skills/make-sounds/SKILL.md)
+- ambience placed around areas or objects: `wireAmbience` (`altspacevr-kit/features`), [make-sounds](../skills/make-sounds/SKILL.md)
+- place ambience emitters along a path: `pointsAlongPath` (`altspacevr-kit/math`), [make-sounds](../skills/make-sounds/SKILL.md)
+- a chess table: `wireTables`, `serverDeals` (`altspacevr-kit/features`), [build-a-board-game](../skills/build-a-board-game/SKILL.md)
+- arcade machines players claim and play: `wireStations` (`altspacevr-kit/features`), [build-a-board-game](../skills/build-a-board-game/SKILL.md)
+- a drop and merge arcade game: `dropAndMergeGame` (`altspacevr-kit/features`), [build-a-board-game](../skills/build-a-board-game/SKILL.md)
+- players click on an arcade machine's screen: `wireScreenClicks` (`altspacevr-kit/features`), [build-a-board-game](../skills/build-a-board-game/SKILL.md)
+- a match everyone watches that the score server replays: `wireSessions` (`altspacevr-kit/net`), [build-a-board-game](../skills/build-a-board-game/SKILL.md)
+- a sky show everyone watches at the same moment: `runShow` (`altspacevr-kit/features`), [make-doors-and-lifts](../skills/make-doors-and-lifts/SKILL.md)
+- a horse players can ride: `wireMounts`, `wireSteeringWheels` (`altspacevr-kit/features`), [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md)
+- custom buttons to steer a cart: `rebindControls` (`altspacevr-kit/features`), [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md)
+- grabbables assigned to one player with release and respawn: `wireAssignedGrabbable` (`altspacevr-kit/features`), [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md)
+- fade to black when players teleport: `travelVeil` (`altspacevr-kit/features`), [make-scene-transitions](../skills/make-scene-transitions/SKILL.md)
+- a portal to another area: `wireAreaTravel` (`altspacevr-kit/features`), [make-scene-transitions](../skills/make-scene-transitions/SKILL.md)
+- show a menu only to the owner: `wireVisibility` (`altspacevr-kit/features`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
+- save progress: `scoreServer` (`altspacevr-kit/features`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
+- a VIP area only supporters can enter: `wireAccess` (`altspacevr-kit/features`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
+- coins players stake and win: `creditLedger` (`altspacevr-kit/features`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
+- give players XP: `wireXpRewards` (`altspacevr-kit/features`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
+- players can overwrite keys only the host should write: `guardOwned` (`altspacevr-kit/net`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
+- a player presses a button and the host decides: `wireRequests` (`altspacevr-kit/net`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
+- who runs the game when the host leaves: `wireRoom` (`altspacevr-kit/net`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
+- cancellable multiplayer session readiness: `waitForLocalSession`, `sessionPresent` (`altspacevr-kit/sdk`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
+- a timed event everyone sees: `runSharedEvent` (`altspacevr-kit/features`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- a countdown that starts at the same time for everyone: `timesSharedEvent` (`altspacevr-kit/net`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- show huge numbers like 12.5M or a billion: `formatBigNumber` (`altspacevr-kit/math`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- say hello when someone joins: `watchJoins` (`altspacevr-kit/features`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- a menu with buttons: `menu` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- a button that does something when pressed: `button` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- a settings panel with a slider: `slider` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- an on and off switch in a panel: `toggle` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- a panel that floats beside the player: `floatingPanel` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- a menu that turns to face players around a spot: `spotMenu` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- buttons in the radial menu: `radialMenu` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- a scoreboard that shows live numbers: `readout` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- a heading on a card that counts something: `title` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- a card of choices that opens and closes: `card` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- a shop with items to buy: `offerCard` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- show what the player is holding: `heldItemPanel` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- an info board with text that fits: `board` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- long player names overflow the board: `fitBoard` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- the words run into the board's painted frame: `boardCanvas` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- a web page board with rows of cards: `pageCardRow`, `pageSlider`, `pageTransport` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- menus in my world's own colours: `themeWith` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- text in the player's language: `pageWords` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- the game resets when the room was empty: `wireAliveStamp` (`altspacevr-kit/net`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- players on different versions of the page in one room: `wireBuilds` (`altspacevr-kit/net`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- pack shared state into a small record: `packRecord` (`altspacevr-kit/net`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- late joiners see the game as it is now: `wireSnapshots` (`altspacevr-kit/net`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- summon a panel in front that follows you and can be pinned: `wireFollowingPanel` (`altspacevr-kit/features`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- buffer trigger-zone reports until the page listens: `zoneReports` (`altspacevr-kit/sdk`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
+- a board showing what's new in this version: `versionBoard`, `releaseStatusDisplay` (`altspacevr-kit/features`), [publish-a-world](../skills/publish-a-world/SKILL.md)
+- tell players in the room a new version is up: `watchForUpdates` (`altspacevr-kit/net`), [publish-a-world](../skills/publish-a-world/SKILL.md)
 
 ## Asked for, look here
 
@@ -127,6 +190,8 @@ close to a row, open that skill and use that feature before writing the page's o
 | light leaks through the walls | [light-a-world](../skills/light-a-world/SKILL.md) |  |
 | a TV that glows on the wall behind it | [light-a-world](../skills/light-a-world/SKILL.md) |  |
 | patchy shading after taking an object out of the bake | [light-a-world](../skills/light-a-world/SKILL.md) |  |
+| a shadow that doesn't match its object | [light-a-world](../skills/light-a-world/SKILL.md) |  |
+| shadows left where something used to stand | [light-a-world](../skills/light-a-world/SKILL.md) |  |
 | switch between day and night | [switch-the-world-look](../skills/switch-the-world-look/SKILL.md) | `wireEnvironment` (`altspacevr-kit/features`) |
 | a season and weather changer other systems subscribe to | [switch-the-world-look](../skills/switch-the-world-look/SKILL.md) | `wireEnvironment` (`altspacevr-kit/features`) |
 | season or weather changed events with current state for late joiners | [switch-the-world-look](../skills/switch-the-world-look/SKILL.md) | `wireEnvironment` (`altspacevr-kit/features`) |
@@ -236,6 +301,7 @@ close to a row, open that skill and use that feature before writing the page's o
 | the world loads empty | [publish-a-world](../skills/publish-a-world/SKILL.md) |  |
 | the scene doesn't load | [publish-a-world](../skills/publish-a-world/SKILL.md) |  |
 | is the world ready to upload | [publish-a-world](../skills/publish-a-world/SKILL.md) |  |
+| wrap it up so I can upload | [publish-a-world](../skills/publish-a-world/SKILL.md) |  |
 | a board showing what's new in this version | [publish-a-world](../skills/publish-a-world/SKILL.md) | `versionBoard` (`altspacevr-kit/features`) |
 | tell players in the room a new version is up | [publish-a-world](../skills/publish-a-world/SKILL.md) | `watchForUpdates` (`altspacevr-kit/net`) |
 | release status display with update notices | [publish-a-world](../skills/publish-a-world/SKILL.md) | `releaseStatusDisplay` (`altspacevr-kit/features`) |

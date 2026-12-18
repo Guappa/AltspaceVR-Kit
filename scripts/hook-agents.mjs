@@ -2,10 +2,19 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { GUARDED_TOOLS } from "./guard-hooks.mjs";
 import { hookMessages } from "./hook-messages.mjs";
 import { leavesWorld } from "./world-links.mjs";
 
-const HOOK_EVENTS = ["SessionStart", "UserPromptSubmit"];
+// the guard hooks see only the tool calls that can bake or build: a shell and the MCP servers that drive Unity
+const HOOK_EVENTS = [
+  { event: "SessionStart" },
+  { event: "UserPromptSubmit" },
+  { event: "PreToolUse", matcher: GUARDED_TOOLS },
+  { event: "Stop" },
+];
+// Claude Code lists only about 1% of its context window of skill descriptions and drops the rest; the kit's skills need about 3%
+const SKILL_LISTING = { key: "skillListingBudgetFraction", value: 0.03 };
 // a handler is the kit's only when it is exactly the call the sync writes, so a resync replaces it and leaves the world's own hooks alone
 const KIT_SCRIPT = /(?:^|\/)scripts\/sync-skills\.mjs$/;
 const CLAUDE_ROOT = `\${CLAUDE_PROJECT_DIR}/`;
@@ -36,6 +45,7 @@ export const AGENTS = {
     label: "Claude Code",
     settingsFile: ".claude/settings.json",
     command: "claude",
+    listsSkills: true,
     // Claude Code reads .claude/settings.json only in the folder it starts in, the one it names CLAUDE_PROJECT_DIR, so that is the world root even inside a larger repo
     target: (world, script) => `${CLAUDE_ROOT}${slashed(path.relative(world.root, script))}`,
     // exec form passes the path as one argument, so a world under a folder with spaces still resolves
@@ -50,6 +60,7 @@ export const AGENTS = {
     label: "Codex",
     settingsFile: ".codex/hooks.json",
     command: "codex",
+    listsSkills: false,
     // Codex may start in a subfolder, so a world in git finds the script from the repo's top, which holds in any clone; $(...) reads the same in sh and PowerShell
     target: (world, script) => (world.top === null ? slashed(script) : `${GIT_TOP}${slashed(path.relative(world.top, script))}`),
     handler: (target) => ({ type: "command", command: `node "${target}" hook codex`, timeout: TIMEOUT_SECONDS }),
@@ -85,6 +96,12 @@ function withoutKitHooks(agent, hooks) {
   return kept;
 }
 
+// the world's own budget wins; the kit's is taken out with its hooks
+function listingBudget(settings, enabled) {
+  if (enabled && settings[SKILL_LISTING.key] === undefined) settings[SKILL_LISTING.key] = SKILL_LISTING.value;
+  if (!enabled && settings[SKILL_LISTING.key] === SKILL_LISTING.value) delete settings[SKILL_LISTING.key];
+}
+
 function readSettings(file) {
   if (!existsSync(file)) return null;
   try {
@@ -110,11 +127,15 @@ export function wireHooks(root, script, enabled) {
     if (!enabled && settings === null) continue;
     const hooks = withoutKitHooks(agent, settings?.hooks);
     if (enabled) {
-      for (const event of HOOK_EVENTS)
-        hooks[event] = [...(hooks[event] ?? []), { hooks: [agent.handler(agent.target(world, script))] }];
+      for (const { event, matcher } of HOOK_EVENTS)
+        hooks[event] = [
+          ...(hooks[event] ?? []),
+          { ...(matcher ? { matcher } : {}), hooks: [agent.handler(agent.target(world, script))] },
+        ];
     }
     const next = { ...settings, hooks };
     if (Object.keys(hooks).length === 0) delete next.hooks;
+    if (agent.listsSkills) listingBudget(next, enabled);
     if (!enabled && JSON.stringify(next) === JSON.stringify(settings)) continue;
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, `${JSON.stringify(next, null, 2)}\n`);

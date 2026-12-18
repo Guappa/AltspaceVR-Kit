@@ -93,7 +93,9 @@
     { "ask": "the room is too dark after baking" },
     { "ask": "light leaks through the walls" },
     { "ask": "a TV that glows on the wall behind it" },
-    { "ask": "patchy shading after taking an object out of the bake" }
+    { "ask": "patchy shading after taking an object out of the bake" },
+    { "ask": "a shadow that doesn't match its object" },
+    { "ask": "shadows left where something used to stand" }
   ],
   "make-doors-and-lifts": [
     { "ask": "a door that opens" },
@@ -157,6 +159,7 @@
     { "ask": "the world loads empty" },
     { "ask": "the scene doesn't load" },
     { "ask": "is the world ready to upload" },
+    { "ask": "wrap it up so I can upload" },
     { "ask": "a board showing what's new in this version", "feature": "versionBoard" },
     { "ask": "tell players in the room a new version is up", "feature": "watchForUpdates" },
     { "ask": "release status display with update notices", "feature": "releaseStatusDisplay" }

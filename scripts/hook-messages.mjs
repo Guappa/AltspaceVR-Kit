@@ -1,14 +1,13 @@
 // Every sentence the skill hooks and their wiring show an agent or a creator.
 const PREFIX = "AltspaceVR-Kit";
 const RULES_FILE = ".agents/altspacevr-kit/RULES.md";
+const INDEX_FILE = ".agents/altspacevr-kit/SKILL-INDEX.md";
 const OFF_SETTING = '"altspacevr-kit": { "skillHooks": false } in page/package.json';
 
 const restartCommands = (world) => `cd "${world}" && claude (Claude Code) or cd "${world}" && codex (Codex)`;
 
 const unityStep = (unity) =>
   unity ? `in the world's Packages/manifest.json, ${unity}, so the Unity tools move to the same release; ` : "";
-
-const listed = (entries) => entries.map(({ name, file }) => `- ${name}: ${file}`).join("\n");
 
 export const hookMessages = {
   sessionStart: (coreRule) =>
@@ -24,11 +23,16 @@ export const hookMessages = {
     `${worlds.join(", ")}, so no world's skills, rules or hooks loaded. Before building anything, tell the creator to ` +
     `end this session and start a fresh one in the world they mean: cd "<world>" && ${command}.`,
 
-  promptSkills: (entries) =>
-    `${PREFIX}: these skills match this request. Open each whole with your file-read tool before acting on it:\n` +
-    listed(entries),
+  skillCheck: (entries) =>
+    `${PREFIX} skill check. Before any tool call, write one short line for each skill below: its name, yes or no, and ` +
+    "why. Open every yes whole, with your skill tool or by reading its file, and follow it; a skill's method wins over a " +
+    "brief or plan that says otherwise, unless the creator asked for that. Name the skills you used in your reply. A " +
+    `skill not listed here still applies when its line in ${INDEX_FILE} fits.\n` +
+    entries.map(({ name, file, when }) => `- ${name} (${file}): ${when}`).join("\n"),
 
-  promptInline: (name, file, body) => `--- ${name} (${file}), already here; no need to open it ---\n${body.trim()}`,
+  noSkillMatched: () =>
+    `${PREFIX} skill check: no skill matched this request's words. Before any tool call that changes the world, look ` +
+    `through the skill list in ${RULES_FILE} and open every skill that fits.`,
 
   promptFeatures: (offers) =>
     `${PREFIX}: use the kit's solution by default, following the core rule in ${RULES_FILE}. Tell the creator ` +
@@ -36,6 +40,29 @@ export const hookMessages = {
     "in the world, and offer a GitHub issue naming the missing capability and generic use case, with no personal or " +
     "world-specific details. Bypass a fitting kit solution only when the creator explicitly asks. " +
     `\n${offers.map(({ feature, entry, skill, ask }) => `- \`${feature}\` (\`${entry}\`), skill ${skill}: for "${ask}"`).join("\n")}`,
+
+  wrongBaker: (expected, used) =>
+    `${PREFIX} lighting guard: this world bakes with ${expected} (ProjectSettings/AltspaceVRKitLighting.json, or Bakery ` +
+    `found in Assets/Bakery), so this ${used} bake was not run. Bake with ${expected} as light-a-world (Baking from code) ` +
+    "says. Changing the world's baker is the creator's choice: Tools/AltspaceVR-Kit/Lighting.",
+
+  staleBake: (scene, changes) =>
+    `${scene}: ${changes.length} baked object(s) or light(s) changed since the last bake (${changes.slice(0, 5).join("; ")}` +
+    `${changes.length > 5 ? "; ..." : ""}); its lightmaps still show where things stood. Finish every move, then bake the ` +
+    "whole scene once and check it (light-a-world, Checking a bake)",
+
+  uncheckedScene: (scene) =>
+    `${scene} was saved after its last check: run KitRuleReport.Report() (Tools/AltspaceVR-Kit/Check this scene against ` +
+    "the kit's rules) and the console audit on it, and fix or explain what they find (test-in-play-mode, The kit's scene report)",
+
+  buildRefused: (faults) =>
+    `${PREFIX} build guard: this build was not run, because ${faults.join(". Also, ")}. Then build again; publish-a-world ` +
+    'has the order. A creator who wants a guard off sets "guards": false in ProjectSettings/AltspaceVRKitLighting.json.',
+
+  checkBeforeDone: (scenes, stale) =>
+    `${PREFIX}: ${scenes.join(", ")} changed since the kit's checks last ran on ${scenes.length === 1 ? "it" : "them"}. ` +
+    "Before ending this turn, run KitRuleReport.Report() and the console audit, then report what they found in plain " +
+    `words, or say plainly which check you could not run and why.${stale.length > 0 ? ` The lighting is stale too: ${stale.join(". ")}; say so, and don't call the work done until it is baked.` : ""}`,
 
   kitUpdate: ({ installed, latest, bump, unity, changes, fullChanges }) =>
     `${PREFIX}: a kit update is out. This world's page has ${installed}; the latest release is ${latest}. Early in this ` +

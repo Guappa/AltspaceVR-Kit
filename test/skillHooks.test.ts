@@ -39,7 +39,7 @@ function syncedWorld(): string {
 }
 
 // each agent's own input shape, as its hooks docs give it
-function hookInput(agent: Agent, event: string, cwd: string, extra: Record<string, string> = {}): string {
+function hookInput(agent: Agent, event: string, cwd: string, extra: Record<string, unknown> = {}): string {
   const common = { session_id: "session-1", transcript_path: path.join(cwd, "t.jsonl"), cwd, hook_event_name: event };
   const own = agent === "claude" ? { permission_mode: "default" } : { model: "a-model", turn_id: "turn-1" };
   return JSON.stringify({ ...common, ...own, ...extra });
@@ -128,6 +128,9 @@ const ASKS: { prompt: string; feature: string | null; skill: string }[] = [
   { prompt: "a one-click Play-mode playground to tune movement feel", feature: null, skill: "test-in-play-mode" },
   { prompt: "too many batches", feature: null, skill: "optimize-meshes-and-materials" },
   { prompt: "SetPass calls are high", feature: null, skill: "optimize-meshes-and-materials" },
+  { prompt: "How does this shadow make sense?", feature: null, skill: "light-a-world" },
+  { prompt: "Fix the door shadows", feature: null, skill: "light-a-world" },
+  { prompt: "Looking better, wrap it up so I can upload and playtest", feature: null, skill: "publish-a-world" },
 ];
 
 describe("the prompt hook uses the kit's own solution by default", () => {
@@ -149,8 +152,18 @@ describe("the prompt hook uses the kit's own solution by default", () => {
     }
   }
 
-  it("adds nothing to a request no skill covers", () => {
-    assert.equal(context("claude", hookInput("claude", "UserPromptSubmit", bareWorld(), { prompt: "commit this" })), "");
+  it("asks for a yes or no on each matching skill instead of pasting skill bodies", () => {
+    const text = context("claude", hookInput("claude", "UserPromptSubmit", bareWorld(), { prompt: "Fix the door shadows" }));
+    assert.match(text, /yes or no/);
+    assert.match(text, /a skill's method wins over a brief or plan that says otherwise/);
+    assert.doesNotMatch(text, /^## /m);
+    assert.ok(text.length < 2_500, `${text.length} characters`);
+  });
+
+  it("still asks for the skill list when no skill's words match", () => {
+    const text = context("claude", hookInput("claude", "UserPromptSubmit", bareWorld(), { prompt: "commit this" }));
+    assert.match(text, /no skill matched this request's words/);
+    assert.ok(text.length < 400, `${text.length} characters`);
   });
 
   it("keeps the added context under the agents' cut-off", () => {
@@ -250,6 +263,9 @@ describe("wiring the hooks into a world", () => {
     assert.deepEqual(claude.hooks.SessionStart[0], own.hooks.SessionStart[0]);
     assert.deepEqual(claude.hooks.SessionStart[1].hooks[0].args.slice(1), ["hook", "claude"]);
     assert.equal(claude.hooks.UserPromptSubmit.length, 1);
+    assert.equal(claude.hooks.PreToolUse[0].matcher, "Bash|PowerShell|mcp__.*");
+    assert.equal(claude.hooks.Stop.length, 1);
+    assert.equal(claude.skillListingBudgetFraction, 0.03);
     const codex = JSON.parse(fs.readFileSync(path.join(root, ".codex/hooks.json"), "utf8"));
     assert.match(codex.hooks.UserPromptSubmit[0].hooks[0].command, /^node ".+\/scripts\/sync-skills\.mjs" hook codex$/);
 
@@ -517,5 +533,117 @@ describe("the kit update check at session start", () => {
     const root = pinnedWorld();
     fs.mkdirSync(path.join(root, ".agents/altspacevr-kit/update-check.json"), { recursive: true });
     assert.match(start(root, fakeFetch(tempFolder(), {})), new RegExp(`${kitVersion.replaceAll(".", "\\.")}:`));
+  });
+});
+
+const STATUS = "Library/AltspaceVRKit/guard-status.json";
+const SETUP = "ProjectSettings/AltspaceVRKitLighting.json";
+const SCENE = "Assets/Scenes/World.unity";
+
+function guardedWorld(files: Record<string, unknown> = {}): string {
+  const root = bareWorld();
+  put(root, SCENE, "scene\n");
+  for (const [name, content] of Object.entries(files)) put(root, name, JSON.stringify(content));
+  return root;
+}
+
+function toolCall(agent: Agent, root: string, tool: string, input: Record<string, string>): string {
+  const { status: code, stdout } = hook(agent, hookInput(agent, "PreToolUse", root, { tool_name: tool, tool_input: input }));
+  assert.equal(code, 0);
+  return stdout === "" ? "" : JSON.parse(stdout).hookSpecificOutput.permissionDecisionReason;
+}
+
+function stopHook(root: string, extra: Record<string, unknown> = {}): { decision?: string; reason?: string } {
+  const { stdout } = hook("claude", hookInput("claude", "Stop", root, extra));
+  return stdout === "" ? {} : JSON.parse(stdout);
+}
+
+describe("the guard hooks", () => {
+  const unityBake = { code: "UnityEditor.Lightmapping.BakeAsync();" };
+  const bakeryBake = { code: "EditorWindow.GetWindow<ftRenderLightmap>().RenderButton(false);" };
+
+  for (const agent of ["claude", "codex"] as const) {
+    it(`${agent}: refuses Unity's baker in a world that bakes with Bakery, and lets Bakery bake`, () => {
+      const root = guardedWorld({ [SETUP]: { baker: "bakery" } });
+      assert.match(toolCall(agent, root, "mcp__unityMCP__execute_code", unityBake), /bakes with Bakery/);
+      assert.equal(toolCall(agent, root, "mcp__unityMCP__execute_code", bakeryBake), "");
+    });
+  }
+
+  it("expects Bakery where it is installed and nothing was declared, and Unity's baker otherwise", () => {
+    const withBakery = guardedWorld();
+    fs.mkdirSync(path.join(withBakery, "Assets/Bakery"), { recursive: true });
+    assert.match(toolCall("claude", withBakery, "mcp__unityMCP__execute_code", unityBake), /bakes with Bakery/);
+    const without = guardedWorld();
+    assert.equal(toolCall("claude", without, "mcp__unityMCP__execute_code", unityBake), "");
+    assert.match(
+      toolCall("claude", without, "Bash", { command: "unity -executeMethod ftRenderLightmap.Bake" }),
+      /bakes with Unity's baker/,
+    );
+  });
+
+  it("lets everything through when the creator turned the guards off", () => {
+    const root = guardedWorld({
+      [SETUP]: { baker: "bakery", guards: false },
+      [STATUS]: { scenes: [{ scene: SCENE, savedAt: "2", checkedAt: "1", staleBake: ["moved or changed: sign"] }] },
+    });
+    assert.equal(toolCall("claude", root, "mcp__unityMCP__execute_code", unityBake), "");
+  });
+
+  it("refuses a build while the bake is stale or the saved scene is unchecked, naming what to do", () => {
+    const stale = guardedWorld({
+      [STATUS]: {
+        scenes: [
+          {
+            scene: SCENE,
+            savedAt: "2026-01-01T10:00",
+            checkedAt: "2026-01-01T10:05",
+            bakerMismatch: "",
+            staleBake: ["moved or changed: Hall/Sign"],
+          },
+        ],
+      },
+    });
+    const reason = toolCall("claude", stale, "mcp__unityMCP__manage_build", { action: "build" });
+    assert.match(reason, /Hall\/Sign/);
+    assert.match(reason, /bake the whole scene once/);
+    const unchecked = guardedWorld({
+      [STATUS]: { scenes: [{ scene: SCENE, savedAt: "2026-01-01T10:05", checkedAt: "2026-01-01T10:00", staleBake: [] }] },
+    });
+    assert.match(toolCall("claude", unchecked, "mcp__unityMCP__manage_build", { action: "build" }), /KitRuleReport\.Report\(\)/);
+    const clean = guardedWorld({
+      [STATUS]: { scenes: [{ scene: SCENE, savedAt: "2026-01-01T10:00", checkedAt: "2026-01-01T10:05", staleBake: [] }] },
+    });
+    assert.equal(toolCall("claude", clean, "mcp__unityMCP__manage_build", { action: "build" }), "");
+  });
+
+  it("holds the end of a turn once per save until the checks ran", () => {
+    const root = guardedWorld({
+      [STATUS]: {
+        scenes: [
+          { scene: SCENE, savedAt: "2026-01-01T10:05", checkedAt: "2026-01-01T10:00", staleBake: ["gone since the bake: Stand"] },
+        ],
+      },
+    });
+    assert.equal(stopHook(root, { stop_hook_active: true }).decision, undefined);
+    const held = stopHook(root);
+    assert.equal(held.decision, "block");
+    assert.match(held.reason ?? "", /KitRuleReport\.Report\(\)/);
+    assert.match(held.reason ?? "", /Stand/);
+    assert.equal(stopHook(root).decision, undefined);
+  });
+
+  it("forgets a scene that no longer exists", () => {
+    const root = guardedWorld({
+      [STATUS]: {
+        scenes: [{ scene: "Assets/Scenes/Old.unity", savedAt: "2026-01-01T10:05", staleBake: ["gone since the bake: Stand"] }],
+      },
+    });
+    assert.equal(toolCall("claude", root, "mcp__unityMCP__manage_build", { action: "build" }), "");
+    assert.equal(stopHook(root).decision, undefined);
+  });
+
+  it("does nothing outside a synced world", () => {
+    assert.equal(toolCall("claude", tempFolder(), "mcp__unityMCP__execute_code", unityBake), "");
   });
 });

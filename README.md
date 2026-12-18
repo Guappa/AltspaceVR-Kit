@@ -13,9 +13,10 @@ Do these in order, whichever agent you are. Every step is reading files, plus co
    Unity tools: `npm install altspacevr-kit@git+https://github.com/<account>/AltspaceVR-Kit.git#vX.Y.Z`, with the
    account and tag from the link you were given.
 3. In `page/`, run `npx --no altspacevr-kit-skills` (again after every pin move). It copies the skills into
-   `.agents/skills/` and `.claude/skills/`, the world rules and skill index into `.agents/altspacevr-kit/RULES.md`,
-   adds an `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` that point at those rules where the world has none, and wires the
-   kit's hooks for Claude Code (`.claude/settings.json`) and Codex (`.codex/hooks.json`), merged with the world's own.
+   `.agents/skills/` and `.claude/skills/`, the world rules into `.agents/altspacevr-kit/RULES.md` and the full skill
+   index beside it, adds an `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` that point at those rules where the world has none,
+   and wires the kit's hooks for Claude Code (`.claude/settings.json`) and Codex (`.codex/hooks.json`), merged with the
+   world's own.
 4. Tell the creator to start a fresh session in the world root before building anything: `cd <world> && claude` or
    `cd <world> && codex`. Agents read skills, rules files and hooks from the folder a session starts in, when it
    starts, so this session, which synced the kit partway through, and any session started in a parent folder, run

@@ -78,7 +78,7 @@
     },
     {
       "name": "light-a-world",
-      "description": "Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also probe layout, light leaks, checking a bake, albedo ranges, flicker or strobe limits for comfort, and patchy shading after taking an object out of the bake."
+      "description": "Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also shadows that don't match their objects or stay where something used to stand, probe layout, light leaks, checking a bake, albedo ranges, flicker or strobe limits for comfort, and patchy shading after taking an object out of the bake."
     },
     {
       "name": "make-doors-and-lifts",
@@ -118,7 +118,7 @@
     },
     {
       "name": "publish-a-world",
-      "description": "Use before building or uploading a world (is it ready to upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the target world and the pre-release gate. Also when players fall forever, the world loads empty or the scene does not load: world-asset and spawn-floor checks. Also a board showing what is new in this version (patch notes), release status display, update notices and telling players in the room a new version is up."
+      "description": "Use before building or uploading a world (is it ready to upload, wrap it up so I can upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the target world and the pre-release gate. Also when players fall forever, the world loads empty or the scene does not load: world-asset and spawn-floor checks. Also a board showing what is new in this version (patch notes), release status display, update notices and telling players in the room a new version is up."
     },
     {
       "name": "set-up-creation-services",
@@ -405,6 +405,14 @@
       "skill": "light-a-world"
     },
     {
+      "ask": "a shadow that doesn't match its object",
+      "skill": "light-a-world"
+    },
+    {
+      "ask": "shadows left where something used to stand",
+      "skill": "light-a-world"
+    },
+    {
       "ask": "a door that opens",
       "skill": "make-doors-and-lifts"
     },
@@ -606,6 +614,10 @@
     },
     {
       "ask": "is the world ready to upload",
+      "skill": "publish-a-world"
+    },
+    {
+      "ask": "wrap it up so I can upload",
       "skill": "publish-a-world"
     },
     {

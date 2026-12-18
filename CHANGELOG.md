@@ -14,6 +14,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - Path and outline emitter geometry, ambience channel controls and a native graph method for overlap normalization and area blending.
 - A summonable following panel with pin/dismiss controls and a native graph method for smooth, level movement with a dead zone.
 - Assigned grabbable permissions and respawn commands backed by native grab, ownership and physics graph methods.
+- Lighting guards in the Unity tools: a build stops when the scene's lightmaps came from a baker other than the world's, or when a baked object or light was moved, added, removed or changed since the last bake. Bakery is opt-in under `Tools/AltspaceVR-Kit/Lighting` (expected by default only where it is installed); `"guards": false` in `ProjectSettings/AltspaceVRKitLighting.json` turns the guards off. Commit that file and `ProjectSettings/AltspaceVRKitBakes/`.
+- Guard hooks for Claude Code and Codex: a bake with the wrong baker, or a build while a lighting guard reports a fault or the saved scene has not been checked, is refused with what to do; a turn that saved the scene asks once for `KitRuleReport.Report()` and the console audit before it ends.
 
 ### Changed
 
@@ -22,6 +24,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - Page boards include accessible range sliders and play, pause, next and previous transport buttons.
 - Version status supports disposable page-board release displays alongside the existing update notice.
 - Presence helpers buffer graph zone reports until listeners attach, with individual unsubscribe and callback disposal.
+- The prompt hook asks the agent for a yes or no on each matching skill, and to open every yes before acting, instead of pasting skill bodies (about 1 KB a request instead of up to 8 KB); a request no skill's words match still gets a one-line reminder.
+- The world rules every session loads (`RULES.md`) list skills by name and keep only the rules, about 7 KB instead of 58 KB; the full skill index, kit features and Asked for table are synced beside it as `.agents/altspacevr-kit/SKILL-INDEX.md`. Claude Code's settings get `skillListingBudgetFraction`, so its skill listing keeps every kit skill's description, unless the world sets its own. Run `npx --no altspacevr-kit-skills` after the pin move and start a fresh session.
 
 ### Fixed
 

@@ -1,7 +1,8 @@
-// The skill hooks: a session learns the kit's rules and any kit update at its start, and each request gets its matching skills and kit features.
+// The skill hooks: a session learns the kit's rules and any kit update at its start, each request gets a check of its matching skills and kit features, and the guard hooks refuse what the lighting guards report.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { preToolUse, stop } from "./guard-hooks.mjs";
 import { AGENTS, addContext, warning } from "./hook-agents.mjs";
 import { hookMessages } from "./hook-messages.mjs";
 import { kitStatus, placeOf, SKILL_HOMES, statusLine } from "./kit-status.mjs";
@@ -12,17 +13,18 @@ const kitRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CATALOGUE_FILE = "rules/skill-catalogue.json";
 const WORLD_RULES_FILE = "rules/WORLD.md";
 const CORE_RULE = /<!-- core-rule -->\n?([\s\S]*?)\n?<!-- \/core-rule -->/;
-// Claude Code cuts a hook's context at 10,000 characters and Codex at about 2,500 tokens; staying under both keeps it whole
-const CONTEXT_BUDGET = 8000;
-const MAX_SKILLS = 3;
+// the agent answers yes or no for each skill named, so a near miss costs one line and a missed skill costs the method
+const MAX_SKILLS = 5;
 const MAX_FEATURES = 3;
 // an ask matches on most of its rarity-weighed words, or on a fair part holding a word few asks use (a leaderboard, a door)
 const ASK_SHARE = 0.6;
 const ASK_SHARE_WITH_RARE_WORD = 0.3;
 const RARE_WORD_ASKS = 2;
 // a skill matches on its description when it scores at least this, and at least this share of the best skill's score
-const SKILL_SCORE = 4;
-const SKILL_SHARE = 0.6;
+const SKILL_SCORE = 3;
+const SKILL_SHARE = 0.4;
+// a skill's line in the check: the start of its description, which names when to use it first
+const WHEN_LENGTH = 160;
 
 function restartNote(place, agent) {
   const { command } = AGENTS[agent];
@@ -91,34 +93,28 @@ function skillFile(world, name) {
 
 const shown = (from, file) => path.relative(from, file).split(path.sep).join("/");
 
-const bodyOf = (file) =>
-  readFileSync(file, "utf8")
-    .replace(/\r\n/g, "\n")
-    .replace(/^---\n[\s\S]*?\n---\n/, "");
+function whenOf(description) {
+  const when = description.replace(/^Use (?:when |before |at |first, when )?/, "");
+  return when.length > WHEN_LENGTH ? `${when.slice(0, WHEN_LENGTH).replace(/\s+\S*$/, "")} ...` : when;
+}
 
 function userPromptSubmit(input) {
   const catalogue = JSON.parse(readFileSync(path.join(kitRoot, CATALOGUE_FILE), "utf8"));
   const asked = matchingAsks(input.prompt, catalogue.asks);
   const skills = matchingSkills(input.prompt, catalogue, asked);
-  if (skills.length === 0) return null;
+  if (skills.length === 0) return addContext("UserPromptSubmit", hookMessages.noSkillMatched());
   const place = placeOf(input.cwd);
   const offers = [...new Map(asked.filter((row) => row.feature).map((row) => [row.feature, row])).values()].slice(
     0,
     MAX_FEATURES,
   );
-  const parts = offers.length > 0 ? [hookMessages.promptFeatures(offers)] : [];
-  const toOpen = [];
-  let used = parts.join("").length;
-  for (const name of skills) {
-    const file = skillFile(place.root, name);
-    const body = bodyOf(file);
-    const inline = hookMessages.promptInline(name, shown(input.cwd, file), body);
-    if (used + inline.length <= CONTEXT_BUDGET) {
-      parts.push(inline);
-      used += inline.length;
-    } else toOpen.push({ name, file: shown(input.cwd, file) });
-  }
-  if (toOpen.length > 0) parts.splice(offers.length > 0 ? 1 : 0, 0, hookMessages.promptSkills(toOpen));
+  const described = new Map(catalogue.skills.map(({ name, description }) => [name, description]));
+  const entries = skills.map((name) => ({
+    name,
+    file: shown(input.cwd, skillFile(place.root, name)),
+    when: whenOf(described.get(name) ?? ""),
+  }));
+  const parts = [hookMessages.skillCheck(entries), ...(offers.length > 0 ? [hookMessages.promptFeatures(offers)] : [])];
   return addContext("UserPromptSubmit", parts.join("\n\n"));
 }
 
@@ -133,7 +129,14 @@ function parsed(text) {
   return input;
 }
 
-const EVENTS = { SessionStart: sessionStart, UserPromptSubmit: userPromptSubmit };
+const worldOf = (input) => placeOf(input.cwd).root;
+
+const EVENTS = {
+  SessionStart: sessionStart,
+  UserPromptSubmit: userPromptSubmit,
+  PreToolUse: (input) => preToolUse(input, worldOf(input)),
+  Stop: (input) => stop(input, worldOf(input)),
+};
 
 // A hook that breaks says so in one line and adds nothing, so a broken kit never stops the agent it serves.
 export async function runHook(agent, stdinText) {

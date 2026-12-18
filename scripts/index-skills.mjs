@@ -1,4 +1,4 @@
-// Writes the skill index, grouped by category, into AGENTS.md, llms.txt and the rules every world loads, the kit feature catalogue into the world rules and the hooks' table, and AGENTS.md's agent steps into README.md and llms.txt; --check fails when one is stale.
+// Writes the skill index, grouped by category, into AGENTS.md, llms.txt and the index every world syncs, a skill list by name into the world rules every session loads, the kit feature catalogue into the index and the hooks' table, and AGENTS.md's agent steps into README.md and llms.txt; --check fails when one is stale.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { readAsks } from "./skill-asks.mjs";
@@ -7,12 +7,12 @@ import { kitRoot as root, readSkills, skillsByCategory } from "./skill-files.mjs
 const AGENTS_FILE = "AGENTS.md";
 const LLMS_FILE = "llms.txt";
 const README_FILE = "README.md";
-// synced beside a world's rules, so the index sits in every world's context whatever the agent's skill listing drops
+// synced beside a world's rules and read on demand, with every skill's line, the kit features and the Asked for table
 const RULES_INDEX_FILE = "rules/SKILL-INDEX.md";
-// the world rules every agent reads first carry one line per kit feature area, so a feature is offered even without hooks
+// the world rules every session loads whole carry the skills by name only, since a long file loaded every turn is followed less
 const WORLD_RULES_FILE = "rules/WORLD.md";
-const FEATURES_START = "<!-- kit-features -->";
-const FEATURES_END = "<!-- /kit-features -->";
+const LIST_START = "<!-- skill-list -->";
+const LIST_END = "<!-- /skill-list -->";
 // the skills and asks a world's prompt hook matches against, read without the kit's dev tooling
 const CATALOGUE_FILE = "rules/skill-catalogue.json";
 const START = "<!-- skills -->";
@@ -84,7 +84,21 @@ function featureCatalogue(skills, asks) {
     ({ ask, entry, features, skills: owners }) =>
       `- ${ask}: ${[...features].map((feature) => `\`${feature}\``).join(", ")} (\`${entry}\`), ${[...owners].map(rulesLink).join(", ")}`,
   );
-  return [FEATURES_START, ...lines, FEATURES_END].join("\n");
+  return [
+    "## Kit features",
+    "",
+    "Each line: an ask it answers, the features, their entry, and the skill that explains them.",
+    "",
+    ...lines,
+    "",
+  ];
+}
+
+function skillList(skills) {
+  const lines = skillsByCategory(skills).map(
+    ({ title, skills: grouped }) => `- ${title}: ${grouped.map((skill) => skill.name).join(", ")}`,
+  );
+  return [LIST_START, ...lines, LIST_END].join("\n");
 }
 
 function hookCatalogue(skills, asks) {
@@ -109,6 +123,7 @@ function rulesIndex(skills, asks) {
     "others where they meet. Each link is the skill's file, relative to this one.",
     "",
     ...groups,
+    ...featureCatalogue(skills, asks),
     ...asksTable(skills, asks),
   ].join("\n");
 }
@@ -163,11 +178,9 @@ const rulesPath = path.join(root, RULES_INDEX_FILE);
 const currentRules = existsSync(rulesPath) ? readFileSync(rulesPath, "utf8").replace(/\r\n/g, "\n") : "";
 const worldRulesPath = path.join(root, WORLD_RULES_FILE);
 const worldRules = readFileSync(worldRulesPath, "utf8").replace(/\r\n/g, "\n");
-const worldParts = between(worldRules, FEATURES_START, FEATURES_END, WORLD_RULES_FILE);
+const worldParts = between(worldRules, LIST_START, LIST_END, WORLD_RULES_FILE);
 const nextWorldRules =
-  worldParts.before.slice(0, -FEATURES_START.length) +
-  featureCatalogue(skills, asks) +
-  worldParts.after.slice(FEATURES_END.length);
+  worldParts.before.slice(0, -LIST_START.length) + skillList(skills) + worldParts.after.slice(LIST_END.length);
 const cataloguePath = path.join(root, CATALOGUE_FILE);
 const currentCatalogue = existsSync(cataloguePath) ? readFileSync(cataloguePath, "utf8").replace(/\r\n/g, "\n") : "";
 const nextCatalogue = hookCatalogue(skills, asks);
@@ -194,7 +207,7 @@ if (process.argv.includes("--check")) {
   writeFileSync(worldRulesPath, nextWorldRules);
   writeFileSync(cataloguePath, nextCatalogue);
   console.log(
-    `Indexed ${skills.length} skills in ${AGENTS_FILE}, ${LLMS_FILE} and ${RULES_INDEX_FILE}; kit features in ${WORLD_RULES_FILE} ` +
-      `and ${CATALOGUE_FILE}; agent steps in ${README_FILE}.`,
+    `Indexed ${skills.length} skills in ${AGENTS_FILE}, ${LLMS_FILE}, ${RULES_INDEX_FILE} and ${WORLD_RULES_FILE}; kit ` +
+      `features in ${RULES_INDEX_FILE} and ${CATALOGUE_FILE}; agent steps in ${README_FILE}.`,
   );
 }

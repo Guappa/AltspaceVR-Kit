@@ -1,6 +1,6 @@
 ---
 name: publish-a-world
-description: "Use before building or uploading a world (is it ready to upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the target world and the pre-release gate. Also when players fall forever, the world loads empty or the scene does not load: world-asset and spawn-floor checks. Also a board showing what is new in this version (patch notes), release status display, update notices and telling players in the room a new version is up."
+description: "Use before building or uploading a world (is it ready to upload, wrap it up so I can upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the target world and the pre-release gate. Also when players fall forever, the world loads empty or the scene does not load: world-asset and spawn-floor checks. Also a board showing what is new in this version (patch notes), release status display, update notices and telling players in the room a new version is up."
 metadata:
   category: "testing"
   sdk-checked: "4.0.45"
@@ -33,6 +33,10 @@ metadata:
   from another host, and whether a clone's own editor placements survive. Do not promise either from a local build.
 - After every build and Play run, the agent runs the audits and explains the findings as WORLD.md requires;
   [drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md) owns the console method. The new audits never block a build.
+- The lighting guards stop a build whose lightmaps came from a baker other than the world's, or no longer match the scene
+  (something baked was moved, added or removed since the bake): finish the moves, bake the whole scene once, check it,
+  then build ([light-a-world](../light-a-world/SKILL.md) has the guards and their off switch). An agent's build call is
+  refused too while the saved scene hasn't had `KitRuleReport.Report()` since its last save.
 
 Build and upload go through the Builder window, signed in with the user's SideQuest account (https://altvr.app/link).
 Uploading publishes to the world's `https://<address>.<world host>` (the address the Builder shows): confirm with the user before every upload. New

@@ -1083,10 +1083,16 @@ npx --no altspacevr-kit-skills
 
 The same command wires the kit's skill hooks into the world's `.claude/settings.json` (Claude Code) and
 `.codex/hooks.json` (Codex), merged with the world's own hooks and settings. At the start of a session they add the
-kit's status line, its core rule and, at most once a day, news of a newer kit release; with each request they add the
-skills that match it and, where a kit feature fits, the core rule to explain and use it by default. The status line
-also counts new console warning/error groups from Editor.log with the Unity audit's shared rules. Hooks never block
-a tool. Agents load hooks and skills when a session starts in the world root, so start a
+kit's status line, its core rule and, at most once a day, news of a newer kit release. With each request they add a
+skill check: the skills that may match, each for the agent to answer yes or no and open before acting, and, where a kit
+feature fits, the core rule to explain and use it by default. The status line also counts new console warning/error
+groups from Editor.log with the Unity audit's shared rules. The guard hooks read what the kit's Unity tools write to
+`Library/AltspaceVRKit/guard-status.json`: before a shell or MCP call they refuse a bake with a baker other than the
+world's, and a build while the lighting guards report a fault or the scene was saved after its last
+`KitRuleReport.Report()`; at the end of a turn that saved the scene they ask once for those checks
+([light-a-world](../skills/light-a-world/SKILL.md) has the lighting guards). Claude Code's settings also get
+`skillListingBudgetFraction`, so its skill listing keeps every kit skill's description, unless the world sets its own.
+Agents load hooks and skills when a session starts in the world root, so start a
 fresh session there after the first sync. `npx --no altspacevr-kit-skills status` prints the same status line at any
 time. To turn the hooks off, set `"altspacevr-kit": { "skillHooks": false }` in `page/package.json` and sync again;
 the sync takes out the kit's wiring and leaves the world's own. Codex runs a project's hooks only once the project is
