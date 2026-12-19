@@ -3,8 +3,8 @@ name: switch-the-world-look
 description: "Use when a world changes its whole look in play: named presets (day, night, winter, a party), a season and weather changer other systems subscribe to, season or weather changed events with current state for late joiners, one-shot effects (fireworks, confetti), who may switch (owner, named players, owner grants, schedules by time or date), the environment graph fading fog, ambient, sun, global shader values, sky and particles, the shader coat (snow on upward faces, wet, tint, glow), night for a baked world by tinting its baked light, and snowfall that follows each player. Also what a look can't reach (players' own objects and avatars) and its Quest budgets."
 metadata:
   category: "lighting"
-  sdk-checked: "4.0.46"
-  sdk-checked-on: "2026-12-14"
+  sdk-checked: "4.0.47"
+  sdk-checked-on: "2026-12-19"
 ---
 
 # Switch the world look

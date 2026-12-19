@@ -3,8 +3,8 @@ name: build-for-each-device
 description: "Use when a world must look right and fit on every device: a Quest version by default with an optional richer PC version from the same scene, the SDK's BS and Mobile shaders, mirrors, Gaussian splats, the Quest 2 and Quest 3 platform filter, the Builder's checks (leftover APV data, the Bundle Analyzer) and the bundle size limit. Also when it looks different on Quest and PC, or the bundle is too big to upload."
 metadata:
   category: "performance"
-  sdk-checked: "4.0.46"
-  sdk-checked-on: "2026-12-14"
+  sdk-checked: "4.0.47"
+  sdk-checked-on: "2026-12-19"
 ---
 
 # Build for each device
@@ -57,7 +57,12 @@ version is an extra the creator chooses, made from the same scene:
   its ready-made one with its view and quality choices
   ([rendering](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md)), so each player can
   pick the cheap view. Keep a live one small and out of the way, and give a big one a way to switch off.
-- **Gaussian splats** are a rendering component of their own; read their limits on Quest before using one.
+- **Gaussian splats** ship in the world's bundle through the SDK's Gaussian Splat component, never a splat file dragged
+  into the scene, which the build refuses. Every loaded, switched-on splat counts against one budget whether seen or
+  not, the whole file is downloaded on joining (use the compressed format where the capture tool exports it), and a
+  splat in a world is cached unencrypted on a player's PC while they're there
+  ([Gaussian splats](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/gaussian-splats.md)).
+  Worlds and snippet bundles only. Switch off splats that aren't needed, and test on a Quest before publishing.
 - **The Builder's checks** catch leftovers such as APV data a bake left behind; fix what they list before a build.
 - **Bundle size:** the built world has a size limit, stated with the other upload limits on the SDK's
   [publishing](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/publishing.md) page; the Builder's analysis shows what takes the space.
