@@ -34,7 +34,7 @@
     },
     {
       "name": "build-inventory-objects",
-      "description": "Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation, see-through bodies, and objects that find and read each other (link tags)."
+      "description": "Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation, a sound when it's pressed and particles when it hits something, see-through bodies, and objects that find and read each other (link tags)."
     },
     {
       "name": "capture-photos-and-recordings",
@@ -78,7 +78,7 @@
     },
     {
       "name": "light-a-world",
-      "description": "Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also shadows that don't match their objects or stay where something used to stand, probe layout, light leaks, checking a bake, albedo ranges, flicker or strobe limits for comfort, and patchy shading after taking an object out of the bake."
+      "description": "Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects or an object that glows itself (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also shadows that don't match their objects or stay where something used to stand, probe layout, light leaks, checking a bake, albedo ranges, flicker or strobe limits for comfort, and patchy shading after taking an object out of the bake."
     },
     {
       "name": "make-doors-and-lifts",
@@ -126,7 +126,7 @@
     },
     {
       "name": "share-state-and-sessions",
-      "description": "Use when a world shares more than a simple game: cancellable multiplayer session readiness and stale session records; keys only the owner may write; owner-only admin panels (an admin panel that shows to everyone), room-admin tools and players the owner grants; server-run matches, private instances, world state, XP rewards, saved progress, world files, leaderboards and saves players can't cheat or fake, play credits or coins staked and won, server-dealt secrets, VIP areas, supporters-only content and paying members; a clock every player agrees on, verifying who hosts and takes over when the host leaves, a player press the host decides on, keeping bots out and limiting each player request rate."
+      "description": "Use when a world shares more than a simple game: cancellable multiplayer session readiness and stale session records; keys only the owner may write; owner-only admin panels (an admin panel that shows to everyone), room-admin tools and players the owner grants; server-run matches, private instances, world state, XP rewards, saved progress kept through a balance change, a device backup of saves, world files, leaderboards whose views show the same numbers, saves players can't cheat or fake, play credits or coins staked and won, server-dealt secrets, VIP areas, supporters-only content and paying members; a clock every player agrees on, verifying who hosts and takes over when the host leaves, a player press the host decides on, keeping bots out and limiting each player request rate."
     },
     {
       "name": "show-the-outdoors-through-windows",
@@ -162,7 +162,7 @@
     },
     {
       "name": "write-the-page-script",
-      "description": "Use when writing a world page script and what players press, read or share: shared state packed into records, late joiners, game resets after an empty room, players on different page versions, timed events everyone sees and countdowns, hello on joining, buffered trigger-zone reports, player controls; menus, buttons, settings sliders, on and off switches, floating panels, summon a panel in front that follows you, pin or dismiss it, spot menus facing players, radial buttons, cards opening and closing, headings, a shop with items to buy, show what the player is holding, huge numbers like 12.5M or a billion, scoreboards, info boards and text that fits (long names, painted frames, web page boards with rows of cards), accessible page sliders and playback transport controls (play, pause, next, previous), nameplates resizing to text, menus in world colours, words in the player language, and what the page can reach."
+      "description": "Use when writing a world page script and what players press, read or share: shared state packed into records, late joiners, game resets after an empty room, players on different page versions, timed events everyone sees and countdowns, hello on joining, buffered trigger-zone reports, player controls, objects attached to a player the page can't change; menus, buttons, settings sliders, on and off switches, floating panels, summon a panel in front that follows you, pin or dismiss it, spot menus facing players, radial buttons, cards opening and closing, headings, a shop with items to buy, show what the player is holding, huge numbers like 12.5M or a billion, scoreboards, info boards and text that fits (long names, painted frames, web page boards with rows of cards), accessible page sliders and playback transport controls (play, pause, next, previous), nameplates resizing to text, menus in world colours, words in the player language, and what the page can reach."
     }
   ],
   "asks": [
@@ -261,6 +261,14 @@
     {
       "ask": "waves of enemies without the frame rate dropping",
       "skill": "build-game-props-and-effects"
+    },
+    {
+      "ask": "an inventory item that makes a sound when pressed",
+      "skill": "build-inventory-objects"
+    },
+    {
+      "ask": "particles when my inventory item hits something",
+      "skill": "build-inventory-objects"
     },
     {
       "ask": "an item players keep in their inventory",
@@ -647,6 +655,14 @@
       "skill": "set-up-creation-services"
     },
     {
+      "ask": "players lose progress after a balance change",
+      "skill": "share-state-and-sessions"
+    },
+    {
+      "ask": "the leaderboard views show different numbers",
+      "skill": "share-state-and-sessions"
+    },
+    {
       "ask": "show a menu only to the owner",
       "skill": "share-state-and-sessions",
       "feature": "wireVisibility",
@@ -815,6 +831,10 @@
     {
       "ask": "the FBX comes into Unity at the wrong scale",
       "skill": "use-the-blender-pipeline"
+    },
+    {
+      "ask": "the page can't change an object attached to a player",
+      "skill": "write-the-page-script"
     },
     {
       "ask": "a nameplate that resizes to its text",

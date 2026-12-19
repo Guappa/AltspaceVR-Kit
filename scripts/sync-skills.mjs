@@ -4,13 +4,24 @@ import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, globSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkPageAttributes, worldPageFile } from "../dist/checks/page-attributes.js";
-import { kitStampProblem, pinnedKitVersion, templateDrift } from "../dist/checks/world-build.js";
 import { wireHooks } from "./hook-agents.mjs";
 import { hookMessages } from "./hook-messages.mjs";
 import { kitStatus, placeOf, SKILL_HOMES, SKILLS_MANIFEST as MANIFEST, statusReport, UNITY_PACKAGE } from "./kit-status.mjs";
 import { kitVersion, pageRoot, runHook, skillHooksOn } from "./skill-hooks.mjs";
 import { leavesWorld } from "./world-links.mjs";
+import { kitUpdateCheck } from "./kit-updates.mjs";
+
+// a bare clone of the kit has no build output; only its hook runs there, and every world command needs the build
+const built = await Promise.all([import("../dist/checks/page-attributes.js"), import("../dist/checks/world-build.js")]).catch(
+  () => null,
+);
+function checks() {
+  if (built) return { ...built[0], ...built[1] };
+  console.error(
+    "The kit's build output is missing, so it can't sync or check a world. Run npm install in the kit, then try again.",
+  );
+  process.exit(1);
+}
 
 const kitScript = fileURLToPath(import.meta.url);
 const kitRoot = path.join(path.dirname(kitScript), "..");
@@ -195,13 +206,13 @@ function checkHome(root, home, version, names, docsRoot) {
 }
 
 function checkInstall(root, version, names) {
-  for (const warning of templateDrift(root)) console.warn(`Template drift: ${warning}`);
-  const stampProblem = kitStampProblem(root);
+  for (const warning of checks().templateDrift(root)) console.warn(`Template drift: ${warning}`);
+  const stampProblem = checks().kitStampProblem(root);
   if (stampProblem) {
     console.error(stampProblem);
     process.exitCode = 1;
   }
-  const pageProblem = checkPageAttributes(worldPageFile(root));
+  const pageProblem = checks().checkPageAttributes(checks().worldPageFile(root));
   if (pageProblem) {
     console.error(pageProblem);
     process.exitCode = 1;
@@ -211,7 +222,7 @@ function checkInstall(root, version, names) {
   const homes = SKILL_HOMES.map((home) => checkHome(root, home, version, names, docsRoot)).filter(Boolean);
   const ref = manifest?.dependencies?.[UNITY_PACKAGE];
   const unity = typeof ref === "string" ? UNITY_PIN.exec(ref)?.[1] : undefined;
-  const pagePin = pinnedKitVersion(root);
+  const pagePin = checks().pinnedKitVersion(root);
   const skew = [
     pagePin &&
       pagePin !== version &&
@@ -250,7 +261,7 @@ function syncHooks(root) {
 function syncWorld(root, names, version) {
   const docsRoot = installedDocs(root, packageManifest(root));
   const homes = SKILL_HOMES.map((home) => path.join(root, home));
-  const pageFile = worldPageFile(root);
+  const pageFile = checks().worldPageFile(root);
   const buildFile = path.join(root, "page/build.mjs");
   const linkedOut = [...homes, path.join(root, RULES_HOME), pageFile, buildFile].filter((home) => leavesWorld(root, home));
   for (const home of linkedOut) {
@@ -271,7 +282,7 @@ function syncWorld(root, names, version) {
     cpSync(path.join(kitRoot, "template", "WebRoot", "index.html"), pageFile, { errorOnExist: true, force: false });
     console.log(`Added ${pageFile} from the kit's page template.`);
   }
-  const pageProblem = checkPageAttributes(pageFile);
+  const pageProblem = checks().checkPageAttributes(pageFile);
   if (pageProblem) console.warn(pageProblem);
   if (!lstatSync(buildFile, { throwIfNoEntry: false })) {
     mkdirSync(path.dirname(buildFile), { recursive: true });
@@ -291,15 +302,16 @@ function syncWorld(root, names, version) {
   console.log(hookMessages.restart(root));
 }
 
-function printStatus(root) {
+async function printStatus(root) {
   const version = kitVersion();
+  await kitUpdateCheck(root, pageRoot(root), version);
   const status = kitStatus(placeOf(root), version, { hooksOn: skillHooksOn(pageRoot(root)) });
   console.log(statusReport(version, status));
   if (status.problems.length > 0) process.exit(1);
 }
 
 if (process.argv[2] === "hook") process.stdout.write(await runHook(process.argv[3], readFileSync(0, "utf8")));
-else if (process.argv[2] === "status") printStatus(worldRoot());
+else if (process.argv[2] === "status") await printStatus(worldRoot());
 else {
   const names = readdirSync(kitSkills, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())

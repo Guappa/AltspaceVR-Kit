@@ -2,6 +2,7 @@
 const PREFIX = "AltspaceVR-Kit";
 const RULES_FILE = ".agents/altspacevr-kit/RULES.md";
 const INDEX_FILE = ".agents/altspacevr-kit/SKILL-INDEX.md";
+const KIT_RULES_FILES = "rules/WORLD.md and rules/SKILL-INDEX.md";
 const OFF_SETTING = '"altspacevr-kit": { "skillHooks": false } in page/package.json';
 
 const restartCommands = (world) => `cd "${world}" && claude (Claude Code) or cd "${world}" && codex (Codex)`;
@@ -10,8 +11,8 @@ const unityStep = (unity) =>
   unity ? `in the world's Packages/manifest.json, ${unity}, so the Unity tools move to the same release; ` : "";
 
 export const hookMessages = {
-  sessionStart: (coreRule) =>
-    `${PREFIX}: ${coreRule} The world rules, the kit feature catalogue and the skill index are in ${RULES_FILE}.`,
+  sessionStart: (coreRule, inKit) =>
+    `${PREFIX}: ${coreRule} The world rules, the kit feature catalogue and the skill index are in ${inKit ? KIT_RULES_FILES : RULES_FILE}.`,
 
   inWorldFolder: (world, command) =>
     `${PREFIX}: this session started in ${world.from}, inside the world at ${world.root}, so the world's skills, rules ` +
@@ -23,19 +24,19 @@ export const hookMessages = {
     `${worlds.join(", ")}, so no world's skills, rules or hooks loaded. Before building anything, tell the creator to ` +
     `end this session and start a fresh one in the world they mean: cd "<world>" && ${command}.`,
 
-  skillCheck: (entries) =>
+  skillCheck: (entries, inKit) =>
     `${PREFIX} skill check. Before any tool call, write one short line for each skill below: its name, yes or no, and ` +
     "why. Open every yes whole, with your skill tool or by reading its file, and follow it; a skill's method wins over a " +
     "brief or plan that says otherwise, unless the creator asked for that. Name the skills you used in your reply. A " +
-    `skill not listed here still applies when its line in ${INDEX_FILE} fits.\n` +
+    `skill not listed here still applies when its line in ${inKit ? "rules/SKILL-INDEX.md" : INDEX_FILE} fits.\n` +
     entries.map(({ name, file, when }) => `- ${name} (${file}): ${when}`).join("\n"),
 
-  noSkillMatched: () =>
+  noSkillMatched: (inKit) =>
     `${PREFIX} skill check: no skill matched this request's words. Before any tool call that changes the world, look ` +
-    `through the skill list in ${RULES_FILE} and open every skill that fits.`,
+    `through the skill list in ${inKit ? "rules/SKILL-INDEX.md" : RULES_FILE} and open every skill that fits.`,
 
-  promptFeatures: (offers) =>
-    `${PREFIX}: use the kit's solution by default, following the core rule in ${RULES_FILE}. Tell the creator ` +
+  promptFeatures: (offers, inKit) =>
+    `${PREFIX}: use the kit's solution by default, following the core rule in ${inKit ? "rules/WORLD.md" : RULES_FILE}. Tell the creator ` +
     "which feature and skill you are using and how it works, then use it. Where it falls short, build on it or around it " +
     "in the world, and offer a GitHub issue naming the missing capability and generic use case, with no personal or " +
     "world-specific details. Bypass a fitting kit solution only when the creator explicitly asks. " +
@@ -84,9 +85,11 @@ export const hookMessages = {
   showStatus: (line) => `Show the creator this line at the start of your first reply, as it is: ${line}`,
 
   statusNoWorld: (place) =>
-    place.below.length > 0
-      ? `session started outside the world folder: restart in ${place.below.join(" or ")}`
-      : `no world here: ${place.from} is not a folder the kit has synced into; run npx --no altspacevr-kit-skills in the world's page/`,
+    place.kit
+      ? 'the kit\'s own repository, no world here: follow "No world here" in AGENTS.md before anything else'
+      : place.below.length > 0
+        ? `session started outside the world folder: restart in ${place.below.join(" or ")}`
+        : `no world here: ${place.from} is not a folder the kit has synced into; run npx --no altspacevr-kit-skills in the world's page/`,
 
   statusNotSynced: (home) => `skills not synced into ${home}: run npx --no altspacevr-kit-skills in page/`,
 
@@ -98,6 +101,8 @@ export const hookMessages = {
   statusOutsideRoot: (root) => `session started outside the world root: restart in ${root}`,
 
   statusSkills: (kit) => `skills synced from kit ${kit}`,
+
+  statusUpdate: (latest) => `kit update available: v${latest}; ask the agent to update the kit`,
 
   statusHooks: (on, wired, sessionAgent) => {
     if (!on) return "hooks off (skillHooks: false in page/package.json)";

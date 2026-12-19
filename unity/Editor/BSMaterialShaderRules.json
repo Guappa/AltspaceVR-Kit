@@ -1,5 +1,5 @@
 {
-  "sdkVersion": "4.0.46",
+  "sdkVersion": "4.0.47",
   "docs": "https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md#material",
   "maintenance": "Update for every SDK version: verify shipped shaders against the installed SDK and rendering docs. Mobile names come from BS.MobileShaders.Names when exposed; mobileFallback is for SDK assemblies without that list. BSShaderResolver.Find is not an allowlist: it also finds editor-only and world shaders.",
   "shipped": [

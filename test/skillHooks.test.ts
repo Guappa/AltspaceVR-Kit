@@ -114,6 +114,11 @@ const ASKS: { prompt: string; feature: string | null; skill: string }[] = [
   { prompt: "show big numbers like a billion coins", feature: "formatBigNumber", skill: "write-the-page-script" },
   { prompt: "make the floor icy so players slide", feature: null, skill: "configure-world-settings" },
   { prompt: "add seats players can sit on", feature: null, skill: "make-grabbables-and-seats" },
+  { prompt: "an inventory item that makes a sound when pressed", feature: null, skill: "build-inventory-objects" },
+  { prompt: "particles when my inventory item hits something", feature: null, skill: "build-inventory-objects" },
+  { prompt: "the page can't change an object attached to a player", feature: null, skill: "write-the-page-script" },
+  { prompt: "players lose progress after a balance change", feature: null, skill: "share-state-and-sessions" },
+  { prompt: "the leaderboard views show different numbers", feature: null, skill: "share-state-and-sessions" },
   { prompt: "my generator overwrote my change", feature: null, skill: "generate-geometry" },
   { prompt: "the generator undid my edit", feature: null, skill: "generate-geometry" },
   { prompt: "stop the generator replacing hand edits", feature: null, skill: "generate-geometry" },
@@ -467,7 +472,9 @@ describe("the kit update check at session start", () => {
     assert.ok(!text.includes(`## [${kitVersion}]`));
     assert.match(text, /\*\*Breaking:\*\* `wireThing` takes `bodies`\.\n {2}To migrate: pass the bodies\./);
     assert.ok(text.includes(`npm install git+https://github.com/example/AltspaceVR-Kit.git#v${later[2]}`));
-    assert.doesNotMatch(start(root, preload), /kit update/);
+    const nextStart = start(root, preload);
+    assert.doesNotMatch(nextStart, /a kit update is out/);
+    assert.ok(nextStart.includes(`kit update available: v${later[2]}`), "the status line keeps naming the release");
 
     const cache = path.join(root, ".agents/altspacevr-kit/update-check.json");
     fs.writeFileSync(cache, JSON.stringify({ checkedAt: Date.now() - 25 * 60 * 60 * 1000 }));

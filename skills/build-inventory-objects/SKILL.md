@@ -1,10 +1,10 @@
 ---
 name: build-inventory-objects
-description: "Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation, see-through bodies, and objects that find and read each other (link tags)."
+description: "Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation, a sound when it's pressed and particles when it hits something, see-through bodies, and objects that find and read each other (link tags)."
 metadata:
   category: "models"
-  sdk-checked: "4.0.46"
-  sdk-checked-on: "2026-12-14"
+  sdk-checked: "4.0.47"
+  sdk-checked-on: "2026-12-19"
 ---
 
 # Build inventory objects
@@ -24,6 +24,12 @@ prefab each, built and uploaded into the user's inventory. They carry no page, s
   memory ([safety levels](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/overview.md)). A version
   over its level's limits shows the next safer one, or a placeholder whose card lists the limits it is over: spawn the
   object at each level in the app and read that card rather than guessing.
+- Every uploaded object can be picked up with nothing added: without the SDK's BS Grababble or BS Grab Handle (both
+  allowed on objects, for set grip points and grab behaviour:
+  [VR interaction](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/vr-interaction.md)) it is held anywhere it
+  has a collider, and one with no collider gets a box that is only for grabbing (nothing collides with it). Particles
+  have no collider, so they are never what the hand takes hold of
+  ([inventory objects](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/inventory-objects.md)).
 - An object without its own collider and a non-kinematic Rigidbody stays where it is let go and hangs in the air. Give
   anything that should fall both, with a no-bounce, high-friction physics material.
 - A custom centre of mass does not survive spawning: a deuce that righted itself from every drop in Unity landed on its
@@ -57,6 +63,25 @@ prefab each, built and uploaded into the user's inventory. They carry no page, s
   on a timer rather than once, since a device may not have loaded the other yet, and check a value or position before
   trusting it: anyone can give their object the same tag. Linking takes scripts, so it lives in the Balanced and Full
   Trust versions, and Play mode links nothing: test it in the app.
+- Sound and particles that run on their own (rain, a purr, a thunder clap with each flash) need no script, so they work
+  at every safety level: a looping AudioSource or ParticleSystem with Play On Awake on a part that is always on, and a
+  one-off on a part the Animator switches on at its frame (above). A custom rolloff curve on the AudioSource sets how
+  far it carries, within the 20 m an object's 3D audio reaches; at most 4 AudioSources per object, heard through each
+  player's Inventory Volume ([inventory objects](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/inventory-objects.md)).
+- A reaction to the player (a sound when pressed, particles when it hits something) needs the object's one graph, the
+  Script Machine on the prefab's root: **On Grab** (or the Held Events' button nodes while it is held) calls the
+  AudioSource's `PlayOneShot`, and **On Collision Enter** plays or emits a ParticleSystem, with a short cooldown so a
+  resting object doesn't fire every frame
+  ([what content may use](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/what-content-may-use.md)).
+  A click reaches only colliders on the UI or Menu layer, and an inventory object's layers are cleared when it spawns,
+  so press means grab or a held button here, never **On Click**
+  ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md),
+  [inventory objects](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/inventory-objects.md)).
+  Other players' copies run these nodes only at Balanced and Full Trust, and scripts in objects are not switched on
+  for everyone yet. *Needs an app test:* until they are, the reaction is tested on your own copy, and the Safe version
+  stays silent.
+- An object carries Particle Systems, never a VFX Graph effect or a Gaussian splat: those are for worlds only
+  ([what content may use](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/what-content-may-use.md)).
 - An upload never changes: rebuilding asks Replace mine (frees the old one's storage) or Keep both. Keep `ProjectSettings/BSInventoryObjects.json` (which prefab is which object) in git.
 
 ## SDK docs

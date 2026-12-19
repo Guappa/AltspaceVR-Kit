@@ -3,6 +3,20 @@
 > The creator kit for Altspace worlds: the page package every world's script stands on, the skills an agent follows to build a world in Unity and Blender, the checks every world runs and a template for new worlds.
 
 <!-- agent-steps -->
+## No world here
+
+When this folder is the kit's own repository (it holds `skills/` and `rules/WORLD.md`) and the creator asks for
+something to build rather than a change to the kit:
+
+1. Before anything else, open every skill whose line in [rules/SKILL-INDEX.md](rules/SKILL-INDEX.md) matches the ask,
+   and follow the core rule in [rules/WORLD.md](rules/WORLD.md). The skills link the SDK's docs on GitHub; read the
+   pages they link, as there is no local copy of the SDK here.
+2. Tell the creator there is no world here, so nothing can be placed in a scene, built or uploaded from this session.
+3. Make what the skills say can be made without Unity (models, page code, graph steps, settings), and write the steps
+   left for Unity in plain words for someone who doesn't code.
+4. Offer to set up a world with them ([onboard-a-new-creator](skills/onboard-a-new-creator/SKILL.md)), so the next
+   session works inside it.
+
 ## If you are an agent given this link
 
 Do these in order, whichever agent you are. Every step is reading files, plus commands where you can run them.
@@ -15,10 +29,9 @@ Do these in order, whichever agent you are. Every step is reading files, plus co
    Unity tools: `npm install altspacevr-kit@git+https://github.com/<account>/AltspaceVR-Kit.git#vX.Y.Z`, with the
    account and tag from the link you were given.
 3. In `page/`, run `npx --no altspacevr-kit-skills` (again after every pin move). It copies the skills into
-   `.agents/skills/` and `.claude/skills/`, the world rules into `.agents/altspacevr-kit/RULES.md` and the full skill
-   index beside it, adds an `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` that point at those rules where the world has none,
-   and wires the kit's hooks for Claude Code (`.claude/settings.json`) and Codex (`.codex/hooks.json`), merged with the
-   world's own.
+   `.agents/skills/` and `.claude/skills/`, the world rules and skill index into `.agents/altspacevr-kit/RULES.md`,
+   adds an `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` that point at those rules where the world has none, and wires the
+   kit's hooks for Claude Code (`.claude/settings.json`) and Codex (`.codex/hooks.json`), merged with the world's own.
 4. Tell the creator to start a fresh session in the world root before building anything: `cd <world> && claude` or
    `cd <world> && codex`. Agents read skills, rules files and hooks from the folder a session starts in, when it
    starts, so this session, which synced the kit partway through, and any session started in a parent folder, run
@@ -52,7 +65,7 @@ Do these in order, whichever agent you are. Every step is reading files, plus co
 | `checks/` | The checks and CI a world runs: Biome base, style rules, boot check, jscpd, SDK watch, the world CI workflow. |
 | `skills/<name>/SKILL.md` | One skill per thing a creator wants to do, in the Agent Skills format. |
 | `template/` | A new world's `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` and `.gitignore`, and `score-server/`, the server a world copies for leaderboards and saves players can't fake. |
-| `unity/` | A Unity package of editor tools, as source (`AltspaceVRKit.*`): collider roles, walkable reach, the placement and flicker scans, a build guard against unbaked lights, lighting guards (the world's baker, a bake that no longer matches the scene) with a status file the agent hooks read, an opt-in scene report against the kit's rules, page screens, the scene export of marked objects to the page, the environment graph that fades a world's look, snowfall that follows each player, the XP rewards holder; shaders (`Shaders/`): the environment coat include and a lit shader that uses it; a Bakery sample for static shadow casters. |
+| `unity/` | A Unity package of editor tools, as source (`AltspaceVRKit.*`): collider roles, walkable reach, the placement and flicker scans, a build guard against unbaked lights, an opt-in scene report against the kit's rules, page screens, the scene export of marked objects to the page, the environment graph that fades a world's look, snowfall that follows each player, the XP rewards holder; shaders (`Shaders/`): the environment coat include and a lit shader that uses it; a Bakery sample for static shadow casters. |
 | `tools/` | Creation tools a world runs (`sound.py`: ElevenLabs effects and voices, levelled for Unity). |
 | `llms.txt` | A flat index of the kit for any agent. |
 
@@ -108,7 +121,7 @@ Do these in order, whichever agent you are. Every step is reading files, plus co
 | Skill | Read it when |
 | --- | --- |
 | [build-characters](skills/build-characters/SKILL.md) | Use when making a character or creature: modelling, rigging, poses, animation, colliders a hand stops at, skinning and animation cost, and checking it against its reference. Asked as: a creature that walks around, an NPC, a pet. |
-| [build-inventory-objects](skills/build-inventory-objects/SKILL.md) | Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation, see-through bodies, and objects that find and read each other (link tags). |
+| [build-inventory-objects](skills/build-inventory-objects/SKILL.md) | Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation, a sound when it's pressed and particles when it hits something, see-through bodies, and objects that find and read each other (link tags). |
 | [generate-models](skills/generate-models/SKILL.md) | Use when generating 3D models from a text prompt or a picture (Tripo and similar) and preparing them for a world. |
 | [import-assets](skills/import-assets/SKILL.md) | Use when bringing third-party or downloaded models, textures and packs into a world: where they live, what stays out of git, and import settings. Sound files are in make-sounds. Asked as: an asset pack the creator downloaded, where bought models go. |
 | [use-the-blender-pipeline](skills/use-the-blender-pipeline/SKILL.md) | Use when modelling in Blender for a world: running Blender from scripts, modelling to the kit's rules (real-world forms, welded built-ins, triangle budgets), checking a model, weighted normals on hard surfaces, and exporting FBX to Unity at the right scale. Asked as: model a detailed prop in Blender, the FBX comes in at the wrong scale. |
@@ -117,7 +130,7 @@ Do these in order, whichever agent you are. Every step is reading files, plus co
 
 | Skill | Read it when |
 | --- | --- |
-| [light-a-world](skills/light-a-world/SKILL.md) | Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also shadows that don't match their objects or stay where something used to stand, probe layout, light leaks, checking a bake, albedo ranges, flicker or strobe limits for comfort, and patchy shading after taking an object out of the bake. |
+| [light-a-world](skills/light-a-world/SKILL.md) | Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects or an object that glows itself (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also shadows that don't match their objects or stay where something used to stand, probe layout, light leaks, checking a bake, albedo ranges, flicker or strobe limits for comfort, and patchy shading after taking an object out of the bake. |
 | [switch-the-world-look](skills/switch-the-world-look/SKILL.md) | Use when a world changes its whole look in play: named presets (day, night, winter, a party), a season and weather changer other systems subscribe to, season or weather changed events with current state for late joiners, one-shot effects (fireworks, confetti), who may switch (owner, named players, owner grants, schedules by time or date), the environment graph fading fog, ambient, sun, global shader values, sky and particles, the shader coat (snow on upward faces, wet, tint, glow), night for a baked world by tinting its baked light, and snowfall that follows each player. Also what a look can't reach (players' own objects and avatars) and its Quest budgets. |
 
 ### Sound
@@ -154,8 +167,8 @@ Do these in order, whichever agent you are. Every step is reading files, plus co
 | Skill | Read it when |
 | --- | --- |
 | [build-a-snippet](skills/build-a-snippet/SKILL.md) | Use when building a snippet: a ready-made feature other creators drop into their own worlds by its slug on altvr.app (a <bs-snippet> tag), not a feature of one world. Covers the snippet's script and asset bundle, its tag settings and gizmos, hosting the script and bundles and cache busting, buttons in a snippet's 3D panel that ignore the laser or mouse, a panel that vanishes for good, admin tools, live votes and quizzes, a pop-up that follows the player, a guide wall and info page, a demo world, testing, releasing, the snippet's README and tag description, and promo screenshots. |
-| [share-state-and-sessions](skills/share-state-and-sessions/SKILL.md) | Use when a world shares more than a simple game: cancellable multiplayer session readiness and stale session records; keys only the owner may write; owner-only admin panels (an admin panel that shows to everyone), room-admin tools and players the owner grants; server-run matches, private instances, world state, XP rewards, saved progress, world files, leaderboards and saves players can't cheat or fake, play credits or coins staked and won, server-dealt secrets, VIP areas, supporters-only content and paying members; a clock every player agrees on, verifying who hosts and takes over when the host leaves, a player press the host decides on, keeping bots out and limiting each player request rate. |
-| [write-the-page-script](skills/write-the-page-script/SKILL.md) | Use when writing a world page script and what players press, read or share: shared state packed into records, late joiners, game resets after an empty room, players on different page versions, timed events everyone sees and countdowns, hello on joining, buffered trigger-zone reports, player controls; menus, buttons, settings sliders, on and off switches, floating panels, summon a panel in front that follows you, pin or dismiss it, spot menus facing players, radial buttons, cards opening and closing, headings, a shop with items to buy, show what the player is holding, huge numbers like 12.5M or a billion, scoreboards, info boards and text that fits (long names, painted frames, web page boards with rows of cards), accessible page sliders and playback transport controls (play, pause, next, previous), nameplates resizing to text, menus in world colours, words in the player language, and what the page can reach. |
+| [share-state-and-sessions](skills/share-state-and-sessions/SKILL.md) | Use when a world shares more than a simple game: cancellable multiplayer session readiness and stale session records; keys only the owner may write; owner-only admin panels (an admin panel that shows to everyone), room-admin tools and players the owner grants; server-run matches, private instances, world state, XP rewards, saved progress kept through a balance change, a device backup of saves, world files, leaderboards whose views show the same numbers, saves players can't cheat or fake, play credits or coins staked and won, server-dealt secrets, VIP areas, supporters-only content and paying members; a clock every player agrees on, verifying who hosts and takes over when the host leaves, a player press the host decides on, keeping bots out and limiting each player request rate. |
+| [write-the-page-script](skills/write-the-page-script/SKILL.md) | Use when writing a world page script and what players press, read or share: shared state packed into records, late joiners, game resets after an empty room, players on different page versions, timed events everyone sees and countdowns, hello on joining, buffered trigger-zone reports, player controls, objects attached to a player the page can't change; menus, buttons, settings sliders, on and off switches, floating panels, summon a panel in front that follows you, pin or dismiss it, spot menus facing players, radial buttons, cards opening and closing, headings, a shop with items to buy, show what the player is holding, huge numbers like 12.5M or a billion, scoreboards, info boards and text that fits (long names, painted frames, web page boards with rows of cards), accessible page sliders and playback transport controls (play, pause, next, previous), nameplates resizing to text, menus in world colours, words in the player language, and what the page can reach. |
 
 ### Testing and publishing
 

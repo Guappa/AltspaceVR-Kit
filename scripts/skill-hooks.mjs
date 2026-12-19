@@ -46,9 +46,14 @@ async function sessionStart(input, agent) {
   const coreRule = CORE_RULE.exec(rules)?.[1]?.replace(/\s+/g, " ").trim() ?? "";
   const version = kitVersion();
   const hooksOn = place.root ? skillHooksOn(pageRoot(place.root)) : true;
-  const status = statusLine(version, kitStatus(place, version, { hooksOn, sessionAgent: AGENTS[agent].label }));
   const update = place.root ? await kitUpdateCheck(place.root, pageRoot(place.root), version) : null;
-  const text = [hookMessages.showStatus(status), restartNote(place, agent), hookMessages.sessionStart(coreRule), update]
+  const status = statusLine(version, kitStatus(place, version, { hooksOn, sessionAgent: AGENTS[agent].label }));
+  const text = [
+    hookMessages.showStatus(status),
+    restartNote(place, agent),
+    hookMessages.sessionStart(coreRule, place.kit === true),
+    update,
+  ]
     .filter(Boolean)
     .join("\n\n");
   return addContext("SessionStart", text);
@@ -102,8 +107,8 @@ function userPromptSubmit(input) {
   const catalogue = JSON.parse(readFileSync(path.join(kitRoot, CATALOGUE_FILE), "utf8"));
   const asked = matchingAsks(input.prompt, catalogue.asks);
   const skills = matchingSkills(input.prompt, catalogue, asked);
-  if (skills.length === 0) return addContext("UserPromptSubmit", hookMessages.noSkillMatched());
   const place = placeOf(input.cwd);
+  if (skills.length === 0) return addContext("UserPromptSubmit", hookMessages.noSkillMatched(place.kit === true));
   const offers = [...new Map(asked.filter((row) => row.feature).map((row) => [row.feature, row])).values()].slice(
     0,
     MAX_FEATURES,
@@ -114,7 +119,10 @@ function userPromptSubmit(input) {
     file: shown(input.cwd, skillFile(place.root, name)),
     when: whenOf(described.get(name) ?? ""),
   }));
-  const parts = [hookMessages.skillCheck(entries), ...(offers.length > 0 ? [hookMessages.promptFeatures(offers)] : [])];
+  const parts = [
+    hookMessages.skillCheck(entries, place.kit === true),
+    ...(offers.length > 0 ? [hookMessages.promptFeatures(offers, place.kit === true)] : []),
+  ];
   return addContext("UserPromptSubmit", parts.join("\n\n"));
 }
 

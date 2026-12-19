@@ -1,7 +1,6 @@
 // Where a session sits against its world, and whether the world's skills and hooks match the installed kit: one check for the start line and the status command.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { consoleStatus } from "../dist/checks/console-audit.js";
 import { agentsWired } from "./hook-agents.mjs";
 import { hookMessages } from "./hook-messages.mjs";
 
@@ -12,8 +11,32 @@ export const SKILLS_MANIFEST = ".altspacevr-kit-skills.json";
 export const UNITY_PACKAGE = "com.altspacevr-kit.creator-tools";
 // a world is a folder the kit has synced its rules into
 export const WORLD_MARK = ".agents/altspacevr-kit/RULES.md";
+// the daily kit release check's answer, kept for every later start line and status run until the pin moves
+export const UPDATE_CACHE = ".agents/altspacevr-kit/update-check.json";
+
+const RELEASE = /^\d+\.\d+\.\d+$/;
+export const laterRelease = (left, right) => {
+  const [leftParts, rightParts] = [left, right].map((version) => version.split(".").map(Number));
+  for (let index = 0; index < 3; index++) if (leftParts[index] !== rightParts[index]) return leftParts[index] > rightParts[index];
+  return false;
+};
+
+// the newer release the last check found, while the page still pins an older one
+function knownUpdate(root, version) {
+  try {
+    const { latest } = JSON.parse(readFileSync(path.join(root, UPDATE_CACHE), "utf8"));
+    return typeof latest === "string" && RELEASE.test(latest) && laterRelease(latest, version) ? latest : null;
+  } catch {
+    return null;
+  }
+}
 
 const isWorld = (folder) => existsSync(path.join(folder, WORLD_MARK));
+// a clone of the kit's own repository, where a session works on the kit or on a creator's ask with no world yet
+const isKitCheckout = (folder) =>
+  existsSync(path.join(folder, "rules/WORLD.md")) && existsSync(path.join(folder, "skills/asks.json"));
+// the build output exists once the kit is installed; a bare clone of the kit has none, and needs it only inside a world
+const consoleAudit = await import("../dist/checks/console-audit.js").catch(() => null);
 
 // The world a folder belongs to, and whether the folder is that world's root, inside it, or a folder holding worlds.
 export function placeOf(cwd) {
@@ -26,7 +49,7 @@ export function placeOf(cwd) {
         .filter((entry) => entry.isDirectory() && isWorld(path.join(cwd, entry.name)))
         .map((entry) => path.join(cwd, entry.name))
     : [];
-  return { root: null, from: cwd, below };
+  return { root: null, from: cwd, below, kit: isKitCheckout(cwd) };
 }
 
 function syncedVersion(root, home) {
@@ -53,12 +76,22 @@ export function kitStatus(place, version, { hooksOn, sessionAgent = null }) {
     hookMessages.statusHooks(hooksOn, wired, sessionAgent),
     ...(sessionAgent !== null && place.inRoot ? [hookMessages.statusFolderOk()] : []),
   ];
-  return { problems, facts, console: consoleStatus(place.root) };
+  const latest = knownUpdate(place.root, version);
+  return {
+    problems,
+    facts,
+    console: consoleAudit?.consoleStatus(place.root) ?? null,
+    update: latest ? hookMessages.statusUpdate(latest) : null,
+  };
 }
 
 // The start line names only what is wrong when anything is; the status command names everything.
-export const statusLine = (version, { problems, facts, console }) =>
-  hookMessages.statusLine(version, [...(problems.length > 0 ? problems : facts), ...(console ? [console] : [])]);
+export const statusLine = (version, { problems, facts, console, update }) =>
+  hookMessages.statusLine(version, [
+    ...(problems.length > 0 ? problems : facts),
+    ...(console ? [console] : []),
+    ...(update ? [update] : []),
+  ]);
 
-export const statusReport = (version, { problems, facts, console }) =>
-  hookMessages.statusLine(version, [...facts, ...problems, ...(console ? [console] : [])]);
+export const statusReport = (version, { problems, facts, console, update }) =>
+  hookMessages.statusLine(version, [...facts, ...problems, ...(console ? [console] : []), ...(update ? [update] : [])]);

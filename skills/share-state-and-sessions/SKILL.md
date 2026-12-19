@@ -1,6 +1,6 @@
 ---
 name: share-state-and-sessions
-description: "Use when a world shares more than a simple game: cancellable multiplayer session readiness and stale session records; keys only the owner may write; owner-only admin panels (an admin panel that shows to everyone), room-admin tools and players the owner grants; server-run matches, private instances, world state, XP rewards, saved progress, world files, leaderboards and saves players can't cheat or fake, play credits or coins staked and won, server-dealt secrets, VIP areas, supporters-only content and paying members; a clock every player agrees on, verifying who hosts and takes over when the host leaves, a player press the host decides on, keeping bots out and limiting each player request rate."
+description: "Use when a world shares more than a simple game: cancellable multiplayer session readiness and stale session records; keys only the owner may write; owner-only admin panels (an admin panel that shows to everyone), room-admin tools and players the owner grants; server-run matches, private instances, world state, XP rewards, saved progress kept through a balance change, a device backup of saves, world files, leaderboards whose views show the same numbers, saves players can't cheat or fake, play credits or coins staked and won, server-dealt secrets, VIP areas, supporters-only content and paying members; a clock every player agrees on, verifying who hosts and takes over when the host leaves, a player press the host decides on, keeping bots out and limiting each player request rate."
 metadata:
   category: "page"
   sdk-checked: "4.0.45"
@@ -190,6 +190,13 @@ Saves the server checks, when a world wants it: the page checks what it can, the
 - `loadSave` answers `savedAt` (when the slot was last kept, null for a new player) and `now`, both from the server's
   clock, for any rule that needs to know how much time passed; never take that from the device, which a player can
   wind forward.
+- A rule or balance change reaches players a page at a time: someone with the old page still open, or a device copy
+  made under the old rules, sends saves the new check refuses, and they lose progress. For a transition period the
+  slot's check accepts a save valid under either the current rules or the previous build's, and still refuses
+  anything beyond both; keep the previous rules beside the new ones until the old pages are gone, with a test for each.
+- A device copy backs the server up: the page keeps the save in device storage every few seconds, and on rejoin, if
+  that copy is newer than the server's, sends it through the same server checks before it counts. It only helps on the
+  same device.
 
 Choosing how a board ranks: pick what fits the world, there is no one shape.
 
@@ -203,6 +210,9 @@ Choosing how a board ranks: pick what fits the world, there is no one shape.
 Save boards in any form: reading one (`readSaveBoard`) takes no token and costs no write. The server rebuilds the top
 list from every save at most every five minutes and answers from memory between, with `refreshedAt`. A player's own
 rank and score come back with each save (`onSaved`), so the page never reads the board for itself.
+Each board says exactly what it counts (for example, the base rate without temporary boosts), the player's own stats
+show that same number, and every view of a board (the top and the places around the player) comes from one snapshot,
+with its time shown, so the views never disagree.
 
 If progress grows while a player is away (optional):
 

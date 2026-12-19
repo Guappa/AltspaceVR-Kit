@@ -3,8 +3,8 @@ name: build-game-props-and-effects
 description: "Use when a game needs aimed props, things players build during play, a transition for every visible change of state (Animator states, particle effects ending, tints), shots and hit effects, or pools of enemies and particles and what they cost. Asked as: a blaster or bow that shoots, hit effects, waves of enemies."
 metadata:
   category: "interaction"
-  sdk-checked: "4.0.46"
-  sdk-checked-on: "2026-12-14"
+  sdk-checked: "4.0.47"
+  sdk-checked-on: "2026-12-19"
 ---
 
 # Build game props and effects
@@ -113,6 +113,12 @@ metadata:
 - Particles are small solid palette meshes (a chip, a puff, a splinter), never soft transparent sprites: they match the
   faceted look and cost no overdraw on Quest. Size them in metres from a 1 m mesh, shrink them to nothing over their
   life instead of fading, and aim a burst's cone (it looks along +Z) up from the ground.
+- Thousands of particles, collisions against depth or trails are a VFX Graph effect, in worlds only, driven from a
+  script graph (Play, Stop, SendEvent, exposed properties set from the graph, never Property Binders, which the world
+  check refuses). It runs on PC and Quest 3, so a world that also targets Quest 2 keeps a Particle System for it behind
+  a platform filter ([build-for-each-device](../build-for-each-device/SKILL.md)). Keep Capacity to what the effect needs
+  and its Bounds tight so it culls out of view
+  ([VFX Graph](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/vfx-graph.md)).
 - Something read from every side (a health bar) is flat plates under the SDK's BS Billboard, turning about Y alone with
   smoothing 0, so a bar on a walking enemy turns with it and never shows its edge while catching up (a menu read up
   close takes a little smoothing instead: [write-the-page-script](../write-the-page-script/SKILL.md)); the app turns it
