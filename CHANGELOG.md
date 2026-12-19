@@ -6,6 +6,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.70.0] - 2026-12-19
+
 ### Added
 
 - Every rule the kit enforces has its own switch, on by default, in `page/package.json` under `"altspacevr-kit"`, read by the agent hooks, the page build and the Unity tools: `skillHooks`, `skillCheck`, `bakerGuard`, `compileGuard`, `staleBakeGuard`, `checkedBuildGuard`, `checksBeforeDone`, `worldAssetGuard`, `spawnFloorGuard` and `unbakedLightGuard`. With `skillCheck` off, each request gets a plain list of the skills that may match instead of the yes/no check.
@@ -48,6 +50,11 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 - A session started in a clone of the kit with no world gets the skill hooks and a first instruction to open the matching skills, so a creator's agent in a project built on the kit reads them before building.
 - A player arriving alone while the host reloads for a new version keeps the running game: the room counts the host's stamp as left behind only past the two-minute resume window, not after a few seconds.
+
+### Breaking
+
+- `altspacevr-kit/sdk`'s `BS` declarations include `BS.Unity.AudioStream` and `BS.Unity.BSAudioStreamState`, so a world that declares them itself gets duplicate declarations. Migration: delete the world's own declarations and give any test double of the stream `SetLoop` and `SetPlayOnEnable`.
+- `Requests` from `wireRequests` has `dispose()`, so an object a world types as `Requests` needs one too. Migration: add `dispose` to it, passing through to the wrapped channel's `dispose()`.
 
 ## [0.68.1] - 2026-12-17
 
