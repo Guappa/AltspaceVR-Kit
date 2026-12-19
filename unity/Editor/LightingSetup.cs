@@ -22,7 +22,6 @@ namespace AltspaceVRKit.SceneChecks
         sealed class Setup
         {
             public string baker = "";
-            public bool guards = true;
         }
 
         [MenuItem(MenuRoot + "Bake with Bakery")]
@@ -38,8 +37,6 @@ namespace AltspaceVRKit.SceneChecks
             File.WriteAllText(SetupFile, JsonUtility.ToJson(setup, true) + "\n");
             Debug.Log($"This world now bakes with {(baker == Bakery ? "Bakery" : "Unity's baker")}; {SetupFile} records it. Commit that file.");
         }
-
-        public static bool GuardsOn() => Read().guards;
 
         public static bool BakeryInstalled() => Directory.Exists(BakeryFolder);
 
@@ -88,7 +85,7 @@ namespace AltspaceVRKit.SceneChecks
             try { return JsonUtility.FromJson<Setup>(File.ReadAllText(SetupFile)) ?? new Setup(); }
             catch (ArgumentException error)
             {
-                Debug.LogError($"{SetupFile} is not valid JSON ({error.Message}), so the lighting guards use their defaults. Fix the file, or delete it and choose a baker again under Tools/AltspaceVR-Kit/Lighting.");
+                Debug.LogError($"{SetupFile} is not valid JSON ({error.Message}), so the lighting guards expect their default baker. Fix the file, or delete it and choose a baker again under Tools/AltspaceVR-Kit/Lighting.");
                 return new Setup();
             }
         }

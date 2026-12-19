@@ -30,7 +30,8 @@ The lighting guards hold that order for every agent:
 - The agent hooks refuse a bake with the other baker, or while scripts or packages changed since Unity last compiled (a
   reload mid-bake kills it; a pin bump compiles first), and a build while a guard reports a fault or the scene was saved
   after its last `KitRuleReport.Report()`.
-- `"guards": false` in `ProjectSettings/AltspaceVRKitLighting.json` turns the lighting guards off, on the creator's say.
+- Each guard has its own switch, on by default, in `page/package.json` under `"altspacevr-kit"` (`bakerGuard`,
+  `compileGuard`, `staleBakeGuard`, `checkedBuildGuard`): turn one off only on the creator's say.
 
 ## Light probes, in short
 

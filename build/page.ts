@@ -102,6 +102,13 @@ function writeAll(files: readonly OutputFile[]): void {
   }
 }
 
+// the creator's switch in page/package.json, as the kit's hooks and Unity tools read it (scripts/kit-switches.mjs)
+function switchedOn(page: string, name: string): boolean {
+  const file = path.join(page, "package.json");
+  if (!fs.existsSync(file)) return true;
+  return JSON.parse(fs.readFileSync(file, "utf8"))["altspacevr-kit"]?.[name] !== false;
+}
+
 const kibibytes = (bytes: number): string => `${(bytes / 1024).toFixed(1)} KiB`;
 
 export async function buildPage(options: PageBuildOptions): Promise<PageBuild> {
@@ -112,9 +119,11 @@ export async function buildPage(options: PageBuildOptions): Promise<PageBuild> {
   const pageFiles = new Set([pageFile]);
   if (path.basename(path.dirname(outfile)).toLowerCase() === "webroot")
     pageFiles.add(path.join(path.dirname(outfile), "index.html"));
-  for (const file of pageFiles) {
-    const problem = checkPageAttributes(file);
-    if (problem) throw new Error(problem);
+  if (switchedOn(root, "worldAssetGuard")) {
+    for (const file of pageFiles) {
+      const problem = checkPageAttributes(file);
+      if (problem) throw new Error(problem);
+    }
   }
   const pages = [...pageFiles].map((file) => {
     const original = fs.readFileSync(file, "utf8");

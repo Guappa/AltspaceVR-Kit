@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { preToolUse, stop } from "./guard-hooks.mjs";
+import { switchOn } from "./kit-switches.mjs";
 import { AGENTS, addContext, warning } from "./hook-agents.mjs";
 import { hookMessages } from "./hook-messages.mjs";
 import { kitStatus, placeOf, SKILL_HOMES, statusLine } from "./kit-status.mjs";
@@ -108,7 +109,9 @@ function userPromptSubmit(input) {
   const asked = matchingAsks(input.prompt, catalogue.asks);
   const skills = matchingSkills(input.prompt, catalogue, asked);
   const place = placeOf(input.cwd);
-  if (skills.length === 0) return addContext("UserPromptSubmit", hookMessages.noSkillMatched(place.kit === true));
+  const checked = skillCheckOn(place);
+  if (skills.length === 0)
+    return checked ? addContext("UserPromptSubmit", hookMessages.noSkillMatched(place.kit === true)) : null;
   const offers = [...new Map(asked.filter((row) => row.feature).map((row) => [row.feature, row])).values()].slice(
     0,
     MAX_FEATURES,
@@ -120,7 +123,7 @@ function userPromptSubmit(input) {
     when: whenOf(described.get(name) ?? ""),
   }));
   const parts = [
-    hookMessages.skillCheck(entries, place.kit === true),
+    checked ? hookMessages.skillCheck(entries, place.kit === true) : hookMessages.skillsMatched(entries),
     ...(offers.length > 0 ? [hookMessages.promptFeatures(offers, place.kit === true)] : []),
   ];
   return addContext("UserPromptSubmit", parts.join("\n\n"));
@@ -137,13 +140,16 @@ function parsed(text) {
   return input;
 }
 
-const worldOf = (input) => placeOf(input.cwd).root;
+function guarded(input, hook) {
+  const world = placeOf(input.cwd).root;
+  return world ? hook(input, world, (name) => switchOn(pageRoot(world), name)) : null;
+}
 
 const EVENTS = {
   SessionStart: sessionStart,
   UserPromptSubmit: userPromptSubmit,
-  PreToolUse: (input) => preToolUse(input, worldOf(input)),
-  Stop: (input) => stop(input, worldOf(input)),
+  PreToolUse: (input) => guarded(input, preToolUse),
+  Stop: (input) => guarded(input, stop),
 };
 
 // A hook that breaks says so in one line and adds nothing, so a broken kit never stops the agent it serves.
@@ -158,9 +164,6 @@ export async function runHook(agent, stdinText) {
   }
 }
 
-// The creator's one switch: "altspacevr-kit": { "skillHooks": false } in the page's package.json.
-export function skillHooksOn(page) {
-  const file = path.join(page, "package.json");
-  if (!existsSync(file)) return true;
-  return JSON.parse(readFileSync(file, "utf8"))["altspacevr-kit"]?.skillHooks !== false;
-}
+export const skillHooksOn = (page) => switchOn(page, "skillHooks");
+
+const skillCheckOn = (place) => !place.root || switchOn(pageRoot(place.root), "skillCheck");

@@ -10,6 +10,8 @@ const restartCommands = (world) => `cd "${world}" && claude (Claude Code) or cd 
 const unityStep = (unity) =>
   unity ? `in the world's Packages/manifest.json, ${unity}, so the Unity tools move to the same release; ` : "";
 
+const skillLines = (entries) => entries.map(({ name, file, when }) => `- ${name} (${file}): ${when}`).join("\n");
+
 export const hookMessages = {
   sessionStart: (coreRule, inKit) =>
     `${PREFIX}: ${coreRule} The world rules, the kit feature catalogue and the skill index are in ${inKit ? KIT_RULES_FILES : RULES_FILE}.`,
@@ -29,7 +31,10 @@ export const hookMessages = {
     "why. Open every yes whole, with your skill tool or by reading its file, and follow it; a skill's method wins over a " +
     "brief or plan that says otherwise, unless the creator asked for that. Name the skills you used in your reply. A " +
     `skill not listed here still applies when its line in ${inKit ? "rules/SKILL-INDEX.md" : INDEX_FILE} fits.\n` +
-    entries.map(({ name, file, when }) => `- ${name} (${file}): ${when}`).join("\n"),
+    skillLines(entries),
+
+  skillsMatched: (entries) =>
+    `${PREFIX}: these skills may match this request; open the ones that fit before acting on it.\n` + skillLines(entries),
 
   noSkillMatched: (inKit) =>
     `${PREFIX} skill check: no skill matched this request's words. Before any tool call that changes the world, look ` +
@@ -63,7 +68,7 @@ export const hookMessages = {
 
   buildRefused: (faults) =>
     `${PREFIX} build guard: this build was not run, because ${faults.join(". Also, ")}. Then build again; publish-a-world ` +
-    'has the order. A creator who wants a guard off sets "guards": false in ProjectSettings/AltspaceVRKitLighting.json.',
+    'has the order. Each guard has its own off switch in page/package.json under "altspacevr-kit" (docs/page-package.md).',
 
   checkBeforeDone: (scenes, stale) =>
     `${PREFIX}: ${scenes.join(", ")} changed since the kit's checks last ran on ${scenes.length === 1 ? "it" : "them"}. ` +

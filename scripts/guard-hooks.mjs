@@ -32,7 +32,6 @@ function readJson(file) {
 // a world opts in to Bakery, a paid asset; one that never says expects it only where it is installed, as LightingSetup.cs does
 function expectedBaker(world) {
   const setup = readJson(path.join(world, SETUP_FILE));
-  if (setup?.guards === false) return null;
   if (setup?.baker === "bakery" || setup?.baker === "unity") return setup.baker;
   return existsSync(path.join(world, BAKERY_FOLDER)) ? "bakery" : "unity";
 }
@@ -66,36 +65,36 @@ const deny = (reason) => ({
   hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason },
 });
 
-function buildFaults(world) {
+function buildFaults(world, on) {
   return scenesOf(world).flatMap((scene) => [
-    ...(scene.bakerMismatch ? [scene.bakerMismatch] : []),
-    ...(scene.staleBake?.length > 0 ? [hookMessages.staleBake(scene.scene, scene.staleBake)] : []),
-    ...(uncheckedSince(scene) ? [hookMessages.uncheckedScene(scene.scene)] : []),
+    ...(on("bakerGuard") && scene.bakerMismatch ? [scene.bakerMismatch] : []),
+    ...(on("staleBakeGuard") && scene.staleBake?.length > 0 ? [hookMessages.staleBake(scene.scene, scene.staleBake)] : []),
+    ...(on("checkedBuildGuard") && uncheckedSince(scene) ? [hookMessages.uncheckedScene(scene.scene)] : []),
   ]);
 }
 
-export function preToolUse(input, world) {
-  if (!world) return null;
+// on(name) reads the creator's switch for one guard (kit-switches.mjs)
+export function preToolUse(input, world, on) {
   const tool = input.tool_name ?? "";
   const call = `${tool} ${JSON.stringify(input.tool_input ?? {})}`;
   if (!RUNS_IN_UNITY.test(tool) && !SHELL_RUNS_UNITY.test(call)) return null;
   const baker = expectedBaker(world);
   const bakesWith = UNITY_BAKE.test(call) ? "unity" : BAKERY_BAKE.test(call) ? "bakery" : null;
-  if (baker && bakesWith && bakesWith !== baker)
+  if (on("bakerGuard") && bakesWith && bakesWith !== baker)
     return deny(
       baker === "bakery"
         ? hookMessages.wrongBaker("Bakery", "Unity's baker")
         : hookMessages.wrongBaker("Unity's baker", "Bakery"),
     );
-  if (bakesWith && compilePending(world)) return deny(hookMessages.compileFirst());
+  if (on("compileGuard") && bakesWith && compilePending(world)) return deny(hookMessages.compileFirst());
   if (!BUILD.test(call)) return null;
-  const faults = buildFaults(world);
+  const faults = buildFaults(world, on);
   return faults.length > 0 ? deny(hookMessages.buildRefused(faults)) : null;
 }
 
 // one reminder for each save, so an agent that can't run the checks (Unity closed) is not held in a loop
-export function stop(input, world) {
-  if (!world || input.stop_hook_active === true) return null;
+export function stop(input, world, on) {
+  if (input.stop_hook_active === true || !on("checksBeforeDone")) return null;
   const unchecked = scenesOf(world).filter(uncheckedSince);
   if (unchecked.length === 0) return null;
   const noticeFile = path.join(world, STOP_NOTICE_FILE);
@@ -104,7 +103,7 @@ export function stop(input, world) {
   mkdirSync(path.dirname(noticeFile), { recursive: true });
   writeFileSync(noticeFile, `${JSON.stringify({ noticed: key })}\n`);
   const stale = unchecked
-    .filter((scene) => scene.staleBake?.length > 0)
+    .filter((scene) => on("staleBakeGuard") && scene.staleBake?.length > 0)
     .map((scene) => hookMessages.staleBake(scene.scene, scene.staleBake));
   return {
     decision: "block",

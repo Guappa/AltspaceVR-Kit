@@ -1094,9 +1094,29 @@ world's, and a build while the lighting guards report a fault or the scene was s
 `skillListingBudgetFraction`, so its skill listing keeps every kit skill's description, unless the world sets its own.
 Agents load hooks and skills when a session starts in the world root, so start a
 fresh session there after the first sync. `npx --no altspacevr-kit-skills status` prints the same status line at any
-time. To turn the hooks off, set `"altspacevr-kit": { "skillHooks": false }` in `page/package.json` and sync again;
+time. Every rule the kit enforces has its own switch, listed below.
 the sync takes out the kit's wiring and leaves the world's own. Codex runs a project's hooks only once the project is
 trusted and the hooks are reviewed in `/hooks`.
+
+### Switches
+
+Each rule the kit enforces is on by default and has its own switch in the page's `package.json`, read by the agent
+hooks, the page build and the kit's Unity tools alike. Set one to `false` to turn that rule off, for example
+`"altspacevr-kit": { "skillCheck": false, "staleBakeGuard": false }`; `skillHooks` takes effect after the next sync, the
+others at once.
+
+| Switch | What it holds back |
+| --- | --- |
+| `skillHooks` | every agent hook the sync wires (status line, skill check, guard hooks); the sync takes out the kit's wiring and leaves the world's own |
+| `skillCheck` | the yes/no skill check with each request; a plain list of the skills that may match is added instead |
+| `bakerGuard` | a bake or build with a baker other than the world's ([light-a-world](../skills/light-a-world/SKILL.md)) |
+| `compileGuard` | a bake while scripts or packages wait to compile |
+| `staleBakeGuard` | a build whose lightmaps no longer match the scene |
+| `checkedBuildGuard` | an agent's build while the saved scene hasn't had `KitRuleReport.Report()` since its last save |
+| `checksBeforeDone` | ending an agent's turn after a save before the checks ran |
+| `worldAssetGuard` | a page or world build whose page lacks its `world-asset` attribute ([publish-a-world](../skills/publish-a-world/SKILL.md)) |
+| `spawnFloorGuard` | a build whose spawn has no floor |
+| `unbakedLightGuard` | a build shipping a Baked light without its bake (it ships switched off) |
 
 
 The world's checks build on the kit's:

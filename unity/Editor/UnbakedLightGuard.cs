@@ -15,7 +15,7 @@ namespace AltspaceVRKit.SceneChecks
 
         public void OnProcessScene(Scene scene, BuildReport report)
         {
-            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            if (EditorApplication.isPlayingOrWillChangePlaymode || !KitSwitches.On(KitSwitches.UnbakedLightGuard)) return;
             var disabled = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Light>(true))
                 .Where(light => light != null && (!light.enabled || !light.gameObject.activeInHierarchy) && light.lightmapBakeType == LightmapBakeType.Baked)
                 .Where(light => FirstDisabledNotice(scene.path, AltspaceVRKit.SceneColliders.ColliderRoles.PathOf(light.transform))).ToArray();

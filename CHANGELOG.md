@@ -6,6 +6,15 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- Every rule the kit enforces has its own switch, on by default, in `page/package.json` under `"altspacevr-kit"`, read by the agent hooks, the page build and the Unity tools: `skillHooks`, `skillCheck`, `bakerGuard`, `compileGuard`, `staleBakeGuard`, `checkedBuildGuard`, `checksBeforeDone`, `worldAssetGuard`, `spawnFloorGuard` and `unbakedLightGuard`. With `skillCheck` off, each request gets a plain list of the skills that may match instead of the yes/no check.
+
+### Breaking
+
+- The lighting guards' `"guards": false` in `ProjectSettings/AltspaceVRKitLighting.json` is gone; that file keeps only the baker. Migration: set `"bakerGuard": false` and `"staleBakeGuard": false` under `"altspacevr-kit"` in `page/package.json` instead.
+
+
 ## [0.69.0] - 2026-12-19
 
 ### Added

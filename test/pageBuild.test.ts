@@ -94,6 +94,20 @@ describe("buildPage, the kit's page build", () => {
     }
   });
 
+  it("builds a page without world-asset when the creator switched that guard off", async () => {
+    const page = path.join(worldRoot, "Assets/WebRoot/index.html");
+    const outfile = scratch("unguarded.js");
+    fs.writeFileSync(page, "<html hide-space-info>");
+    fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ "altspacevr-kit": { worldAssetGuard: false } }));
+    try {
+      await buildPage({ root, args: ["--out", outfile] });
+      assert.ok(fs.existsSync(outfile));
+    } finally {
+      fs.writeFileSync(page, "<html world-asset>");
+      fs.rmSync(path.join(root, "package.json"));
+    }
+  });
+
   it("checks index.html beside an output in another WebRoot", async () => {
     const outfile = scratch("WebRoot/script.js");
     await assert.rejects(buildPage({ root, args: ["--out", outfile] }), /page file is missing/);

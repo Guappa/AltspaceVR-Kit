@@ -25,13 +25,14 @@ namespace AltspaceVRKit.SceneChecks
 
         static void CheckPage()
         {
-            if (!File.Exists(PageAttributeCheck.PagePath)) return;
+            if (!KitSwitches.On(KitSwitches.WorldAssetGuard) || !File.Exists(PageAttributeCheck.PagePath)) return;
             var problem = PageAttributeCheck.Problem(File.ReadAllText(PageAttributeCheck.PagePath), PageAttributeCheck.LoadRules());
             if (problem != null) throw new BuildFailedException(problem);
         }
 
         static void CheckFloor(Scene scene)
         {
+            if (!KitSwitches.On(KitSwitches.SpawnFloorGuard)) return;
             var result = SpawnFloorCheck.Check(scene);
             if (result.Failures > 0) throw new BuildFailedException(result.Text);
         }

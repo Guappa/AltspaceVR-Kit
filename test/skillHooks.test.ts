@@ -165,6 +165,15 @@ describe("the prompt hook uses the kit's own solution by default", () => {
     assert.ok(text.length < 2_500, `${text.length} characters`);
   });
 
+  it("lists the matching skills without the yes/no check when the creator switched it off", () => {
+    const root = bareWorld();
+    put(root, "page/package.json", JSON.stringify({ "altspacevr-kit": { skillCheck: false } }));
+    const text = context("claude", hookInput("claude", "UserPromptSubmit", root, { prompt: "Fix the door shadows" }));
+    assert.match(text, /light-a-world/);
+    assert.doesNotMatch(text, /yes or no/);
+    assert.equal(context("claude", hookInput("claude", "UserPromptSubmit", root, { prompt: "commit this" })), "");
+  });
+
   it("still asks for the skill list when no skill's words match", () => {
     const text = context("claude", hookInput("claude", "UserPromptSubmit", bareWorld(), { prompt: "commit this" }));
     assert.match(text, /no skill matched this request's words/);
@@ -613,12 +622,28 @@ describe("the guard hooks", () => {
     );
   });
 
-  it("lets everything through when the creator turned the guards off", () => {
-    const root = guardedWorld({
-      [SETUP]: { baker: "bakery", guards: false },
-      [STATUS]: { scenes: [{ scene: SCENE, savedAt: "2", checkedAt: "1", staleBake: ["moved or changed: sign"] }] },
-    });
-    assert.equal(toolCall("claude", root, "mcp__unityMCP__execute_code", unityBake), "");
+  it("lets each guard through on its own switch, leaving the others on", () => {
+    const status = {
+      scenes: [
+        { scene: SCENE, savedAt: "2026-01-01T10:05", checkedAt: "2026-01-01T10:00", staleBake: ["moved or changed: sign"] },
+      ],
+    };
+    const switched = (off: Record<string, boolean>) =>
+      guardedWorld({ [SETUP]: { baker: "bakery" }, [STATUS]: status, "page/package.json": { "altspacevr-kit": off } });
+    const noBaker = switched({ bakerGuard: false });
+    assert.equal(toolCall("claude", noBaker, "mcp__unityMCP__execute_code", unityBake), "");
+    assert.match(toolCall("claude", noBaker, "mcp__unityMCP__manage_build", { action: "build" }), /sign/);
+    const noStale = switched({ staleBakeGuard: false });
+    const reason = toolCall("claude", noStale, "mcp__unityMCP__manage_build", { action: "build" });
+    assert.doesNotMatch(reason, /sign/);
+    assert.match(reason, /KitRuleReport/);
+    assert.equal(
+      toolCall("claude", switched({ staleBakeGuard: false, checkedBuildGuard: false }), "mcp__unityMCP__manage_build", {
+        action: "build",
+      }),
+      "",
+    );
+    assert.equal(stopHook(switched({ checksBeforeDone: false })).decision, undefined);
   });
 
   it("refuses a build while the bake is stale or the saved scene is unchecked, naming what to do", () => {

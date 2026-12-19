@@ -43,7 +43,7 @@ namespace AltspaceVRKit.SceneChecks
         // a script reload in the middle of a bake kills it
         static void RefuseWhileCompiling()
         {
-            if (!EditorApplication.isCompiling && !EditorApplication.isUpdating) return;
+            if (!KitSwitches.On(KitSwitches.CompileGuard) || !EditorApplication.isCompiling && !EditorApplication.isUpdating) return;
             Lightmapping.Cancel();
             Debug.LogError("Bake cancelled: Unity is still compiling or importing, and a reload in the middle of a bake kills it. Wait until the console shows the reload finished, then bake again.");
         }

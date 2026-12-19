@@ -44,9 +44,8 @@ namespace AltspaceVRKit.SceneChecks
             var now = DateTime.UtcNow.ToString("o");
             if (saved) entry.savedAt = now;
             if (checkedNow) entry.checkedAt = now;
-            var guarded = LightingSetup.GuardsOn();
-            entry.bakerMismatch = guarded ? LightingSetup.Mismatch(scene) ?? "" : "";
-            entry.staleBake = guarded ? BakeRecord.StaleObjects(scene) : new List<string>();
+            entry.bakerMismatch = KitSwitches.On(KitSwitches.BakerGuard) ? LightingSetup.Mismatch(scene) ?? "" : "";
+            entry.staleBake = KitSwitches.On(KitSwitches.StaleBakeGuard) ? BakeRecord.StaleObjects(scene) : new List<string>();
             Directory.CreateDirectory(Path.GetDirectoryName(StatusFile));
             File.WriteAllText(StatusFile, JsonUtility.ToJson(status, true) + "\n");
         }

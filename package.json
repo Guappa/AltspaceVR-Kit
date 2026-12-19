@@ -57,6 +57,7 @@
     "scripts/hook-agents.mjs",
     "scripts/hook-messages.mjs",
     "scripts/guard-hooks.mjs",
+    "scripts/kit-switches.mjs",
     "scripts/kit-status.mjs",
     "scripts/kit-updates.mjs",
     "scripts/skill-words.mjs",

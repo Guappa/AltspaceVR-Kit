@@ -62,7 +62,8 @@ built yet.
 - The kit's build guards fail a build: world-asset and spawn floor, and the lighting guards (the world's baker, a bake
   that no longer matches the scene). Its audits report and never gate. The agent hooks refuse a bake with the wrong
   baker, a build the guards fault, and ending a turn after a save before the checks ran. A solved world-agnostic,
-  mechanically detectable fault becomes a tested kit check.
+  mechanically detectable fault becomes a tested kit check. Every enforced rule has its own switch, on by default, in
+  `page/package.json` under `"altspacevr-kit"`; turn one off only when the creator asks.
 - The creator starts Unity; never launch the interactive editor from a shell (a headless run on a disposable copy is fine).
 - Bake with the creator's yes, once per batch: finish every move first, bake the whole scene, check the bake. Bakery is
   opt-in (`Tools/AltspaceVR-Kit/Lighting`); [light-a-world](../skills/light-a-world/SKILL.md) has the method.
