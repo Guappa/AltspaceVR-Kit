@@ -24,6 +24,10 @@ prefab each, built and uploaded into the user's inventory. They carry no page, s
   memory ([safety levels](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/overview.md)). A version
   over its level's limits shows the next safer one, or a placeholder whose card lists the limits it is over: spawn the
   object at each level in the app and read that card rather than guessing.
+- Every uploaded object can be picked up with nothing added: without a Grababble or Grab Handle it is held anywhere it
+  has a collider, and one with no collider gets a box that is only for grabbing (nothing collides with it). Particles
+  have no collider, so they are never what the hand takes hold of
+  ([inventory objects](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/inventory-objects.md)).
 - An object without its own collider and a non-kinematic Rigidbody stays where it is let go and hangs in the air. Give
   anything that should fall both, with a no-bounce, high-friction physics material.
 - A custom centre of mass does not survive spawning: a deuce that righted itself from every drop in Unity landed on its
