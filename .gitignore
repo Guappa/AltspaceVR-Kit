@@ -13,8 +13,11 @@ CLAUDE.local.md
 *.log
 
 # AI agent tooling and local agent settings
-.claude/
-.codex/
+.claude/*
+.codex/*
+# the kit's own skill hooks, so a session started in a clone of the kit gets the matching skills
+!/.claude/settings.json
+!/.codex/hooks.json
 .gemini/
 .cursor/
 

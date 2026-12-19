@@ -1,7 +1,6 @@
 // Where a session sits against its world, and whether the world's skills and hooks match the installed kit: one check for the start line and the status command.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { consoleStatus } from "../dist/checks/console-audit.js";
 import { agentsWired } from "./hook-agents.mjs";
 import { hookMessages } from "./hook-messages.mjs";
 
@@ -33,6 +32,11 @@ function knownUpdate(root, version) {
 }
 
 const isWorld = (folder) => existsSync(path.join(folder, WORLD_MARK));
+// a clone of the kit's own repository, where a session works on the kit or on a creator's ask with no world yet
+const isKitCheckout = (folder) =>
+  existsSync(path.join(folder, "rules/WORLD.md")) && existsSync(path.join(folder, "skills/asks.json"));
+// the build output exists once the kit is installed; a bare clone of the kit has none, and needs it only inside a world
+const consoleAudit = await import("../dist/checks/console-audit.js").catch(() => null);
 
 // The world a folder belongs to, and whether the folder is that world's root, inside it, or a folder holding worlds.
 export function placeOf(cwd) {
@@ -45,7 +49,7 @@ export function placeOf(cwd) {
         .filter((entry) => entry.isDirectory() && isWorld(path.join(cwd, entry.name)))
         .map((entry) => path.join(cwd, entry.name))
     : [];
-  return { root: null, from: cwd, below };
+  return { root: null, from: cwd, below, kit: isKitCheckout(cwd) };
 }
 
 function syncedVersion(root, home) {
@@ -73,7 +77,12 @@ export function kitStatus(place, version, { hooksOn, sessionAgent = null }) {
     ...(sessionAgent !== null && place.inRoot ? [hookMessages.statusFolderOk()] : []),
   ];
   const latest = knownUpdate(place.root, version);
-  return { problems, facts, console: consoleStatus(place.root), update: latest ? hookMessages.statusUpdate(latest) : null };
+  return {
+    problems,
+    facts,
+    console: consoleAudit?.consoleStatus(place.root) ?? null,
+    update: latest ? hookMessages.statusUpdate(latest) : null,
+  };
 }
 
 // The start line names only what is wrong when anything is; the status command names everything.

@@ -1,6 +1,20 @@
 # AltspaceVR-Kit
 
 <!-- agent-steps -->
+## No world here
+
+When this folder is the kit's own repository (it holds `skills/` and `rules/WORLD.md`) and the creator asks for
+something to build rather than a change to the kit:
+
+1. Before anything else, open every skill whose line in [rules/SKILL-INDEX.md](rules/SKILL-INDEX.md) matches the ask,
+   and follow the core rule in [rules/WORLD.md](rules/WORLD.md). The skills link the SDK's docs on GitHub; read the
+   pages they link, as there is no local copy of the SDK here.
+2. Tell the creator there is no world here, so nothing can be placed in a scene, built or uploaded from this session.
+3. Make what the skills say can be made without Unity (models, page code, graph steps, settings), and write the steps
+   left for Unity in plain words for someone who doesn't code.
+4. Offer to set up a world with them ([onboard-a-new-creator](skills/onboard-a-new-creator/SKILL.md)), so the next
+   session works inside it.
+
 ## If you are an agent given this link
 
 Do these in order, whichever agent you are. Every step is reading files, plus commands where you can run them.

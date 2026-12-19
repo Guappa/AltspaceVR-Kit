@@ -18,6 +18,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ### Changed
 
 - The kit's status line names a newer kit release on every session start and status run until the pin moves, and the status command checks for one too.
+- Inventory objects play a sound when pressed and particles when they hit something from their graph, within the safety-level limits.
 - Skills follow SDK 4.0.47: Gaussian splats ship in the world's bundle through the SDK's component, VFX Graph effects for worlds on PC and Quest 3, and neither on inventory objects.
 - An object reads as glowing on Quest from an emissive material together with an additive gradient quad behind it on a billboard.
 - Attached objects take their look from a graph on the object, with the page sending the data and resending it every few seconds.
@@ -30,6 +31,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Fixed
 
+- A session started in a clone of the kit with no world gets the skill hooks and a first instruction to open the matching skills, so a creator's agent in a project built on the kit reads them before building.
 - A player arriving alone while the host reloads for a new version keeps the running game: the room counts the host's stamp as left behind only past the two-minute resume window, not after a few seconds.
 
 ## [0.68.1] - 2026-12-17

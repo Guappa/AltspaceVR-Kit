@@ -46,7 +46,12 @@ async function sessionStart(input, agent) {
   const hooksOn = place.root ? skillHooksOn(pageRoot(place.root)) : true;
   const update = place.root ? await kitUpdateCheck(place.root, pageRoot(place.root), version) : null;
   const status = statusLine(version, kitStatus(place, version, { hooksOn, sessionAgent: AGENTS[agent].label }));
-  const text = [hookMessages.showStatus(status), restartNote(place, agent), hookMessages.sessionStart(coreRule), update]
+  const text = [
+    hookMessages.showStatus(status),
+    restartNote(place, agent),
+    hookMessages.sessionStart(coreRule, place.kit === true),
+    update,
+  ]
     .filter(Boolean)
     .join("\n\n");
   return addContext("SessionStart", text);
@@ -106,7 +111,7 @@ function userPromptSubmit(input) {
     0,
     MAX_FEATURES,
   );
-  const parts = offers.length > 0 ? [hookMessages.promptFeatures(offers)] : [];
+  const parts = offers.length > 0 ? [hookMessages.promptFeatures(offers, place.kit === true)] : [];
   const toOpen = [];
   let used = parts.join("").length;
   for (const name of skills) {

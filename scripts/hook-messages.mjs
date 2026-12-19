@@ -1,6 +1,7 @@
 // Every sentence the skill hooks and their wiring show an agent or a creator.
 const PREFIX = "AltspaceVR-Kit";
 const RULES_FILE = ".agents/altspacevr-kit/RULES.md";
+const KIT_RULES_FILES = "rules/WORLD.md and rules/SKILL-INDEX.md";
 const OFF_SETTING = '"altspacevr-kit": { "skillHooks": false } in page/package.json';
 
 const restartCommands = (world) => `cd "${world}" && claude (Claude Code) or cd "${world}" && codex (Codex)`;
@@ -11,8 +12,8 @@ const unityStep = (unity) =>
 const listed = (entries) => entries.map(({ name, file }) => `- ${name}: ${file}`).join("\n");
 
 export const hookMessages = {
-  sessionStart: (coreRule) =>
-    `${PREFIX}: ${coreRule} The world rules, the kit feature catalogue and the skill index are in ${RULES_FILE}.`,
+  sessionStart: (coreRule, inKit) =>
+    `${PREFIX}: ${coreRule} The world rules, the kit feature catalogue and the skill index are in ${inKit ? KIT_RULES_FILES : RULES_FILE}.`,
 
   inWorldFolder: (world, command) =>
     `${PREFIX}: this session started in ${world.from}, inside the world at ${world.root}, so the world's skills, rules ` +
@@ -30,8 +31,8 @@ export const hookMessages = {
 
   promptInline: (name, file, body) => `--- ${name} (${file}), already here; no need to open it ---\n${body.trim()}`,
 
-  promptFeatures: (offers) =>
-    `${PREFIX}: use the kit's solution by default, following the core rule in ${RULES_FILE}. Tell the creator ` +
+  promptFeatures: (offers, inKit) =>
+    `${PREFIX}: use the kit's solution by default, following the core rule in ${inKit ? "rules/WORLD.md" : RULES_FILE}. Tell the creator ` +
     "which feature and skill you are using and how it works, then use it. Where it falls short, build on it or around it " +
     "in the world, and offer a GitHub issue naming the missing capability and generic use case, with no personal or " +
     "world-specific details. Bypass a fitting kit solution only when the creator explicitly asks. " +
@@ -52,9 +53,11 @@ export const hookMessages = {
   showStatus: (line) => `Show the creator this line at the start of your first reply, as it is: ${line}`,
 
   statusNoWorld: (place) =>
-    place.below.length > 0
-      ? `session started outside the world folder: restart in ${place.below.join(" or ")}`
-      : `no world here: ${place.from} is not a folder the kit has synced into; run npx --no altspacevr-kit-skills in the world's page/`,
+    place.kit
+      ? 'the kit\'s own repository, no world here: follow "No world here" in AGENTS.md before anything else'
+      : place.below.length > 0
+        ? `session started outside the world folder: restart in ${place.below.join(" or ")}`
+        : `no world here: ${place.from} is not a folder the kit has synced into; run npx --no altspacevr-kit-skills in the world's page/`,
 
   statusNotSynced: (home) => `skills not synced into ${home}: run npx --no altspacevr-kit-skills in page/`,
 
