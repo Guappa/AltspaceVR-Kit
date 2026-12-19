@@ -6,6 +6,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.69.0] - 2026-12-19
+
 ### Added
 
 - A configurable streamed music player with ordered or shuffled playlists, one or two native decks, graph fades, volume and failure recovery.
