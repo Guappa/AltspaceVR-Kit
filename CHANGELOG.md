@@ -6,6 +6,11 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Changed
+
+- Inventory objects react to a pickup through a holder watch every copy hears and to a knock from their own motion, since a click and On Collision Enter never reach them in the app; sound fades to zero at its max distance, and Safe copies stay silent.
+- Agents driving Unity keep a Play test running in the background and test a code-built graph in the app.
+
 ## [0.70.0] - 2026-12-19
 
 ### Added

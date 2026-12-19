@@ -63,23 +63,32 @@ prefab each, built and uploaded into the user's inventory. They carry no page, s
   on a timer rather than once, since a device may not have loaded the other yet, and check a value or position before
   trusting it: anyone can give their object the same tag. Linking takes scripts, so it lives in the Balanced and Full
   Trust versions, and Play mode links nothing: test it in the app.
-- Sound and particles that run on their own (rain, a purr, a thunder clap with each flash) need no script, so they work
-  at every safety level: a looping AudioSource or ParticleSystem with Play On Awake on a part that is always on, and a
-  one-off on a part the Animator switches on at its frame (above). A custom rolloff curve on the AudioSource sets how
-  far it carries, within the 20 m an object's 3D audio reaches; at most 4 AudioSources per object, heard through each
-  player's Inventory Volume ([inventory objects](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/inventory-objects.md)).
-- A reaction to the player (a sound when pressed, particles when it hits something) needs the object's one graph, the
-  Script Machine on the prefab's root: **On Grab** (or the Held Events' button nodes while it is held) calls the
-  AudioSource's `PlayOneShot`, and **On Collision Enter** plays or emits a ParticleSystem, with a short cooldown so a
-  resting object doesn't fire every frame
-  ([what content may use](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/what-content-may-use.md)).
-  A click reaches only colliders on the UI or Menu layer, and an inventory object's layers are cleared when it spawns,
-  so press means grab or a held button here, never **On Click**
-  ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md),
-  [inventory objects](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/inventory-objects.md)).
-  Other players' copies run these nodes only at Balanced and Full Trust, and scripts in objects are not switched on
-  for everyone yet. *Needs an app test:* until they are, the reaction is tested on your own copy, and the Safe version
-  stays silent.
+- Sound and particles that run on their own (rain, a purr, a thunder clap with each flash) need no script: a looping
+  AudioSource or ParticleSystem with Play On Awake on a part that is always on, and a one-off on a part the Animator
+  switches on at its frame (above). Other players' Safe copies keep no sound or particles at all, and Balanced copies
+  have their own limits on audio sources and particles
+  ([inventory objects](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/inventory-objects.md),
+  [safety levels](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/overview.md)).
+- Give an object's AudioSource a custom rolloff curve that reaches zero at its max distance, so the sound stops where
+  the object's reach ends; a small hand-held item carries well at full volume within about 0.3 m, silent by about
+  4 m (measured in the app).
+- A reaction to the player (a sound when it is picked up, a sound and particles when it is knocked) is the object's one
+  graph, the Script Machine on the prefab's root, and each copy runs its graph on its own:
+  - A pickup: **On Grab** needs the SDK's BS Held Events on the object and fires only on the grabbing player's copy. For
+    the whole room to hear it, the owner's copy watches the holder each frame (the holder is the same on every device)
+    and, on a new pickup, sets a synced value every copy plays from
+    ([inventory objects](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/inventory-objects.md),
+    [VR interaction](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/vr-interaction.md)).
+  - A press: a click reaches only colliders on the UI or Menu layer, and an object's layers are cleared when it spawns,
+    so **On Click** never fires on an item ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)).
+    A desktop player sets it off by grabbing it with the grab key; a VR player can point and pull the trigger from a
+    distance, which is a grab too. A BS Grab Handle needs its collider on its own object.
+  - A knock: **On Collision Enter** never reaches an object's graph in the app, and the app replaces the Rigidbody on
+    spawn, so a saved reference to it is empty. The owner's copy finds a knock from its own motion each physics step,
+    with speed worked out from its position: moving at about 0.5 m/s or more and losing about 40 % of that speed in one
+    step is a knock (measured in the app), with a short cooldown, sent to every copy as above.
+  - Graph reactions run on other players' copies only at Balanced and Full Trust, and scripts in objects are not
+    switched on for everyone yet; the Safe version stays silent.
 - An object carries Particle Systems, never a VFX Graph effect or a Gaussian splat: those are for worlds only
   ([what content may use](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/what-content-may-use.md)).
 - An upload never changes: rebuilding asks Replace mine (frees the old one's storage) or Keep both. Keep `ProjectSettings/BSInventoryObjects.json` (which prefab is which object) in git.

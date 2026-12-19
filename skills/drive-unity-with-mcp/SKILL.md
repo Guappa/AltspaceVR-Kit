@@ -129,6 +129,11 @@ no progress bar, so a stuck call looks like a quiet editor.
 - **Build checklist from code** ([publish-a-world](../publish-a-world/SKILL.md) links the SDK checklist): run it after any scene
   change instead of waiting for the Builder.
 - **Edit the scene only outside Play mode**: changes made while playing are thrown away on stop.
+- **A Play test an agent drives stalls while the editor is in the background** (the creator is in another window), so
+  set `Application.runInBackground = true` before entering Play mode, and put it back after.
+- **A graph built from code passes the editor's checks yet can still fail in the app**: the editor doesn't check that
+  every node and event the graph uses runs on the object it ships on, so test a code-built graph in the app before
+  calling it done.
 - **Revert what the open editor has loaded only through the editor, or with it closed**: a `git checkout` of the occlusion
   data, a scene or imported assets makes Unity reload them on its next refresh, mid-frame, and occlusion data swapped
   under a drawing Scene view crashes the editor natively (the crash log's stack: `StackAllocator::TryDeallocate` under
