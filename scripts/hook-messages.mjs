@@ -67,6 +67,8 @@ export const hookMessages = {
 
   statusSkills: (kit) => `skills synced from kit ${kit}`,
 
+  statusUpdate: (latest) => `kit update available: v${latest}; ask the agent to update the kit`,
+
   statusHooks: (on, wired, sessionAgent) => {
     if (!on) return "hooks off (skillHooks: false in page/package.json)";
     if (wired.length === 0) return "hooks on but not wired";

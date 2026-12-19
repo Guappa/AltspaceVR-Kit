@@ -17,6 +17,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Changed
 
+- The kit's status line names a newer kit release on every session start and status run until the pin moves, and the status command checks for one too.
 - An object reads as glowing on Quest from an emissive material together with an additive gradient quad behind it on a billboard.
 - Attached objects take their look from a graph on the object, with the page sending the data and resending it every few seconds.
 - Saves stay valid across a rule change for a transition period, a device copy backs the server up on rejoin, and each board labels what it counts and serves all its views from one snapshot.

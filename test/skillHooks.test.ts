@@ -454,7 +454,9 @@ describe("the kit update check at session start", () => {
     assert.ok(!text.includes(`## [${kitVersion}]`));
     assert.match(text, /\*\*Breaking:\*\* `wireThing` takes `bodies`\.\n {2}To migrate: pass the bodies\./);
     assert.ok(text.includes(`npm install git+https://github.com/example/AltspaceVR-Kit.git#v${later[2]}`));
-    assert.doesNotMatch(start(root, preload), /kit update/);
+    const nextStart = start(root, preload);
+    assert.doesNotMatch(nextStart, /a kit update is out/);
+    assert.ok(nextStart.includes(`kit update available: v${later[2]}`), "the status line keeps naming the release");
 
     const cache = path.join(root, ".agents/altspacevr-kit/update-check.json");
     fs.writeFileSync(cache, JSON.stringify({ checkedAt: Date.now() - 25 * 60 * 60 * 1000 }));

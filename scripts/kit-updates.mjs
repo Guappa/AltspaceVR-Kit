@@ -2,10 +2,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { hookMessages } from "./hook-messages.mjs";
-import { UNITY_PACKAGE } from "./kit-status.mjs";
+import { laterRelease, UNITY_PACKAGE, UPDATE_CACHE } from "./kit-status.mjs";
 import { leavesWorld } from "./world-links.mjs";
 
-const CACHE_FILE = ".agents/altspacevr-kit/update-check.json";
 const CHECK_EVERY_MS = 24 * 60 * 60 * 1000;
 // a session start waits on these, so a slow or absent network costs seconds at most, once a day
 const FETCH_TIMEOUT_MS = 3000;
@@ -14,13 +13,6 @@ const RELEASE_TAG = /^v(\d+)\.(\d+)\.(\d+)$/;
 const RELEASE_HEADING = /^## \[(\d+\.\d+\.\d+)\]/;
 // past this the releases are handed over as headings and breaking entries, so the session's context stays small
 const RANGE_CHARS = 5000;
-
-const versionParts = (version) => version.split(".").map(Number);
-const newer = (left, right) => {
-  const [leftParts, rightParts] = [versionParts(left), versionParts(right)];
-  for (let index = 0; index < 3; index++) if (leftParts[index] !== rightParts[index]) return leftParts[index] > rightParts[index];
-  return false;
-};
 
 async function fetched(url) {
   const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
@@ -34,7 +26,7 @@ async function latestRelease(owner, repo) {
     .map((tag) => RELEASE_TAG.exec(tag.name))
     .filter(Boolean)
     .map((match) => match.slice(1).join("."))
-    .reduce((best, version) => (best === null || newer(version, best) ? version : best), null);
+    .reduce((best, version) => (best === null || laterRelease(version, best) ? version : best), null);
 }
 
 // The releases after the installed one up to the latest; a long range keeps only headings and breaking entries with their migrations.
@@ -44,7 +36,7 @@ function changesBetween(changelog, installed, latest) {
   for (const line of changelog.replace(/\r\n/g, "\n").split("\n")) {
     if (line.startsWith("## ")) {
       const version = RELEASE_HEADING.exec(line)?.[1];
-      current = version && newer(version, installed) && !newer(version, latest) ? { version, lines: [line] } : null;
+      current = version && laterRelease(version, installed) && !laterRelease(version, latest) ? { version, lines: [line] } : null;
       if (current) releases.push(current);
     } else if (current) current.lines.push(line);
   }
@@ -76,37 +68,41 @@ function unityBump(world, latest) {
 
 async function updateNote(world, pin, installed) {
   const [, owner, repo] = GITHUB_PIN.exec(pin) ?? [];
-  if (!owner) return null;
+  if (!owner) return { latest: null, note: null };
   const latest = await latestRelease(owner, repo);
-  if (!latest || !newer(latest, installed)) return null;
+  if (!latest || !laterRelease(latest, installed)) return { latest: null, note: null };
   const changelog = await (await fetched(`https://raw.githubusercontent.com/${owner}/${repo}/v${latest}/CHANGELOG.md`)).text();
   const bump = `npm install ${pin.replace(/#.*$/, "")}#v${latest}`;
   const unity = unityBump(world, latest);
   const { text: changes, shortened } = changesBetween(changelog, installed, latest);
   const fullChanges = shortened ? `https://github.com/${owner}/${repo}/blob/v${latest}/CHANGELOG.md` : null;
-  return hookMessages.kitUpdate({ installed, latest, bump, unity, changes, fullChanges });
+  return { latest, note: hookMessages.kitUpdate({ installed, latest, bump, unity, changes, fullChanges }) };
 }
 
 // Offline, rate-limited or any other failure says nothing; the next check is a day later either way.
 export async function kitUpdateCheck(world, page, installed, now = Date.now()) {
-  const cacheFile = path.join(world, CACHE_FILE);
+  const cacheFile = path.join(world, UPDATE_CACHE);
+  let cached = null;
   try {
-    if (existsSync(cacheFile) && now - JSON.parse(readFileSync(cacheFile, "utf8")).checkedAt < CHECK_EVERY_MS) return null;
+    cached = existsSync(cacheFile) ? JSON.parse(readFileSync(cacheFile, "utf8")) : null;
   } catch {
     // an unreadable cache is checked again, as if there were none
   }
-  let note = null;
+  if (cached && now - cached.checkedAt < CHECK_EVERY_MS) return null;
+  // a failed check keeps the release an earlier one found, so the status line goes on naming it
+  let found = { latest: cached?.latest ?? null, note: null };
   try {
     const pin = JSON.parse(readFileSync(path.join(page, "package.json"), "utf8")).dependencies?.["altspacevr-kit"];
-    if (typeof pin === "string") note = await updateNote(world, pin, installed);
+    if (typeof pin === "string") found = await updateNote(world, pin, installed);
   } catch {
-    note = null;
+    // offline or rate-limited: the found release stays as it was
   }
+  const { latest, note } = found;
   try {
     // a cache linked out of the world would have every session start write over whatever it points at
     if (leavesWorld(world, cacheFile)) return note;
     mkdirSync(path.dirname(cacheFile), { recursive: true });
-    writeFileSync(cacheFile, `${JSON.stringify({ checkedAt: now, installed })}\n`);
+    writeFileSync(cacheFile, `${JSON.stringify({ checkedAt: now, installed, latest })}\n`);
   } catch {
     // a cache that can't be written only means the next session checks again
   }

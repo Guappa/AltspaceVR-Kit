@@ -11,6 +11,7 @@ import { hookMessages } from "./hook-messages.mjs";
 import { kitStatus, placeOf, SKILL_HOMES, SKILLS_MANIFEST as MANIFEST, statusReport, UNITY_PACKAGE } from "./kit-status.mjs";
 import { kitVersion, pageRoot, runHook, skillHooksOn } from "./skill-hooks.mjs";
 import { leavesWorld } from "./world-links.mjs";
+import { kitUpdateCheck } from "./kit-updates.mjs";
 
 const kitScript = fileURLToPath(import.meta.url);
 const kitRoot = path.join(path.dirname(kitScript), "..");
@@ -291,15 +292,16 @@ function syncWorld(root, names, version) {
   console.log(hookMessages.restart(root));
 }
 
-function printStatus(root) {
+async function printStatus(root) {
   const version = kitVersion();
+  await kitUpdateCheck(root, pageRoot(root), version);
   const status = kitStatus(placeOf(root), version, { hooksOn: skillHooksOn(pageRoot(root)) });
   console.log(statusReport(version, status));
   if (status.problems.length > 0) process.exit(1);
 }
 
 if (process.argv[2] === "hook") process.stdout.write(await runHook(process.argv[3], readFileSync(0, "utf8")));
-else if (process.argv[2] === "status") printStatus(worldRoot());
+else if (process.argv[2] === "status") await printStatus(worldRoot());
 else {
   const names = readdirSync(kitSkills, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())

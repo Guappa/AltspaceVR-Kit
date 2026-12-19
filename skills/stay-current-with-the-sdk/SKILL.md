@@ -44,6 +44,8 @@ metadata:
   `page/`: `npm install` with the pin moved to the new tag; where the world has the Unity tools, the
   `com.altspacevr-kit.creator-tools` git URL in `Packages/manifest.json` moved to the same `#vX.Y.Z`; then
   `npx --no altspacevr-kit-skills` in `page/`, the world's checks, and a fresh session in the world root so the new
-  skills and hooks load. An offline or failed check stays silent until the next day.
+  skills and hooks load. The status line then names the newer release on every session start and status run until
+  the pin moves, so an agent without hooks sees it through `npx --no altspacevr-kit-skills status`. An offline or
+  failed check keeps the release an earlier check found and tries again the next day.
 - This is the creator's kit, not the players' world: `versionBoard` and `watchForUpdates`
   ([publish-a-world](../publish-a-world/SKILL.md)) tell players in the room that a newer build of the world is up.

@@ -44,8 +44,8 @@ async function sessionStart(input, agent) {
   const coreRule = CORE_RULE.exec(rules)?.[1]?.replace(/\s+/g, " ").trim() ?? "";
   const version = kitVersion();
   const hooksOn = place.root ? skillHooksOn(pageRoot(place.root)) : true;
-  const status = statusLine(version, kitStatus(place, version, { hooksOn, sessionAgent: AGENTS[agent].label }));
   const update = place.root ? await kitUpdateCheck(place.root, pageRoot(place.root), version) : null;
+  const status = statusLine(version, kitStatus(place, version, { hooksOn, sessionAgent: AGENTS[agent].label }));
   const text = [hookMessages.showStatus(status), restartNote(place, agent), hookMessages.sessionStart(coreRule), update]
     .filter(Boolean)
     .join("\n\n");
