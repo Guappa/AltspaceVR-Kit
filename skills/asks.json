@@ -168,6 +168,8 @@
     { "ask": "the agent can't reach Blender" }
   ],
   "share-state-and-sessions": [
+    { "ask": "players lose progress after a balance change" },
+    { "ask": "the leaderboard views show different numbers" },
     { "ask": "show a menu only to the owner", "feature": "wireVisibility" },
     { "ask": "an admin-only menu", "feature": "wireVisibility" },
     { "ask": "my admin panel shows to everyone", "feature": "wireVisibility" },
@@ -220,6 +222,7 @@
     { "ask": "the FBX comes into Unity at the wrong scale" }
   ],
   "write-the-page-script": [
+    { "ask": "the page can't change an object attached to a player" },
     { "ask": "a nameplate that resizes to its text" },
     { "ask": "a timed event everyone sees", "feature": "runSharedEvent" },
     { "ask": "a countdown that starts at the same time for everyone", "feature": "timesSharedEvent" },

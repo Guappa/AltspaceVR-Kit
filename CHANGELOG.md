@@ -18,6 +18,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ### Changed
 
 - Inventory objects play a sound when pressed and particles when they hit something from their graph, within the safety-level limits.
+- Skills follow SDK 4.0.47: Gaussian splats ship in the world's bundle through the SDK's component, VFX Graph effects for worlds on PC and Quest 3, and neither on inventory objects.
+- An object reads as glowing on Quest from an emissive material together with an additive gradient quad behind it on a billboard.
+- Attached objects take their look from a graph on the object, with the page sending the data and resending it every few seconds.
+- Saves stay valid across a rule change for a transition period, a device copy backs the server up on rejoin, and each board labels what it counts and serves all its views from one snapshot.
 - Environment presets carry world-defined season and weather labels, with current-state subscriptions and filtered change events for dependent systems and late joiners.
 - Local-player helpers support cancellable multiplayer readiness and rejection of stale session records.
 - Page boards include accessible range sliders and play, pause, next and previous transport buttons.
