@@ -114,6 +114,8 @@ const ASKS: { prompt: string; feature: string | null; skill: string }[] = [
   { prompt: "show big numbers like a billion coins", feature: "formatBigNumber", skill: "write-the-page-script" },
   { prompt: "make the floor icy so players slide", feature: null, skill: "configure-world-settings" },
   { prompt: "add seats players can sit on", feature: null, skill: "make-grabbables-and-seats" },
+  { prompt: "an inventory item that makes a sound when pressed", feature: null, skill: "build-inventory-objects" },
+  { prompt: "particles when my inventory item hits something", feature: null, skill: "build-inventory-objects" },
   { prompt: "my generator overwrote my change", feature: null, skill: "generate-geometry" },
   { prompt: "the generator undid my edit", feature: null, skill: "generate-geometry" },
   { prompt: "stop the generator replacing hand edits", feature: null, skill: "generate-geometry" },

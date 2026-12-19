@@ -1,6 +1,6 @@
 ---
 name: build-inventory-objects
-description: "Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation, see-through bodies, and objects that find and read each other (link tags)."
+description: "Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation, a sound when it's pressed and particles when it hits something, see-through bodies, and objects that find and read each other (link tags)."
 metadata:
   category: "models"
   sdk-checked: "4.0.46"
@@ -57,6 +57,18 @@ prefab each, built and uploaded into the user's inventory. They carry no page, s
   on a timer rather than once, since a device may not have loaded the other yet, and check a value or position before
   trusting it: anyone can give their object the same tag. Linking takes scripts, so it lives in the Balanced and Full
   Trust versions, and Play mode links nothing: test it in the app.
+- Sound and particles that run on their own (rain, a purr, a thunder clap with each flash) need no script, so they work
+  at every safety level: a looping AudioSource or ParticleSystem with Play On Awake on a part that is always on, and a
+  one-off on a part the Animator switches on at its frame (above). A custom rolloff curve on the AudioSource sets how
+  far it carries, within the 20 m an object's 3D audio reaches; at most 4 AudioSources per object, heard through each
+  player's Inventory Volume ([inventory objects](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/inventory-objects.md)).
+- A reaction to the player (a sound when pressed, particles when it hits something) needs the object's one graph, the
+  Script Machine on the prefab's root: **On Click** or **On Grab** calls the AudioSource's `PlayOneShot`, and **On
+  Collision Enter** plays or emits a ParticleSystem, with a short cooldown so a resting object doesn't fire every frame
+  ([what content may use](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/what-content-may-use.md)).
+  Other players' copies run these nodes only at Balanced and Full Trust, and scripts in objects are not switched on
+  for everyone yet. *Needs an app test:* until they are, the reaction is tested on your own copy, and the Safe version
+  stays silent.
 - An upload never changes: rebuilding asks Replace mine (frees the old one's storage) or Keep both. Keep `ProjectSettings/BSInventoryObjects.json` (which prefab is which object) in git.
 
 ## SDK docs

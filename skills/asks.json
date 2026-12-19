@@ -37,6 +37,8 @@
     { "ask": "waves of enemies without the frame rate dropping" }
   ],
   "build-inventory-objects": [
+    { "ask": "an inventory item that makes a sound when pressed" },
+    { "ask": "particles when my inventory item hits something" },
     { "ask": "an item players keep in their inventory" },
     { "ask": "two inventory objects that find each other" }
   ],
