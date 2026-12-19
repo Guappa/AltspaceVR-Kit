@@ -3,8 +3,8 @@ name: build-inventory-objects
 description: "Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation, see-through bodies, and objects that find and read each other (link tags)."
 metadata:
   category: "models"
-  sdk-checked: "4.0.46"
-  sdk-checked-on: "2026-12-14"
+  sdk-checked: "4.0.47"
+  sdk-checked-on: "2026-12-19"
 ---
 
 # Build inventory objects
@@ -57,6 +57,8 @@ prefab each, built and uploaded into the user's inventory. They carry no page, s
   on a timer rather than once, since a device may not have loaded the other yet, and check a value or position before
   trusting it: anyone can give their object the same tag. Linking takes scripts, so it lives in the Balanced and Full
   Trust versions, and Play mode links nothing: test it in the app.
+- An object carries Particle Systems, never a VFX Graph effect or a Gaussian splat: those are for worlds only
+  ([what content may use](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/what-content-may-use.md)).
 - An upload never changes: rebuilding asks Replace mine (frees the old one's storage) or Keep both. Keep `ProjectSettings/BSInventoryObjects.json` (which prefab is which object) in git.
 
 ## SDK docs
