@@ -63,9 +63,14 @@ prefab each, built and uploaded into the user's inventory. They carry no page, s
   far it carries, within the 20 m an object's 3D audio reaches; at most 4 AudioSources per object, heard through each
   player's Inventory Volume ([inventory objects](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/inventory-objects.md)).
 - A reaction to the player (a sound when pressed, particles when it hits something) needs the object's one graph, the
-  Script Machine on the prefab's root: **On Click** or **On Grab** calls the AudioSource's `PlayOneShot`, and **On
-  Collision Enter** plays or emits a ParticleSystem, with a short cooldown so a resting object doesn't fire every frame
+  Script Machine on the prefab's root: **On Grab** (or the Held Events' button nodes while it is held) calls the
+  AudioSource's `PlayOneShot`, and **On Collision Enter** plays or emits a ParticleSystem, with a short cooldown so a
+  resting object doesn't fire every frame
   ([what content may use](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/what-content-may-use.md)).
+  A click reaches only colliders on the UI or Menu layer, and an inventory object's layers are cleared when it spawns,
+  so press means grab or a held button here, never **On Click**
+  ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md),
+  [inventory objects](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/inventory-objects.md)).
   Other players' copies run these nodes only at Balanced and Full Trust, and scripts in objects are not switched on
   for everyone yet. *Needs an app test:* until they are, the reaction is tested on your own copy, and the Safe version
   stays silent.
