@@ -117,9 +117,18 @@ prefab each, built and uploaded into the user's inventory. They carry no page, s
     jump set the shake off and a real hand shake didn't. Work out the speed from the distance moved that frame, capped
     so a teleport isn't a shake, then how fast that speed changes, capped so the jolt of a pickup stays under the line,
     and smooth it (a lerp of about 0.15 a frame). A smoothed change above about 18 is a deliberate shake, where a hand
-    shaking about 10 cm three times a second averages about 23 (measured on SDK 4.0.47). Count it only while **Is Held
-    By Me**, give it a cooldown as long as what it shows stays up, so each message is read before the next, and offer a
-    button as well (**On Primary Down**) for players who can't shake.
+    shaking about 10 cm three times a second averages about 23 (measured on SDK 4.0.47). Run the detection on the
+    owner's copy (**Is Owner**) whenever anyone holds the item: it follows the holder's hand on every screen, so the
+    owner's copy sees another player's shake and shares what it shows with everyone, while the holder's own copy only
+    gives its own player feedback (a haptic buzz), so nobody gets two different results. Give it a cooldown as long as
+    what it shows stays up, so each message is read before the next, and offer a button as well (**On Primary Down**)
+    for players who can't shake.
+  - The owner's copy sees a remote holder's hand through the network, slightly smoothed, so a gentle shake can fall
+    under the line there; a shake seen from a remote holder takes a lower threshold. *Needs an app test:* the right
+    value for it.
+  - The owner's copy never sees another player's button presses, so a button (On Primary Down, a trigger) reaches the
+    room only when the owner holds the item; anything everyone should see from another holder needs a trigger the
+    owner's copy can see, such as the item's motion.
   - In the editor's Play mode nothing tells **Is Held By Me** or **Holder Pose** about a grab, so they read false and
     zero there whatever happens; to test a held reaction in Play mode, also keep a graph variable that **On Grab** and
     **On Release** set, and test the head-relative motion in the app.
@@ -132,8 +141,8 @@ prefab each, built and uploaded into the user's inventory. They carry no page, s
     row does nothing.
   - Let one value drive everything one event does (the message, its particles, its sound): with a second key for the
     sound, set in the same flow, the sound never played in Play mode (measured on SDK 4.0.47).
-  - Only the owner's copy sets values. When another player holds the object and shakes it, their copy can't share
-    what it picked, so it shows its pick on its own copy and the room sees only what the owner's copy does.
+  - Only the owner's copy sets values, so the owner's copy makes every choice the room sees, also for something
+    another player did to the item (above); another holder's copy never picks a result of its own.
 - One particle system can serve both everyday motion and a burst, which matters where other players' copies keep only
   one ([safety levels](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/overview.md)): in the same flow, set the burst's start speed multiplier and shape (position,
   radius), **Emit** the burst, then set them back, so the steady emission carries on unchanged. A Limit Velocity

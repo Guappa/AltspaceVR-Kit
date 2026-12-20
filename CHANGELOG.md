@@ -6,6 +6,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Changed
+
+- An inventory item's shake is detected on the owner's copy whenever anyone holds it, so another holder's shake is shared with the room; remote shakes take a lower threshold, and another holder's button presses stay invisible to the owner's copy.
+
 ## [0.71.0] - 2026-12-20
 
 ### Added
