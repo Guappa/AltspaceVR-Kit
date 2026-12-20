@@ -6,6 +6,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- `make-a-landing-page`, a skill for the page a world's link shows in a browser: hidden inside the app, link previews, a header music player and a picture gallery.
+
 ### Changed
 
 - Inventory objects react to a pickup through a holder watch every copy hears and to a knock from their own motion, since a click and On Collision Enter never reach them in the app; sound fades to zero at its max distance, and Safe copies stay silent.

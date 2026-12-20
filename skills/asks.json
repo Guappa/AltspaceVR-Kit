@@ -257,5 +257,9 @@
     { "ask": "accessible page sliders", "feature": "pageSlider" },
     { "ask": "playback transport controls with play pause next previous", "feature": "pageTransport" },
     { "ask": "buffer trigger-zone reports until the page listens", "feature": "zoneReports" }
+  ],
+  "make-a-landing-page": [
+    { "ask": "a landing page when someone opens the world link in a browser" },
+    { "ask": "a link preview card for the world on Discord" }
   ]
 }

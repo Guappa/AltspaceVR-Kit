@@ -81,6 +81,10 @@
       "description": "Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes, light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects or an object that glows itself (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also shadows that don't match their objects or stay where something used to stand, probe layout, light leaks, checking a bake, albedo ranges, flicker or strobe limits for comfort, and patchy shading after taking an object out of the bake."
     },
     {
+      "name": "make-a-landing-page",
+      "description": "Use when a world's page address should show a landing page in an ordinary browser (a website for the world, what people see when they open its link): a page hidden inside the app so the world's boards are untouched, link previews for Discord and search, a header player for the page's tracks with play, pause, next and mute, and a picture gallery with a lightbox."
+    },
+    {
       "name": "make-doors-and-lifts",
       "description": "Use when adding doors players open, lifts and elevators that carry them between floors, or rides and shows everyone sees at the same moment (a tour past scenery, a sky show), including a ride that stays comfortable (constant speed, a cage, a fade for long drops, the world moving past a rider who stands still)."
     },
@@ -1019,6 +1023,14 @@
       "skill": "write-the-page-script",
       "feature": "zoneReports",
       "entry": "altspacevr-kit/sdk"
+    },
+    {
+      "ask": "a landing page when someone opens the world link in a browser",
+      "skill": "make-a-landing-page"
+    },
+    {
+      "ask": "a link preview card for the world on Discord",
+      "skill": "make-a-landing-page"
     }
   ]
 }
