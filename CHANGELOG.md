@@ -14,6 +14,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 - Sound guidance covers an audio visualiser: a graph reads the spectrum, drives one object per band and avoids the overlay and empty-input sum traps.
 - Inventory objects react to a pickup through a holder watch every copy hears and to a knock from their own motion, since a click and On Collision Enter never reach them in the app; sound fades to zero at its max distance, and Safe copies stay silent.
+- Inventory objects learned from a snow globe: a shake read relative to the holder's head, synced-value traps (the same value never fires, one value per event, only the owner sets), one particle system for steady snow and a burst, snow that falls through water and stays in the glass, and lights tiny enough for a hand-sized body. Code-built meshes normalise small normals by hand, code-built graphs feed constants from Invoke nodes, an editor without MCP renders previews from a request file, and a side grip wraps a round base.
 - Agents driving Unity keep a Play test running in the background and test a code-built graph in the app.
 
 ## [0.70.0] - 2026-12-19

@@ -134,6 +134,17 @@ no progress bar, so a stuck call looks like a quiet editor.
 - **A graph built from code passes the editor's checks yet can still fail in the app**: the editor doesn't check that
   every node and event the graph uses runs on the object it ships on, so test a code-built graph in the app before
   calling it done.
+- **A graph built from code loses some constants when it loads**: a multi-input node (Create List, Merge Lists,
+  Minimum) holds ten inputs at the most, and more throw an index error at build, so split long lists and merge them.
+  Its ports, and any port Visual Scripting defines without a default (Set Variable's input, a comparison's first
+  input), lose a default set from code when the graph is loaded, so the node throws a missing-input error every frame
+  or a list silently holds nulls. Feed those constants from an Invoke node (`Mathf.Min(x, cap)`,
+  `String.Concat(text, "")`), whose parameters keep their defaults; ports the SDK's own nodes define keep theirs.
+- **No MCP? Let the editor run what you write**: an `[InitializeOnLoad]` builder that rebuilds its prefab when its
+  version number goes up runs on the next compile, and an editor script that polls for a request file (every few
+  seconds, no focus needed) can refresh the asset database and render the prefab with `PreviewRenderUtility` to PNGs
+  plus a short report, so an agent checks a change without the creator. Never let anything throw between
+  `BeginStaticPreview` and `EndStaticPreview`: an exception there crashed the editor.
 - **Revert what the open editor has loaded only through the editor, or with it closed**: a `git checkout` of the occlusion
   data, a scene or imported assets makes Unity reload them on its next refresh, mid-frame, and occlusion data swapped
   under a drawing Scene view crashes the editor natively (the crash log's stack: `StackAllocator::TryDeallocate` under

@@ -63,6 +63,10 @@ metadata:
   along the line the hand points (a pistol grip's barrel, 20° below the fingers), not along its shaft. Check every grip
   before uploading by rendering the posed hand (`BSGripHologram`'s internal `Fit` and `Matrix`, by reflection) with the
   object, the hand level, from the fingers' side; from behind the handle a flat hand looks closed.
+- A round body held from the side (a snow globe's base) puts the palm on its side with the thumb up and the fingers
+  wrapping round toward the back, so what's on its front faces the holder. The SDK's fit sank the fingers into a
+  base about 10 cm across; about 0.13 to 0.15 at each joint follows its surface, with the last two fingers tucked
+  under. Check it from behind, on the hand's side, where a finger inside the base shows.
 - Copies pile up where players drop them: the spawner's Synced Object `resetAfterSeconds` removes a copy that long after
   nobody holds it (a spawner's copies are removed, not put back).
 - The page can't find a spawned copy or hear its held input, but a Script Machine on the spawner goes with every copy, and

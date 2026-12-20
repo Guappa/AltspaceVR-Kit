@@ -40,7 +40,8 @@
     { "ask": "an inventory item that makes a sound when pressed" },
     { "ask": "particles when my inventory item hits something" },
     { "ask": "an item players keep in their inventory" },
-    { "ask": "two inventory objects that find each other" }
+    { "ask": "two inventory objects that find each other" },
+    { "ask": "a snow globe that snows when shaken" }
   ],
   "capture-photos-and-recordings": [
     { "ask": "a photo booth" },
