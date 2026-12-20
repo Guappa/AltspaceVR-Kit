@@ -12,6 +12,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Changed
 
+- Sound guidance covers an audio visualiser: a graph reads the spectrum, drives one object per band and avoids the overlay and empty-input sum traps.
 - Inventory objects react to a pickup through a holder watch every copy hears and to a knock from their own motion, since a click and On Collision Enter never reach them in the app; sound fades to zero at its max distance, and Safe copies stay silent.
 - Agents driving Unity keep a Play test running in the background and test a code-built graph in the app.
 

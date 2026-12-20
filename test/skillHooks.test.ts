@@ -115,6 +115,8 @@ const ASKS: { prompt: string; feature: string | null; skill: string }[] = [
   { prompt: "make the floor icy so players slide", feature: null, skill: "configure-world-settings" },
   { prompt: "add seats players can sit on", feature: null, skill: "make-grabbables-and-seats" },
   { prompt: "a landing page when someone opens the world link in a browser", feature: null, skill: "make-a-landing-page" },
+  { prompt: "an equaliser that moves to the music", feature: null, skill: "make-sounds" },
+  { prompt: "a page file 404s once the world is published", feature: null, skill: "start-a-world" },
   { prompt: "an inventory item that makes a sound when pressed", feature: null, skill: "build-inventory-objects" },
   { prompt: "particles when my inventory item hits something", feature: null, skill: "build-inventory-objects" },
   { prompt: "the page can't change an object attached to a player", feature: null, skill: "write-the-page-script" },

@@ -8,7 +8,7 @@ others where they meet. Each link is the skill's file, relative to this one.
 - [drive-unity-with-mcp](../skills/drive-unity-with-mcp/SKILL.md): Use when an agent inspects, edits or tests a Unity project through MCP for Unity or Creator Works MCP: check the project, choose supported tools, recover a pending or timed-out command without running it twice, and keep the editor from hanging: checks that only read, one call at a time, long work time-sliced or headless, batched asset writes, and keeping Editor.log. Also when an MCP call timed out, the editor freezes, a check changes model imports, or GetComponent returns null but AddComponent never runs.
 - [onboard-a-new-creator](../skills/onboard-a-new-creator/SKILL.md): Use first, when someone new to Unity or world building wants to make an Altspace world, or a computer has never built one (set up this computer): what to install and at which versions, starting the first world, connecting the services the creator chooses, and the check that it all works.
 - [set-up-creation-services](../skills/set-up-creation-services/SKILL.md): Use when a creator starts out or a task needs a service the agent can't reach yet: Unity editor control, a Blender MCP server, generated sound (ElevenLabs) or generated 3D models (Tripo). Says what the kit needs from each, where the provider's own setup guide is, and how to check the service answers. Also when the agent can't reach one of them.
-- [start-a-world](../skills/start-a-world/SKILL.md): Use when creating a new Altspace world (an empty world project) or checking the platform's hard limits: Unity version, SDK registry, URP, layers, upload rules, Quest budgets, object-id limits.
+- [start-a-world](../skills/start-a-world/SKILL.md): Use when creating a new Altspace world (an empty world project) or checking the platform's hard limits: Unity version, SDK registry, URP, layers, upload rules, Quest budgets, object-id limits. Also when a page file 404s once the world is published (web files in a subfolder).
 - [stay-current-with-the-sdk](../skills/stay-current-with-the-sdk/SKILL.md): Use at the start of a working session, before a build, or when the user pastes an SDK changelog: read the SDK docs, check for a newer SDK and, on the creator's yes, bump this world's SDK pin.
 
 ### Building the world
@@ -37,7 +37,7 @@ others where they meet. Each link is the skill's file, relative to this one.
 
 ### Sound
 
-- [make-sounds](../skills/make-sounds/SKILL.md): Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas. Also when players hear different random sounds for the same event.
+- [make-sounds](../skills/make-sounds/SKILL.md): Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas; an equaliser or audio visualiser that moves to the music. Also when players hear different random sounds for the same event.
 
 ### Performance
 
@@ -150,6 +150,7 @@ close to a row, open that skill and use that feature before writing the page's o
 | set up this computer to build worlds | [onboard-a-new-creator](../skills/onboard-a-new-creator/SKILL.md) |  |
 | hook up ElevenLabs or Tripo for the agent | [set-up-creation-services](../skills/set-up-creation-services/SKILL.md) |  |
 | the agent can't reach Blender | [set-up-creation-services](../skills/set-up-creation-services/SKILL.md) |  |
+| a page file 404s once the world is published | [start-a-world](../skills/start-a-world/SKILL.md) |  |
 | make a new empty world project | [start-a-world](../skills/start-a-world/SKILL.md) |  |
 | what are the platform's hard limits | [start-a-world](../skills/start-a-world/SKILL.md) |  |
 | is there a newer SDK | [stay-current-with-the-sdk](../skills/stay-current-with-the-sdk/SKILL.md) |  |
@@ -199,6 +200,8 @@ close to a row, open that skill and use that feature before writing the page's o
 | a season and weather changer other systems subscribe to | [switch-the-world-look](../skills/switch-the-world-look/SKILL.md) | `wireEnvironment` (`altspacevr-kit/features`) |
 | season or weather changed events with current state for late joiners | [switch-the-world-look](../skills/switch-the-world-look/SKILL.md) | `wireEnvironment` (`altspacevr-kit/features`) |
 | fireworks for a party | [switch-the-world-look](../skills/switch-the-world-look/SKILL.md) |  |
+| an equaliser that moves to the music | [make-sounds](../skills/make-sounds/SKILL.md) |  |
+| an audio visualiser with bars | [make-sounds](../skills/make-sounds/SKILL.md) |  |
 | add footstep and door sounds | [make-sounds](../skills/make-sounds/SKILL.md) |  |
 | the background music is too loud | [make-sounds](../skills/make-sounds/SKILL.md) |  |
 | players hear different random sounds for the same event | [make-sounds](../skills/make-sounds/SKILL.md) |  |
