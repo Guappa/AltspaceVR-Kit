@@ -41,11 +41,6 @@ each time:
 5. The host or owner leaves while the action is under way.
 6. A player disconnects and reconnects (Leave, then Join).
 
-An inventory item adds one more: two players in the app, one picks it up, moves, shakes and drops it while the other
-watches, and both compare its position, its animation and particles, any text it shows and any browser panel on it
-([build-inventory-objects](../build-inventory-objects/SKILL.md), Everyone sees the same item). Items run only in the
-app, so this case runs there ([test-in-the-app](../test-in-the-app/SKILL.md)).
-
 Leaving here never fires `user-leaving` (the SDK's page lists what differs from the app), so case 5 is tested again in
 the app ([test-in-the-app](../test-in-the-app/SKILL.md)).
 

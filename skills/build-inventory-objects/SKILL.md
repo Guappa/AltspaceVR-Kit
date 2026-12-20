@@ -17,6 +17,8 @@ player's copy only when the creator asks for that.
 - The item itself is shared: once spawned it is there for everyone while the player who spawned it stays, and an item
   attached to its owner shows on them for everyone
   ([inventory objects](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/inventory-objects.md)).
+  Its movement is shared too, like any object in a world: held, thrown or knocked about by physics, every player sees
+  it in the same place (confirmed in the app).
 - Anything a script adds or changes is not: each player's copy runs its own scripts, so text, a colour, a sound,
   particles, a light, an animation state or a web page a graph sets shows only on the copy that ran it. Every such
   change goes through a synced value: the owner's copy decides and sets it, and every copy, the owner's included,
@@ -29,9 +31,8 @@ player's copy only when the creator asks for that.
   copies only at Full Trust.
 - Other players' Safe copies run no scripts, so the item's starting state is what they see and has to look right on
   its own.
-- *Needs an app test:* the docs don't say whether a held or thrown item's movement, its Animator and particle playback,
-  or clicks and scrolling inside a browser panel on it match across players. Check each with two players
-  ([test-multiplayer-locally](../test-multiplayer-locally/SKILL.md)) before relying on it.
+- *Needs an app test:* the docs don't say whether clicks and scrolling inside a browser panel on an item are shared;
+  check with a second player in the app before relying on it.
 
 ## Inventory objects
 

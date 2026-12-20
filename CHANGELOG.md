@@ -12,6 +12,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Changed
 
+- An inventory item's movement (held, thrown, physics) is shared for everyone by the app, so only what a script adds or changes needs a synced value.
 - Inventory items are built shared by default: every change a script makes goes through the owner's synced value, and a two-player app check covers what the SDK docs don't say about movement, animation and browser panels.
 - Sound guidance covers an audio visualiser: a graph reads the spectrum, drives one object per band and avoids the overlay and empty-input sum traps.
 - Inventory objects react to a pickup through a holder watch every copy hears and to a knock from their own motion, since a click and On Collision Enter never reach them in the app; sound fades to zero at its max distance, and Safe copies stay silent.
