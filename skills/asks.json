@@ -106,6 +106,7 @@
     { "ask": "a sky show everyone watches at the same moment", "feature": "runShow" }
   ],
   "make-grabbables-and-seats": [
+    { "ask": "a wall that stops thrown objects but lets players walk through" },
     { "ask": "things players can pick up and throw" },
     { "ask": "seats players sit on" },
     { "ask": "a mount rises every step" },

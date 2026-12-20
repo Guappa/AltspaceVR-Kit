@@ -1,6 +1,6 @@
 ---
 name: make-grabbables-and-seats
-description: "Use when adding objects players pick up and throw, grabbables locked or assigned to one player with grab, release and respawn, seats they sit in, or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph, a steering wheel the rider grabs and turns, and the page rider lock and controls. Also a mount that rises every step, hidden Animators spamming warnings, and vehicles sliding on low-grip surfaces. Asked as: a horse to ride, custom buttons to steer a cart, steer with a wheel."
+description: "Use when adding objects players pick up and throw, a wall that stops thrown objects but not avatars, grabbables locked or assigned to one player with grab, release and respawn, seats they sit in, or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph, a steering wheel the rider grabs and turns, and the page rider lock and controls. Also a mount that rises every step, hidden Animators spamming warnings, and vehicles sliding on low-grip surfaces. Asked as: a horse to ride, custom buttons to steer a cart, steer with a wheel."
 metadata:
   category: "interaction"
   sdk-checked: "4.0.46"
@@ -94,6 +94,21 @@ metadata:
   on the grip see its grab and release, so an aim line switched on and off there shows only to the player holding it. A
   weapon the page aims at its targets is a skinned turret instead
   ([build-game-props-and-effects](../build-game-props-and-effects/SKILL.md), Aimed props).
+
+## A wall that stops objects but not players
+
+No layer stops thrown or held objects while letting the player's body through: every blocking layer stops the body
+too. The body and hands have layers of their own (CharacterColliders and CharacterHandColliders), so a world's graph
+takes them out of the wall's collisions ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)):
+
+- Put the wall's collider on one of the free blocking layers the SDK's [layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)
+  table names, which only this kind of wall uses.
+- A world graph that runs once at start calls `Physics.IgnoreLayerCollision` for that layer against the body layer and
+  against the hand layer. Grabbables, thrown objects and spawned items then hit the wall, and players walk through it.
+  `Physics.IgnoreCollision` does the same for one pair of colliders.
+- The change lasts until the world unloads. It works only in a world's own graph: an inventory item's graph can't call
+  either ([what content may use](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/what-content-may-use.md)).
+- The method is the platform's own answer, given by its developers.
 
 ## Seats
 
