@@ -6,6 +6,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.71.0] - 2026-12-20
+
 ### Added
 
 - `make-a-landing-page`, a skill for the page a world's link shows in a browser: hidden inside the app, link previews, a header music player and a picture gallery.
