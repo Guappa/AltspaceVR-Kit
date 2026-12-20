@@ -94,7 +94,7 @@
     },
     {
       "name": "make-sounds",
-      "description": "Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas. Also when players hear different random sounds for the same event."
+      "description": "Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas; an equaliser or audio visualiser that moves to the music. Also when players hear different random sounds for the same event."
     },
     {
       "name": "measure-performance",
@@ -134,7 +134,7 @@
     },
     {
       "name": "start-a-world",
-      "description": "Use when creating a new Altspace world (an empty world project) or checking the platform's hard limits: Unity version, SDK registry, URP, layers, upload rules, Quest budgets, object-id limits."
+      "description": "Use when creating a new Altspace world (an empty world project) or checking the platform's hard limits: Unity version, SDK registry, URP, layers, upload rules, Quest budgets, object-id limits. Also when a page file 404s once the world is published (web files in a subfolder)."
     },
     {
       "name": "stay-current-with-the-sdk",
@@ -509,6 +509,14 @@
       "entry": "altspacevr-kit/features"
     },
     {
+      "ask": "an equaliser that moves to the music",
+      "skill": "make-sounds"
+    },
+    {
+      "ask": "an audio visualiser with bars",
+      "skill": "make-sounds"
+    },
+    {
       "ask": "add footstep and door sounds",
       "skill": "make-sounds"
     },
@@ -753,6 +761,10 @@
     {
       "ask": "snow falling outside the window",
       "skill": "show-the-outdoors-through-windows"
+    },
+    {
+      "ask": "a page file 404s once the world is published",
+      "skill": "start-a-world"
     },
     {
       "ask": "make a new empty world project",

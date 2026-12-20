@@ -1,6 +1,6 @@
 ---
 name: make-sounds
-description: "Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas. Also when players hear different random sounds for the same event."
+description: "Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas; an equaliser or audio visualiser that moves to the music. Also when players hear different random sounds for the same event."
 metadata:
   category: "sound"
   sdk-checked: "4.0.46"
@@ -254,6 +254,20 @@ Use Get Local User State for live listener position, never page pose-update. See
 5. Check endpoints, corners, a moving prop, overlapping copies, leaving every area and a zero sum. Compare loudness
    at a junction with one source enabled, then all copies. Test on Quest with the world's voice budget.
 
+
+## Visualising sound
+
+An equaliser or any shape that moves to the music is a graph, with no page code:
+
+- Each frame the graph samples the spectrum with the SDK's audio nodes: the listener's spectrum catches whatever the
+  player hears, a video player or a browser's sound included, and an AudioSource's spectrum reads that one source
+  ([Visual Scripting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md)).
+- It groups the samples into a few bands, low to high, and drives one object per band as a level bar along its length
+  (its scale on one axis, or a material value), easing toward each new level so it doesn't flicker. Mirror the rows on
+  opposite sides from the same bands rather than sampling twice.
+- Keep each band's object visible on its own: an overlay or effect drawn over the bars hides their glow.
+- A graph sum node with an unconnected input counts it as 1, so a band summed that way sits at full: connect every
+  input, or sum only the samples the band holds.
 
 ## SDK docs
 

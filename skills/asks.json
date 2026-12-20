@@ -123,6 +123,8 @@
     { "ask": "a portal to another area", "feature": "wireAreaTravel" }
   ],
   "make-sounds": [
+    { "ask": "an equaliser that moves to the music" },
+    { "ask": "an audio visualiser with bars" },
     { "ask": "add footstep and door sounds" },
     { "ask": "the background music is too loud" },
     { "ask": "players hear different random sounds for the same event" },
@@ -193,6 +195,7 @@
     { "ask": "snow falling outside the window" }
   ],
   "start-a-world": [
+    { "ask": "a page file 404s once the world is published" },
     { "ask": "make a new empty world project" },
     { "ask": "what are the platform's hard limits" }
   ],
