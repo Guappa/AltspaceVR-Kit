@@ -34,7 +34,7 @@
     },
     {
       "name": "build-inventory-objects",
-      "description": "Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation, a sound when it's pressed and particles when it hits something, a toy that reacts when shaken (a snow globe), see-through bodies, light and snow inside a small glass body, and objects that find and read each other (link tags)."
+      "description": "Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder), shared by every player by default: its versions for each safety level, physics, animation, a sound when it's pressed and particles when it hits something, a toy that reacts when shaken (a snow globe), see-through bodies, light and snow inside a small glass body, and objects that find and read each other (link tags)."
     },
     {
       "name": "capture-photos-and-recordings",

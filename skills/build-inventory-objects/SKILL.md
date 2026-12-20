@@ -1,6 +1,6 @@
 ---
 name: build-inventory-objects
-description: "Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation, a sound when it's pressed and particles when it hits something, a toy that reacts when shaken (a snow globe), see-through bodies, light and snow inside a small glass body, and objects that find and read each other (link tags)."
+description: "Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder), shared by every player by default: its versions for each safety level, physics, animation, a sound when it's pressed and particles when it hits something, a toy that reacts when shaken (a snow globe), see-through bodies, light and snow inside a small glass body, and objects that find and read each other (link tags)."
 metadata:
   category: "models"
   sdk-checked: "4.0.47"
@@ -8,6 +8,30 @@ metadata:
 ---
 
 # Build inventory objects
+
+## Everyone sees the same item
+
+Players expect an item to look and sound the same for everyone, so build it shared by default, and keep a change on one
+player's copy only when the creator asks for that.
+
+- The item itself is shared: once spawned it is there for everyone while the player who spawned it stays, and an item
+  attached to its owner shows on them for everyone
+  ([inventory objects](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/inventory-objects.md)).
+- Anything a script adds or changes is not: each player's copy runs its own scripts, so text, a colour, a sound,
+  particles, a light, an animation state or a web page a graph sets shows only on the copy that ran it. Every such
+  change goes through a synced value: the owner's copy decides and sets it, and every copy, the owner's included,
+  applies it in **On Synced Value Changed**
+  ([scripts at each safety level](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/scripts.md#showing-everyone-the-same-thing)).
+  When another player triggers it (holds, shakes or knocks the item), the owner's copy watches for it and decides for
+  them (below).
+- A copy that arrives later applies the current values when the item starts, rather than waiting for the next change.
+- Opening a web page in a player's menu reaches only that player; a browser panel on the item shows on other players'
+  copies only at Full Trust.
+- Other players' Safe copies run no scripts, so the item's starting state is what they see and has to look right on
+  its own.
+- *Needs an app test:* the docs don't say whether a held or thrown item's movement, its Animator and particle playback,
+  or clicks and scrolling inside a browser panel on it match across players. Check each with two players
+  ([test-multiplayer-locally](../test-multiplayer-locally/SKILL.md)) before relying on it.
 
 ## Inventory objects
 
