@@ -204,13 +204,21 @@ describe("play credits and dealt secrets on the Node score server", () => {
     assert.equal(outsider.body.refused, "not-in-deal");
   });
 
-  it("refuses a roster that doesn't fit the deal, and starts only so many deals a dealer", async () => {
+  it("refuses a roster that doesn't fit the deal, and drops a dealer's oldest deal to start one past the most it keeps", async () => {
     const twice = await ask("account-jo", "/deal/start", { game: "tiles", roster: ["account-jo", "account-jo", null] });
     assert.deepEqual([twice.status, twice.body.refused], [422, "roster-invalid"]);
     const roster = ["account-jo", null, null];
-    for (let deal = 0; deal < MOST_OPEN_DEALS; deal++) await ask("account-jo", "/deal/start", { game: "tiles", roster });
-    const over = await ask("account-jo", "/deal/start", { game: "tiles", roster });
-    assert.deepEqual([over.status, over.body.refused], [429, "too-many-deals"]);
+    const deal = async (dealer: string): Promise<unknown> =>
+      (await ask(dealer, "/deal/start", { game: "tiles", roster })).body.dealId;
+    const refusal = async (dealId: unknown): Promise<unknown> =>
+      (await ask("account-jo", "/deal/items", { game: "tiles", dealId, seat: 0 })).body.refused;
+    const others = await deal("account-kim");
+    const dealt: unknown[] = [];
+    for (let hand = 0; hand <= MOST_OPEN_DEALS; hand++) dealt.push(await deal("account-jo"));
+    assert.equal(new Set(dealt).size, MOST_OPEN_DEALS + 1, "every start answers a deal of its own");
+    assert.equal(await refusal(dealt[0]), "deal-unknown");
+    assert.deepEqual([await refusal(dealt[1]), await refusal(dealt.at(-1))], [undefined, undefined]);
+    assert.equal(await refusal(others), undefined, "another dealer's deals stay");
   });
 
   it("serves the kit's page helpers end to end", async (context) => {
