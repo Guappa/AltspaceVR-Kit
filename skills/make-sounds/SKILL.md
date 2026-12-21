@@ -3,8 +3,8 @@ name: make-sounds
 description: "Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas; an equaliser or audio visualiser that moves to the music. Also when players hear different random sounds for the same event."
 metadata:
   category: "sound"
-  sdk-checked: "4.0.46"
-  sdk-checked-on: "2026-12-14"
+  sdk-checked: "4.0.47"
+  sdk-checked-on: "2026-12-21"
 ---
 
 # Make sounds

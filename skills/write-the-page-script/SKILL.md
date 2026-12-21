@@ -4,7 +4,7 @@ description: "Use when writing a world page script and what players press, read 
 metadata:
   category: "page"
   sdk-checked: "4.0.47"
-  sdk-checked-on: "2026-12-19"
+  sdk-checked-on: "2026-12-21"
 ---
 
 # Write the page script
@@ -448,7 +448,11 @@ Read [words.md](words.md) for language catalogs, plural forms, large-number form
   with a graph of On Click into Menu Browser Open URL (`BSScene.OpenPage`). The app shows the player a dialog first
   and drops asks made while loading, while another dialog is open, or after three refusals, so only a press asks.
   A page panel beside it gets a largest size that stops short of it, and the panel's fit check runs at that size.
-  SDK Play mode refuses the call (`A world called !op!`), so the page itself opens only in the app.
+  SDK Play mode refuses the call (`A world called !op!`), so the page itself opens only in the app. A group, world or
+  event of the platform's own opens in the app's own panel instead, where joining, bookmarking or following is one
+  press: `scene.OpenGroup`, `OpenWorld` or `OpenEvent` (or the graph nodes Open Group, World or Event Page), from that
+  same press, with the ids from the altvr.app address, checking the call exists first
+  ([showing a group, world or event](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-api.md)).
 - A panel in a desktop browser can steer the game only through a carrier into the room: a local bridge (the owner's
   page connects out to a socket on the owner's PC; the owner check comes for free, but whether the app's browser lets
   a world page reach 127.0.0.1 is unverified) or a cloud relay (the host page connects to a server; commands carry a

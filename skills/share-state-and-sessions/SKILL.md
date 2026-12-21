@@ -3,8 +3,8 @@ name: share-state-and-sessions
 description: "Use when a world shares more than a simple game: cancellable multiplayer session readiness and stale session records; keys only the owner may write; owner-only admin panels (an admin panel that shows to everyone), room-admin tools and players the owner grants; server-run matches, private instances, world state, XP rewards, saved progress kept through a balance change, a device backup of saves, world files, leaderboards whose views show the same numbers, saves players can't cheat or fake, play credits or coins staked and won, server-dealt secrets, VIP areas, supporters-only content and paying members; a clock every player agrees on, verifying who hosts and takes over when the host leaves, a player press the host decides on, keeping bots out and limiting each player request rate."
 metadata:
   category: "page"
-  sdk-checked: "4.0.45"
-  sdk-checked-on: "2026-12-12"
+  sdk-checked: "4.0.47"
+  sdk-checked-on: "2026-12-21"
 ---
 
 # Share state and sessions

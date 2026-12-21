@@ -4,7 +4,7 @@ description: "Use when a world changes its whole look in play: named presets (da
 metadata:
   category: "lighting"
   sdk-checked: "4.0.47"
-  sdk-checked-on: "2026-12-19"
+  sdk-checked-on: "2026-12-21"
 ---
 
 # Switch the world look
