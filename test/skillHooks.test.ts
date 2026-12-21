@@ -722,6 +722,22 @@ describe("the guard hooks", () => {
     assert.match(matched.stdout, /share-state-and-sessions/);
   });
 
+  it("guards the world a Claude Code session works in when it started in a folder above it", () => {
+    const parent = tempFolder();
+    const root = bareWorld(parent);
+    put(root, SETUP, JSON.stringify({ baker: "bakery" }));
+    put(root, SCENE, "scene\n");
+    put(root, STATUS, JSON.stringify({ scenes: [{ scene: SCENE, savedAt: "2026-01-01T10:05", staleBake: [] }] }));
+    put(root, "page/package.json", JSON.stringify({ "altspacevr-kit": { skillCheck: false } }));
+    const answer = (event: string, extra: Record<string, unknown>): string =>
+      hook("claude", hookInput("claude", event, root, extra), [], parent).stdout;
+    const bake = { tool_name: "mcp__unityMCP__execute_code", tool_input: unityBake };
+    assert.match(answer("PreToolUse", bake), /bakes with Bakery/);
+    assert.match(answer("Stop", {}), /KitRuleReport/);
+    assert.equal(answer("UserPromptSubmit", { prompt: "xyzzy" }), "", "the world's own switch counts");
+    assert.match(answer("SessionStart", {}), /started outside the world folder/);
+  });
+
   it("refuses the wrong baker however the call names it", () => {
     const root = guardedWorld({ [SETUP]: { baker: "bakery" } });
     const calls: [string, Record<string, string>][] = [

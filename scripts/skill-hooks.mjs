@@ -27,8 +27,13 @@ const SKILL_SHARE = 0.4;
 // a skill's line in the check: the start of its description, which names when to use it first
 const WHEN_LENGTH = 160;
 
-// Claude Code's cwd follows every cd its commands make, so the world is the one its session started in
 const sessionFolder = (input, agent) => (agent === "claude" && process.env.CLAUDE_PROJECT_DIR) || input.cwd;
+
+// Claude Code's cwd follows every cd its commands make, so the world its session started in comes first; one started above its worlds has only cwd to go by
+function workedPlace(input, agent) {
+  const started = placeOf(sessionFolder(input, agent));
+  return started.root ? started : placeOf(input.cwd);
+}
 
 function restartNote(place, agent) {
   const { command } = AGENTS[agent];
@@ -111,7 +116,7 @@ function userPromptSubmit(input, agent) {
   const catalogue = JSON.parse(readFileSync(path.join(kitRoot, CATALOGUE_FILE), "utf8"));
   const asked = matchingAsks(input.prompt, catalogue.asks);
   const skills = matchingSkills(input.prompt, catalogue, asked);
-  const place = placeOf(sessionFolder(input, agent));
+  const place = workedPlace(input, agent);
   const checked = skillCheckOn(place);
   if (skills.length === 0)
     return checked ? addContext("UserPromptSubmit", hookMessages.noSkillMatched(place.kit === true)) : null;
@@ -144,7 +149,7 @@ function parsed(text) {
 }
 
 function guarded(input, agent, hook) {
-  const world = placeOf(sessionFolder(input, agent)).root;
+  const world = workedPlace(input, agent).root;
   return world ? hook(input, world, (name) => switchOn(pageRoot(world), name)) : null;
 }
 

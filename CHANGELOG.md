@@ -21,7 +21,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ### Fixed
 
 - The baker guard also refuses Unity's baker started through the MCP server's graphics tool or named after `-executeMethod` on the command line.
-- In Claude Code the kit's hooks keep guarding the world the session started in after a command changes folder.
+- In Claude Code the kit's hooks keep guarding the world the session started in after a command changes folder; a session
+  started outside any world has the world of its current folder guarded.
 - The page build's `--verify` passes in a checkout that turned the page's line ends into CRLF.
 
 ## [0.71.0] - 2026-12-20
