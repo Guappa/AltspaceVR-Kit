@@ -171,6 +171,20 @@ describe("buildPage, the kit's page build", () => {
     await stampedBuild({ ...stamp, id: "e4f5a6b", builtAt: 2000 }, ["--out", outfile, "--verify"]);
   });
 
+  it("verifies a page file a checkout gave CRLF line ends", async () => {
+    const page = path.join(worldRoot, "Assets/WebRoot/index.html");
+    const original = built(page);
+    const outfile = scratch("crlf-page.js");
+    try {
+      fs.writeFileSync(page, '<html world-asset>\n<head>\n<script src="script.js"></script>\n</head>\n</html>\n');
+      await buildPage({ root, stamp, liveHost: "https://world.example", args: ["--out", outfile] });
+      fs.writeFileSync(page, built(page).replace(/\n/g, "\r\n"));
+      await buildPage({ root, stamp, liveHost: "https://world.example", args: ["--out", outfile, "--verify"] });
+    } finally {
+      fs.writeFileSync(page, original);
+    }
+  });
+
   it("verifies a bundle whose stamp the world wrote in its own property order", async () => {
     const stampRoot = path.join(worldRoot, "ordered");
     fs.mkdirSync(path.join(stampRoot, "src"), { recursive: true });
