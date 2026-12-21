@@ -21,6 +21,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ### Fixed
 
 - A world that saves to its score server more often than every two seconds uploads its players' progress at least every ten seconds, so a player who leaves loses no more than that.
+- A save that fails slowly no longer replaces a newer save of the same slot on the score server.
 
 ## [0.71.0] - 2026-12-20
 

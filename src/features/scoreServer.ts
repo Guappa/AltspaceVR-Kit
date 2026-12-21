@@ -195,6 +195,8 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
   let lastTold: string | null = null;
 
   const pending = new Map<string, string>();
+  // also holds saves already on their way, which pending no longer does
+  const newest = new Map<string, string>();
   const saveAfterMs = options.saveAfterMs ?? SAVE_AFTER_MS;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let saveBy: number | null = null;
@@ -210,7 +212,7 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
       return;
     }
     // kept for the next save unless a newer one replaced it meanwhile, which is what the player's message promises
-    if (PASSING_SAVE_FAULTS.has(answer.reason) && !pending.has(slot)) pending.set(slot, data);
+    if (PASSING_SAVE_FAULTS.has(answer.reason) && newest.get(slot) === data) pending.set(slot, data);
     const told =
       answer.reason === "play-mode"
         ? TEXT.scores.saveOffInPlayMode
@@ -256,6 +258,7 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
         return;
       }
       pending.set(slot, text);
+      newest.set(slot, text);
       saveBy ??= Date.now() + Math.max(SAVE_WITHIN_MS, saveAfterMs);
       clearTimeout(timer);
       timer = setTimeout(() => void flushSaves(), Math.min(saveAfterMs, saveBy - Date.now()));
