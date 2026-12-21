@@ -56,3 +56,16 @@ it("asks for the role token when the room's own answer failed", async () => {
   assert.equal(await ownsWorld(timedOut, noWait), true);
   assert.equal(asked(), 1);
 });
+
+it("waits for the room to be joined before it takes the room's answer, though the token stays refused", async () => {
+  for (const isOwner of [true, false]) {
+    const { scene } = sceneAnswering([loading]);
+    let waited = 0;
+    const joining = Object.assign(Object.create(scene), {
+      GetRoomInfo: async () =>
+        waited < 3 ? { ok: true, roomKind: "", world: null } : { ok: true, roomKind: "public", world: { isOwner } },
+    });
+    assert.equal(await ownsWorld(joining, async () => void waited++), isOwner);
+    assert.equal(waited, 3);
+  }
+});

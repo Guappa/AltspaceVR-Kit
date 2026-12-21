@@ -110,7 +110,8 @@ channel whose handler decides by `fromAdmin` sets `needsAdmin: true`: the host's
 (as a non-owner's once they would otherwise expire) and are served with its answer, so an owner-only check holds for
 the host as for anyone. A channel passing `ownership` gets that promise's answer instead, `false` until it resolves. Any
 other channel serves the host's own press at once with `fromAdmin` null, for its handler to judge the host itself. `isSpaceAdmin` comes from each player's own app, so it decides only what a page
-shows. A space still loading refuses the role token, so `ownsWorld` asks again for up to a minute before it answers no.
+shows. A space still loading names no room and refuses the role token, so `ownsWorld` asks again for up to a minute
+before it answers no.
 
 Lookups hand every caller the same object for a name, and the SDK keeps one transform watch per object, so a page watches
 through `watchTransform(object, properties, handler)`, which shares it and returns a stop for that handler alone; the
