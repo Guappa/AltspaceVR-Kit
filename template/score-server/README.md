@@ -155,11 +155,12 @@ the balance answers `topUp: "off"`.
 
 A deal is the server's too: the table's host starts it with `/deal/start` and a roster, one entry a seat, each the
 account id a seated page got from `/account` or null for an empty seat, no account twice. The server shuffles the pile
-then, answers a fresh `dealId`, and keeps the deal for 12 hours (`DEAL_LIFE_MS` in `src/core/dealStore.ts`). Of
-one dealer's deals it keeps the newest 16 (`MOST_OPEN_DEALS`), so an account that deals for more tables than that at
-once loses the oldest. `/deal/items` refuses a deal it didn't issue and deals a seat only to the account its roster names, the same on every ask, more only as `count` grows: one ask adds at most the
-deal's `mostDraw` past the first hand, and a seat holds at most `mostItems`. Which turn may draw is the game's to
-decide; the server only caps how many. `/deal/shown` answers anyone with the seats their holders showed.
+then, answers a fresh `dealId`, and keeps the deal for 12 hours (`DEAL_LIFE_MS` in `src/core/dealStore.ts`). Of one
+dealer's deals it keeps the newest 16 (`MOST_OPEN_DEALS`), so an account that deals for more tables than that at once
+loses the oldest. `/deal/items` refuses a deal it didn't issue and deals a seat only to the account its roster names,
+the same on every ask, more only as `count` grows: one ask adds at most the deal's `mostDraw` past the first hand, and a
+seat holds at most `mostItems`. Which turn may draw is the game's to decide; the server only caps how many.
+`/deal/shown` answers anyone with the seats their holders showed.
 
 The roster is only as honest as the host and the accounts the pages publish. A page that publishes another account's
 id gets a seat nobody it controls can read, and the real holder of that account isn't at the table; the host sees the
