@@ -235,6 +235,21 @@ describe("a mount's rider lock", () => {
     assert.equal(linesSince(from, "Mount 0: the host turned down").length, 1, "turned down once, never asked again");
   });
 
+  it("goes to a rider who gets off one mount and onto another before the room shows the first one free", async () => {
+    const world = await mounted(2, 1);
+    const { pages, mounts } = world;
+    // the queue rechecks its presses twice a second, so switches this far apart meet every moment of that beat
+    for (let onto = 1; onto <= 20; onto++) {
+      await act(pages[1]!, () => {
+        mounts[1]!.dismount();
+        mounts[1]!.ride(onto % 2);
+      });
+      await advance(1025);
+      assert.equal(mounts[1]!.riding(), onto % 2, `switch ${onto}`);
+      assert.deepEqual(riders(world, (onto + 1) % 2), [null, null]);
+    }
+  });
+
   it("seats the host at once while the app has yet to say who owns the world", async () => {
     const network = await arcadeRoom(1);
     const host = network.page(playerOf(0).uid);

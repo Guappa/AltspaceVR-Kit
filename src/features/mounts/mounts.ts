@@ -201,7 +201,8 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     const { rider } = records[mount]!;
     return {
       me: room.me(),
-      ridesAnother: ridesAnother(room.me(), mount),
+      // the room's record still seats a rider who has just got off, so this page's own ride decides
+      ridesAnother: riding !== null && riding.mount !== mount,
       riderPresent: rider !== null && room.room().has(rider),
     };
   };
