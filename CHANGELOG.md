@@ -26,6 +26,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - A click on a busy arcade machine no longer blocks the next claim for half a minute; the page logs that the machine is in use.
 - Every page follows the host's muted sound groups again after someone writes a record with a higher serial.
 - Several sound groups muted or unmuted at once all change, instead of only the first.
+- A world's `onEffect` that throws no longer stops the environment's later switches and effects; the page warns and goes on.
 
 ## [0.71.0] - 2026-12-20
 

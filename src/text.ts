@@ -478,6 +478,8 @@ export const TEXT = {
       `${preset}: ${field} must be a non-empty name. Give it a name chosen by the world, or omit it for no ${field}.`,
     listenerFailed: (reason: string): string =>
       `Environment: a subscriber could not apply the current season or weather (${reason}). The look still changes; check the world's subscription callback and resubscribe to apply the current state again.`,
+    effectFailed: (effect: string, reason: string): string =>
+      `Environment: the world's onEffect threw on "${effect}" (${reason}). The effect still plays in the scene; check that callback.`,
     badLooks: (problems: readonly string[]): string =>
       `Environment: the options can't be shown by the graph, so nothing was wired. ${problems.join(" ")}`,
     badNumber: (where: string, field: string, value: unknown): string =>
