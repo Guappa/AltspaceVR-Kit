@@ -217,6 +217,8 @@ const isText = (value: unknown): value is string => typeof value === "string" &&
 
 // For a table game's readState: the sealed seats as the dealer put them in the state, or null for any other shape.
 export function readSealedSeats(value: unknown, seats: number): Record<string, SealedSeat> | null {
+  // space state drops an empty object, so a deal nobody was sealed into arrives as nothing
+  if (value === undefined) return {};
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
   const entries = Object.entries(value as Record<string, unknown>);
   const readable = entries.every(([seat, sealed]) => {

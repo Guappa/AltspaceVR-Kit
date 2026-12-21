@@ -861,10 +861,10 @@ const mine = await openSeat(keys, view.state.sealed[String(view.mySeat)]!, conte
 const { held, broken } = await checkShowdown(view.state.sealed, shownOpenings, TILES);
 ```
 
-`readSealedSeats(value, seats)` reads them back in the game's `readState`. An opening the player shows travels any
-way the world likes (an action, a request), since one that doesn't match its seat's commitment, repeats another seat's
-item or names one the pile never held breaks that seat in `checkShowdown`. The dealer still reads every hand; where
-nobody may, the score server deals them (`serverDeals`).
+`readSealedSeats(value, seats)` reads them back in the game's `readState`, a deal with no sealed seat as `{}`. An
+opening the player shows travels any way the world likes (an action, a request), since one that doesn't match its
+seat's commitment, repeats another seat's item or names one the pile never held breaks that seat
+in `checkShowdown`. The dealer still reads every hand; where nobody may, the score server deals them (`serverDeals`).
 
 ## The room's look
 

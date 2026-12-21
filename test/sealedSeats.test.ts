@@ -109,6 +109,13 @@ describe("a sealed deal", () => {
       assert.equal(readSealedSeats({ [key]: dealt.seats["1"] }, 3), null, `"${key}" names seat 1 only loosely`);
   });
 
+  it("reads a deal with no sealed seat, which space state drops, as no seats", async () => {
+    const { seats } = await dealSealed(new Map(), contextOf);
+    assert.deepEqual(readSealedSeats(seats, 3), {});
+    assert.deepEqual(readSealedSeats(undefined, 3), {});
+    assert.equal(readSealedSeats(null, 3), null);
+  });
+
   it("holds every honest opening at showdown and breaks a forged, repeated or conjured one", async () => {
     const { dealt } = await threeSeats();
     const shown = (changes: Record<number, Opening>): Map<number, Opening> =>
