@@ -5,6 +5,8 @@ import { type Fields, failure, fieldsOf, type ServerAnswer, type ServerLinkOptio
 
 // saves made this close together go up as one, so a burst of changes costs the server one write
 export const SAVE_AFTER_MS = 2_000;
+// a page that saves without a pause still uploads this often, so a player who leaves loses no more than this
+export const SAVE_WITHIN_MS = 10_000;
 // a save refused for one of these may keep next time; any other refusal would refuse the same data again
 const PASSING_SAVE_FAULTS: ReadonlySet<string> = new Set([
   "unreachable",
@@ -193,7 +195,11 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
   let lastTold: string | null = null;
 
   const pending = new Map<string, string>();
+  // also holds saves already on their way, which pending no longer does
+  const newest = new Map<string, string>();
+  const saveAfterMs = options.saveAfterMs ?? SAVE_AFTER_MS;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let saveBy: number | null = null;
   let saving: Promise<void> = Promise.resolve();
 
   let crashLogged = false;
@@ -206,7 +212,7 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
       return;
     }
     // kept for the next save unless a newer one replaced it meanwhile, which is what the player's message promises
-    if (PASSING_SAVE_FAULTS.has(answer.reason) && !pending.has(slot)) pending.set(slot, data);
+    if (PASSING_SAVE_FAULTS.has(answer.reason) && newest.get(slot) === data) pending.set(slot, data);
     const told =
       answer.reason === "play-mode"
         ? TEXT.scores.saveOffInPlayMode
@@ -219,6 +225,7 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
 
   const flushSaves = (): Promise<void> => {
     clearTimeout(timer);
+    saveBy = null;
     const batch = [...pending];
     pending.clear();
     saving = saving
@@ -251,8 +258,10 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
         return;
       }
       pending.set(slot, text);
+      newest.set(slot, text);
+      saveBy ??= Date.now() + Math.max(SAVE_WITHIN_MS, saveAfterMs);
       clearTimeout(timer);
-      timer = setTimeout(() => void flushSaves(), options.saveAfterMs ?? SAVE_AFTER_MS);
+      timer = setTimeout(() => void flushSaves(), Math.min(saveAfterMs, saveBy - Date.now()));
     },
     flushSaves,
     hasAccess: (list) => link.read("/access", { list }, readAccessAnswer),

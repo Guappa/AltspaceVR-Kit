@@ -118,6 +118,33 @@ it("stops after the playlist fails, reports a remedy, and lets Play retry", asyn
   await player.dispose();
 });
 
+it("two decks keep playing past a broken track, tried once each time the playlist reaches it", async () => {
+  const first = new Deck();
+  const second = new Deck();
+  const warnings: string[] = [];
+  const player = musicPlayer([first, second], { ...configuration(), warn: (message) => warnings.push(message) });
+  const starts = (deck: Deck): number => deck.calls.filter(([name]) => name === "start").length;
+  player.play();
+  await player.update(0);
+  first.status = "playing";
+  await player.update(100);
+  for (let now = 8200; now < 10_000; now += 300) {
+    await player.update(now);
+    if (second.status === "loading") second.status = "failed";
+  }
+  assert.deepEqual([player.view().playing, player.view().track?.id, starts(second), warnings.length], [true, "first", 1, 1]);
+  first.status = "stopped";
+  await player.update(10_100);
+  const retried = [first, second].find((deck) => deck.status === "loading")!;
+  retried.status = "failed";
+  await player.update(10_200);
+  const replaying = [first, second].find((deck) => deck.status === "loading")!;
+  replaying.status = "playing";
+  await player.update(10_300);
+  assert.deepEqual([player.view().playing, player.view().track?.id, warnings.length], [true, "first", 2]);
+  await player.dispose();
+});
+
 it("coalesces overlapping updates, handles rejected bridge calls and makes disposal terminal", async () => {
   const deck = new Deck();
   deck.rejectStart = true;

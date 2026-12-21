@@ -128,7 +128,7 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
   let unseated: Promise<void> = Promise.resolve();
   const ridingListeners = new Set<(mount: number | null) => void>();
   let asked: MountRequest | null = null;
-  // asks a reset cancelled, by mount, each kept until its grant is let go or a later ride passes it
+  // asks a reset or a click on another mount cancelled, by mount, each kept until its grant is let go or a later ride passes it
   const cancelledAsks = new Map<number, number>();
   let exitHeld = false;
   let controls: ControlIntents = NEUTRAL_INTENTS;
@@ -201,7 +201,8 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     const { rider } = records[mount]!;
     return {
       me: room.me(),
-      ridesAnother: ridesAnother(room.me(), mount),
+      // the room's record still seats a rider who has just got off, so this page's own ride decides
+      ridesAnother: riding !== null && riding.mount !== mount,
       riderPresent: rider !== null && room.room().has(rider),
     };
   };
@@ -494,6 +495,8 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
         console.log(TEXT.mounts.notYours(mount));
         return;
       }
+      if (asked && asked.mount !== mount) cancelledAsks.set(asked.mount, asked.ride);
+      cancelledAsks.delete(mount);
       ask(mount, record.ride + 1);
     },
     dismount() {

@@ -157,7 +157,7 @@ export async function buildPage(options: PageBuildOptions): Promise<PageBuild> {
   const script = scriptOf(files, outfile);
   const result = { outfile, bytes: script.contents.byteLength, minified };
   if (shipped !== undefined) {
-    for (const page of pages) verifyShipped(page.original, page.built, page.file);
+    for (const page of pages) verifyShipped(lineFeeds(page.original), page.built, page.file);
     verifyShipped(shipped, script.text, shown);
     return result;
   }

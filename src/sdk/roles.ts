@@ -6,12 +6,12 @@ const ASKS = 30;
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Whether the local player owns the world: the room's own answer where the app gives one, else the role on its token, which a space still loading refuses, so the page asks again for a minute.
+// Whether the local player owns the world: the room's own answer where the app gives one, else the role on its token. A space still loading gives neither, so the page asks again for a minute.
 export async function ownsWorld(scene: BS.Scene, wait: (ms: number) => Promise<void> = pause): Promise<boolean> {
-  const room = await scene.GetRoomInfo?.();
-  // a room info that timed out or failed says nothing about the owner, so the token decides
-  if (room?.ok) return room.world?.isOwner === true;
+  let room = await scene.GetRoomInfo?.();
   for (let ask = 1; ; ask++) {
+    // a room not joined yet names no kind and no world, and one that timed out or failed says nothing, so the token decides
+    if (room?.ok && room.roomKind !== "") return room.world?.isOwner === true;
     try {
       return (await scene.GetRoleToken()).role === "owner";
     } catch (error) {
@@ -20,6 +20,7 @@ export async function ownsWorld(scene: BS.Scene, wait: (ms: number) => Promise<v
         return false;
       }
       await wait(ASK_AGAIN_MS);
+      if (room?.ok) room = await scene.GetRoomInfo?.();
     }
   }
 }
