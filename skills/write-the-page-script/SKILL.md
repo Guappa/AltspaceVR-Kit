@@ -355,7 +355,11 @@ Read [words.md](words.md) for language catalogs, plural forms, large-number form
 ## Controls on the player, past the radial menu
 
 - The radial menu holds two world buttons (`BS.WorldOption`, slots 1 and 2), and one a page script makes shows the
-  default world icon; only one placed in the scene in Unity takes a custom icon. For more, attach a launcher to the
+  default world icon; only one placed in the scene in Unity takes a custom icon, in its Icon field
+  ([World Option](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/special.md)). For a button with
+  its own icon, place the World Option in the scene with a transparent PNG of a light glyph that reads on the radial's
+  dark circle, and send its press to the same page code a script button would call: a graph's **On World Option**
+  passes it on with **Send Page Message**. A press happens only for the player who pressed it. For more, attach a launcher to the
   player: FireRat's Fire-V-Player puts a grid button on the left wrist that unfolds its volume, skip and play buttons
   (its `HAND_PLACES` in https://vidya.firer.at/core.js shows the placements and offsets; many worlds use it).
 - Attach with the `AttachedObject` component: `avatarAttachmentPoint` a hand bone or `HEAD`, the offsets, then
