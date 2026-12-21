@@ -182,7 +182,11 @@ export async function wireEnvironment(
 
   const fire = (effect: string): void => {
     void app.SendToVisualScripting(`${options.graph}:${LOOK_PAYLOAD.effectMessage}`, (options.effects ?? []).indexOf(effect));
-    options.onEffect?.(effect);
+    try {
+      options.onEffect?.(effect);
+    } catch (error) {
+      console.warn(TEXT.environments.effectFailed(effect, errorCode(error)));
+    }
   };
 
   // a record numbering a change to the switchers this page never heard announced may hide a revoke, so it trusts none

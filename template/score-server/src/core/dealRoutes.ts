@@ -1,4 +1,4 @@
-import { type DealStore, MOST_OPEN_DEALS } from "./dealStore.ts";
+import type { DealStore } from "./dealStore.ts";
 import { type DealDefinition, isRoster, newDeal, seatDealt, seatShown, shownSeats } from "./deals.ts";
 import type { RandomBelow } from "../kit/math/random.ts";
 import { isRefused, refuse } from "./refusals.ts";
@@ -26,11 +26,9 @@ export function dealRoutes(setup: DealSetup, who: Identify): Record<string, Rout
       if (!isRoster(definition, request.roster)) return refuse("roster-invalid", "roster");
       const identity = await who(request.token);
       if (isRefused(identity)) return identity;
-      const at = now();
-      if (store.openDeals(identity.player, at) >= MOST_OPEN_DEALS) return refuse("too-many-deals");
       const dealId = setup.newId();
       const deal = newDeal(definition, setup.randomBelow, { dealer: identity.player, roster: request.roster });
-      store.startDeal(request.game, dealId, deal, at);
+      store.startDeal(request.game, dealId, deal, now());
       return { dealId };
     },
     "/deal/items": async (body) => {

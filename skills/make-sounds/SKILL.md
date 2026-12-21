@@ -162,7 +162,8 @@ shuffle order, transport controls or crossfades between independent streams. It 
 - The native stream has Play and Stop, with no pause/seek. Pause fades out and stops; Play restarts the selected
   track. A player that needs true seek/pause uses a native media component supporting it, not a fictional stream API.
 - The failure callback receives actionable text; load timeout, decoder failure and bridge rejection are tested.
-  Consecutive failures stop after the playlist's count; Play retries. Dispose the player when leaving, and stop the
+  A track that fails is skipped, and the player stops only once every track has failed with none playing in between;
+  Play retries. Dispose the player when leaving, and stop the
   world's polling timer. It disposes its decks, listeners and pending envelope acknowledgements.
 
 ### Native deck envelope
@@ -192,7 +193,8 @@ The graph, not the page, executes the ramp:
 muted group names under its host's guard, using the existing request channel. Supply the group's names and
 `mayChange(uid, owner)`: the host evaluates every request, including its own, with owner proof from the channel;
 for host-or-owner use `owner || uid === room.host`. The UI uses `view().mayAsk` only to decide what to show.
-`setMuted(name, boolean)` requests a value against the current serial; repeats and stale requests do nothing.
+`setMuted(name, boolean)` requests a value against the current serial; repeats and stale requests do nothing, and
+several changes at once go to the host one after another.
 The initial read and subsequent records restore late joiners, and the new host inherits the mute state.
 `changed(mutedNames)` applies it to the world's sound bindings, including ambience gains and music volume.
 `dispose()` stops resends and request handling. Keep personal mute separate from room mute.
