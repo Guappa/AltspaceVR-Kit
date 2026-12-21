@@ -27,6 +27,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - Every page follows the host's muted sound groups again after someone writes a record with a higher serial.
 - Several sound groups muted or unmuted at once all change, instead of only the first.
 - A world's `onEffect` that throws no longer stops the environment's later switches and effects; the page warns and goes on.
+- The two-deck music player keeps playing past one broken track instead of stopping the whole playlist.
 
 ## [0.71.0] - 2026-12-20
 

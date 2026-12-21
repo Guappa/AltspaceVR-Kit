@@ -69,7 +69,8 @@ export function musicPlayer(decks: readonly [AudioDeck] | readonly [AudioDeck, A
   let incoming: PlayingTrack | null = null;
   let lastAt: number | null = null;
   let work: Promise<void> | null = null;
-  let failures = 0;
+  // tracks that failed since one last started, so a single broken track never counts as the whole playlist
+  const failed = new Set<MusicTrack>();
   const history: MusicTrack[] = [];
   const warn = options.warn ?? console.warn;
   const advance = (): void => {
@@ -85,8 +86,8 @@ export function musicPlayer(decks: readonly [AudioDeck] | readonly [AudioDeck, A
     if (state === "failed" || (!item.heard && now - item.requested >= options.loadTimeoutMs)) {
       const reason = state === "failed" ? await item.deck.failure() : TEXT.music.loadingTimedOut;
       warn(TEXT.music.failed(item.track.id, reason));
-      failures++;
-      if (failures >= tracks.length) {
+      failed.add(item.track);
+      if (failed.size === tracks.length) {
         wanted = false;
         warn(TEXT.music.exhausted);
       }
@@ -134,6 +135,8 @@ export function musicPlayer(decks: readonly [AudioDeck] | readonly [AudioDeck, A
     if (
       current &&
       !incoming &&
+      // after a failure the playing track runs to its end, or the broken one would be asked for again on every update
+      !failed.size &&
       current.track === chosen &&
       decks.length === 2 &&
       current.track.seconds !== undefined &&
@@ -162,7 +165,7 @@ export function musicPlayer(decks: readonly [AudioDeck] | readonly [AudioDeck, A
       await discard(current);
       current = promoted;
       incoming = null;
-      failures = 0;
+      failed.clear();
     }
   };
   const update = (now: number): Promise<void> => {
@@ -184,7 +187,7 @@ export function musicPlayer(decks: readonly [AudioDeck] | readonly [AudioDeck, A
     play() {
       if (!disposed) {
         wanted = true;
-        failures = 0;
+        failed.clear();
       }
     },
     pause() {
@@ -198,7 +201,7 @@ export function musicPlayer(decks: readonly [AudioDeck] | readonly [AudioDeck, A
       const track = tracks.find((candidate) => candidate.id === id);
       if (!track || disposed) return false;
       chosen = track;
-      failures = 0;
+      failed.clear();
       return true;
     },
     volume(value) {
