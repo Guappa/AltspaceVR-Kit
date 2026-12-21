@@ -22,6 +22,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 - `ownsWorld` waits for the room to be joined, so the owner's controls no longer stay hidden when a page asks while the space loads.
 - A rider can get off one mount and straight onto another.
+- A quick click on two mounts no longer leaves the first one held by a player who isn't on it.
 
 ## [0.71.0] - 2026-12-20
 

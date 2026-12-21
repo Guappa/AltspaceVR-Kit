@@ -250,6 +250,24 @@ describe("a mount's rider lock", () => {
     }
   });
 
+  it("holds no mount for a player who clicks a second one before the first answers", async () => {
+    const world = await stable(2);
+    const { pages, mounts } = world;
+    await act(pages[1]!, () => {
+      mounts[1]!.ride(0);
+      mounts[1]!.ride(1);
+    });
+    await advance(3000);
+    assert.equal(mounts[1]!.riding(), 1);
+    assert.deepEqual(
+      [riders(world, 0), riders(world, 1)],
+      [
+        [null, null],
+        [pages[1]!.uid, pages[1]!.uid],
+      ],
+    );
+  });
+
   it("seats the host at once while the app has yet to say who owns the world", async () => {
     const network = await arcadeRoom(1);
     const host = network.page(playerOf(0).uid);
