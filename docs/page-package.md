@@ -391,7 +391,8 @@ A world whose scores or saves must hold against a modified page sends them to a 
 `scoreServer(scene, { url, tell })` (`altspacevr-kit/features`), which proves the player with a single-use role token on
 every request; the server to copy is `template/score-server/` (`share-state-and-sessions` says when and how).
 `loadSave(slot)` answers `{ data, savedAt, now }`, the last two by the server's clock, so `now - savedAt` is the time
-the player was away without trusting the device's clock. A slot the world lists in the server's `src/world/saves.ts`
+the player was away without trusting the device's clock. `save(slot, data)` waits for a two-second pause
+(`saveAfterMs`), or ten seconds while saves keep coming, and `flushSaves()` sends what waits at once. A slot the world lists in the server's `src/world/saves.ts`
 is checked on every save and may feed save boards: `readSaveBoard(board)` reads one with no token, and `onSaved` hands
 the page the player's own place after each save.
 
