@@ -112,10 +112,11 @@ interface ForgedClaim {
   heard: Record<string, unknown>[];
 }
 
-// the victim claims the holder's busy machine, and the attacker writes a record matching the claim it heard
+// the victim claims the holder's machine before the host's word on it arrives, and the attacker writes a record matching the claim it heard
 async function forgeRefusedClaim(): Promise<ForgedClaim> {
   const { network, pages, machines } = await arcade(4);
   const [, holder, victim, attacker] = pages as [FakePage, FakePage, FakePage, FakePage];
+  network.drops = ({ to, message }) => to === victim && message.tag === "arcade:host";
   await act(holder, () => machines[1]!.claim(0));
   await advance(3000);
   const heard: Record<string, unknown>[] = [];
@@ -124,6 +125,7 @@ async function forgeRefusedClaim(): Promise<ForgedClaim> {
     return 0;
   };
   await act(victim, () => machines[2]!.claim(0));
+  network.drops = () => false;
   await advance(200);
   const [claim] = heard as [Record<string, unknown>];
   const forged = { run: claim.run, phase: "playing", player: victim.uid, seed: claim.seed, score: 0 };
@@ -218,6 +220,23 @@ describe("an arcade machine", () => {
     assert.ok(heard.length > 0, `${victim.label} sends the claim`);
     const view = machines[2]!.view(0);
     assert.deepEqual([view.record.phase, view.record.player, view.mine], ["playing", victim.uid, true]);
+  });
+
+  it("sends no claim for a machine in use, and is claimed the moment it is free", async () => {
+    const { network, pages, machines } = await arcade(3);
+    const [, holder, waiting] = pages as [FakePage, FakePage, FakePage];
+    await act(holder, () => machines[1]!.claim(0));
+    await advance(3000);
+    const from = elapsed();
+    await act(waiting, () => machines[2]!.claim(0));
+    await advance(1000);
+    assert.equal(network.oneShots.filter((shot) => shot.from === waiting.uid && shot.tag === "arcade:ask").length, 0);
+    assert.equal(linesSince(from, "Station 0: the machine is in use").length, 1);
+    await act(holder, () => machines[1]!.leave(0));
+    await advance(1000);
+    await act(waiting, () => machines[2]!.claim(0));
+    await advance(1000);
+    assert.equal(machines[2]!.view(0).mine, true);
   });
 
   it("follows a host whose page reloads, and not the words its old page sent late", async () => {
