@@ -24,6 +24,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - A rider can get off one mount and straight onto another.
 - A quick click on two mounts no longer leaves the first one held by a player who isn't on it.
 - A click on a busy arcade machine no longer blocks the next claim for half a minute; the page logs that the machine is in use.
+- Every page follows the host's muted sound groups again after someone writes a record with a higher serial.
 
 ## [0.71.0] - 2026-12-20
 

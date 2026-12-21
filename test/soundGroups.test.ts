@@ -3,7 +3,7 @@ import { afterEach, it } from "node:test";
 import { wireSoundGroups, type SoundGroups } from "../src/features/soundGroups/soundGroups.ts";
 import { readSoundGroupRecord, readSoundGroupRequest, switchSoundGroup } from "../src/features/soundGroups/record.ts";
 import { arcadeRoom, BUILD, playerOf } from "./support/arcadeRoom.ts";
-import { advance, closeRooms, join, leave, runAs, type FakePage } from "./support/fakeRoom.ts";
+import { advance, closeRooms, join, leave, type Network, runAs, type FakePage } from "./support/fakeRoom.ts";
 
 afterEach(closeRooms);
 
@@ -18,21 +18,24 @@ it("rejects unknown groups, malformed records and repeated or stale changes", ()
   assert.deepEqual(switchSoundGroup(record, { serial: 1, group: "bed", muted: false }), { serial: 2, muted: [] });
 });
 
+const wireOn = (network: Network, page: FakePage, groups = ["bed", "cues"]): Promise<SoundGroups> =>
+  runAs(page, () =>
+    wireSoundGroups(page.scene as unknown as BS.Scene, page.store, page.game, {
+      path: "test.sounds",
+      tag: "test-sounds",
+      groups,
+      mayChange: (_uid, owner) => owner,
+      ownership: Promise.resolve(page.uid === network.owner),
+      resendMs: 1000,
+    }),
+  );
+
 it("checks owner proof on the host, restores late joiners and survives a host handover", async () => {
   const network = await arcadeRoom(2);
   network.owner = playerOf(1).uid;
   const wired: SoundGroups[] = [];
   const wire = async (page: FakePage): Promise<SoundGroups> => {
-    const groups = await runAs(page, () =>
-      wireSoundGroups(page.scene as unknown as BS.Scene, page.store, page.game, {
-        path: "test.sounds",
-        tag: "test-sounds",
-        groups: ["bed", "cues"],
-        mayChange: (_uid, owner) => owner,
-        ownership: Promise.resolve(page.uid === network.owner),
-        resendMs: 1000,
-      }),
-    );
+    const groups = await wireOn(network, page);
     wired.push(groups);
     return groups;
   };
@@ -61,4 +64,21 @@ it("checks owner proof on the host, restores late joiners and survives a host ha
   assert.equal(ownerGroups.muted("cues"), false);
   for (const groups of wired) groups.dispose();
   assert.equal(ownerGroups.setMuted("cues", true), false);
+});
+
+it("follows the host's record again after someone writes one with a higher serial", async () => {
+  const network = await arcadeRoom(3);
+  network.owner = playerOf(0).uid;
+  const pages = [0, 1, 2].map((index) => network.page(playerOf(index).uid));
+  const wired: SoundGroups[] = [];
+  for (const page of pages) wired.push(await wireOn(network, page));
+  await advance(10_000);
+  await runAs(pages[2]!, () => pages[2]!.scene.SpaceStateSet("test.sounds", { serial: 99, muted: ["bed", "cues"] }));
+  await advance(2000);
+  await runAs(pages[0]!, () => wired[0]!.setMuted("cues", true));
+  await advance(2000);
+  assert.deepEqual(
+    wired.map((groups) => groups.view().record),
+    wired.map(() => ({ serial: 1, muted: ["cues"] })),
+  );
 });

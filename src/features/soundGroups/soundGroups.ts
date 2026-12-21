@@ -41,7 +41,7 @@ export async function wireSoundGroups(
   store.watch(options.path, (value) => {
     if (disposed || room.isHost()) return;
     const next = read(value);
-    if (!next || next.serial < record.serial) return;
+    if (!next) return;
     heard = true;
     record = next;
     notify();
