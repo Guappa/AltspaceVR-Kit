@@ -117,7 +117,7 @@ describe("a sealed deal", () => {
   });
 
   it("holds every honest opening at showdown and breaks a forged, repeated or conjured one", async () => {
-    const { dealt } = await threeSeats();
+    const { keys, dealt } = await threeSeats();
     const shown = (changes: Record<number, Opening>): Map<number, Opening> =>
       new Map([...dealt.openings, ...Object.entries(changes).map(([seat, opening]) => [Number(seat), opening] as const)]);
     assert.deepEqual(await checkShowdown(dealt.seats, dealt.openings, ["a", "b", "c", "d", "e"]), {
@@ -125,7 +125,20 @@ describe("a sealed deal", () => {
       broken: [],
     });
     const forged = shown({ 1: { ...dealt.openings.get(1)!, items: ["e"] } });
-    assert.deepEqual(await checkShowdown(dealt.seats, forged), { held: [0], broken: [1, 2] }, "seat 2 shows e too");
+    assert.deepEqual(await checkShowdown(dealt.seats, forged), { held: [0, 2], broken: [1] }, "seat 2 committed to e");
+    assert.deepEqual(await checkShowdown(dealt.seats, shown({ 7: { items: ["a"], salt: "00" } })), {
+      held: [0, 1, 2],
+      broken: [7],
+    });
+    const twice = await dealSealed(
+      new Map([0, 1].map((seat) => [seat, { items: ["a"], publicKey: keys[seat]!.publicKey }])),
+      contextOf,
+    );
+    assert.deepEqual(
+      await checkShowdown(twice.seats, twice.openings),
+      { held: [], broken: [0, 1] },
+      "one item dealt to two seats",
+    );
     const conjured = await checkShowdown(dealt.seats, dealt.openings, ["a", "b", "c", "d"]);
     assert.deepEqual(conjured, { held: [0, 1], broken: [2] }, "an item the pile never held");
   });

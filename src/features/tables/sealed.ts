@@ -193,21 +193,26 @@ export async function openSeat(keys: SealKeys, seat: SealedSeat, context: string
   return opening && (await opens(seat.commitment, opening)) ? opening : null;
 }
 
-// Every page runs this on the openings shown at the end: a seat holds only if it opens its commitment with items no other seat shows.
+// Every page runs this on the openings shown at the end: a seat holds only if it opens its commitment with items no other seat's commitment opens to.
 export async function checkShowdown(
   seats: Readonly<Record<string, SealedSeat>>,
   openings: ReadonlyMap<number, Opening>,
   pile?: readonly string[],
 ): Promise<ShowdownCheck> {
   const inPile = pile ? new Set(pile) : null;
+  const matching = new Map<number, Opening>();
+  for (const [seat, opening] of openings) {
+    const sealed = seats[String(seat)];
+    if (sealed && (await opens(sealed.commitment, opening))) matching.set(seat, opening);
+  }
+  // any player can show a forged opening, so only one that matches its commitment can speak against another seat
   const shownBy = new Map<string, number>();
-  for (const [, opening] of openings) for (const item of opening.items) shownBy.set(item, (shownBy.get(item) ?? 0) + 1);
+  for (const [, opening] of matching) for (const item of opening.items) shownBy.set(item, (shownBy.get(item) ?? 0) + 1);
   const held: number[] = [];
   const broken: number[] = [];
   for (const [seat, opening] of [...openings].sort(([first], [second]) => first - second)) {
-    const sealed = seats[String(seat)];
     const unique = opening.items.every((item) => shownBy.get(item) === 1 && (inPile?.has(item) ?? true));
-    if (sealed && unique && (await opens(sealed.commitment, opening))) held.push(seat);
+    if (matching.has(seat) && unique) held.push(seat);
     else broken.push(seat);
   }
   return { held, broken };

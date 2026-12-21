@@ -22,6 +22,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 - The score server deals past a dealer's sixteenth hand in twelve hours by dropping that dealer's oldest deal, instead of refusing with `too-many-deals`, which is gone.
 - A table state that carries a deal with no sealed seat reads as no seats, instead of making the whole table unreadable.
+- A forged opening at showdown breaks only the seat that shows it, not the honest seat whose items it names.
 
 ## [0.71.0] - 2026-12-20
 

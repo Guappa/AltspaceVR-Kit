@@ -863,7 +863,7 @@ const { held, broken } = await checkShowdown(view.state.sealed, shownOpenings, T
 
 `readSealedSeats(value, seats)` reads them back in the game's `readState`, a deal with no sealed seat as `{}`. An
 opening the player shows travels any way the world likes (an action, a request), since one that doesn't match its
-seat's commitment, repeats another seat's item or names one the pile never held breaks that seat
+seat's commitment, repeats an item another seat's commitment holds or names one the pile never held breaks that seat
 in `checkShowdown`. The dealer still reads every hand; where nobody may, the score server deals them (`serverDeals`).
 
 ## The room's look
