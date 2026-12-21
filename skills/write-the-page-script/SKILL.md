@@ -356,12 +356,9 @@ Read [words.md](words.md) for language catalogs, plural forms, large-number form
 
 - The radial menu holds two world buttons (`BS.WorldOption`, slots 1 and 2), and one a page script makes shows the
   default world icon; only one placed in the scene in Unity takes a custom icon, in its Icon field
-  ([World Option](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/special.md)). For a button with
-  its own icon, place the World Option in the scene with a transparent PNG of a light glyph that reads on the radial's
-  dark circle, and send its press to the same page code a script button would call: a graph's **On World Option**
-  passes it on with **Send Page Message**. A press happens only for the player who pressed it. For more, attach a launcher to the
-  player: FireRat's Fire-V-Player puts a grid button on the left wrist that unfolds its volume, skip and play buttons
-  (its `HAND_PLACES` in https://vidya.firer.at/core.js shows the placements and offsets; many worlds use it).
+  ([World Option](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/special.md)): a transparent PNG, a light glyph for the radial's dark circle, its press
+  sent to the page's code by a graph's **On World Option** into **Send Page Message**, for the presser only. For more, attach a launcher:
+  FireRat's Fire-V-Player puts a grid button on the left wrist that unfolds its volume, skip and play buttons (its `HAND_PLACES` in https://vidya.firer.at/core.js shows the placements and offsets; many worlds use it).
 - Attach with the `AttachedObject` component: `avatarAttachmentPoint` a hand bone or `HEAD`, the offsets, then
   `Attach("me")`: an attachment always goes on the local player, and `scene.localUser.uid` can be missing.
   `LegacyAttachObject` still works (SDK `Docs/reference/legacy-apis.md`), but the component is the documented path.
@@ -452,11 +449,9 @@ Read [words.md](words.md) for language catalogs, plural forms, large-number form
   with a graph of On Click into Menu Browser Open URL (`BSScene.OpenPage`). The app shows the player a dialog first
   and drops asks made while loading, while another dialog is open, or after three refusals, so only a press asks.
   A page panel beside it gets a largest size that stops short of it, and the panel's fit check runs at that size.
-  SDK Play mode refuses the call (`A world called !op!`), so the page itself opens only in the app. A group, world or
-  event of the platform's own opens in the app's own panel instead, where joining, bookmarking or following is one
-  press: `scene.OpenGroup`, `OpenWorld` or `OpenEvent` (or the graph nodes Open Group, World or Event Page), from that
-  same press, with the ids from the altvr.app address, checking the call exists first
-  ([showing a group, world or event](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-api.md)).
+  SDK Play mode refuses the call (`A world called !op!`), so the page itself opens only in the app. A platform group,
+  world or event opens in the app's own panel (join, bookmark or follow in one press): `scene.OpenGroup`, `OpenWorld` or
+  `OpenEvent` or their graph nodes, from that press, ids from the altvr.app address, after checking the call exists ([showing a group, world or event](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-api.md)).
 - A panel in a desktop browser can steer the game only through a carrier into the room: a local bridge (the owner's
   page connects out to a socket on the owner's PC; the owner check comes for free, but whether the app's browser lets
   a world page reach 127.0.0.1 is unverified) or a cloud relay (the host page connects to a server; commands carry a
