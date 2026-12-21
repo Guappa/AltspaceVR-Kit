@@ -24,6 +24,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - A save that fails slowly no longer replaces a newer save of the same slot on the score server.
 - Two pages on different builds that both host after a failed live check end on one host, the live build's, once the older page reads the live build again.
 - A page watching a session gets the snapshot it asked for while it also misses inputs, instead of staying out of step.
+- A host's snapshot whose own field named `beat` is 1 reaches every page instead of being taken for a beat.
 
 ## [0.71.0] - 2026-12-20
 

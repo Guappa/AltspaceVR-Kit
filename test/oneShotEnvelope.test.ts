@@ -56,6 +56,23 @@ it("keeps a snapshot's own tag over a field of the same name in what it packs", 
   assert.equal(sent[0]?.tag, TAG);
 });
 
+it("passes on a snapshot whose own field named beat is 1, and still reads the host's beats", () => {
+  const { scene, hear } = sceneRecording();
+  const link = wireSnapshots(scene, roomHostedBy("uid-troll", "uid-guest"), {
+    tag: TAG,
+    read: ({ t, beat }) => (typeof t === "number" ? { t, beat } : null),
+  });
+  const heard: unknown[] = [];
+  link.onSnapshot((snapshot) => heard.push(snapshot));
+  for (const beat of [0, 1, 2]) hear("session-troll", { tag: TAG, t: beat, beat });
+  hear("session-troll", { tag: TAG, beat: 1, phase: "break", elapsed: 3 });
+  assert.deepEqual(
+    heard,
+    [0, 1, 2].map((beat) => ({ t: beat, beat })),
+  );
+  assert.equal(link.heardPhase()?.id, "break");
+});
+
 it("forgets a sender gone quiet, so a flood after a long silence is named again", (context) => {
   context.mock.timers.enable({ apis: ["setInterval", "Date"] });
   const warnings = context.mock.method(console, "warn", () => {});
