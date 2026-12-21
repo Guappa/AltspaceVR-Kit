@@ -114,6 +114,7 @@ const ASKS: { prompt: string; feature: string | null; skill: string }[] = [
   { prompt: "show big numbers like a billion coins", feature: "formatBigNumber", skill: "write-the-page-script" },
   { prompt: "make the floor icy so players slide", feature: null, skill: "configure-world-settings" },
   { prompt: "add seats players can sit on", feature: null, skill: "make-grabbables-and-seats" },
+  { prompt: "can I force a custom pose, overriding a player preset pose", feature: null, skill: "make-grabbables-and-seats" },
   { prompt: "a wall that stops thrown objects but lets players walk through", feature: null, skill: "make-grabbables-and-seats" },
   { prompt: "a landing page when someone opens the world link in a browser", feature: null, skill: "make-a-landing-page" },
   { prompt: "an equaliser that moves to the music", feature: null, skill: "make-sounds" },

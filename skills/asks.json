@@ -107,6 +107,7 @@
     { "ask": "a sky show everyone watches at the same moment", "feature": "runShow" }
   ],
   "make-grabbables-and-seats": [
+    { "ask": "force a custom seat pose over the player's own preset pose" },
     { "ask": "a wall that stops thrown objects but lets players walk through" },
     { "ask": "things players can pick up and throw" },
     { "ask": "seats players sit on" },

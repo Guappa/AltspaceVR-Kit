@@ -1,6 +1,6 @@
 ---
 name: make-grabbables-and-seats
-description: "Use when adding objects players pick up and throw, a wall that stops thrown objects but not avatars, grabbables locked or assigned to one player with grab, release and respawn, seats they sit in, or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph, a steering wheel the rider grabs and turns, and the page rider lock and controls. Also a mount that rises every step, hidden Animators spamming warnings, and vehicles sliding on low-grip surfaces. Asked as: a horse to ride, custom buttons to steer a cart, steer with a wheel."
+description: "Use when adding objects players pick up and throw, a wall that stops thrown objects but not avatars, grabbables locked or assigned to one player with grab, release and respawn, seats they sit in (a seat pose forced on everyone over the player's own sitting pose), or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph, a steering wheel the rider grabs and turns, and the page rider lock and controls. Also a mount that rises every step, hidden Animators spamming warnings, and vehicles sliding on low-grip surfaces. Asked as: a horse to ride, custom buttons to steer a cart, steer with a wheel."
 metadata:
   category: "interaction"
   sdk-checked: "4.0.47"
@@ -115,6 +115,11 @@ takes them out of the wall's collisions ([layers](https://github.com/SideQuestVR
 The SDK's Seat prefab; see [place-furniture-and-props](../place-furniture-and-props/SKILL.md) for placement. Sitting does not always report a teleport, so a seat's
 click counts as sitting and with Use Exit Position on, the teleport to its exit as standing up.
 
+- When making a seat, ask the creator whether it should have a custom pose for everyone or let each player sit in their
+  own saved pose. A custom pose is authored on the seat (posed in the Scene, a preset or a looping seated animation)
+  and forced over the player's own with **Personal Pose** set to **Use Seat Pose**
+  ([Seats](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/seats.md), Inspector settings and
+  Pose the sitter).
 - Seats and vehicles have more depth than this skill covers (seat offsets, riders seen by other players, vehicles):
   read the SDK's Seats page before building either.
 
