@@ -711,6 +711,17 @@ describe("the guard hooks", () => {
     assert.equal(stopHook(root).decision, undefined);
   });
 
+  it("still guards the world a Claude Code session started in after a command moved it to another folder", () => {
+    const root = guardedWorld({ [SETUP]: { baker: "bakery" } });
+    const call = { tool_name: "mcp__unityMCP__execute_code", tool_input: unityBake };
+    const moved = tempFolder();
+    const answer = hook("claude", hookInput("claude", "PreToolUse", moved, call), [], root).stdout;
+    assert.match(answer, /bakes with Bakery/);
+    assert.equal(hook("codex", hookInput("codex", "PreToolUse", moved, call), [], root).stdout, "", "Codex names no such folder");
+    const matched = hook("claude", hookInput("claude", "UserPromptSubmit", moved, { prompt: "add a leaderboard" }), [], root);
+    assert.match(matched.stdout, /share-state-and-sessions/);
+  });
+
   it("refuses the wrong baker however the call names it", () => {
     const root = guardedWorld({ [SETUP]: { baker: "bakery" } });
     const calls: [string, Record<string, string>][] = [
