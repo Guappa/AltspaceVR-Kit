@@ -45,8 +45,15 @@ function hookInput(agent: Agent, event: string, cwd: string, extra: Record<strin
   return JSON.stringify({ ...common, ...own, ...extra });
 }
 
-function hook(agent: Agent, input: string, preload: string[] = []): { status: number | null; stdout: string } {
-  const run = spawnSync(process.execPath, [...preload, script, "hook", agent], { input, encoding: "utf8" });
+// Claude Code names the folder a session started in, so one running these tests must not leak its own
+function hook(
+  agent: Agent,
+  input: string,
+  preload: string[] = [],
+  startedIn?: string,
+): { status: number | null; stdout: string } {
+  const env = { ...process.env, CLAUDE_PROJECT_DIR: startedIn };
+  const run = spawnSync(process.execPath, [...preload, script, "hook", agent], { input, env, encoding: "utf8" });
   return { status: run.status, stdout: run.stdout };
 }
 
@@ -702,6 +709,19 @@ describe("the guard hooks", () => {
     });
     assert.equal(toolCall("claude", root, "mcp__unityMCP__manage_build", { action: "build" }), "");
     assert.equal(stopHook(root).decision, undefined);
+  });
+
+  it("refuses the wrong baker however the call names it", () => {
+    const root = guardedWorld({ [SETUP]: { baker: "bakery" } });
+    const calls: [string, Record<string, string>][] = [
+      ["mcp__unityMCP__manage_graphics", { action: "bake_start" }],
+      ["mcp__unityMCP__execute_menu_item", { menu_path: "Window/Rendering/generate lighting" }],
+      ["Bash", { command: "unity -batchmode -executeMethod UnityEditor.Lightmapping.Bake -quit" }],
+      ["PowerShell", { command: 'unity -executeMethod "Lightmapping.BakeAsync"' }],
+    ];
+    for (const [tool, input] of calls)
+      assert.match(toolCall("claude", root, tool, input), /bakes with Bakery/, JSON.stringify(input));
+    assert.equal(toolCall("claude", root, "mcp__unityMCP__manage_graphics", { action: "bake_get_settings" }), "");
   });
 
   it("does nothing outside a synced world", () => {

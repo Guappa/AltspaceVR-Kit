@@ -18,6 +18,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - Grabbables guidance covers a wall that stops objects but lets players through, by taking the body and hand layers out of its collisions from a world graph.
 - An inventory item's shake is detected on the owner's copy whenever anyone holds it, so another holder's shake is shared with the room; remote shakes take a lower threshold, and another holder's button presses stay invisible to the owner's copy.
 
+### Fixed
+
+- The baker guard also refuses Unity's baker started through the MCP server's graphics tool or named after `-executeMethod` on the command line.
+
 ## [0.71.0] - 2026-12-20
 
 ### Added
