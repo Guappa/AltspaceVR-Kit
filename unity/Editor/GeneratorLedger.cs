@@ -41,6 +41,7 @@ namespace AltspaceVRKit.Generators
             public string path;
             public string choice;
             public string fingerprint;
+            public string seen;
         }
 
         [Serializable]
@@ -142,8 +143,21 @@ namespace AltspaceVRKit.Generators
             {
                 store.pending.RemoveAll(entry => entry.path == path);
                 expected.TryGetValue(path, out var fingerprint);
-                store.pending.Add(new PendingChoice { path = path, choice = choice, fingerprint = fingerprint ?? "" });
+                store.pending.Add(new PendingChoice { path = path, choice = choice, fingerprint = fingerprint ?? "", seen = FingerprintAt(current, path) });
             }
+        }
+
+        static string FingerprintAt(List<Entry> entries, string path) => entries.Find(entry => entry.path == path)?.fingerprint ?? "";
+
+        // a choice covers the object as the creator saw it, or as an interrupted run already rebuilt it, never a later edit
+        static void DropOvertakenChoices(Store store, Transform root)
+        {
+            var current = Capture(root, store);
+            store.pending.RemoveAll(entry =>
+            {
+                var fingerprint = FingerprintAt(current, entry.path);
+                return fingerprint != entry.seen && fingerprint != entry.fingerprint;
+            });
         }
 
         public static void Exclude(string generatorName, Transform root, string path, string reason = "")
@@ -181,6 +195,7 @@ namespace AltspaceVRKit.Generators
                 root = RestoreExclusions(generatorName, root, store);
                 if (store.exclusions.Any(entry => !string.IsNullOrEmpty(entry.holderName))) return false;
                 RememberRoot(root, store);
+                DropOvertakenChoices(store, root);
                 var result = Check(store, root);
                 result.Edited.RemoveAll(path => store.pending.Any(entry => entry.path == path));
                 result.Added.RemoveAll(path => store.pending.Any(entry => entry.path == path));
@@ -195,6 +210,7 @@ namespace AltspaceVRKit.Generators
                 }
                 ProtectExclusions(generatorName, root, store);
                 DestroyPending(root, store);
+                Write(generatorName, store);
                 return true;
             }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException ||
@@ -260,6 +276,7 @@ namespace AltspaceVRKit.Generators
                 .OrderBy(entry => entry.path, StringComparer.Ordinal).Select(entry => Find(root, entry.path)).ToList();
             foreach (var target in targets)
                 if (target) EditorUndo.DestroyObjectImmediate(target.gameObject);
+            foreach (var entry in store.pending) entry.seen = "";
         }
 
         static void VerifyChoices(string generatorName, Store store)

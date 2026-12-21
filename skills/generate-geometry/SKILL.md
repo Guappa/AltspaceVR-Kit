@@ -147,7 +147,8 @@ with two owners. Give each object one, once:
   into the generator's table, overrides file or parameters and reruns; **Exclude it** calls
   `GeneratorLedger.Exclude(name, root, path, reason)` for each object to keep (restore a deleted object first).
   Undo and Adopt queue the expected result, including absence: the next Guard clears those objects so find-or-create
-  rebuilds them, and Record verifies the output. Reacquire or create the root after Guard if it was cleared too.
+  rebuilds them, and Record verifies the output. Reacquire or create the root after Guard if it was cleared too. A choice
+  covers the object as it stood when the human answered: one edited again before the rerun stops Guard, so ask again.
   Excluded subtrees move to hidden holders during a run; Record returns the originals, replacing generated copies,
   and checks their fingerprints. After an interrupted run, the next Guard restores them before checking; missing
   parents return as transform containers for the generator to rebuild. Excluding the whole root skips its generator.
