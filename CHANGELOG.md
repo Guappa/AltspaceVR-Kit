@@ -6,6 +6,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- `BS.Scene` declares `OpenGroup`, `OpenWorld` and `OpenEvent`, and the page-script skill opens the app's own group, world or event page from a player's press.
+
 ### Changed
 
 - A radial world button with its own icon is a World Option placed in the scene, its press sent on to the page's code.

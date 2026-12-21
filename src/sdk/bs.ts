@@ -266,6 +266,10 @@ declare global {
       SetBlockRightThumbstickClick(blocked: boolean): Promise<void>;
       // the app's toast, for the local player only; an app from before it has none
       ShowToast?(text: string, options?: ToastOptions): Promise<void>;
+      // the app's own page for a group, world or event, shown only right after the player's click; an app from before them has none
+      OpenGroup?(groupId: number): Promise<void>;
+      OpenWorld?(worldId: number): Promise<void>;
+      OpenEvent?(groupId: number, eventId: string): Promise<void>;
       // the settings named, leaving every other one as it is, where SetSettings sends them all
       SetSomeSettings(settings: Readonly<Record<string, number | boolean>>): Promise<void>;
       // holds players in the loading cage while the page builds, up to the app's own time limit
