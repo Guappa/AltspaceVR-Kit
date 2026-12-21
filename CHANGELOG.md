@@ -20,6 +20,14 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Fixed
 
+- A world that saves to its score server more often than every two seconds uploads its players' progress at least every ten seconds, so a player who leaves loses no more than that.
+- A save that fails slowly no longer replaces a newer save of the same slot on the score server.
+- Two pages on different builds that both host after a failed live check end on one host, the live build's, once the older page reads the live build again.
+- A page watching a session gets the snapshot it asked for while it also misses inputs, instead of staying out of step.
+- A host's snapshot whose own field named `beat` is 1 reaches every page instead of being taken for a beat.
+- The score server deals past a dealer's sixteenth hand in twelve hours by dropping that dealer's oldest deal, instead of refusing with `too-many-deals`, which is gone.
+- A table state that carries a deal with no sealed seat reads as no seats, instead of making the whole table unreadable.
+- A forged opening at showdown breaks only the seat that shows it, not the honest seat whose items it names.
 - `ownsWorld` waits for the room to be joined, so the owner's controls no longer stay hidden when a page asks while the space loads.
 - A rider can get off one mount and straight onto another.
 - A quick click on two mounts no longer leaves the first one held by a player who isn't on it.

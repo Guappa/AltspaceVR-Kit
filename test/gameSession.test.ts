@@ -214,6 +214,19 @@ describe("a deterministic session in a room", () => {
     assertFollows(watcher!, player!);
   });
 
+  it("still asks for the snapshot it needs while also asking for inputs it missed", async () => {
+    const network = await arcadeRoom(2);
+    const [player, watcher] = await runWith(network, 2);
+    await playScript(player!, scriptedDrops(9, 30, 100));
+    await advance(8000);
+    network.drops = (delivery) => delivery.to === watcher!.page && delivery.message.tag === TAG;
+    await advance(7000);
+    network.drops = () => false;
+    await advance(12_000);
+    assertFollows(watcher!, player!);
+    assert.equal(watcher!.session.counts().resyncs, 1);
+  });
+
   it("gives a page that joins mid-run a snapshot in parts that each fit a one-shot, then the inputs since", async () => {
     const network = await arcadeRoom(2);
     const [player] = await runWith(network, 2);

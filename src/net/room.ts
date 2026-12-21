@@ -312,7 +312,19 @@ export async function wireRoom(
     if (refusedClaim) awakeSince = now;
     resumingUntil = 0;
   };
+  // only the live script vouches for a build, so the game goes only to a page announcing that one
+  const mayPassTo = (uid: string): boolean => {
+    const candidate = builds.buildOf(uid);
+    const live = builds.liveBuild();
+    if (!candidate || !live || builds.hostLine()[0] !== uid) return false;
+    return sameBuild(candidate, live) && newerBuild(candidate, builds.mine);
+  };
   link.onHeartbeat((uid) => {
+    // a refused page still running the game would run it beside this one for good, so the better build ends the split
+    if (game.isHost() && refused.has(uid) && game.room().has(uid) && mayPassTo(uid)) {
+      void passHost(uid);
+      return;
+    }
     if (game.claimEpisode && refused.has(uid)) noteDispute(game);
     if (uid !== challenged() || !game.room().has(uid)) return;
     const restoring = game.isHost() || pending();
@@ -329,11 +341,7 @@ export async function wireRoom(
     const sender = senderOf(scene, event.detail.fromId);
     if (!message || !sender) return;
     if (message.request === true) {
-      if (!game.isHost() || message.host !== game.host || builds.hostLine()[0] !== sender.uid) return;
-      const candidate = builds.buildOf(sender.uid);
-      const live = builds.liveBuild();
-      // only the live script vouches for a build, so the game goes only to a page announcing that one
-      if (candidate && live && sameBuild(candidate, live) && newerBuild(candidate, builds.mine)) void passHost(sender.uid);
+      if (game.isHost() && message.host === game.host && mayPassTo(sender.uid)) void passHost(sender.uid);
       return;
     }
     if (sender.uid !== game.host && sender.uid !== challenged()) return;

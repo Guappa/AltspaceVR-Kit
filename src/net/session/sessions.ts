@@ -216,7 +216,7 @@ function watching<State, Input>(
     if (now - lastNeedAt < NEED_EVERY_MS) return;
     lastNeedAt = now;
     if (reason) console.log(reason);
-    send({ kind: "need", session: id, known: copy.known(), full });
+    send({ kind: "need", session: id, known: copy.known(), full: wantsSnapshot });
   };
   const take = (seq: number, wires: WireInputs, now: number): void => {
     const list: TimedInput<Input>[] = [];
