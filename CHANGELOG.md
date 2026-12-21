@@ -25,6 +25,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - A reimport of the lightmaps doesn't count as a bake, so moved objects stay reported as stale until the scene is baked.
   Opening a baked scene rewrites the hashes in its `ProjectSettings/AltspaceVRKitBakes/` record once; commit that file.
 - `PlacementCheck.Hung` passes a piece whose point lies exactly on its support.
+- The console audit reads a log with thousands of lines without stacks in seconds.
 
 ## [0.71.0] - 2026-12-20
 
