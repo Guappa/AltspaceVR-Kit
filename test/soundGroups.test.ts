@@ -82,3 +82,23 @@ it("follows the host's record again after someone writes one with a higher seria
     wired.map(() => ({ serial: 1, muted: ["cues"] })),
   );
 });
+
+it("applies every group a player changes at once, and the last wish for each", async () => {
+  for (const owner of [0, 1]) {
+    const network = await arcadeRoom(2);
+    network.owner = playerOf(owner).uid;
+    const names = ["bed", "cues", "music"];
+    const pages = [0, 1].map((index) => network.page(playerOf(index).uid));
+    const wired: SoundGroups[] = [];
+    for (const page of pages) wired.push(await wireOn(network, page, names));
+    await advance(1000);
+    await runAs(pages[owner]!, () => {
+      for (const name of names) assert.equal(wired[owner]!.setMuted(name, true), true);
+      assert.equal(wired[owner]!.setMuted("bed", false), true);
+      assert.equal(wired[owner]!.setMuted("bed", false), false, "already asked for");
+    });
+    await advance(2000);
+    for (const groups of wired) assert.deepEqual(groups.view().record.muted, ["cues", "music"]);
+    closeRooms();
+  }
+});

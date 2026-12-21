@@ -4,7 +4,13 @@ import type { HostedRoom } from "../../net/room.ts";
 import { ownsWorld } from "../../sdk/roles.ts";
 import type { Store } from "../../sdk/store.ts";
 import { TEXT } from "../../text.ts";
-import { type SoundGroupRecord, readSoundGroupRecord, readSoundGroupRequest, switchSoundGroup } from "./record.ts";
+import {
+  type SoundGroupRecord,
+  type SoundGroupRequest,
+  readSoundGroupRecord,
+  readSoundGroupRequest,
+  switchSoundGroup,
+} from "./record.ts";
 
 export interface SoundGroupsOptions {
   path: string;
@@ -36,6 +42,9 @@ export async function wireSoundGroups(
   let disposed = false;
   let ownsHere = false;
   let heard = false;
+  // each change names the serial it follows, so one goes at a time and the last wish for every other group waits here
+  let asked: SoundGroupRequest | null = null;
+  const waiting = new Map<string, boolean>();
   const notify = (): void => options.changed?.([...record.muted]);
   const read = (value: unknown): SoundGroupRecord | null => readSoundGroupRecord(value, groups);
   store.watch(options.path, (value) => {
@@ -45,6 +54,7 @@ export async function wireSoundGroups(
     heard = true;
     record = next;
     notify();
+    askNext();
   });
   const opening = read(await store.read(options.path, TEXT.soundGroups.feature));
   if (!heard && opening) record = opening;
@@ -72,7 +82,24 @@ export async function wireSoundGroups(
     answered: (request) => disposed || record.serial > request.serial,
     needsAdmin: true,
     ownership,
+    dropped: (request) => {
+      if (request !== asked) return;
+      asked = null;
+      askNext();
+    },
   });
+  function askNext(): void {
+    if (asked && record.serial > asked.serial) asked = null;
+    while (!asked && !disposed && waiting.size) {
+      const [group, muted] = waiting.entries().next().value!;
+      waiting.delete(group);
+      if (record.muted.includes(group) === muted) continue;
+      asked = { serial: record.serial, group, muted };
+      requests.send(asked);
+      // the host serves its own press as it sends it
+      if (asked && record.serial > asked.serial) asked = null;
+    }
+  }
   requests.serve((request, by, fromAdmin) => {
     if (disposed || room.watchOnly || !options.mayChange(by, fromAdmin === true)) return;
     const next = switchSoundGroup(record, request);
@@ -93,8 +120,11 @@ export async function wireSoundGroups(
   return {
     muted: (group) => record.muted.includes(group),
     setMuted(group, muted) {
-      if (!mayAsk() || !groups.includes(group) || record.muted.includes(group) === muted) return false;
-      requests.send({ serial: record.serial, group, muted });
+      if (!mayAsk() || !groups.includes(group)) return false;
+      const wished = waiting.get(group) ?? (asked?.group === group ? asked.muted : record.muted.includes(group));
+      if (wished === muted) return false;
+      waiting.set(group, muted);
+      askNext();
       return true;
     },
     view: () => ({ record: { serial: record.serial, muted: [...record.muted] }, mayAsk: mayAsk() }),

@@ -469,8 +469,8 @@ unknown ones advance when the native stream stops. The default order has no worl
 `wireSoundGroups(scene, store, room, { path, tag, groups, mayChange, ownership, changed })` keeps a mute record
 through the host's guard and authenticates owner requests using the existing request channel. `mayChange(uid, owner)`
 is the world's permission rule, called on the host. `view().mayAsk` drives local controls, `setMuted(name, value)`
-requests a change, `muted(name)` reads it, and `changed(mutedNames)` restores the world's sound bindings on every
-page, including late joiners. `dispose()` stops requests and resends. For owner/moderator-only settings with no custom
+requests a change (several at once go to the host in turn, the last wish for each group), `muted(name)` reads it,
+and `changed(mutedNames)` restores the world's sound bindings on every page, including late joiners. `dispose()` stops requests and resends. For owner/moderator-only settings with no custom
 host policy, use native protected state as the skill describes. This is room mute; personal preferences remain in
 `savedChoices`.
 
