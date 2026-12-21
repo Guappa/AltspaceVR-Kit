@@ -166,7 +166,9 @@ the results out:
   asks the app for a role token carrying it and sends the token; `submitRun` with a run id made once per run
   (`newRunId`, or `startRun` for a replayed game, which also hands the page the server's seed to play),
   `readBoard` with the player's own place, `loadSave` and a debounced `save` that tells the player when a save didn't
-  keep and sends it again only when the fault may pass (the server unreachable, busy or failing). In SDK Play mode it logs once that there is no token and the game plays on
+  keep and sends it again only when the fault may pass (the server unreachable, busy or failing). Saves close together
+  go up as one within ten seconds, and leaving sends nothing, so call `flushSaves()` right after what a player must not
+  lose (a purchase, a finished level). In SDK Play mode it logs once that there is no token and the game plays on
   ([World Roles](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/world-roles.md) says why).
 - The server is the kit's `template/score-server/`, copied from the kit's repository at the pinned tag into the world's
   repo. The world lists its games in `src/games.ts`: bounds per game (most per run, runs a minute, gain a day) and, for
