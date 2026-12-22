@@ -116,6 +116,9 @@ version board. It reads the same `versionStatus` as the update notice, showing t
 current, then the world's rejoin/after-game/scene-behind message. It never reloads the room or invents a second update
 poller. `pageReleaseStatus` (ui) is the DOM part; words are plain text and changed status is a polite live region.
 Dispose a display to unsubscribe; dispose the shared status only after its last display/notice is removed.
+An update notice offers to keep playing only while `status.playsOn()`: a raised `compatibility` leaves the old page
+watching, so its notice offers only a rejoin. Raise the number only when an old page would misread shared or saved
+data or rules (the kit's `docs/page-package.md`, Each build knows itself).
 Check current, compatible update during play, incompatible update, scene mismatch and disposal. Test builds show
 the release whose notes they preview. This is page-owned release content; no native scene component owns it.
 

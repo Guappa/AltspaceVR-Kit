@@ -104,6 +104,8 @@ export interface VersionStatus {
   standing(): VersionStanding;
   // what a stale page says in place of its notes, null while it is current
   message(): string | null;
+  // whether this page still plays: a notice offers to keep playing only then, and otherwise only to rejoin
+  playsOn(): boolean;
   // `playing` says whether a game is under way, which a rejoin to a compatible build waits for
   follow(notice: UpdateNotice, playing?: () => boolean): void;
   holdForScene(): void;
@@ -160,6 +162,7 @@ export function versionStatus(words: VersionWords): VersionStatus {
   return {
     standing: () => standing,
     message: () => messageFor(standing, words, playing()),
+    playsOn: () => standing.kind === "current" || standing.kind === "newer",
     follow(notice, gameUnderWay = () => false) {
       if (standing.kind === "rejoin" || standing.kind === "sceneBehind") return;
       if (notice.kind === "incompatible") {
