@@ -3,8 +3,8 @@ name: optimize-meshes-and-materials
 description: "Use when a world adds props or materials, or the Builder warns about its budget: merging, colliders, probes for tiny props, decimation, cheap shaders, vertex channels, texture compression, texel density and Read/Write, and lightmaps. Also when there are too many draw calls or batches, SetPass calls are high, textures are too big, or sunlit colours wash out pale."
 metadata:
   category: "performance"
-  sdk-checked: "4.0.44"
-  sdk-checked-on: "2026-12-09"
+  sdk-checked: "4.0.47"
+  sdk-checked-on: "2026-12-21"
 ---
 
 # Optimize meshes and materials

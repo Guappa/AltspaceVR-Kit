@@ -1,13 +1,38 @@
 ---
 name: build-inventory-objects
-description: "Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder): its versions for each safety level, physics, animation, a sound when it's pressed and particles when it hits something, see-through bodies, and objects that find and read each other (link tags)."
+description: "Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder), shared by every player by default: its versions for each safety level, physics, animation, a sound when it's pressed and particles when it hits something, a toy that reacts when shaken (a snow globe), see-through bodies, light and snow inside a small glass body, and objects that find and read each other (link tags)."
 metadata:
   category: "models"
   sdk-checked: "4.0.47"
-  sdk-checked-on: "2026-12-19"
+  sdk-checked-on: "2026-12-20"
 ---
 
 # Build inventory objects
+
+## Everyone sees the same item
+
+Players expect an item to look and sound the same for everyone, so build it shared by default, and keep a change on one
+player's copy only when the creator asks for that.
+
+- The item itself is shared: once spawned it is there for everyone while the player who spawned it stays, and an item
+  attached to its owner shows on them for everyone
+  ([inventory objects](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/inventory-objects.md)).
+  Its movement is shared too, like any object in a world: held, thrown or knocked about by physics, every player sees
+  it in the same place (confirmed in the app).
+- Anything a script adds or changes is not: each player's copy runs its own scripts, so text, a colour, a sound,
+  particles, a light, an animation state or a web page a graph sets shows only on the copy that ran it. Every such
+  change goes through a synced value: the owner's copy decides and sets it, and every copy, the owner's included,
+  applies it in **On Synced Value Changed**
+  ([scripts at each safety level](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/scripts.md#showing-everyone-the-same-thing)).
+  When another player triggers it (holds, shakes or knocks the item), the owner's copy watches for it and decides for
+  them (below).
+- A copy that arrives later applies the current values when the item starts, rather than waiting for the next change.
+- Opening a web page in a player's menu reaches only that player; a browser panel on the item shows on other players'
+  copies only at Full Trust.
+- Other players' Safe copies run no scripts, so the item's starting state is what they see and has to look right on
+  its own.
+- *Needs an app test:* the docs don't say whether clicks and scrolling inside a browser panel on an item are shared;
+  check with a second player in the app before relying on it.
 
 ## Inventory objects
 
@@ -87,8 +112,58 @@ prefab each, built and uploaded into the user's inventory. They carry no page, s
     spawn, so a saved reference to it is empty. The owner's copy finds a knock from its own motion each physics step,
     with speed worked out from its position: moving at about 0.5 m/s or more and losing about 40 % of that speed in one
     step is a knock (measured in the app), with a short cooldown, sent to every copy as above.
+  - A shake: each frame, take the object's own Transform position minus the holder's head position (**Holder Pose**),
+    so a jump, a walk or a teleport cancels out and only the hand's motion is left; from the world position alone a
+    jump set the shake off and a real hand shake didn't. Work out the speed from the distance moved that frame, capped
+    so a teleport isn't a shake, then how fast that speed changes, capped so the jolt of a pickup stays under the line,
+    and smooth it (a lerp of about 0.15 a frame). A smoothed change above about 18 is a deliberate shake, where a hand
+    shaking about 10 cm three times a second averages about 23 (measured on SDK 4.0.47). Run the detection on the
+    owner's copy (**Is Owner**) whenever anyone holds the item: it follows the holder's hand on every screen, so the
+    owner's copy sees another player's shake and shares what it shows with everyone, while the holder's own copy only
+    gives its own player feedback (a haptic buzz), so nobody gets two different results. Give it a cooldown as long as
+    what it shows stays up, so each message is read before the next, and offer a button as well (**On Primary Down**)
+    for players who can't shake.
+  - The owner's copy sees a remote holder's hand through the network, slightly smoothed, so a gentle shake can fall
+    under the line there; a shake seen from a remote holder takes a lower threshold. *Needs an app test:* the right
+    value for it.
+  - The owner's copy never sees another player's button presses, so a button (On Primary Down, a trigger) reaches the
+    room only when the owner holds the item; anything everyone should see from another holder needs a trigger the
+    owner's copy can see, such as the item's motion.
+  - In the editor's Play mode nothing tells **Is Held By Me** or **Holder Pose** about a grab, so they read false and
+    zero there whatever happens; to test a held reaction in Play mode, also keep a graph variable that **On Grab** and
+    **On Release** set, and test the head-relative motion in the app.
   - Graph reactions run on other players' copies only at Balanced and Full Trust, and scripts in objects are not
     switched on for everyone yet; the Safe version stays silent.
+- Synced values ([your copy and everyone else's](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/inventory-objects.md#your-copy-and-everyone-else39s)) carry
+  what one copy decided to every copy, with three traps:
+  - **On Synced Value Changed** fires only when the value changes, so setting the value it already holds shows nothing.
+    An object that picks a random message never picks the one showing (or adds a counter), or the second shake in a
+    row does nothing.
+  - Let one value drive everything one event does (the message, its particles, its sound): with a second key for the
+    sound, set in the same flow, the sound never played in Play mode (measured on SDK 4.0.47).
+  - Only the owner's copy sets values, so the owner's copy makes every choice the room sees, also for something
+    another player did to the item (above); another holder's copy never picks a result of its own.
+- One particle system can serve both everyday motion and a burst, which matters where other players' copies keep only
+  one ([safety levels](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/overview.md)): in the same flow, set the burst's start speed multiplier and shape (position,
+  radius), **Emit** the burst, then set them back, so the steady emission carries on unchanged. A Limit Velocity
+  dampen of about 0.02 lets the burst's swirl last a second or two before it settles.
+- Snow in a globe of water falls slowly and evenly from gravity against drag, not from a velocity: with Limit
+  Velocity's drag multiplied by the particle's velocity
+  ([`multiplyDragByParticleVelocity`](https://docs.unity3d.com/ScriptReference/ParticleSystem.LimitVelocityOverLifetimeModule-multiplyDragByParticleVelocity.html)),
+  a flake settles at the square root of 9.81 times the gravity modifier over the drag. Without that flag drag is a
+  fixed slowing that froze every flake, and drag slows Velocity over Lifetime motion too, so leave that module off.
+  Keep flakes inside the glass with collision planes in rings round the dome plus one just above the ground, and a
+  collision dampen of about 0.25: at 0 flakes slid along the floor plane and out past the glass, at 1 they stuck to
+  it. Start them slowly (a few cm/s), draw them as billboards (URP's unlit particle shader in Mesh render mode drew
+  huge sheets over the whole view), and simulate the fall in the editor to read heights and speeds before looking.
+- A point light inside a hand-sized object sits centimetres from what it lights, and light falls off with the square
+  of distance, so its intensity is tiny: about 0.001 with a range of about 0.14 m lit a globe's inside, where 0.004
+  washed it out and 0.0003 did nothing. Keep the palette's whites under about 0.9 and emission near 1, or bloom
+  blows them out.
+- What uploads is the prefab. Edits made to its copy in a scene are overrides that never upload, and a builder that
+  rebuilds the prefab wipes them or leaves them pointing at parts that no longer exist. Before rebuilding an object
+  the creator has edited, read the scene's overrides (`m_Modifications`, `m_RemovedGameObjects`), move them into the
+  prefab or its builder, back up the scene, and revert only what the builder owns.
 - An object carries Particle Systems, never a VFX Graph effect or a Gaussian splat: those are for worlds only
   ([what content may use](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/what-content-may-use.md)).
 - An upload never changes: rebuilding asks Replace mine (frees the old one's storage) or Keep both. Keep `ProjectSettings/BSInventoryObjects.json` (which prefab is which object) in git.

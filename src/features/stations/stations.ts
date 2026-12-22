@@ -373,6 +373,11 @@ export async function wireStations<State, Input>(
       return;
     }
     const local = locals[station]!;
+    // anyone can write a record that shows the machine busy, so only the host's word beside it holds a claim back
+    if (want === "claim" && records[station]!.phase !== "idle" && local.heard?.player) {
+      console.log(TEXT.stations.inUse(station));
+      return;
+    }
     const run = records[station]!.run + 1;
     // a second press would replace the seed the host is about to accept; a forged record can leave a press unsettled, so it holds only as long as the queue keeps one
     if (local.pending && Date.now() - local.pending.pressedAt < PRESS_KEPT_MS) return;

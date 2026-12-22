@@ -72,6 +72,13 @@ describe("console audit shared classifications", () => {
     assert.equal(groups[0]?.severity, "warning");
   });
 
+  it("reads a long block of lines without stacks once", () => {
+    const log = "asset imported\n".repeat(20_000);
+    const started = performance.now();
+    assert.deepEqual(auditConsole(log), []);
+    assert.ok(performance.now() - started < 5_000, "the time grows with the log, not with its square");
+  });
+
   it("keeps ours out of platform noise, and unknown warnings visible", () => {
     const groups = auditConsole(
       "Warning: harmless platform notice\nWarning: harmless platform notice Assets/World.cs\nError: unexplained native failure\n",

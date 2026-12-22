@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it, type TestContext } from "node:test";
-import { SAVE_AFTER_MS, type ScoreServerOptions, scoreServer } from "../src/features/scoreServer.ts";
+import { SAVE_AFTER_MS, SAVE_WITHIN_MS, type ScoreServerOptions, scoreServer } from "../src/features/scoreServer.ts";
 import { TEXT } from "../src/text.ts";
 
 type Body = Record<string, unknown>;
-type Route = (path: string, body: Body) => Response;
+type Route = (path: string, body: Body) => Response | Promise<Response>;
 
 interface Fake {
   server: ReturnType<typeof scoreServer>;
@@ -184,6 +184,48 @@ describe("the board and saves", () => {
       saves.map((call) => call.body.data),
       [JSON.stringify({ level: 3 })],
     );
+  });
+
+  it("sends saves made closer together than the quiet spell within the longest wait, again and again", async (context) => {
+    context.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+    const { server, calls } = fake(context, () => Response.json({ savedAt: 1 }));
+    const step = SAVE_AFTER_MS / 2;
+    for (let elapsed = 0; elapsed <= 3 * SAVE_WITHIN_MS; elapsed += step) {
+      server.save("progress", { elapsed });
+      context.mock.timers.tick(step);
+      for (let turn = 0; turn < 5; turn++) await settle();
+    }
+    const saves = calls.filter((call) => call.path === "/save").map((call) => JSON.parse(String(call.body.data)).elapsed);
+    assert.equal(saves.length, 3);
+    assert.ok(saves[0] < SAVE_WITHIN_MS);
+  });
+
+  it("never sends a failed save after a newer one of its slot already on its way", async (context) => {
+    for (const newerFails of [false, true]) {
+      let failFirst = (): void => undefined;
+      const down = (): Response => new Response("", { status: 503 });
+      const outcomes = [
+        () => new Promise<Response>((resolve) => (failFirst = () => resolve(down()))),
+        ...(newerFails ? [down] : []),
+      ];
+      const { server, calls } = fake(context, () => outcomes.shift()?.() ?? Response.json({ savedAt: 1 }));
+      server.save("progress", { level: 1 });
+      void server.flushSaves();
+      for (let turn = 0; turn < 5; turn++) await settle();
+      server.save("progress", { level: 2 });
+      const newer = server.flushSaves();
+      failFirst();
+      await newer;
+      server.save("settings", { volume: 0.5 });
+      await server.flushSaves();
+      const progress = calls
+        .filter((call) => call.path === "/save" && call.body.slot === "progress")
+        .map((call) => call.body.data);
+      assert.deepEqual(
+        progress,
+        (newerFails ? [1, 2, 2] : [1, 2]).map((level) => JSON.stringify({ level })),
+      );
+    }
   });
 
   it("tells the player once when saves fail, and sends the unsaved data with the next save", async (context) => {

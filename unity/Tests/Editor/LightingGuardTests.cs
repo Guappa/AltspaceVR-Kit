@@ -1,3 +1,4 @@
+using System.IO;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -80,6 +81,32 @@ namespace AltspaceVRKit.SceneChecks.Tests
             var baked = BakeRecord.Snapshot(fixtureScene);
             lamp.intensity += 1;
             CollectionAssert.AreEqual(new[] { "moved or changed: lamp (light)" }, BakeRecord.Changes(baked, BakeRecord.Snapshot(fixtureScene)));
+        }
+
+        [Test]
+        public void ReimportingALightmapIsNotABake()
+        {
+            const string mapFile = "Assets/KitBakeFixture.png";
+            var pixels = new Texture2D(64, 64);
+            File.WriteAllBytes(mapFile, pixels.EncodeToPNG());
+            Object.DestroyImmediate(pixels);
+            SceneManager.SetActiveScene(fixtureScene);
+            try
+            {
+                AssetDatabase.ImportAsset(mapFile);
+                LightmapSettings.lightmaps = new[] { new LightmapData { lightmapColor = AssetDatabase.LoadAssetAtPath<Texture2D>(mapFile) } };
+                var baked = BakeRecord.LightmapHashes();
+                Assert.AreEqual(1, baked.Count);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(mapFile);
+                importer.maxTextureSize = 32;
+                importer.SaveAndReimport();
+                CollectionAssert.AreEqual(baked, BakeRecord.LightmapHashes());
+            }
+            finally
+            {
+                LightmapSettings.lightmaps = new LightmapData[0];
+                AssetDatabase.DeleteAsset(mapFile);
+            }
         }
 
         [Test]

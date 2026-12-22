@@ -199,7 +199,7 @@ namespace AltspaceVRKit.ScenePlacement
                 var weightC = Vector3.Dot(direction, across) / determinant;
                 if (weightC < 0f || weightB + weightC > 1f) continue;
                 var distance = Vector3.Dot(edge2, across) / determinant;
-                if (distance > 0f) yield return distance;
+                if (distance >= 0f) yield return distance;
             }
         }
     }

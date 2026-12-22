@@ -87,16 +87,12 @@ export const REFUSALS = {
   "deal-unknown": {
     status: 404,
     detail:
-      "the server issued no such deal for this game, or it is over 12 hours old; have the table's host start one with /deal/start (serverDeals' start) and use its dealId.",
+      "the server issued no such deal for this game, it is over 12 hours old, or its dealer has started 16 newer ones (MOST_OPEN_DEALS in src/core/dealStore.ts); have the table's host start one with /deal/start (serverDeals' start) and use its dealId.",
   },
   "roster-invalid": {
     status: 422,
     detail:
       "a deal's roster needs one entry a seat in src/deals.ts, each an account id (serverDeals' account) or null for an empty seat, with at least one account and none twice.",
-  },
-  "too-many-deals": {
-    status: 429,
-    detail: "this player already deals the most open deals the server allows (MOST_OPEN_DEALS in src/core/dealStore.ts); a deal closes 12 hours after it starts.",
   },
   "not-your-seat": {
     status: 403,

@@ -110,7 +110,8 @@ channel whose handler decides by `fromAdmin` sets `needsAdmin: true`: the host's
 (as a non-owner's once they would otherwise expire) and are served with its answer, so an owner-only check holds for
 the host as for anyone. A channel passing `ownership` gets that promise's answer instead, `false` until it resolves. Any
 other channel serves the host's own press at once with `fromAdmin` null, for its handler to judge the host itself. `isSpaceAdmin` comes from each player's own app, so it decides only what a page
-shows. A space still loading refuses the role token, so `ownsWorld` asks again for up to a minute before it answers no.
+shows. A space still loading names no room and refuses the role token, so `ownsWorld` asks again for up to a minute
+before it answers no.
 
 Lookups hand every caller the same object for a name, and the SDK keeps one transform watch per object, so a page watches
 through `watchTransform(object, properties, handler)`, which shares it and returns a stop for that handler alone; the
@@ -391,7 +392,8 @@ A world whose scores or saves must hold against a modified page sends them to a 
 `scoreServer(scene, { url, tell })` (`altspacevr-kit/features`), which proves the player with a single-use role token on
 every request; the server to copy is `template/score-server/` (`share-state-and-sessions` says when and how).
 `loadSave(slot)` answers `{ data, savedAt, now }`, the last two by the server's clock, so `now - savedAt` is the time
-the player was away without trusting the device's clock. A slot the world lists in the server's `src/world/saves.ts`
+the player was away without trusting the device's clock. `save(slot, data)` waits for a two-second pause
+(`saveAfterMs`), or ten seconds while saves keep coming, and `flushSaves()` sends what waits at once. A slot the world lists in the server's `src/world/saves.ts`
 is checked on every save and may feed save boards: `readSaveBoard(board)` reads one with no token, and `onSaved` hands
 the page the player's own place after each save.
 
@@ -468,8 +470,8 @@ unknown ones advance when the native stream stops. The default order has no worl
 `wireSoundGroups(scene, store, room, { path, tag, groups, mayChange, ownership, changed })` keeps a mute record
 through the host's guard and authenticates owner requests using the existing request channel. `mayChange(uid, owner)`
 is the world's permission rule, called on the host. `view().mayAsk` drives local controls, `setMuted(name, value)`
-requests a change, `muted(name)` reads it, and `changed(mutedNames)` restores the world's sound bindings on every
-page, including late joiners. `dispose()` stops requests and resends. For owner/moderator-only settings with no custom
+requests a change (several at once go to the host in turn, the last wish for each group), `muted(name)` reads it,
+and `changed(mutedNames)` restores the world's sound bindings on every page, including late joiners. `dispose()` stops requests and resends. For owner/moderator-only settings with no custom
 host policy, use native protected state as the skill describes. This is room mute; personal preferences remain in
 `savedChoices`.
 
@@ -861,10 +863,10 @@ const mine = await openSeat(keys, view.state.sealed[String(view.mySeat)]!, conte
 const { held, broken } = await checkShowdown(view.state.sealed, shownOpenings, TILES);
 ```
 
-`readSealedSeats(value, seats)` reads them back in the game's `readState`. An opening the player shows travels any
-way the world likes (an action, a request), since one that doesn't match its seat's commitment, repeats another seat's
-item or names one the pile never held breaks that seat in `checkShowdown`. The dealer still reads every hand; where
-nobody may, the score server deals them (`serverDeals`).
+`readSealedSeats(value, seats)` reads them back in the game's `readState`, a deal with no sealed seat as `{}`. An
+opening the player shows travels any way the world likes (an action, a request), since one that doesn't match its
+seat's commitment, repeats an item another seat's commitment holds or names one the pile never held breaks that seat
+in `checkShowdown`. The dealer still reads every hand; where nobody may, the score server deals them (`serverDeals`).
 
 ## The room's look
 

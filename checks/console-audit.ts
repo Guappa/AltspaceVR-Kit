@@ -43,6 +43,7 @@ function logEntries(text: string, mode: ConsoleMode): { message: string; context
   const appDiagnostic = (line: string): boolean =>
     mode === "app" && (matches(rules.appLog.warning, line) || matches(rules.appLog.error, line));
   const entries: { message: string; context: string; severity: "warning" | "error" }[] = [];
+  let messageEnd = 0;
   for (let index = reload + 1; index < lines.length; index++) {
     let message = lines[index]?.trim() ?? "";
     if (!message || matches(rules.stackLine, message)) continue;
@@ -55,7 +56,8 @@ function logEntries(text: string, mode: ConsoleMode): { message: string; context
         index++;
       continue;
     }
-    let messageEnd = index + 1;
+    // every line of a block ends at the same place, so the block is scanned once
+    if (messageEnd <= index) messageEnd = index + 1;
     while (
       messageEnd < lines.length &&
       lines[messageEnd]?.trim() &&

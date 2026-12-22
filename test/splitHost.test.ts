@@ -27,6 +27,37 @@ async function untilHosting(page: { game: { isHost(): boolean } }): Promise<void
 
 afterEach(closeRooms);
 
+describe("two builds that both host after the live check failed", () => {
+  it("ends on one host once the older build's page reads the live build again", async () => {
+    const network = new Network(BUILD);
+    const newer = { ...BUILD, id: "second", builtAt: 2 };
+    const answerLive = globalThis.fetch;
+    let reachable = false;
+    globalThis.fetch = async (...request) => {
+      if (!reachable) throw new TypeError("Failed to fetch");
+      return answerLive(...request);
+    };
+    const host = await join(network, { uid: "host", name: "Host" }, BUILD);
+    await advance(6000);
+    const older = await join(network, { uid: "older", name: "Older" }, BUILD);
+    await advance(6000);
+    network.liveBuild = newer;
+    const latest = await join(network, { uid: "latest", name: "Latest" }, newer);
+    await advance(20_000);
+    crash(network, host.uid);
+    await advance(60_000);
+    assert.deepEqual(
+      [older.game.isHost(), latest.game.isHost()],
+      [true, true],
+      "each build elects its own while neither is vouched for",
+    );
+    reachable = true;
+    await advance(120_000);
+    assert.deepEqual([older.game.host, latest.game.host], [latest.uid, latest.uid]);
+    assert.equal(network.valueAt(PATHS.host), latest.uid);
+  });
+});
+
 describe("a reset during a slow connection", () => {
   it("withdraws a racing claim when the sitting host refuses it and drops every later owned write", async () => {
     const { network, host, guest } = await hostedRoom();

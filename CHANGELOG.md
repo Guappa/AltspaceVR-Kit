@@ -8,13 +8,59 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
-- `make-a-landing-page`, a skill for the page a world's link shows in a browser: hidden inside the app, link previews, a header music player and a picture gallery.
+- `BS.Scene` declares `OpenGroup`, `OpenWorld` and `OpenEvent`, and the page-script skill opens the app's own group, world or event page from a player's press.
 
 ### Changed
 
 - Sound guidance sets comfortable starting volumes for ambience, music, effects and voice lines, adjusted by each clip's loudness, and offers an optional sound panel where each player sets their own levels; the pre-release gate checks the volumes.
+- The seats guidance names how a seat forces its own pose on everyone over a player's saved pose, and an ask finds it.
+- A radial world button with its own icon is a World Option placed in the scene, its press sent on to the page's code.
+- Lighting guidance covers reflection probes in depth: a baked box probe in the centre of each room with its box on the walls, floor and ceiling, resolution and capture settings by room, and outdoor probes with or without box projection.
+- Grabbables guidance covers a wall that stops objects but lets players through, by taking the body and hand layers out of its collisions from a world graph.
+- An inventory item's shake is detected on the owner's copy whenever anyone holds it, so another holder's shake is shared with the room; remote shakes take a lower threshold, and another holder's button presses stay invisible to the owner's copy.
+
+### Fixed
+
+- A world that saves to its score server more often than every two seconds uploads its players' progress at least every ten seconds, so a player who leaves loses no more than that.
+- A save that fails slowly no longer replaces a newer save of the same slot on the score server.
+- Two pages on different builds that both host after a failed live check end on one host, the live build's, once the older page reads the live build again.
+- A page watching a session gets the snapshot it asked for while it also misses inputs, instead of staying out of step.
+- A host's snapshot whose own field named `beat` is 1 reaches every page instead of being taken for a beat.
+- The score server deals past a dealer's sixteenth hand in twelve hours by dropping that dealer's oldest deal, instead of refusing with `too-many-deals`, which is gone.
+- A table state that carries a deal with no sealed seat reads as no seats, instead of making the whole table unreadable.
+- A forged opening at showdown breaks only the seat that shows it, not the honest seat whose items it names.
+- `ownsWorld` waits for the room to be joined, so the owner's controls no longer stay hidden when a page asks while the space loads.
+- A rider can get off one mount and straight onto another.
+- A quick click on two mounts no longer leaves the first one held by a player who isn't on it.
+- A click on a busy arcade machine no longer blocks the next claim for half a minute; the page logs that the machine is in use.
+- Every page follows the host's muted sound groups again after someone writes a record with a higher serial.
+- Several sound groups muted or unmuted at once all change, instead of only the first.
+- A world's `onEffect` that throws no longer stops the environment's later switches and effects; the page warns and goes on.
+- The two-deck music player keeps playing past one broken track instead of stopping the whole playlist.
+- The baker guard also refuses Unity's baker started through the MCP server's graphics tool or named after `-executeMethod` on the command line.
+- In Claude Code the kit's hooks keep guarding the world the session started in after a command changes folder; a session
+  started outside any world has the world of its current folder guarded.
+- The page build's `--verify` passes in a checkout that turned the page's line ends into CRLF.
+- `GeneratorLedger` asks again when an object is edited by hand between the creator's choice and the rerun, instead of
+  clearing the new edit.
+- A reimport of the lightmaps doesn't count as a bake, so moved objects stay reported as stale until the scene is baked.
+  Opening a baked scene rewrites the hashes in its `ProjectSettings/AltspaceVRKitBakes/` record once; commit that file.
+- `PlacementCheck.Hung` passes a piece whose point lies exactly on its support.
+- The console audit reads a log with thousands of lines without stacks in seconds.
+
+## [0.71.0] - 2026-12-20
+
+### Added
+
+- `make-a-landing-page`, a skill for the page a world's link shows in a browser: hidden inside the app, link previews, a header music player and a picture gallery.
+
+### Changed
+
+- An inventory item's movement (held, thrown, physics) is shared for everyone by the app, so only what a script adds or changes needs a synced value.
+- Inventory items are built shared by default: every change a script makes goes through the owner's synced value, and a two-player app check covers what the SDK docs don't say about movement, animation and browser panels.
 - Sound guidance covers an audio visualiser: a graph reads the spectrum, drives one object per band and avoids the overlay and empty-input sum traps.
 - Inventory objects react to a pickup through a holder watch every copy hears and to a knock from their own motion, since a click and On Collision Enter never reach them in the app; sound fades to zero at its max distance, and Safe copies stay silent.
+- Inventory objects learned from a snow globe: a shake read relative to the holder's head, synced-value traps (the same value never fires, one value per event, only the owner sets), one particle system for steady snow and a burst, snow that falls through water and stays in the glass, and lights tiny enough for a hand-sized body. Code-built meshes normalise small normals by hand, code-built graphs feed constants from Invoke nodes, an editor without MCP renders previews from a request file, and a side grip wraps a round base.
 - Agents driving Unity keep a Play test running in the background and test a code-built graph in the app.
 
 ## [0.70.0] - 2026-12-19

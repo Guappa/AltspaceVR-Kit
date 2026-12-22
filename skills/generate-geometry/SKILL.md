@@ -147,7 +147,8 @@ with two owners. Give each object one, once:
   into the generator's table, overrides file or parameters and reruns; **Exclude it** calls
   `GeneratorLedger.Exclude(name, root, path, reason)` for each object to keep (restore a deleted object first).
   Undo and Adopt queue the expected result, including absence: the next Guard clears those objects so find-or-create
-  rebuilds them, and Record verifies the output. Reacquire or create the root after Guard if it was cleared too.
+  rebuilds them, and Record verifies the output. Reacquire or create the root after Guard if it was cleared too. A choice
+  covers the object as it stood when the human answered: one edited again before the rerun stops Guard, so ask again.
   Excluded subtrees move to hidden holders during a run; Record returns the originals, replacing generated copies,
   and checks their fingerprints. After an interrupted run, the next Guard restores them before checking; missing
   parents return as transform containers for the generator to rebuild. Excluding the whole root skips its generator.
@@ -254,6 +255,12 @@ A generated world splits in two: a skeleton a generator builds, and props that a
   0 to 1.
 - A mesh made in code gets tangents (`RecalculateTangents`) whenever its material is normal-mapped: without them the
   lighting barely follows the surface, and a dent or bevel reads flat.
+- Normals of a small mesh made in code are normalised by dividing by their length, never with
+  [`Vector3.normalized`](https://docs.unity3d.com/ScriptReference/Vector3-normalized.html), which returns zero for a
+  vector that short, and the cross product of a millimetre-sized triangle is. A zero normal renders black, and bloom
+  turns those black faces into a white glare over a hand-sized object.
+- Tiny generated parts (a toy's shoe tip, a trim) z-fight where overlapping boxes of different colours share a face
+  level or sit within about 0.1 mm: build them to meet face to face, or keep at least 0.2 mm between overlapping faces.
 - A printed face (a screen, a plan) is wound with its right as `(-toward_reader) × up`; the other way round it faces the
   wall and is culled, leaving only its frame.
 

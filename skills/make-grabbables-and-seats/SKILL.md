@@ -1,10 +1,10 @@
 ---
 name: make-grabbables-and-seats
-description: "Use when adding objects players pick up and throw, grabbables locked or assigned to one player with grab, release and respawn, seats they sit in, or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph, a steering wheel the rider grabs and turns, and the page rider lock and controls. Also a mount that rises every step, hidden Animators spamming warnings, and vehicles sliding on low-grip surfaces. Asked as: a horse to ride, custom buttons to steer a cart, steer with a wheel."
+description: "Use when adding objects players pick up and throw, a wall that stops thrown objects but not avatars, grabbables locked or assigned to one player with grab, release and respawn, seats they sit in (a seat pose forced on everyone over the player's own sitting pose), or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph, a steering wheel the rider grabs and turns, and the page rider lock and controls. Also a mount that rises every step, hidden Animators spamming warnings, and vehicles sliding on low-grip surfaces. Asked as: a horse to ride, custom buttons to steer a cart, steer with a wheel."
 metadata:
   category: "interaction"
-  sdk-checked: "4.0.46"
-  sdk-checked-on: "2026-12-14"
+  sdk-checked: "4.0.47"
+  sdk-checked-on: "2026-12-21"
 ---
 
 # Make grabbables and seats
@@ -63,6 +63,10 @@ metadata:
   along the line the hand points (a pistol grip's barrel, 20° below the fingers), not along its shaft. Check every grip
   before uploading by rendering the posed hand (`BSGripHologram`'s internal `Fit` and `Matrix`, by reflection) with the
   object, the hand level, from the fingers' side; from behind the handle a flat hand looks closed.
+- A round body held from the side (a snow globe's base) puts the palm on its side with the thumb up and the fingers
+  wrapping round toward the back, so what's on its front faces the holder. The SDK's fit sank the fingers into a
+  base about 10 cm across; about 0.13 to 0.15 at each joint follows its surface, with the last two fingers tucked
+  under. Check it from behind, on the hand's side, where a finger inside the base shows.
 - Copies pile up where players drop them: the spawner's Synced Object `resetAfterSeconds` removes a copy that long after
   nobody holds it (a spawner's copies are removed, not put back).
 - The page can't find a spawned copy or hear its held input, but a Script Machine on the spawner goes with every copy, and
@@ -91,11 +95,31 @@ metadata:
   weapon the page aims at its targets is a skinned turret instead
   ([build-game-props-and-effects](../build-game-props-and-effects/SKILL.md), Aimed props).
 
+## A wall that stops objects but not players
+
+No layer stops thrown or held objects while letting the player's body through: every blocking layer stops the body
+too. The body and hands have layers of their own (CharacterColliders and CharacterHandColliders), so a world's graph
+takes them out of the wall's collisions ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)):
+
+- Put the wall's collider on one of the free blocking layers the SDK's [layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)
+  table names, which only this kind of wall uses.
+- A world graph that runs once at start calls `Physics.IgnoreLayerCollision` for that layer against the body layer and
+  against the hand layer. Grabbables, thrown objects and spawned items then hit the wall, and players walk through it.
+  `Physics.IgnoreCollision` does the same for one pair of colliders.
+- The change lasts until the world unloads. It works only in a world's own graph: an inventory item's graph can't call
+  either ([what content may use](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/what-content-may-use.md)).
+- The method is the platform's own answer, given by its developers.
+
 ## Seats
 
 The SDK's Seat prefab; see [place-furniture-and-props](../place-furniture-and-props/SKILL.md) for placement. Sitting does not always report a teleport, so a seat's
 click counts as sitting and with Use Exit Position on, the teleport to its exit as standing up.
 
+- When making a seat, ask the creator whether it should have a custom pose for everyone or let each player sit in their
+  own saved pose. A custom pose is authored on the seat (posed in the Scene, a preset or a looping seated animation)
+  and forced over the player's own with **Personal Pose** set to **Use Seat Pose**
+  ([Seats](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/seats.md), Inspector settings and
+  Pose the sitter).
 - Seats and vehicles have more depth than this skill covers (seat offsets, riders seen by other players, vehicles):
   read the SDK's Seats page before building either.
 

@@ -568,6 +568,20 @@ describe("the room's look", () => {
     assert.deepEqual(effectsSent(world, world.pages[3]!), []);
   });
 
+  it("tells the room and serves later presses when the world's own effect callback throws", async () => {
+    const broken = (): void => {
+      throw new Error("no speaker");
+    };
+    const world = await plaza(2, { onEffect: broken }, 0);
+    const from = elapsed();
+    assert.deepEqual(await act(world.pages[0]!, () => world.looks[0]!.fire("confetti")), { sent: true });
+    await act(world.pages[0]!, () => world.looks[0]!.switchTo("night"));
+    await advance(2000);
+    for (const page of world.pages) assert.deepEqual(effectsSent(world, page), [1]);
+    assert.deepEqual(presets(world), ["night", "night"]);
+    assert.equal(linesSince(from, "onEffect", "no speaker").length, 2);
+  });
+
   it("applies the schedule at each boundary on the host, and a switch by hand holds until the next one", async () => {
     const minute = 60_000;
     const startsAt = Math.ceil((Date.now() + 2 * minute) / minute) * minute;

@@ -47,7 +47,8 @@ sync check and CI fail on a missing or stale kit version stamp and warn on missi
 - **Layers are fixed by the client** ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md) is the table of which layer is
   clickable, grabbable, walkable, blocking or free to use). A world's own collision matrix is ignored, so a layer can't be
   repurposed for rendering tricks without changing physics; a Visual Scripting graph can still change pairs at runtime
-  with `Physics.IgnoreLayerCollision`. A blocker the page switches on (or an object it moves to a blocking layer) shuts
+  with `Physics.IgnoreLayerCollision` (a wall that stops objects but not players:
+  [make-grabbables-and-seats](../make-grabbables-and-seats/SKILL.md)). A blocker the page switches on (or an object it moves to a blocking layer) shuts
   off teleporting onto an area at runtime.
 - **No scene cameras drawing to screen, no Audio Listeners**: the player brings both.
 - **Shaders**: URP only; built-in/surface shaders render pink. `Animation` components play Legacy clips;

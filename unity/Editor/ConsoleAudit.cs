@@ -91,6 +91,7 @@ namespace AltspaceVRKit.SceneChecks
             var result = new Result();
             var lines = text.Replace("\r\n", "\n").Split('\n');
             var reload = Array.FindLastIndex(lines, line => Matches(rules.reload, line));
+            var messageEnd = 0;
             for (var index = reload + 1; index < lines.Length; index++)
             {
                 var message = lines[index].Trim();
@@ -100,7 +101,8 @@ namespace AltspaceVRKit.SceneChecks
                     while (index + 1 < lines.Length && !Matches(rules.logStack, lines[index + 1]) && !Matches(rules.reportEnd, lines[index])) index++;
                     continue;
                 }
-                var messageEnd = index + 1;
+                // every line of a block ends at the same place, so the block is scanned once
+                if (messageEnd <= index) messageEnd = index + 1;
                 while (messageEnd < lines.Length && lines[messageEnd].Trim().Length > 0 && !Matches(rules.stackLine, lines[messageEnd]) &&
                     !Matches(rules.severity, lines[messageEnd])) messageEnd++;
                 var end = messageEnd;

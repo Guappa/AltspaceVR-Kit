@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -16,6 +17,7 @@ namespace AltspaceVRKit.SceneChecks
     {
         public const string RecordFolder = "ProjectSettings/AltspaceVRKitBakes";
         const string MenuRoot = "Tools/AltspaceVR-Kit/Lighting/";
+        const string FileHash = "file:";
         static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
         [Serializable]
@@ -38,6 +40,8 @@ namespace AltspaceVRKit.SceneChecks
             Lightmapping.bakeStarted += RefuseWhileCompiling;
             Lightmapping.bakeCompleted += RecordRebakedScenes;
             Lightmapping.lightingDataUpdated += LightmapsImported;
+            EditorApplication.delayCall += ConvertOlderRecords;
+            EditorSceneManager.sceneOpened += (scene, mode) => EditorApplication.delayCall += ConvertOlderRecords;
         }
 
         // a script reload in the middle of a bake kills it
@@ -93,13 +97,34 @@ namespace AltspaceVRKit.SceneChecks
 
         static void RecordRebakedScenes()
         {
-            for (var index = 0; index < SceneManager.sceneCount; index++)
+            foreach (var scene in LightmappedScenes())
             {
-                var scene = SceneManager.GetSceneAt(index);
-                if (!scene.isLoaded || string.IsNullOrEmpty(scene.path) || !LightingSetup.Lightmapped(scene)) continue;
                 var record = Read(scene);
-                if (record == null || !record.lightmaps.SequenceEqual(LightmapHashes())) Save(scene);
+                if (record == null || !Converted(scene, record) && !record.lightmaps.SequenceEqual(LightmapHashes())) Save(scene);
             }
+        }
+
+        static void ConvertOlderRecords()
+        {
+            foreach (var scene in LightmappedScenes())
+            {
+                var record = Read(scene);
+                if (record != null) Converted(scene, record);
+            }
+        }
+
+        static List<Scene> LightmappedScenes() => Enumerable.Range(0, SceneManager.sceneCount).Select(SceneManager.GetSceneAt)
+            .Where(scene => scene.isLoaded && !string.IsNullOrEmpty(scene.path) && LightingSetup.Lightmapped(scene)).ToList();
+
+        // a record without file hashes can't tell a new bake from a reimport, so it keeps its objects and only takes the maps' hashes
+        static bool Converted(Scene scene, Record record)
+        {
+            if (record.lightmaps.All(hash => hash.StartsWith(FileHash, StringComparison.Ordinal))) return false;
+            var hashes = LightmapHashes();
+            if (hashes.Count == 0) return true;
+            record.lightmaps = hashes;
+            Write(scene, record);
+            return true;
         }
 
         internal static void LightmapsImported() => EditorApplication.delayCall += RecordRebakedScenes;
@@ -111,11 +136,15 @@ namespace AltspaceVRKit.SceneChecks
                 Debug.LogWarning("The scene has never been saved, so its bake can't be recorded. Save the scene, then bake.");
                 return false;
             }
+            Write(scene, new Record { lightmaps = LightmapHashes(), baked = Snapshot(scene) });
+            return true;
+        }
+
+        static void Write(Scene scene, Record record)
+        {
             Directory.CreateDirectory(RecordFolder);
-            var record = new Record { lightmaps = LightmapHashes(), baked = Snapshot(scene) };
             File.WriteAllText(FileOf(scene), JsonUtility.ToJson(record, true) + "\n");
             GuardStatus.Write(scene);
-            return true;
         }
 
         static Record Read(Scene scene)
@@ -136,9 +165,10 @@ namespace AltspaceVRKit.SceneChecks
             return string.IsNullOrEmpty(guid) ? null : Path.Combine(RecordFolder, guid + ".json");
         }
 
-        // a reimport of the same maps keeps their hashes, so only a new bake records the scene again
-        static List<string> LightmapHashes() => LightmapSettings.lightmaps.Select(map => map.lightmapColor)
-            .Where(map => map != null).Select(map => AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(map)).ToString()).ToList();
+        // the files' own bytes: import settings, the platform and Unity's version change how a map imports, and only a bake changes the file
+        public static List<string> LightmapHashes() => LightmapSettings.lightmaps.Select(map => map.lightmapColor)
+            .Where(map => map != null).Select(AssetDatabase.GetAssetPath).Where(File.Exists)
+            .Select(path => FileHash + Hash128.Compute(File.ReadAllBytes(path))).ToList();
 
         // centimetres and a few thousandths of rotation: float noise from a save and reload never reads as a move
         static string Placement(Transform transform)

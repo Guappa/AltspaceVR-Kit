@@ -45,8 +45,15 @@ function hookInput(agent: Agent, event: string, cwd: string, extra: Record<strin
   return JSON.stringify({ ...common, ...own, ...extra });
 }
 
-function hook(agent: Agent, input: string, preload: string[] = []): { status: number | null; stdout: string } {
-  const run = spawnSync(process.execPath, [...preload, script, "hook", agent], { input, encoding: "utf8" });
+// Claude Code names the folder a session started in, so one running these tests must not leak its own
+function hook(
+  agent: Agent,
+  input: string,
+  preload: string[] = [],
+  startedIn?: string,
+): { status: number | null; stdout: string } {
+  const env = { ...process.env, CLAUDE_PROJECT_DIR: startedIn };
+  const run = spawnSync(process.execPath, [...preload, script, "hook", agent], { input, env, encoding: "utf8" });
   return { status: run.status, stdout: run.stdout };
 }
 
@@ -114,6 +121,8 @@ const ASKS: { prompt: string; feature: string | null; skill: string }[] = [
   { prompt: "show big numbers like a billion coins", feature: "formatBigNumber", skill: "write-the-page-script" },
   { prompt: "make the floor icy so players slide", feature: null, skill: "configure-world-settings" },
   { prompt: "add seats players can sit on", feature: null, skill: "make-grabbables-and-seats" },
+  { prompt: "can I force a custom pose, overriding a player preset pose", feature: null, skill: "make-grabbables-and-seats" },
+  { prompt: "a wall that stops thrown objects but lets players walk through", feature: null, skill: "make-grabbables-and-seats" },
   { prompt: "a landing page when someone opens the world link in a browser", feature: null, skill: "make-a-landing-page" },
   { prompt: "an equaliser that moves to the music", feature: null, skill: "make-sounds" },
   { prompt: "a page file 404s once the world is published", feature: null, skill: "start-a-world" },
@@ -700,6 +709,46 @@ describe("the guard hooks", () => {
     });
     assert.equal(toolCall("claude", root, "mcp__unityMCP__manage_build", { action: "build" }), "");
     assert.equal(stopHook(root).decision, undefined);
+  });
+
+  it("still guards the world a Claude Code session started in after a command moved it to another folder", () => {
+    const root = guardedWorld({ [SETUP]: { baker: "bakery" } });
+    const call = { tool_name: "mcp__unityMCP__execute_code", tool_input: unityBake };
+    const moved = tempFolder();
+    const answer = hook("claude", hookInput("claude", "PreToolUse", moved, call), [], root).stdout;
+    assert.match(answer, /bakes with Bakery/);
+    assert.equal(hook("codex", hookInput("codex", "PreToolUse", moved, call), [], root).stdout, "", "Codex names no such folder");
+    const matched = hook("claude", hookInput("claude", "UserPromptSubmit", moved, { prompt: "add a leaderboard" }), [], root);
+    assert.match(matched.stdout, /share-state-and-sessions/);
+  });
+
+  it("guards the world a Claude Code session works in when it started in a folder above it", () => {
+    const parent = tempFolder();
+    const root = bareWorld(parent);
+    put(root, SETUP, JSON.stringify({ baker: "bakery" }));
+    put(root, SCENE, "scene\n");
+    put(root, STATUS, JSON.stringify({ scenes: [{ scene: SCENE, savedAt: "2026-01-01T10:05", staleBake: [] }] }));
+    put(root, "page/package.json", JSON.stringify({ "altspacevr-kit": { skillCheck: false } }));
+    const answer = (event: string, extra: Record<string, unknown>): string =>
+      hook("claude", hookInput("claude", event, root, extra), [], parent).stdout;
+    const bake = { tool_name: "mcp__unityMCP__execute_code", tool_input: unityBake };
+    assert.match(answer("PreToolUse", bake), /bakes with Bakery/);
+    assert.match(answer("Stop", {}), /KitRuleReport/);
+    assert.equal(answer("UserPromptSubmit", { prompt: "xyzzy" }), "", "the world's own switch counts");
+    assert.match(answer("SessionStart", {}), /started outside the world folder/);
+  });
+
+  it("refuses the wrong baker however the call names it", () => {
+    const root = guardedWorld({ [SETUP]: { baker: "bakery" } });
+    const calls: [string, Record<string, string>][] = [
+      ["mcp__unityMCP__manage_graphics", { action: "bake_start" }],
+      ["mcp__unityMCP__execute_menu_item", { menu_path: "Window/Rendering/generate lighting" }],
+      ["Bash", { command: "unity -batchmode -executeMethod UnityEditor.Lightmapping.Bake -quit" }],
+      ["PowerShell", { command: 'unity -executeMethod "Lightmapping.BakeAsync"' }],
+    ];
+    for (const [tool, input] of calls)
+      assert.match(toolCall("claude", root, tool, input), /bakes with Bakery/, JSON.stringify(input));
+    assert.equal(toolCall("claude", root, "mcp__unityMCP__manage_graphics", { action: "bake_get_settings" }), "");
   });
 
   it("does nothing outside a synced world", () => {

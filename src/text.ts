@@ -353,6 +353,8 @@ export const TEXT = {
       `Station ${station}: run ${run} reached the game's cap of ${ticks} ticks, so it ends where it stands and scores what it has, as the score server's replay does.`,
     holdsAnother: (station: number, held: number): string =>
       `Station ${station}: this player already holds machine ${held}, and the host serves one machine a player, so the claim wasn't sent. Leave that machine first.`,
+    inUse: (station: number): string =>
+      `Station ${station}: the machine is in use, so the claim wasn't sent. Claim it once it is free; its own player starts over with again().`,
     unannounced: (station: number, code: string): string =>
       `Station ${station}: the host's word on the machine's run didn't go out (${code}), so pages that missed it wait for the next, a few seconds on.`,
     unscored: (reason: string): string =>
@@ -476,6 +478,8 @@ export const TEXT = {
       `${preset}: ${field} must be a non-empty name. Give it a name chosen by the world, or omit it for no ${field}.`,
     listenerFailed: (reason: string): string =>
       `Environment: a subscriber could not apply the current season or weather (${reason}). The look still changes; check the world's subscription callback and resubscribe to apply the current state again.`,
+    effectFailed: (effect: string, reason: string): string =>
+      `Environment: the world's onEffect threw on "${effect}" (${reason}). The effect still plays in the scene; check that callback.`,
     badLooks: (problems: readonly string[]): string =>
       `Environment: the options can't be shown by the graph, so nothing was wired. ${problems.join(" ")}`,
     badNumber: (where: string, field: string, value: unknown): string =>

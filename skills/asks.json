@@ -40,7 +40,8 @@
     { "ask": "an inventory item that makes a sound when pressed" },
     { "ask": "particles when my inventory item hits something" },
     { "ask": "an item players keep in their inventory" },
-    { "ask": "two inventory objects that find each other" }
+    { "ask": "two inventory objects that find each other" },
+    { "ask": "a snow globe that snows when shaken" }
   ],
   "capture-photos-and-recordings": [
     { "ask": "a photo booth" },
@@ -97,7 +98,8 @@
     { "ask": "a TV that glows on the wall behind it" },
     { "ask": "patchy shading after taking an object out of the bake" },
     { "ask": "a shadow that doesn't match its object" },
-    { "ask": "shadows left where something used to stand" }
+    { "ask": "shadows left where something used to stand" },
+    { "ask": "a shiny floor that reflects the room around it" }
   ],
   "make-doors-and-lifts": [
     { "ask": "a door that opens" },
@@ -105,6 +107,8 @@
     { "ask": "a sky show everyone watches at the same moment", "feature": "runShow" }
   ],
   "make-grabbables-and-seats": [
+    { "ask": "force a custom seat pose over the player's own preset pose" },
+    { "ask": "a wall that stops thrown objects but lets players walk through" },
     { "ask": "things players can pick up and throw" },
     { "ask": "seats players sit on" },
     { "ask": "a mount rises every step" },

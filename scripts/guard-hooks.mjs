@@ -12,13 +12,15 @@ const BAKERY_FOLDER = "Assets/Bakery";
 const COMPILED = "Library/ScriptAssemblies";
 const COMPILED_INPUTS = ["Assets", "Packages"];
 const CODE_FILE = /\.(?:cs|asmdef|asmref)$|^(?:manifest|packages-lock)\.json$/;
-const UNITY_BAKE = /Lightmapping\s*\.\s*(?:Bake|BakeAsync|BakeMultipleScenes)\s*\(|Generate Lighting/;
+// a call in code, the menu, the MCP server's own bake action, or a method named on Unity's command line
+const UNITY_BAKE =
+  /Lightmapping\s*\.\s*(?:Bake|BakeAsync|BakeMultipleScenes)\s*\(|Generate Lighting|\bbake_start\b|-executeMethod[\s\\"']+(?:UnityEditor\.)?Lightmapping\.Bake/i;
 const BAKERY_BAKE = /ftRenderLightmap|Bakery\/Render lightmap/i;
 const BUILD = /BuildPipeline\s*\.\s*Build(?:AssetBundles|Player)\s*\(|manage_build/;
 
 export const GUARDED_TOOLS = "Bash|PowerShell|mcp__.*";
 // only a call that runs code or a menu in Unity can bake or build; one that searches, reads or writes a script naming those calls can't
-const RUNS_IN_UNITY = /^mcp__.*(?:execute|menu|build)/i;
+const RUNS_IN_UNITY = /^mcp__.*(?:execute|menu|build|graphics)/i;
 const SHELL_RUNS_UNITY = /-executeMethod\b/;
 
 function readJson(file) {

@@ -123,5 +123,21 @@ namespace AltspaceVRKit.SceneChecks.Tests
                 new AltspaceVRKit.ScenePlacement.MeshSurfaces(Array.Empty<MeshFilter>()), item => null);
             StringAssert.Contains("no MeshFilter", string.Join("\n", placement));
         }
+
+        [TestCase(PrimitiveType.Cube, 2.5f)]
+        [TestCase(PrimitiveType.Plane, 2.625f)]
+        public void APointExactlyOnItsSupportHolds(PrimitiveType shape, float underside)
+        {
+            var support = GameObject.CreatePrimitive(shape).transform;
+            support.position = new Vector3(0, 2.625f, 0);
+            support.localScale = new Vector3(6, 0.25f, 4);
+            var lamp = new GameObject("Lamp").transform;
+            string Problems(float height) => string.Join("\n", AltspaceVRKit.ScenePlacement.PlacementCheck.Hung(new[]
+            {
+                new AltspaceVRKit.ScenePlacement.Hanging { Piece = lamp, Support = support, Points = new[] { new Vector3(0.3f, height, 0.4f) } },
+            }));
+            Assert.IsEmpty(Problems(underside));
+            StringAssert.Contains("cm off", Problems(underside - 0.05f));
+        }
     }
 }

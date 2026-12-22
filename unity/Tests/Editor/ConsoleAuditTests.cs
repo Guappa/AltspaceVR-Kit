@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 
 namespace AltspaceVRKit.SceneChecks.Tests
@@ -46,6 +47,13 @@ namespace AltspaceVRKit.SceneChecks.Tests
             Assert.AreEqual(2, report.Groups[0].Count);
             Assert.AreEqual("ours", report.Groups[0].Category);
             Assert.AreEqual(1, report.Failures);
+        }
+
+        [Test, Timeout(20000)]
+        public void ALongBlockWithoutStacksIsReadOnce()
+        {
+            var log = string.Join("\n", Enumerable.Range(0, 20000).Select(line => $"asset {line} imported"));
+            Assert.IsEmpty(ConsoleAudit.Analyze(log, ConsoleAudit.LoadRules()).Groups);
         }
 
         [Test]

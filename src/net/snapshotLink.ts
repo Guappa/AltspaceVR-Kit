@@ -63,15 +63,16 @@ export function wireSnapshots<Snapshot>(
     const sender = senderOf(scene, event.detail.fromId);
     if (!sender) return;
     const clock = message.beat === 1 ? readPhase(message) : null;
-    const snapshot = message.beat === 1 ? null : channel.read(message);
+    // a game's own snapshot may hold a field named beat, so only a readable clock makes a message a beat
+    const snapshot = clock ? null : channel.read(message);
     if (!clock && !snapshot) return;
     heartbeat?.(sender.uid);
     if (sender.uid !== room.host) return;
     heard = Date.now();
     heardFrom = sender.uid;
-    heardSnapshot = message.beat !== 1;
-    if (message.beat === 1) {
-      phase = clock ? { ...clock, heardAt: heard } : null;
+    heardSnapshot = clock === null;
+    if (clock) {
+      phase = { ...clock, heardAt: heard };
       return;
     }
     if (snapshot && handler) handler(snapshot);
