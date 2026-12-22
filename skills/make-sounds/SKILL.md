@@ -112,7 +112,8 @@ too loud. The app's Master, Music and Gameplay sliders follow the player from wo
 down for a loud world hears nothing in the next one, and someone who turned them up for a quiet one is blasted. So mix
 every world to the same comfortable level, and never answer "too loud" with "turn your slider down".
 
-Start each AudioSource's volume here, then adjust by ear:
+Start each AudioSource's volume here, then adjust by ear (*needs an app test:* these starts are not yet checked in the
+app or on a headset):
 
 | Sound | Start at |
 | --- | --- |
@@ -134,41 +135,26 @@ Start each AudioSource's volume here, then adjust by ear:
   else does, or players who turn music down lose effects with it
   ([audio](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/audio.md), Volume and mixers).
 - **Sources the page adds need the most care**: no slider in the app reaches them, so set their volume and spatial blend
-  as they are created and put them on the world's own sound panel (below). Place the source in Unity where you can.
+  as they are created (an optional sound panel, below, can reach them too). Place the source in Unity where you can.
 - Video players and browsers count as music in the mix: start them low too, and give a browser a rolloff, since by default
   it doesn't fade with distance ([browser](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/browser/bs-browser.md)).
 - A finished world lists each sound's clip loudness, volume and range in the audio manifest, so one that stands out shows
   before anyone hears it.
 
-## A sound settings panel for each player
+## An optional sound panel for each player
 
-Give every world with sound its own panel, offered without being asked: a slider for music, ambience and effects (and
-voices or a video player where there are some), each with an on/off toggle. It fixes this world for one player without
-touching the app's sliders, which would carry to the next world.
+When a creator wants players to set this world's levels for themselves, offer a small panel: a slider for music,
+ambience and effects (voices or a video player where there are some), each with an on/off toggle. It changes this world
+for one player without touching the app's sliders, which carry to the next world.
 
-- The kit's `slider` and `toggle` (`altspacevr-kit/ui`) make the rows. Run each slider from 0 to 2 in steps of 0.1 with
-  the format `0%` and start it at 1, so 100% is the world's own mix and a player whose app sliders are low can go louder.
-- Keep each source's authored volume as its base, read once at load, and write base x level x (on ? 1 : 0), held to 1.
-  Never multiply the current volume, which drifts with every press.
-- The page writes `volume` on the group's BS Audio Sources, which reaches only this player. A group whose graph or
-  player already sets volume takes its level there instead, or the two overwrite each other: `wireAmbience`'s `set`
-  and `musicPlayer`'s `volume` (both 0 to 1, so scale and hold the result), or a message to the graph.
-- These levels are personal: they never go in space state. Muting a sound for the whole room is `wireSoundGroups`
-  (Named sound groups, below), kept apart, and a sound plays only when both allow it.
-- Remember the choices on the device: a slider's `rememberAs` keeps its own; a toggle is kept through `savedChoices`
-  (`altspacevr-kit/sdk`). Turning a group off leaves its slider where it was, so turning it on brings the old level back.
-- Find the sources first, then build the sliders at load even while the panel is hidden: a slider calls `change` with
-  the remembered level as it is built. Start music and beds from the page after that (play on awake off), or a player
-  who muted them hears a burst on every visit.
-- Plus and minus buttons beside or instead of a slider suit players who find dragging hard: one step a press, with the
-  level shown between them. A slider's `set` moves the rail without calling `change` or saving, so with buttons keep the
-  level in `savedChoices`, skip `rememberAs`, and have both controls go through one function that applies, saves and shows it.
-- Play a short sample of the group when its effects or voice level changes, since nothing may be playing to judge by.
-- Put it where players look: a board near the arrival point, and a radial option or a summoned panel to reach it from
-  anywhere ([write-the-page-script](../write-the-page-script/SKILL.md), Following panels). Name the rows in plain
-  words: Music, Ambience, Effects.
-- Check in the app with two players: one mutes music and the other still hears it; leaving and coming back keeps the
-  choice; 0% is silent; 200% doesn't distort.
+- The kit's `slider` and `toggle` (`altspacevr-kit/ui`) make the rows; a 0 to 2 range starting at 1 keeps 100% as the
+  world's own mix. Keep each source's authored volume as its base and write base x level x (on ? 1 : 0), held to 1,
+  never a multiple of the current volume.
+- A group whose graph or player already sets volume (`wireAmbience`'s `set`, `musicPlayer`'s `volume`) takes the level
+  there instead. The levels are personal: they never go in space state, unlike muting for the room
+  (`wireSoundGroups`, Named sound groups), and they're kept on the device (`rememberAs`, `savedChoices`).
+- Build the sliders at load so remembered levels apply before music and beds start from the page.
+- *Needs an app test:* the panel has not yet been checked in the app or on a headset.
 
 ## Placing sounds
 
