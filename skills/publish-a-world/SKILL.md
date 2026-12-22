@@ -96,7 +96,9 @@ no different:
 5. A Quest 2 holds its frame rate with no stale frames in the busiest moments
    ([measure-performance](../measure-performance/SKILL.md)).
 6. The comfort pass holds ([design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md)).
-7. The destination world and its visibility are confirmed with the creator, with the patch notes.
+7. The volumes are comfortable with the app's sliders untouched, and each player's sound panel works
+   ([make-sounds](../make-sounds/SKILL.md)).
+8. The destination world and its visibility are confirmed with the creator, with the patch notes.
 
 ## Release status on a page board
 

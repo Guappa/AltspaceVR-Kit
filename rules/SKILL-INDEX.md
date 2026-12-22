@@ -37,7 +37,7 @@ others where they meet. Each link is the skill's file, relative to this one.
 
 ### Sound
 
-- [make-sounds](../skills/make-sounds/SKILL.md): Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas; an equaliser or audio visualiser that moves to the music. Also when players hear different random sounds for the same event.
+- [make-sounds](../skills/make-sounds/SKILL.md): Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, comfortable volumes for music, ambience and effects (the world is too loud or too quiet), a sound settings panel where each player turns sounds up, down or off, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas; an equaliser or audio visualiser that moves to the music. Also when players hear different random sounds for the same event.
 
 ### Performance
 
@@ -204,6 +204,8 @@ close to a row, open that skill and use that feature before writing the page's o
 | an audio visualiser with bars | [make-sounds](../skills/make-sounds/SKILL.md) |  |
 | add footstep and door sounds | [make-sounds](../skills/make-sounds/SKILL.md) |  |
 | the background music is too loud | [make-sounds](../skills/make-sounds/SKILL.md) |  |
+| set comfortable volumes for ambience and effects | [make-sounds](../skills/make-sounds/SKILL.md) |  |
+| a sound settings panel to turn sounds up or down | [make-sounds](../skills/make-sounds/SKILL.md) |  |
 | players hear different random sounds for the same event | [make-sounds](../skills/make-sounds/SKILL.md) |  |
 | a music player with a shuffled playlist and crossfades | [make-sounds](../skills/make-sounds/SKILL.md) | `musicPlayer` (`altspacevr-kit/features`) |
 | mute named sound groups for everyone | [make-sounds](../skills/make-sounds/SKILL.md) | `wireSoundGroups` (`altspacevr-kit/features`) |

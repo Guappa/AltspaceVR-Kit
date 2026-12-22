@@ -127,6 +127,8 @@
     { "ask": "an audio visualiser with bars" },
     { "ask": "add footstep and door sounds" },
     { "ask": "the background music is too loud" },
+    { "ask": "set comfortable volumes for ambience and effects" },
+    { "ask": "a sound settings panel to turn sounds up or down" },
     { "ask": "players hear different random sounds for the same event" },
     { "ask": "a music player with a shuffled playlist and crossfades", "feature": "musicPlayer" },
     { "ask": "mute named sound groups for everyone", "feature": "wireSoundGroups" },
