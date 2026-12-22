@@ -25,7 +25,7 @@ others where they meet. Each link is the skill's file, relative to this one.
 ### Models and assets
 
 - [build-characters](../skills/build-characters/SKILL.md): Use when making a character or creature: modelling, rigging, poses, animation, colliders a hand stops at, skinning and animation cost, and checking it against its reference. Asked as: a creature that walks around, an NPC, a pet.
-- [build-inventory-objects](../skills/build-inventory-objects/SKILL.md): Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder), shared by every player by default: its versions for each safety level, physics, animation, a sound when it's pressed and particles when it hits something, a toy that reacts when shaken (a snow globe), see-through bodies, light and snow inside a small glass body, and objects that find and read each other (link tags).
+- [build-inventory-objects](../skills/build-inventory-objects/SKILL.md): Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder), shared by every player by default: its versions for each safety level, physics, animation, a sound when it's pressed and particles when it hits something, a toy that reacts when shaken (a snow globe), see-through bodies, light and snow inside a small glass body, looks that hold at Safe (an item that turns white, faint or seamed there), glass that warps what is behind it, hollow shells a player stands inside (a hamster ball, a cage), a slow floaty bounce, and objects that find and read each other (link tags).
 - [check-custom-avatars](../skills/check-custom-avatars/SKILL.md): Use when checking a wearable custom avatar prefab before upload. Also when the Avatars tab is missing, Builder suggests a pickup collider, gaze or blinking looks wrong, accessories differ between variants, or another player can't see my avatar, hat or effects.
 - [generate-models](../skills/generate-models/SKILL.md): Use when generating 3D models from a text prompt or a picture (Tripo and similar) and preparing them for a world.
 - [import-assets](../skills/import-assets/SKILL.md): Use when bringing third-party or downloaded models, textures and packs into a world: where they live, what stays out of git, and import settings. Sound files are in make-sounds. Asked as: an asset pack the creator downloaded, where bought models go.
@@ -187,6 +187,9 @@ close to a row, open that skill and use that feature before writing the page's o
 | an item players keep in their inventory | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |
 | two inventory objects that find each other | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |
 | a snow globe that snows when shaken | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |
+| a hamster ball players walk inside | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |
+| a bubble with a slow floaty bounce | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |
+| my item turns white or faint at Safe | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |
 | the Avatars tab is missing in Builder | [check-custom-avatars](../skills/check-custom-avatars/SKILL.md) |  |
 | another player can't see my custom avatar | [check-custom-avatars](../skills/check-custom-avatars/SKILL.md) |  |
 | generate a 3D model from a picture | [generate-models](../skills/generate-models/SKILL.md) |  |

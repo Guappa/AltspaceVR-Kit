@@ -159,12 +159,18 @@ no progress bar, so a stuck call looks like a quiet editor.
   Its ports, and any port Visual Scripting defines without a default (Set Variable's input, a comparison's first
   input), lose a default set from code when the graph is loaded, so the node throws a missing-input error every frame
   or a list silently holds nulls. Feed those constants from an Invoke node (`Mathf.Min(x, cap)`,
-  `String.Concat(text, "")`), whose parameters keep their defaults; ports the SDK's own nodes define keep theirs.
+  `String.Concat(text, "")`), whose parameters keep their defaults; ports the SDK's own nodes define keep theirs. A Get
+  Variable node's output is typed as object, so give a method node it feeds its parameter types explicitly.
 - **No MCP? Let the editor run what you write**: an `[InitializeOnLoad]` builder that rebuilds its prefab when its
   version number goes up runs on the next compile, and an editor script that polls for a request file (every few
   seconds, no focus needed) can refresh the asset database and render the prefab with `PreviewRenderUtility` to PNGs
   plus a short report, so an agent checks a change without the creator. Never let anything throw between
-  `BeginStaticPreview` and `EndStaticPreview`: an exception there crashed the editor.
+  `BeginStaticPreview` and `EndStaticPreview`: an exception there crashed the editor. Do the work inside the poll
+  itself: `EditorApplication.delayCall` doesn't run while the editor is in the background.
+- **Test an object's physics and graph without Play mode**: simulate throws in a preview scene with its own physics
+  (`PhysicsScene.Simulate`) and log heights and speeds to a file, with the Rigidbody on a parent as the app leaves it, and
+  run a graph's steps in edit mode (`machine.InstantiateNest()`, then `Flow.New(reference).Run(port)`). It finds broken
+  steps and bad numbers; how it feels still needs the app.
 - **Revert what the open editor has loaded only through the editor, or with it closed**: a `git checkout` of the occlusion
   data, a scene or imported assets makes Unity reload them on its next refresh, mid-frame, and occlusion data swapped
   under a drawing Scene view crashes the editor natively (the crash log's stack: `StackAllocator::TryDeallocate` under
