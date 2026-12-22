@@ -24,7 +24,9 @@ turn the board, not the pieces.
 ## Arcade machines
 
 A machine one player plays and the room watches (a drop-and-merge game, a falling-block puzzle, a pinball table) is
-built from the kit's page package; the kit's `docs/page-package.md`, Arcade machines, has the code:
+built from the kit's page package; the kit's `docs/page-package.md`, Arcade machines, has the code. A thin cabinet whose
+front should look metres deep is in [show-the-outdoors-through-windows](../show-the-outdoors-through-windows/SKILL.md), A deep
+box behind a flat panel:
 
 - **The game is pure and deterministic**, the world's `DeterministicGame`: `newGame(seed)`, a fixed-tick `step`,
   `accepts`, `applyInput`, `save`/`load` as plain JSON, `hash`, `tick`, `readInput`, `over`, `score` and a `mostTicks`

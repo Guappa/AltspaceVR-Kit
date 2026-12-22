@@ -20,7 +20,7 @@ others where they meet. Each link is the skill's file, relative to this one.
 - [generate-geometry](../skills/generate-geometry/SKILL.md): Use when building a world's shell, rooms, stairs or terrain from code, or setting up stair and step colliders players walk (players trip on the stairs or bump their heads on a spiral stair): generated meshes, lightmap UVs on a rebuilt mesh (blade-shaped scratches across it), welded built-in forms, a generated skeleton with props as assets, texture families and trim sheets, and depth offset for printed marks. Also when a generator overwrote a change, undid an edit, or needs to stop replacing hand edits.
 - [keep-players-in-bounds](../skills/keep-players-in-bounds/SKILL.md): Use when players must not leave an area, walk out of the play area, fall off the map or teleport where they shouldn't: guards that send them back to the spawn.
 - [place-furniture-and-props](../skills/place-furniture-and-props/SKILL.md): Use when furnishing a room or placing props and scenery players can touch: placement, seats, solidity, real-world plausibility and standard dimensions (a chair or table the wrong size), and a modular grid with pivot conventions.
-- [show-the-outdoors-through-windows](../skills/show-the-outdoors-through-windows/SKILL.md): Use when an indoor world shows an outside view through windows (what players see out the window): skyboxes, backdrops, snow and keeping it cheap.
+- [show-the-outdoors-through-windows](../skills/show-the-outdoors-through-windows/SKILL.md): Use when an indoor world shows an outside view through windows (what players see out the window): skyboxes, backdrops, snow and keeping it cheap. Also when a flat panel should look deep: a tunnel, shaft or room behind a thin arcade cabinet, screen, picture frame or floor hatch, with things moving inside (a depth shader, interior mapping, a fake 3D box, an infinity mirror).
 
 ### Models and assets
 
@@ -178,6 +178,8 @@ close to a row, open that skill and use that feature before writing the page's o
 | the chair is the wrong size | [place-furniture-and-props](../skills/place-furniture-and-props/SKILL.md) |  |
 | what players see out the windows | [show-the-outdoors-through-windows](../skills/show-the-outdoors-through-windows/SKILL.md) |  |
 | snow falling outside the window | [show-the-outdoors-through-windows](../skills/show-the-outdoors-through-windows/SKILL.md) |  |
+| a thin arcade cabinet that looks deep inside | [show-the-outdoors-through-windows](../skills/show-the-outdoors-through-windows/SKILL.md) |  |
+| a depth shader for a fake tunnel behind a flat panel | [show-the-outdoors-through-windows](../skills/show-the-outdoors-through-windows/SKILL.md) |  |
 | make a creature that walks around | [build-characters](../skills/build-characters/SKILL.md) |  |
 | rig and animate a character | [build-characters](../skills/build-characters/SKILL.md) |  |
 | an inventory item that makes a sound when pressed | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |

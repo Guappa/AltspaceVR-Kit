@@ -9,6 +9,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ### Added
 
 - `BS.Scene` declares `OpenGroup`, `OpenWorld` and `OpenEvent`, and the page-script skill opens the app's own group, world or event page from a player's press.
+- Two shaders in the Unity package, Deep Box Panel and Deep Box Object, make a flat panel show a deep box with real objects moving inside; the windows skill says when to use them, when the SDK's own portal, Stereo or Parallax fits better, and how to set them up. Not yet measured on a headset.
 
 ### Changed
 
