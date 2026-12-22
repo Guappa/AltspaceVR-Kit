@@ -207,6 +207,7 @@ export const TEXT = {
   },
   updates: {
     kitCredit: (version: string, link: string): string => `/*! Built with AltspaceVR-Kit v${version} - ${link} */`,
+    sdkLine: (sdkPackage: string, version: string): string => `/*! Built against ${sdkPackage} ${version} */`,
     compatible: (buildId: string): string =>
       `Update: this world was updated (build ${buildId}) and the room can carry on with it, so this page plays on. A page never reloads itself, as the app would reload the whole space; rejoin the world to pick the update up.`,
     incompatible: (buildId: string): string =>

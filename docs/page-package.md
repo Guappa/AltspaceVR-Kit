@@ -144,7 +144,10 @@ write an announcement, so one newer than the live build goes to the back of the 
 Under the stamp, `buildBanner` adds one line crediting the kit, its version and repository read from the installed
 kit's `package.json`: `/*! Built with AltspaceVR-Kit v<version> - github.com/Guappa/AltspaceVR-Kit */`. It is a legal
 comment, so a minifier keeps it, and the stamp stays the first line every reader takes. A world that wants no credit
-builds with `buildBanner(stamp, { credit: false })`.
+builds with `buildBanner(stamp, { credit: false })`. `buildPage` then names the SDK the world builds against, read from
+the Unity package lock the world commits (or an embedded copy's own `package.json`):
+`/*! Built against com.sidequest.creator-sdk 4.0.48 */`, so a player's log or a downloaded `script.js` shows both
+versions. Without a lock, or with an SDK from a git source, the line is left out.
 
 Every build shows its version on a board, over a few notes in players' words from a hand-written notes file keyed by
 minor version. A patch keeps its minor's notes and adds at most one line; a pre-release version (`0.3.0-test.<id>`)
