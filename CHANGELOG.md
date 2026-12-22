@@ -6,6 +6,12 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- `versionStatus(...).playsOn()` says whether a page still plays beside a newer build, so an update notice offers to
+  keep playing only for a compatible one and only a rejoin after a compatibility break; the page-package guide names
+  when to raise `compatibility`.
+
 ## [0.72.0] - 2026-12-22
 
 ### Added

@@ -66,6 +66,7 @@ it("release display follows the existing status, escapes words and unsubscribes"
     sceneBehind: "Rejoin for the scene",
   };
   const status = versionStatus(words);
+  assert.equal(status.playsOn(), true);
   const display = releaseStatusDisplay({
     version: "1.0.1",
     notes: { "1.0": { notes: ["<script>plain text</script>"] } },
@@ -76,7 +77,10 @@ it("release display follows the existing status, escapes words and unsubscribes"
   assert.equal(root.children[1]!.children[0]!.textContent, "<script>plain text</script>");
   assert.equal(root.children[1]!.children[0]!.children.length, 0);
   assert.equal(root.children[2]!.getAttribute("role"), "status");
+  status.follow({ kind: "compatible", version: "1.1.0", buildId: "minor" });
+  assert.equal(status.playsOn(), true, "a compatible build leaves the page playing, so its notice can be dismissed");
   status.follow({ kind: "incompatible", version: "2.0.0", buildId: "next" });
+  assert.equal(status.playsOn(), false, "an incompatible build leaves the page only watching");
   assert.equal(root.children[1]!.hidden, true);
   assert.equal(root.children[2]!.textContent, "Rejoin for 2.0.0");
   display.dispose();

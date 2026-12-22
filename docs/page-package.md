@@ -170,6 +170,17 @@ placeBeside(opened.holder, sign, vec(1.8, 0, 0));
 versionBoard(opened, DEFAULT_THEME, { version: GAME_BUILD.version, notes: GAME_NOTES, words: GAME_WORDS.version, status });
 ```
 
+A notice the world shows offers a way to keep playing only while `status.playsOn()`: beside a compatible build the
+page plays on, so the player may dismiss the notice and rejoin later. Beside an incompatible build, or a scene the page
+wasn't built with, the page only watches, so the notice offers only to rejoin and stays up; no page can make its player
+rejoin, so a dismissed notice would leave them in a game that no longer answers.
+
+Raise `compatibility` only for a release an old page would get wrong if it stayed in the room: a renamed or reshaped
+space-state key or saved record, a one-shot an old page would misread, or a rule both builds must agree on (scores,
+prices, a deal). Everyone inside then watches until they rejoin, and the newer build hosts. A release that only adds
+what an old page ignores (new content, a new key old pages never read, a look) keeps the number, and players finish
+on the old page.
+
 `bundleStampReport(bundlePath)` in `altspacevr-kit/checks/bundle-stamp` is an optional report a world's test or upload
 step may log before an upload: one block when the bundle's first line is no build banner, or a banner whose stamp
 doesn't read (an id, `builtAt` and `compatibility`), and nothing when it carries one.
