@@ -3,8 +3,8 @@ name: build-a-snippet
 description: "Use when building a snippet: a ready-made feature other creators drop into their own worlds by its slug on altvr.app (a <bs-snippet> tag), not a feature of one world. Covers the snippet's script and asset bundle, its tag settings and gizmos, hosting the script and bundles and cache busting, buttons in a snippet's 3D panel that ignore the laser or mouse, a panel that vanishes for good, admin tools, live votes and quizzes, a pop-up that follows the player, a guide wall and info page, a demo world, testing, releasing, the snippet's README and tag description, and promo screenshots."
 metadata:
   category: "page"
-  sdk-checked: "4.0.47"
-  sdk-checked-on: "2026-12-21"
+  sdk-checked: "4.0.48"
+  sdk-checked-on: "2026-12-22"
 ---
 
 # Build a snippet

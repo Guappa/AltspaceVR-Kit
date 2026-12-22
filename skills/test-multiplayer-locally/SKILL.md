@@ -3,8 +3,8 @@ name: test-multiplayer-locally
 description: "Use when players see different things, or when testing what players share (synced objects and ownership, one-shots, space and user state, seats and attachments, late joiners) with up to four players on one computer in the Unity editor, before publishing: a test matrix of who acts when, and testing under lag and packet loss."
 metadata:
   category: "testing"
-  sdk-checked: "4.0.45"
-  sdk-checked-on: "2026-12-11"
+  sdk-checked: "4.0.48"
+  sdk-checked-on: "2026-12-22"
 ---
 
 # Test multiplayer locally

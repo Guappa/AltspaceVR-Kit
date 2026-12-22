@@ -3,8 +3,8 @@ name: stay-current-with-the-sdk
 description: "Use at the start of a working session, before a build, or when the user pastes an SDK changelog: read the SDK docs, check for a newer SDK and, on the creator's yes, bump this world's SDK pin. Also when finding a component without a bridge, checking which SDK package is installed, comparing sources with the same version or checking registry scopes for a custom install."
 metadata:
   category: "start"
-  sdk-checked: "4.0.45"
-  sdk-checked-on: "2026-12-11"
+  sdk-checked: "4.0.48"
+  sdk-checked-on: "2026-12-22"
 ---
 
 # Stay current with the SDK

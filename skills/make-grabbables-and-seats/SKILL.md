@@ -3,8 +3,8 @@ name: make-grabbables-and-seats
 description: "Use when adding objects players pick up and throw, a wall that stops thrown objects but not avatars, grabbables locked or assigned to one player with grab, release and respawn, seats they sit in (a seat pose forced on everyone over the player's own sitting pose), or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph, a steering wheel the rider grabs and turns, and the page rider lock and controls. Also a mount that rises every step, hidden Animators spamming warnings, and vehicles sliding on low-grip surfaces. Asked as: a horse to ride, custom buttons to steer a cart, steer with a wheel."
 metadata:
   category: "interaction"
-  sdk-checked: "4.0.47"
-  sdk-checked-on: "2026-12-21"
+  sdk-checked: "4.0.48"
+  sdk-checked-on: "2026-12-22"
 ---
 
 # Make grabbables and seats
@@ -13,6 +13,10 @@ metadata:
 
 - Anything a player can grab also takes a distance pull (distance grab, `EnableForceGrab`, is on by default, but a `BS.BSSettings` built in a page script starts with it false, so set it there; settings saved on altvr.app override both, and each player can turn it off in Controls): players expect to pull an object to their hand from afar almost
   everywhere. Switch it off only for one object with a reason (a mounted weapon that must stay on its mount). A distance grab changes a synced object's owner the way a hand grab does (`takeOwnershipOnGrab` is on by default). If a first pull from a player who never held the object fails, make that player the owner as the interaction starts.
+- A held synced object passes to another player who closes a hand on it (`takeFromHand`, on by default with
+  `takeOwnershipOnGrab`; a distance pull doesn't take it), so players hand things over. Turn it off for something that
+  must stay with its holder (a ball being carried in a game); a script can change it at any time
+  ([synced objects](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md#synced-objects)).
 - Physics hands collide with the Grabbable layer and get stuck between and under solid colliders. Grabbables packed close
   together (chess pieces) get trigger colliders: the app's grab scan and the desktop grab ray both include triggers. A body
   with only trigger colliders needs its centre of mass and inertia set by hand.
@@ -307,7 +311,9 @@ const { rider, riderName, mine, asking } = mounts.view(mountShown);
   crouches or grabs as it steers. The kit holds that list once (`APP_DESKTOP_KEYS`), and `wireMounts` refuses a
   scheme that binds one, naming the key, the app's use and the intent; pick another (an arrow key, I J K L, F,
   Return, Backspace). A graph reading `TRIGGER_ACTION` for `action` also hears the app's trigger keys on desktop (1
-  and 3), so those keys act as well as doing the app's trigger.
+  and 3), so those keys act as well as doing the app's trigger. A 2D player holding something also sends `TRIGGER` and
+  `GRIP`, and the click that pulls the trigger arrives as a `key-press` (`Mouse0`) too: act on one of them
+  ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), Which device sends what).
 
 ### Steering wheel
 

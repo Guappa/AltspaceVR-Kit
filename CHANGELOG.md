@@ -10,6 +10,9 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- The skills follow SDK 4.0.48: Gaussian splats as `.rigs` files through BSSplat, from the bundle or streamed from an
+  address, handing a held object to another player's hand (`takeFromHand`), and the trigger and grip a 2D player sends
+  while holding something. `BS.Splat` and a synced object's `takeFromHand` are declared for page scripts.
 - `formatBigNumber` names every scale up to the 999th -illion (10^3000): the dictionary names through vigintillion,
   Conway and Wechsler's names past it (centillion at 10^303), and short suffixes such as `UDc`, `Vg` and `Ce`.
 - Trace a Visual Scripting event from the button to the object it changes, and check the graph's ports before rewiring.
