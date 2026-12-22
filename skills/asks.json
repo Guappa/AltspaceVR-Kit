@@ -41,7 +41,10 @@
     { "ask": "particles when my inventory item hits something" },
     { "ask": "an item players keep in their inventory" },
     { "ask": "two inventory objects that find each other" },
-    { "ask": "a snow globe that snows when shaken" }
+    { "ask": "a snow globe that snows when shaken" },
+    { "ask": "a hamster ball players walk inside" },
+    { "ask": "a bubble with a slow floaty bounce" },
+    { "ask": "my item turns white or faint at Safe" }
   ],
   "capture-photos-and-recordings": [
     { "ask": "a photo booth" },

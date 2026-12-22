@@ -1,10 +1,10 @@
 ---
 name: build-inventory-objects
-description: "Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder), shared by every player by default: its versions for each safety level, physics, animation, a sound when it's pressed and particles when it hits something, a toy that reacts when shaken (a snow globe), see-through bodies, light and snow inside a small glass body, and objects that find and read each other (link tags)."
+description: "Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder), shared by every player by default: its versions for each safety level, physics, animation, a sound when it's pressed and particles when it hits something, a toy that reacts when shaken (a snow globe), see-through bodies, light and snow inside a small glass body, looks that hold at Safe (an item that turns white, faint or seamed there), glass that warps what is behind it, hollow shells a player stands inside (a hamster ball, a cage), a slow floaty bounce, and objects that find and read each other (link tags)."
 metadata:
   category: "models"
   sdk-checked: "4.0.47"
-  sdk-checked-on: "2026-12-20"
+  sdk-checked-on: "2026-12-22"
 ---
 
 # Build inventory objects
@@ -61,7 +61,8 @@ prefab each, built and uploaded into the user's inventory. They carry no page, s
   side in the app. Nothing self-rights; shape alone decides how an item lands.
 - Colliders hug the visible body, so a petting hand meets the model, not air around it. An item that changes pose
   carries sphere colliders on its bones, which move with the animation, plus a thin floor pad under the body's
-  footprint. A mesh collider is made convex on spawn, so a concave body keeps its hollows only with primitive colliders (64 at most, one Rigidbody).
+  footprint. A mesh collider is made convex on spawn, so a concave body keeps its hollows only
+  when built from several primitive or convex colliders (64 at most, one Rigidbody; Hollow shells and cages below).
 - Pack clips chain into one baked legacy loop when each ends in the pose the next starts from; sample every source
   clip onto the model and record the moving bones' curves.
 - Animations may change only GameObject (on/off), Transform and renderer properties (a material's `material._Name`),
@@ -167,6 +168,95 @@ prefab each, built and uploaded into the user's inventory. They carry no page, s
 - An object carries Particle Systems, never a VFX Graph effect or a Gaussian splat: those are for worlds only
   ([what content may use](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/what-content-may-use.md)).
 - An upload never changes: rebuilding asks Replace mine (frees the old one's storage) or Keep both. Keep `ProjectSettings/BSInventoryObjects.json` (which prefab is which object) in git.
+- Which upload a prefab updates follows the first filled slot's prefab: renaming that prefab in Unity keeps the link,
+  while a new Safe prefab put in front of it starts a new object. The name and description players see are typed in the
+  Builder's Inventory tab, which fills in the last upload's, so a rename in Unity alone doesn't change them.
+
+## Looks that hold at Safe
+
+At Safe the app draws a custom shader's material with the built-in shader picked in the Builder
+([shaders for Safe](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/shaders.md)), so an item that looks right to its owner can
+turn white, faint or seamed for others. Render the converted copy in the editor, in bright and dim light, before
+uploading, then look at it at Safe in the app.
+
+- Pick the replacement for what the look depends on. A metal or mirror finish needs PBR, the only built-in shader with
+  reflections: under Standard Lit a fully metallic, fully smooth ball came out plain white. PBR reflects the nearest
+  probe on Quest but only the sky on PC ([shader lighting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md#lighting)), and a
+  Reflection Probe or mirror on the item is Full Trust only
+  ([what content may use](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/what-content-may-use.md)), so an item for
+  checking a world's probes shows them on PC only at Balanced and up.
+- Glass, bubbles and other effects a shader works out by itself survive as a painted picture:
+  [MatCap Lit](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/matcap-lit.md) with the rim, rings and highlights drawn into the
+  matcap (black adds nothing, so black stays clear). It needs no second prefab: declare `_Matcap`, `_MatcapColor`,
+  `_MatcapBorder` and `_BaseColor` in the custom shader too, fill them in on its material, and the conversion carries
+  them over by name (measured on SDK 4.0.47, in editor renders). The SDK's list of
+  [what carries over](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md#what-carries-over) doesn't promise it, so check again
+  after an SDK update. A matcap follows the viewer, not the room, and dims in a dark one.
+- Declare a white `_BaseMap` in a custom shader that has other textures. Without one the app takes the first colour
+  texture it finds as the main one: an orb whose only such texture was a camera's picture, black until the camera draws,
+  turned almost invisible.
+- A see-through ball drawn with both faces in one pass shows curved seams, as the mesh's triangle order lets far faces
+  paint over near ones. The custom shader draws back faces in a first pass and front faces in a second. The built-in
+  shaders have one pass, so the Safe copy draws front faces only, which leaves nothing to see from inside. The render
+  face carries over from `_Cull`, so a custom shader that keeps its own two-sided setting names it something else
+  (`_Sides`). Unity's own sphere also shows its facets there; a smoother sphere mesh fixes the outline at every level.
+- A metallic see-through shader has nothing to reflect in a world without reflection probes and draws as a dark disc on
+  PC. Give it a fallback (a soft made-up sky scaled by the ambient light, a rim), switched for the whole object rather
+  than per pixel: sample the reflection in six directions at full roughness and use the fallback only when all six are
+  nearly black. Judged per pixel, the fallback washed over the real reflections of a dark club (seen in the app).
+
+## Glass that warps what is behind it
+
+- On PC the shader bends the screen behind the item (`SampleSceneColor`). Quest gives shaders no such picture
+  ([screen textures](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md#custom-shaders-in-vr)), and a Platform Filter isn't
+  allowed on an item, so one shader holds both looks and branches on `SHADER_API_MOBILE`.
+- On Quest a Camera in the middle of the item draws to a Render Texture and the shader bends that instead (seen working
+  in the app on a Quest at Full Trust). A BS Billboard on the model turns the mesh and the camera under it together, so
+  the mesh's object space is the camera's space; the near clip plane sits at the item's radius, so the item stays out of
+  its own picture.
+- Other players' copies keep the camera only at Full Trust
+  ([what content may use](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/what-content-may-use.md)). Where it was taken off,
+  the texture stays black: test a few texels in the vertex shader and draw the matcap look above instead, so Balanced
+  copies on Quest match the Safe ones.
+- What it costs: the camera draws the world a second time, on the owner's PC too, so start with a small texture and
+  measure on a Quest; both eyes get the same flat picture; and two copies of one prefab share one texture, so they show
+  the same view.
+- Keep the view clear from inside an item a player rides in: a world that bends as they roll is uncomfortable
+  ([design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md)).
+
+## Hollow shells and cages
+
+- A shell a player stands inside (a hamster ball) is many separate convex mesh colliders, one curved tile each, under
+  one Rigidbody: an inverted sphere fills solid when the app makes it convex. Sixty tiles on a 2.8 m ball stayed hollow
+  and rolled at walking pace in an editor simulation, with a player of 36 kg inside a 10 kg ball. Freeze no rotation on
+  a ball that should roll. *Needs an app test:* the walk itself.
+- A closed shell keeps its player out as well, so the owner's graph opens and closes it: the tiles' colliders off and
+  the body kinematic while open, on once a capsule check at the middle finds the player's body, and off again on a
+  trigger pull while held. Only the owner's copy decides, so each rider spawns their own. *Needs an app test.*
+- A cage to drop over a player is a box collider for each wall and the roof, with no floor collider. Keep the
+  colliders' weight low by shape, as a custom centre of mass is lost (above).
+- Nothing on an item stops a grab: every collider can be held, and the graph nodes an item may use have no way to
+  release a hand ([what content may use](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/what-content-may-use.md)). A
+  kinematic body can't be pushed, yet a hand still lifts it. A grabbed collider with no Rigidbody holds the hand to the
+  world like a climbing handhold ([VR interaction](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/vr-interaction.md)), so leaving
+  the Rigidbody off may make an item nobody can lift. *Needs an app test.*
+
+## A slow, floaty bounce
+
+- Settings alone can't make a light ball drift: Unity gives no bounce below the project's
+  [bounce threshold](https://docs.unity3d.com/ScriptReference/Physics-bounceThreshold.html), which the app owns, gravity
+  is only on or off for each body, and damping slows the glide along with the fall. A bubble tuned that way made a few
+  bounces and stopped dead (seen in the app).
+- The owner's graph does it each physics step: find the live body through a collider's `attachedRigidbody`, since a
+  saved reference is empty after spawning (above), turn its gravity off, add a gentle fall, ease any speed over a cap
+  back down, and when the velocity jumps from a hit, set the bounce it should have had. A fall of 0.8 m/s², 93 % of the
+  speed kept in each bounce, a cap of 1.8 m/s and friction 0 made a normal throw glide and bounce softly for about 20 s
+  and then slide to rest, in an editor simulation. Leave gravity on in the prefab, so it still falls where scripts are off.
+  *Needs an app test:* the feel, and how it moves when another player throws it.
+- Ownership of an item passes on only when a player grabs it, so one player can't kick or bump another's ball the way a
+  shared ball needs (seen in the app). BS Synced Object, which has proximity and collision transfer, is refused on items
+  ([what content may use](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/what-content-may-use.md)): build a football into the
+  world instead.
 
 ## SDK docs
 
@@ -177,3 +267,7 @@ The SDK's own pages are the source of truth for component fields, limits and API
 - [safety-levels/three-versions.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/three-versions.md)
 - [safety-levels/shaders.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/shaders.md)
 - [building-in-unity/what-content-may-use.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/what-content-may-use.md)
+- [shaders/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md)
+- [shaders/matcap-lit.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/matcap-lit.md)
+- [components/rendering.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md)
+- [components/vr-interaction.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/vr-interaction.md)
