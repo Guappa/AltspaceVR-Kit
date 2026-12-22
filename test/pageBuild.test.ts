@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, before, describe, it, mock } from "node:test";
 import { BUILD_TEXT } from "../build/messages.ts";
-import { buildPage } from "../build/page.ts";
+import { buildPage, resolvedSdkVersion } from "../build/page.ts";
 import { readBuildBanner } from "../src/net/index.ts";
 
 const worldRoot = fs.mkdtempSync(path.join(os.tmpdir(), "page-build-"));
@@ -138,6 +138,35 @@ describe("buildPage, the kit's page build", () => {
     assert.deepEqual(readBuildBanner(built(outfile)), stamp);
     assert.match(lines[1] ?? "", /^\/\*! Built with AltspaceVR-Kit v/);
     assert.match(built(outfile), /Example notice, kept with the bundle/);
+  });
+
+  it("names the SDK the world's lock resolved under the kit's credit, and leaves the line out when it can't tell", async () => {
+    const packages = path.join(worldRoot, "Packages");
+    const lock = (version: string): void =>
+      fs.writeFileSync(
+        path.join(packages, "packages-lock.json"),
+        JSON.stringify({ dependencies: { "com.sidequest.creator-sdk": { version, source: "registry" } } }),
+      );
+    fs.mkdirSync(packages, { recursive: true });
+    try {
+      assert.equal(resolvedSdkVersion(worldRoot), undefined, "no lock");
+      lock("4.0.48");
+      const outfile = scratch("sdk.js");
+      await buildPage({ root, stamp, args: ["--out", outfile] });
+      assert.equal(built(outfile).split("\n")[2], "/*! Built against com.sidequest.creator-sdk 4.0.48 */");
+      fs.mkdirSync(path.join(packages, "creator-sdk"), { recursive: true });
+      fs.writeFileSync(path.join(packages, "creator-sdk/package.json"), JSON.stringify({ version: "4.0.49-local" }));
+      lock("file:creator-sdk");
+      assert.equal(resolvedSdkVersion(worldRoot), "4.0.49-local", "an embedded copy names its own version");
+      lock("https://example.test/sdk.git#main");
+      assert.equal(resolvedSdkVersion(worldRoot), undefined, "a git source has no version to read");
+      fs.writeFileSync(path.join(packages, "packages-lock.json"), "{ not json");
+      assert.equal(resolvedSdkVersion(worldRoot), undefined, "an unreadable lock");
+      await buildPage({ root, stamp, args: ["--out", outfile] });
+      assert.doesNotMatch(built(outfile), /Built against/);
+    } finally {
+      fs.rmSync(packages, { recursive: true, force: true });
+    }
   });
 
   it("writes to the outfile the world names, relative to its page folder, without --out", async () => {
