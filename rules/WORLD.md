@@ -40,7 +40,7 @@ solution only when the creator explicitly asks.<!-- /core-rule -->
 - Lighting: light-a-world, switch-the-world-look
 - Sound: make-sounds
 - Performance: build-for-each-device, cull-what-cannot-be-seen, find-visual-glitches, measure-performance, optimize-meshes-and-materials
-- Interaction and games: add-fire-v-player, build-a-board-game, build-game-props-and-effects, capture-photos-and-recordings, make-doors-and-lifts, make-grabbables-and-seats, make-scene-transitions, port-udon-behaviour
+- Interaction and games: add-fire-v-player, author-creator-graphs, build-a-board-game, build-game-props-and-effects, capture-photos-and-recordings, make-doors-and-lifts, make-grabbables-and-seats, make-scene-transitions, port-udon-behaviour
 - Page script and multiplayer: build-a-snippet, share-state-and-sessions, write-the-page-script
 - Testing and publishing: make-a-landing-page, publish-a-world, test-in-play-mode, test-in-the-app, test-multiplayer-locally
 <!-- /skill-list -->

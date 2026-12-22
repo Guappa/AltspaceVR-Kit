@@ -3,6 +3,10 @@
     { "ask": "a YouTube player everyone watches together" },
     { "ask": "karaoke night with a playlist players vote on" }
   ],
+  "author-creator-graphs": [
+    { "ask": "my Visual Scripting button affects the wrong object" },
+    { "ask": "a port is missing from a graph node" }
+  ],
   "build-a-board-game": [
     { "ask": "a chess table", "feature": "wireTables" },
     { "ask": "a card game where the server deals hidden hands", "feature": "serverDeals" },

@@ -9,9 +9,24 @@ metadata:
 
 # Drive Unity with MCP
 
-Use the creator's working Unity bridge. Verify the project and open scene with a read-only call before editing. A
-connected server is not proof it points at this editor. Do not silently change which project a shared bridge targets
-or add another bridge.
+For package or component questions, [check the installed SDK](../stay-current-with-the-sdk/SKILL.md) in the
+requested folder. Even for an unregistered copy, use files or a read-only lookup scoped to that folder. No
+need to register it or change the shared selection.
+
+## Before a live call
+
+- **Which editor?** A registered project, the selected project and the editor answering now can differ. Check the
+  selection first. Use read-only calls to match the full project path and editor instance, then check the open
+  scene path and unsaved changes. Recheck after reconnecting. Stop at the first mismatch or ambiguity and ask the
+  creator to confirm the intended editor. Don't redirect a shared bridge or save someone else's work.
+- **Which operation?** Read the connected session's tool list and input schemas. Check for side effects: a
+  validator that imports or refreshes assets isn't a read-only lookup. If the bridge or operation is missing,
+  give the creator the smallest manual step and expected result. Report it as not tested until checked.
+- **Which object?** If a search misses, check snapshot age, filters, depth and truncation. Read the exact parent
+  again. Before changing a reference, match the owner, field type and target identity, not just a display name.
+  Distinguish a scene object from an asset or a literal value.
+
+Use the creator's working bridge. Don't add another or change client settings to fill a gap.
 
 - **MCP for Unity (CoplayDev):** use its installed skill and tool list. CoplayDev-specific recipes using `execute_code`
   require that capability.
@@ -20,13 +35,14 @@ or add another bridge.
   tool list linked from the [provider README](https://github.com/BOBWORKS-XR/CREATOR-WORKS-UNITY-MCP#documentation)
   and confirm which tools the connected version and profile expose.
 
-Creator Works does not expose a general editor C# execution tool. For C#-only steps, use an existing reviewed editor
+Don't assume arbitrary C# execution is available. For C#-only steps, use an existing reviewed editor
 command if appropriate, ask the creator to do the step in Unity, or mark it untested. Do not substitute an unrelated
 tool, patch serialized scene data, or switch the bridge without asking. The app's player MCP is separate from both
 editor bridges; use [test-in-the-app](../test-in-the-app/SKILL.md) for a running Altspace world.
 
-After changing editor scripts, verify successful compilation and check the Console before invoking a menu command; an
-idle editor alone does not establish that it loaded the new code.
+After changing editor scripts, verify successful compilation and check the Console before invoking a menu command;
+an idle editor alone does not establish that it loaded the new code. Check the command's expected output and fresh
+errors for this run. Dispatch alone doesn't show it finished.
 
 If the intended project is closed, let the creator open it for live checks, or use an existing reviewed batch
 validator on a disposable copy. Do not send live calls to a different open project. For a batch check, report
@@ -73,7 +89,8 @@ the log before restarting after a build.
   missing component unreplaced ([Unity Object](https://docs.unity3d.com/ScriptReference/Object.html)).
 - Work in small batches and check each one before the next: read the transforms back, read the console, take
   screenshots from fixed eye-height cameras inside the space, and run the area's checks. Bake once per batch, after the
-  edits settle and once the creator agrees.
+  edits settle and once the creator agrees. To check persistence, save only the intended scene or asset with
+  permission and verify the change after a safe reopen.
 
 ## Keeping the editor responsive
 
@@ -91,6 +108,9 @@ no progress bar, so a stuck call looks like a quiet editor.
   cheap read (a single object's name), then check whether the timed-out change applied before anything else: with
   Creator Works, the original command's status from its returned identifiers; otherwise the affected state. Retry only
   what did not apply.
+- **Before retrying**, establish that the original operation ended. Recheck the target, then compare the affected
+  state with the baseline using a fresh read. A failed command may have applied part of the change. Retry only
+  the part proven not to have applied. If completion or effects are unclear, report them as unknown and stop.
 - **Long work never runs as one call.** A short call registers a resumable job on `EditorApplication.update` that does
   a bounded step per tick (about 5 ms, not yet proven) and keeps its cursor even inside a large vertex loop, so the next
   tick resumes where it stopped. It starts, reports and cancels through
@@ -187,8 +207,8 @@ no progress bar, so a stuck call looks like a quiet editor.
 - EditMode tests (`run_tests`) start in an unsaved untitled scene the runner swaps in, and it restores the user's scenes
   afterwards: a test opens its own scene with `NewSceneMode.Single`, since an additive `NewScene` beside the untitled one
   throws before any test runs.
-- The kit's own tests (`AltspaceVRKit.Editor.Tests`) run only once the world lists the package as testable: install
-  Unity Test Framework, merge `"testables": ["com.altspacevr-kit.creator-tools"]` into the world's
+- The kit's own tests (`AltspaceVRKit.Editor.Tests`) run only once the world lists the package as testable. With
+  approval, install Unity Test Framework if missing, merge `"testables": ["com.altspacevr-kit.creator-tools"]` into the world's
   `Packages/manifest.json`, then run them in Test Runner's EditMode tab or through `run_tests`
   ([package test setup](https://docs.unity.com/en-us/engine/6000.0/manual/packages-list/cus-pkg-development/cus-tests)).
   Without it the runner finds no kit tests and reports nothing run, not a pass.
@@ -210,4 +230,5 @@ no progress bar, so a stuck call looks like a quiet editor.
 
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
 
+- [getting-started/installation.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/installation.md)
 - [getting-started/testing-in-play-mode.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md)

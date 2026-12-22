@@ -59,6 +59,11 @@ metadata:
 - To test a trigger zone or a teleporter without a headset, move the player's rig root (the top parent of
   `Camera.main`; [testing in Play mode](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md) describes the player), not the tagged body: a teleport moves the rig, so a body moved on its own keeps its
   offset and lands that far from the destination.
+- For a missed click, aim from the player's position. Trace the first collider hit (hierarchy path, layer and
+  distance), check the raycaster mask against [layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)
+  and compare the distance with the pointer range. Match the hit object's ID to the
+  [listener](../write-the-page-script/SKILL.md) and check the resulting action. A direct call below tests the
+  response, not the aim. For a trigger, follow the entering collider through the player filter to its listener.
 - To click an object from `execute_code`, call `BS.BSScene.Instance().Click(collider.gameObject, point, normal)`. It drops
   the click silently when `BSPointerRange.IsInRange` fails, measured from `Camera.main`: move the rig root to bring
   the player in range, and confirm

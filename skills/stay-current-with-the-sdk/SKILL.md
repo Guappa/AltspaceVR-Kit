@@ -1,6 +1,6 @@
 ---
 name: stay-current-with-the-sdk
-description: "Use at the start of a working session, before a build, or when the user pastes an SDK changelog: read the SDK docs, check for a newer SDK and, on the creator's yes, bump this world's SDK pin."
+description: "Use at the start of a working session, before a build, or when the user pastes an SDK changelog: read the SDK docs, check for a newer SDK and, on the creator's yes, bump this world's SDK pin. Also when finding a component without a bridge, checking which SDK package is installed, comparing sources with the same version or checking registry scopes for a custom install."
 metadata:
   category: "start"
   sdk-checked: "4.0.45"
@@ -8,6 +8,45 @@ metadata:
 ---
 
 # Stay current with the SDK
+
+## Which SDK does this world use?
+
+Start in the intended project folder. You can check the files without a Unity bridge.
+
+1. Note the editor in `ProjectSettings/ProjectVersion.txt`. Compare the request in Unity's
+   [project manifest](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/managing-packages-manifest/upm-manifest-prj)
+   (`Packages/manifest.json`) with the source and version in its last
+   [resolution](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/dependencies-lp/upm-conflicts-auto)
+   (`Packages/packages-lock.json`, if present). Check for an
+   [embedded package](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/dependencies-lp/upm-embed)
+   in `Packages/` even when the manifest names a registry version.
+2. Follow the registry, Git, local or embedded package to its own `package.json`. Record the source, declared
+   version and revision if known. A `file:` path isn't a version. If versions match, compare revisions and the
+   files that implement the feature, including local edits. Neither a match in `Library/PackageCache/` nor a
+   synced docs link proves which copy Unity loaded. If uncertain, ask for this project's resolved package path.
+3. Check the dependencies that copy declares. For each registry dependency compare the matching SDK
+   [installation guide](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/installation.md)
+   with the project's [scoped registries](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/upm-scoped/use).
+   Compare the registry URL and scopes, then check which registry most closely matches each package name.
+   Check the source and version actually resolved, including any local overrides. Report gaps without
+   replacing unrelated scopes or hand-editing the lock file.
+4. For a missing member error, compare the failing call with what the resolved dependency actually declares.
+   Keep both pins and local changes intact while diagnosing. A registry comparison alone can't establish
+   compatibility with a custom build.
+
+## Find a component
+
+- Search the resolved package's `Docs/` (start at `_sidebar.md`) for the behaviour, then follow the name into
+  source. For a script already attached, follow its Inspector reference or match the saved script GUID to the
+  script's [`.meta` file](https://docs.unity.com/en-us/engine/6000.3/manual/assets-and-media/import-assets/asset-metadata).
+- Check project scripts and other packages for namesakes. Identify the owner, assembly and full type including
+  namespace. Check the type is concrete and attachable, not an editor helper or stub. Verify required companions
+  and fields at the declaration. Don't translate between SDKs by changing a prefix. For a graph node, follow
+  [author-creator-graphs](../author-creator-graphs/SKILL.md).
+- Cite the definition you found. A catalogue hit doesn't prove installation, and an empty search doesn't prove
+  absence. After a clean compile, check the selected component in the Inspector or through a
+  [bridge](../drive-unity-with-mcp/SKILL.md). If several types still fit, ask before choosing. Keep source
+  findings, editor checks and [behaviour in the app](../test-in-the-app/SKILL.md) separate.
 
 ## SDK docs and staying current
 
@@ -49,3 +88,8 @@ metadata:
   failed check keeps the release an earlier check found and tries again the next day.
 - This is the creator's kit, not the players' world: `versionBoard` and `watchForUpdates`
   ([publish-a-world](../publish-a-world/SKILL.md)) tell players in the room that a newer build of the world is up.
+
+## SDK docs
+
+- [getting-started/installation.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/installation.md)
+- [reference/performance.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)

@@ -22,7 +22,9 @@ moderators) and how it differs from the live servers are in the SDK's `multiplay
   scene.
 - An agent drives the main editor through the Unity MCP ([drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md));
   the extra players are driven by clicking into their Game views, so a multiplayer test needs either the creator at the
-  keyboard or checks the page logs on its own (each player's console).
+  keyboard or checks the page logs on its own (each player's console). One player's log can't stand in for another's.
+- Before testing ownership, check that the players see each other in the same room on the same scene and script
+  revisions.
 - World state and XP refuse every call here, local multiplayer included, and no overflow forms on one computer
   ([local testing](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/local-testing.md)): test what
   a world shares across its instances in the app.
@@ -40,6 +42,17 @@ each time:
 4. A player joins while the action is under way (the overlay's Rejoin).
 5. The host or owner leaves while the action is under way.
 6. A player disconnects and reconnects (Leave, then Join).
+
+For each case, compare what changed on both sides:
+
+- For a synced prop, note the host, object owner and which copy actually moves the body before and after the
+  handover. Repeat with roles reversed before changing who writes the motion.
+- For a protected value, have an authorised player change it, then have an ordinary player try a different
+  value. Check that both players still read the authorised value, not just that one control was hidden.
+- Join after the action ends. Check lasting state separately from one-shot effects: an open door should already
+  be open without replaying its opening sound. On reconnect, check whether the
+  [session changed](../share-state-and-sessions/SKILL.md). A returning player shouldn't regain a seat claim
+  tied to an earlier session.
 
 Leaving here never fires `user-leaving` (the SDK's page lists what differs from the app), so case 5 is tested again in
 the app ([test-in-the-app](../test-in-the-app/SKILL.md)).
