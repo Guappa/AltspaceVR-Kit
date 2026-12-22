@@ -21,6 +21,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - Lighting guidance covers reflection probes in depth: a baked box probe in the centre of each room with its box on the walls, floor and ceiling, resolution and capture settings by room, and outdoor probes with or without box projection.
 - Grabbables guidance covers a wall that stops objects but lets players through, by taking the body and hand layers out of its collisions from a world graph.
 - An inventory item's shake is detected on the owner's copy whenever anyone holds it, so another holder's shake is shared with the room; remote shakes take a lower threshold, and another holder's button presses stay invisible to the owner's copy.
+- Inventory objects learned from bubbles, lens orbs, a mirror ball and a cage: looks that hold at Safe (matcaps carried by a custom shader, reflections, seams, worlds without probes), glass that warps the view on PC and Quest, hollow shells from convex tiles, a slow floaty bounce by graph, and what grabs and ownership rule out.
 
 ### Fixed
 

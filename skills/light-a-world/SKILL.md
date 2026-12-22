@@ -457,6 +457,8 @@ Lay out reflection probes by room, one baked box-projected probe per room:
   app keeps blending on, so each overlap costs every pixel inside it.
 - A renderer takes its probe from where its bounds' centre sits, so a floor or wall mesh running through several rooms
   shows one room's reflection everywhere: split it at the doorways.
+- Check what the probes hold with a ball on URP Lit at Metallic 1 and Smoothness 1, moved from room to room: it shows only
+  what it reflects, so a room where it shows the sky most likely has no probe over it.
 - Rebake after moving anything a probe sees: the cubemap keeps the old room (Bakery renders the probes as part of its
   bake, under Settings live in code above).
 

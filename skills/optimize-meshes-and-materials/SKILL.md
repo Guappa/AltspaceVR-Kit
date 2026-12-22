@@ -112,6 +112,9 @@ receives what: a probe-lit prop costs no lightmap space.
   Check every one up close against the original. What doesn't survive: label edges on bottles (they step), thin flat panels
   (holes), chains below a half (dashes), bedding below a half (pillows and folds turn jagged, with holes and dark specks
   along the creases; keep bedding whole). A mesh with a reduced copy already in use elsewhere just takes that copy.
+- Thin bars and rods (a cage, a railing) break up under decimation: rebuild each as a six-sided prism instead, and take its
+  UVs from the nearest triangle of the original, so the same texture still fits. A barred cage went from 15,400 triangles
+  to 6,400 that way with its look kept.
 
 ## Cheaper shaders
 
