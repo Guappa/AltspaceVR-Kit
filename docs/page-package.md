@@ -301,8 +301,9 @@ call `request()` after changes and `force()` after a press. `register()` returns
 the pacer and sheet when removing the UI. Canvas measurements are memoised and invalidated when fonts finish loading.
 
 Any large number reads through `formatBigNumber` in
-`altspacevr-kit/math`: three significant figures with a short-scale name (`1.00k`, `12.5M`, `456B`, on through `Dc`
-for a decillion), then scientific notation (`1.23e45`). Rounding carries into the next name, so 999,950 reads `1.00M`.
+`altspacevr-kit/math`: three significant figures with a short-scale name (`1.00k`, `12.5M`, `456B`, `1.23Dc` for a
+decillion, `1.23UDc`, `1.23Vg`, `1.23Ce` for a centillion, on to the 999th -illion at 10^3000), then scientific
+notation (`1.23e3003`). Rounding carries into the next name, so 999,950 reads `1.00M`.
 
 ```ts
 import { formatBigNumber } from "altspacevr-kit/math";
@@ -310,7 +311,7 @@ import { formatBigNumber } from "altspacevr-kit/math";
 formatBigNumber(gold); // "12.5M"
 formatBigNumber(gold, { style: "long" }); // "12.5 million"
 formatBigNumber(gold, { style: "scientific" }); // "1.25e7"
-formatBigNumber(10n ** 400n); // "1.00e400": a BigInt or a string of digits passes Number's 1.8e308
+formatBigNumber(10n ** 400n); // "10.0DTgCe": a BigInt or a string of digits passes Number's 1.8e308
 const SCALES: Record<string, readonly string[]> = { sv: [" tn", " mn", " md"] };
 const point = new Intl.NumberFormat(words.language).formatToParts(1.5).find((part) => part.type === "decimal")?.value;
 const shown = formatBigNumber(gold, { suffixes: SCALES[words.language], decimalSeparator: point });
@@ -322,7 +323,8 @@ as a string value, which `say` leaves as it is; past a language's last name the 
 Negatives keep their sign, infinities read `∞`, and NaN or a string that isn't whole digits throws, saying why.
 The text fit shortens a board's long numbers with it too.
 
-The `long` style spells the scale out, thousand through decillion (`1.23 quadrillion`), with a language's own words as
+The `long` style spells the scale out (`1.23 quadrillion`), from thousand to vigintillion by the dictionary and past
+it by Conway and Wechsler's system (`1.23 centillion`, `1.23 sexcentillion`), with a language's own words as
 `names`, each written after a space. On a board, `fitBigNumber(value, style, measure, options)` in
 `altspacevr-kit/ui` picks the longest style whose row fits near the board's size, in the order long, short,
 scientific, so the name reads in full while there is room and shortens as the board narrows. `row` builds the line
