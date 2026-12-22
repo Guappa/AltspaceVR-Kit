@@ -7,16 +7,45 @@ it("names each scale at three significant figures, from a thousand through a dec
     [999, 1000, 12_500, 999_499, 1_234_567, 98_760_000, 4.56e11, 1e15, 1.234e33, 9.994e35].map((value) => formatBigNumber(value)),
     ["999", "1.00k", "12.5k", "999k", "1.23M", "98.8M", "456B", "1.00Qa", "1.23Dc", "999Dc"],
   );
-  assert.equal(SHORT_SCALE_SUFFIXES.length, 11);
+  assert.equal(SHORT_SCALE_SUFFIXES.length, 1000);
+});
+
+it("names every scale past a decillion up to the 999th -illion, each name and suffix its own", () => {
+  assert.deepEqual(
+    [11, 16, 19, 20, 21, 23, 27, 30, 100, 101, 106, 200, 999].map((illion) => LONG_SCALE_NAMES[illion]),
+    [
+      "undecillion",
+      "sexdecillion",
+      "novemdecillion",
+      "vigintillion",
+      "unvigintillion",
+      "tresvigintillion",
+      "septemvigintillion",
+      "trigintillion",
+      "centillion",
+      "uncentillion",
+      "sexcentillion",
+      "ducentillion",
+      "novenonagintanongentillion",
+    ],
+  );
+  assert.equal(new Set(LONG_SCALE_NAMES).size, LONG_SCALE_NAMES.length);
+  assert.equal(new Set(SHORT_SCALE_SUFFIXES).size, SHORT_SCALE_SUFFIXES.length);
+  assert.equal(formatBigNumber(1.234e36), "1.23UDc");
+  assert.equal(formatBigNumber(1e303, { style: "long" }), "1.00 centillion");
+  assert.equal(formatBigNumber(1e303), "1.00Ce");
+  assert.equal(formatBigNumber(Number.MAX_VALUE), "180UCe");
+  assert.equal(formatBigNumber(Number.MAX_VALUE, { style: "long" }), "180 uncentillion");
+  assert.equal(formatBigNumber(10n ** 3000n * 5n, { style: "long" }), "5.00 novenonagintanongentillion");
+  assert.equal(formatBigNumber(10n ** 3003n), "1.00e3003");
 });
 
 it("carries rounding into the next scale and into scientific notation past the last", () => {
   assert.equal(formatBigNumber(999.96), "1.00k");
   assert.equal(formatBigNumber(999_900), "1.00M");
   assert.equal(formatBigNumber(999_999_999), "1.00B");
-  assert.equal(formatBigNumber(9.996e35), "1.00e36");
-  assert.equal(formatBigNumber(1.234e45), "1.23e45");
-  assert.equal(formatBigNumber(Number.MAX_VALUE), "1.80e308");
+  assert.equal(formatBigNumber(9.996e35), "1.00UDc");
+  assert.equal(formatBigNumber(10n ** 3003n - 1n), "1.00e3003");
 });
 
 it("keeps small numbers plain without trailing zeros", () => {
@@ -37,16 +66,18 @@ it("signs negatives and reads infinities as such", () => {
 it("reads BigInt and whole-number strings past a number's range", () => {
   assert.equal(formatBigNumber(12_500n), "12.5k");
   assert.equal(formatBigNumber(999_999n), "1.00M");
-  assert.equal(formatBigNumber(-(10n ** 400n) * 4n), "-4.00e400");
-  assert.equal(formatBigNumber("123456789012345678901234567890123456789"), "1.23e38");
+  assert.equal(formatBigNumber(-(10n ** 400n) * 4n), "-40.0DTgCe");
+  assert.equal(formatBigNumber("123456789012345678901234567890123456789"), "123UDc");
   assert.equal(formatBigNumber("-0"), "0");
   assert.equal(formatBigNumber("42"), "42");
   assert.throws(() => formatBigNumber("12.5"), /whole number/);
   assert.throws(() => formatBigNumber("1e9"), /whole number/);
 });
 
-it("spells each scale out in the long style, from a thousand through a decillion, then scientific notation", () => {
-  const scales = LONG_SCALE_NAMES.map((_name, scale) => formatBigNumber(1.234 * 10 ** (3 * scale + 3), { style: "long" }));
+it("spells each scale out in the long style, from a thousand through a decillion", () => {
+  const scales = LONG_SCALE_NAMES.slice(0, 11).map((_name, scale) =>
+    formatBigNumber(1.234 * 10 ** (3 * scale + 3), { style: "long" }),
+  );
   assert.deepEqual(scales, [
     "1.23 thousand",
     "1.23 million",
@@ -62,7 +93,7 @@ it("spells each scale out in the long style, from a thousand through a decillion
   ]);
   assert.equal(formatBigNumber(12_500, { style: "long" }), "12.5 thousand");
   assert.equal(formatBigNumber(-999_999n, { style: "long" }), "-1.00 million");
-  assert.equal(formatBigNumber(9.996e35, { style: "long" }), "1.00e36");
+  assert.equal(formatBigNumber(9.996e35, { style: "long" }), "1.00 undecillion");
   assert.equal(formatBigNumber(999, { style: "long" }), "999");
 });
 

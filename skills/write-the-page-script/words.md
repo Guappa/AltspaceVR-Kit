@@ -14,7 +14,7 @@
   formats the rest (a percentage for odds). `fitted(element, style, measure)` writes a row into a page-board element
   through the kit's text fit, which shrinks it to the readable floor and only then shortens it.
 - Any large number reads well through `formatBigNumber` (`altspacevr-kit/math`): `12.5M`,
-  `1.23Dc`, then `1.23e45`, at three significant figures so a ticking counter keeps its width. Keep the count as a
+  `1.23Dc`, `1.23Ce` and on to 10^3000, then `1.23e3003`, at three significant figures so a ticking counter keeps its width. Keep the count as a
   BigInt once it can pass 2^53, since a number loses its low digits there and overflows to Infinity past 1.8e308;
   `formatBigNumber` reads the BigInt directly. Pass the language's scale names as `suffixes` and its decimal separator,
   and hand the text to `say` as a string value.

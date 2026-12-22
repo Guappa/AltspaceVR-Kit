@@ -6,8 +6,12 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.72.0] - 2026-12-22
+
 ### Added
 
+- `formatBigNumber` names every scale up to the 999th -illion (10^3000): the dictionary names through vigintillion,
+  Conway and Wechsler's names past it (centillion at 10^303), and short suffixes such as `UDc`, `Vg` and `Ce`.
 - Trace a Visual Scripting event from the button to the object it changes, and check the graph's ports before rewiring.
 - Check a custom avatar before upload and narrow down why a variant looks different to another player.
 - `BS.Scene` declares `OpenGroup`, `OpenWorld` and `OpenEvent`, and the page-script skill opens the app's own group, world or event page from a player's press.
