@@ -6,6 +6,11 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- `buildPage` writes the SDK version the world's package lock resolved under the kit's credit in `script.js`, and
+  leaves the line out when the lock doesn't name one.
+
 ## [0.72.0] - 2026-12-22
 
 ### Added
