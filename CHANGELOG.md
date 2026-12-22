@@ -6,6 +6,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.72.0] - 2026-12-22
+
 ### Added
 
 - `formatBigNumber` names every scale up to the 999th -illion (10^3000): the dictionary names through vigintillion,
