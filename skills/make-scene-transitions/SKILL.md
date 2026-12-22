@@ -32,6 +32,10 @@ metadata:
   optional doorway is a walk-through zone that carries a player into the current area while the host holds it open.
   Carrying needs the world setting in [configure-world-settings](../configure-world-settings/SKILL.md) (Scripts may
   move players).
+- Back at spawn unexpectedly? Compare a normal join, [fall recovery](../keep-players-in-bounds/SKILL.md) and
+  deliberate travel. For each, note the last input or trigger, whether the room or session changed, and any host
+  decision to carry the player. Compare the player's world position, facing and remaining motion just before and
+  after arrival. The landing point alone doesn't tell you what moved them.
 - How a thing in the world changes state (an Animator transition, a particle effect ending, a tint easing) is in
   [build-game-props-and-effects](../build-game-props-and-effects/SKILL.md), State changes.
 

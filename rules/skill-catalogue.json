@@ -5,6 +5,10 @@
       "description": "Use when a world wants a shared YouTube player everyone watches together (videos, a movie night), a playlist players vote on, or a karaoke night: getting Fire-V-Player, the community player many worlds use, and setting it up from its own guide; what trips an agent up with it (placing it by its settings, not its GameObject, one per world, script-tag examples versus the snippet, second screens, a room that keeps its playlist, its log); keeping any YouTube screen playing on Quest (retries, a fallback) and what an always-on browser costs."
     },
     {
+      "name": "author-creator-graphs",
+      "description": "Use when asked to build, debug or profile a Unity Visual Scripting graph: a button affects the wrong object, an event never fires, a node is unresolved or a port is missing. Trace control and values on the right instance."
+    },
+    {
       "name": "build-a-board-game",
       "description": "Use when adding a table or arcade game: a board game such as chess (pieces, rules, turns, shared state), seated players taking turns with a deadline at several tables, each hosted by its own players, hidden hands dealt by a server or sealed by the table's host, or machines players claim and play while everyone watches (deterministic sessions, 2D circle physics, a drop-and-merge template, runs a score server replays). Asked as: a chess or card table, an arcade machine, a match others watch."
     },
@@ -39,6 +43,10 @@
     {
       "name": "capture-photos-and-recordings",
       "description": "Use when a world takes photos or recordings of players, offers a photo spot or photo booth, or shows players' photos on a wall, board or gallery (a photo board, a hall of fame): the SDK's photo and recording calls and its Photo Wall."
+    },
+    {
+      "name": "check-custom-avatars",
+      "description": "Use when checking a wearable custom avatar prefab before upload. Also when the Avatars tab is missing, Builder suggests a pickup collider, gaze or blinking looks wrong, accessories differ between variants, or another player can't see my avatar, hat or effects."
     },
     {
       "name": "configure-world-settings",
@@ -98,7 +106,7 @@
     },
     {
       "name": "make-sounds",
-      "description": "Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas; an equaliser or audio visualiser that moves to the music. Also when players hear different random sounds for the same event."
+      "description": "Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, comfortable volumes for music, ambience and effects (the world is too loud or too quiet), a sound settings panel where each player turns sounds up, down or off, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas; an equaliser or audio visualiser that moves to the music. Also when players hear different random sounds for the same event."
     },
     {
       "name": "measure-performance",
@@ -142,7 +150,7 @@
     },
     {
       "name": "stay-current-with-the-sdk",
-      "description": "Use at the start of a working session, before a build, or when the user pastes an SDK changelog: read the SDK docs, check for a newer SDK and, on the creator's yes, bump this world's SDK pin."
+      "description": "Use at the start of a working session, before a build, or when the user pastes an SDK changelog: read the SDK docs, check for a newer SDK and, on the creator's yes, bump this world's SDK pin. Also when finding a component without a bridge, checking which SDK package is installed, comparing sources with the same version or checking registry scopes for a custom install."
     },
     {
       "name": "switch-the-world-look",
@@ -177,6 +185,14 @@
     {
       "ask": "karaoke night with a playlist players vote on",
       "skill": "add-fire-v-player"
+    },
+    {
+      "ask": "my Visual Scripting button affects the wrong object",
+      "skill": "author-creator-graphs"
+    },
+    {
+      "ask": "a port is missing from a graph node",
+      "skill": "author-creator-graphs"
     },
     {
       "ask": "a chess table",
@@ -305,6 +321,14 @@
     {
       "ask": "a wall that shows players' photos",
       "skill": "capture-photos-and-recordings"
+    },
+    {
+      "ask": "the Avatars tab is missing in Builder",
+      "skill": "check-custom-avatars"
+    },
+    {
+      "ask": "another player can't see my custom avatar",
+      "skill": "check-custom-avatars"
     },
     {
       "ask": "change how high players jump and how fast they walk",
@@ -554,6 +578,14 @@
     },
     {
       "ask": "the background music is too loud",
+      "skill": "make-sounds"
+    },
+    {
+      "ask": "set comfortable volumes for ambience and effects",
+      "skill": "make-sounds"
+    },
+    {
+      "ask": "a sound settings panel to turn sounds up or down",
       "skill": "make-sounds"
     },
     {

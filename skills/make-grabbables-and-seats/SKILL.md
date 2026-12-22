@@ -115,6 +115,11 @@ takes them out of the wall's collisions ([layers](https://github.com/SideQuestVR
 The SDK's Seat prefab; see [place-furniture-and-props](../place-furniture-and-props/SKILL.md) for placement. Sitting does not always report a teleport, so a seat's
 click counts as sitting and with Use Exit Position on, the teleport to its exit as standing up.
 
+- If the Builder finds nothing to click, check how the rider boards. For click-to-sit, trace the
+  [pointer hit](../test-in-play-mode/SKILL.md). For scripted boarding, test the actual control and its assigned
+  seat instead of adding a second way in. A click is a request, not proof of sitting.
+- Check the intended seat's occupant, the rider's pose and view, then stand and check that the seat is free
+  and the rider's feet land clear. Board another seat and verify only that one is held.
 - When making a seat, ask the creator whether it should have a custom pose for everyone or let each player sit in their
   own saved pose. A custom pose is authored on the seat (posed in the Scene, a preset or a looping seated animation)
   and forced over the player's own with **Personal Pose** set to **Use Seat Pose**

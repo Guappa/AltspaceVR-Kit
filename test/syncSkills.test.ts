@@ -132,6 +132,30 @@ describe("syncing the kit's skills into a world", () => {
     assert.equal(check(root).status, 1);
   });
 
+  for (const relative of [
+    ".agents/skills/write-the-page-script/words.md",
+    ".claude/skills/write-the-page-script/following-panel.md",
+    ".agents/altspacevr-kit/RULES.md",
+    ".agents/altspacevr-kit/SKILL-INDEX.md",
+  ]) {
+    it(`spots stale or missing ${relative} without overwriting local work`, () => {
+      const root = world();
+      assert.equal(sync(root).status, 0);
+      const file = path.join(root, relative);
+      const bytes = fs.readFileSync(file);
+      bytes[0] = 33;
+      fs.writeFileSync(file, bytes);
+      const before = snapshot(root);
+      const result = check(root);
+      assert.equal(result.status, 1);
+      assert.ok(result.stderr.includes(relative));
+      assert.deepEqual(snapshot(root), before);
+      fs.unlinkSync(file);
+      assert.equal(check(root).status, 1);
+      assert.equal(fs.existsSync(file), false);
+    });
+  }
+
   it("rejects a matching skill home linked outside the world in check mode", () => {
     const root = world();
     assert.equal(sync(root).status, 0);

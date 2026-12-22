@@ -8,10 +8,14 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- Trace a Visual Scripting event from the button to the object it changes, and check the graph's ports before rewiring.
+- Check a custom avatar before upload and narrow down why a variant looks different to another player.
 - `BS.Scene` declares `OpenGroup`, `OpenWorld` and `OpenEvent`, and the page-script skill opens the app's own group, world or event page from a player's press.
 
 ### Changed
 
+- The SDK and bridge guides check which project and package copy are in use. Testing guides separate what worked in the Editor, the build and each player's app.
+- Sound guidance sets comfortable starting volumes for ambience, music, effects and voice lines, adjusted by each clip's loudness, and offers an optional sound panel where each player sets their own levels; the pre-release gate checks the volumes.
 - The seats guidance names how a seat forces its own pose on everyone over a player's saved pose, and an ask finds it.
 - A radial world button with its own icon is a World Option placed in the scene, its press sent on to the page's code.
 - Lighting guidance covers reflection probes in depth: a baked box probe in the centre of each room with its box on the walls, floor and ceiling, resolution and capture settings by room, and outdoor probes with or without box projection.
@@ -21,6 +25,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Fixed
 
+- The skill sync check names missing or changed supporting files, rules and skill indexes without rewriting them.
 - A world that saves to its score server more often than every two seconds uploads its players' progress at least every ten seconds, so a player who leaves loses no more than that.
 - A save that fails slowly no longer replaces a newer save of the same slot on the score server.
 - Two pages on different builds that both host after a failed live check end on one host, the live build's, once the older page reads the live build again.

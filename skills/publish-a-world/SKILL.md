@@ -47,7 +47,7 @@ worlds start Private; changing who can join is done on altvr.app and is the user
 - The host caches a missing file's 404 for a while (the SDK's [troubleshooting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/troubleshooting.md) page says how long; the page and script are never cached): check an upload only after it has finished, and with a query on the address (the kit's `pageFile` adds a `visit` one, so the game never reads a plain
   address).
 - The [build checklist](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/builder.md#the-build-checklist)
-  is the source of truth before any build; fix what it lists. For a call from code, read the installed SDK's method
+  is the source of truth before any build; fix blockers and account for each warning. For a call from code, read the installed SDK's method
   signature rather than copying one between versions. Run it on the saved world scene after every scene change or
   Build Scene, before reporting work done or committing it, and before a build.
 - A Builder build can leave the editor's quality settings stripped: only the PC level, no Mobile level for Android and
@@ -67,19 +67,29 @@ worlds start Private; changing who can join is done on altvr.app and is the user
   Rebuilding or recreating lights clears the marking too; rebake after.
 - Before confirming, check the selected world's ID, slug, space URL and current visibility, not only its name or what
   was true on the last upload. If the destination or visibility has changed, stop and confirm it with the creator.
+- If the sign-in indicator disagrees with the available worlds, reopen just the Builder and have the creator
+  verify the account. Never substitute a world by name or list position.
 - Before a page upload, log the kit's optional `bundleStampReport("Assets/WebRoot/script.js")`
   (`altspacevr-kit/checks/bundle-stamp`): it names a bundle without the build banner and its stamp
   ([write-the-page-script](../write-the-page-script/SKILL.md) owns the banner). Without one, a copy of the old page a
   player still runs from cache can't learn it is stale, keeps hosting and takes requests meant for the new one.
 - For page changes, compare the page's referenced local files with the Builder confirmation's upload list and
   review skipped files in the log. Follow [What gets uploaded](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/publishing.md#what-gets-uploaded)
-  for the installed SDK. A file loading in Play Mode or existing on disk is not proof the Builder will publish it.
-- If an editor call times out or returns a warning after dispatch, inspect the original command, Builder log and
-  output before retrying. Record the saved scene and build result, then the destination and upload result separately.
-  Verify the published page or changed behaviour in the app; do not report an upload or a device pass from a local
-  bundle alone, or a scene rebuild from a page-only upload. For stale page assets, check the exact URLs the page
-  requests (including query strings) and compare their contents with the intended files. Report cache headers when
-  they help explain a mismatch, rather than assuming a fresh page means every asset is fresh.
+  for the installed SDK. If a required file is missing from the list, verify the intended copy is already hosted
+  or stop. A local deletion doesn't prove the hosted file is gone.
+
+## What shipped
+
+- Keep each platform's report and log before another run replaces them. Record the saved scene, platform, final
+  result, error and warning counts and a short first error together. A success with errors isn't a clean build.
+  Match each output to this run by path, time and hash. On a timeout or warning, check the original command,
+  log and output. If completion is unclear, report it as unknown and don't retry.
+- Record the destination and upload outcome separately. Compare the hosted page and the files it actually requests
+  (including query strings) with the intended files by content or hash. Keep relevant cache headers. A page-only
+  upload doesn't rebuild the scene.
+- Check [publishing](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/publishing.md) for
+  scene caching. Rejoin and verify [what each client loaded](../test-in-the-app/SKILL.md) before calling the
+  change live. Don't upload again to diagnose a stale copy.
 
 ## The pre-release gate
 
@@ -96,7 +106,8 @@ no different:
 5. A Quest 2 holds its frame rate with no stale frames in the busiest moments
    ([measure-performance](../measure-performance/SKILL.md)).
 6. The comfort pass holds ([design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md)).
-7. The destination world and its visibility are confirmed with the creator, with the patch notes.
+7. The volumes are comfortable with the app's sliders untouched ([make-sounds](../make-sounds/SKILL.md)).
+8. The destination world and its visibility are confirmed with the creator, with the patch notes.
 
 ## Release status on a page board
 

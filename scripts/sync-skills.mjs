@@ -176,6 +176,18 @@ function addEntryFiles(root) {
   return { added, unpointed };
 }
 
+function checkCopy(root, relative, source, docsRoot) {
+  const installed = path.join(root, relative);
+  if (leavesWorld(root, installed)) return `${relative} links outside the world`;
+  const expected = docsRoot
+    ? Buffer.from(withInstalledDocs(readFileSync(source, "utf8"), installed, docsRoot))
+    : readFileSync(source);
+  const stat = lstatSync(installed, { throwIfNoEntry: false });
+  if (!stat?.isFile() || stat.size !== expected.length || !expected.equals(readFileSync(installed)))
+    return `${relative} is missing or differs from the kit`;
+  return null;
+}
+
 function checkHome(root, home, version, names, docsRoot) {
   const folder = path.join(root, home);
   if (existsSync(folder) && leavesWorld(root, folder)) return `${home} links outside the world`;
@@ -196,11 +208,15 @@ function checkHome(root, home, version, names, docsRoot) {
   )
     return `${home} has an incomplete skill manifest`;
   for (const name of names) {
-    const installed = path.join(folder, name, "SKILL.md");
-    if (leavesWorld(root, installed)) return `${home}/${name}/SKILL.md links outside the world`;
-    const source = readFileSync(path.join(kitSkills, name, "SKILL.md"), "utf8");
-    if (!existsSync(installed) || readFileSync(installed, "utf8") !== withInstalledDocs(source, installed, docsRoot))
-      return `${home}/${name}/SKILL.md is missing or differs from the kit`;
+    const skill = path.join(kitSkills, name);
+    for (const entry of readdirSync(skill, { recursive: true, withFileTypes: true })) {
+      if (!entry.isFile()) continue;
+      const source = path.join(entry.parentPath, entry.name);
+      const file = path.relative(skill, source).split(path.sep).join("/");
+      // Only the entry point has its SDK links rewritten by syncInto.
+      const problem = checkCopy(root, `${home}/${name}/${file}`, source, file === "SKILL.md" ? docsRoot : null);
+      if (problem) return problem;
+    }
   }
   return null;
 }
@@ -220,6 +236,13 @@ function checkInstall(root, version, names) {
   const manifest = packageManifest(root);
   const docsRoot = installedDocs(root, manifest);
   const homes = SKILL_HOMES.map((home) => checkHome(root, home, version, names, docsRoot)).filter(Boolean);
+  for (const [copy, source] of [
+    ["RULES.md", "WORLD.md"],
+    ["SKILL-INDEX.md", "SKILL-INDEX.md"],
+  ]) {
+    const problem = checkCopy(root, `${RULES_HOME}/${copy}`, path.join(kitRoot, "rules", source));
+    if (problem) homes.push(problem);
+  }
   const ref = manifest?.dependencies?.[UNITY_PACKAGE];
   const unity = typeof ref === "string" ? UNITY_PIN.exec(ref)?.[1] : undefined;
   const pagePin = checks().pinnedKitVersion(root);

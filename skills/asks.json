@@ -3,6 +3,10 @@
     { "ask": "a YouTube player everyone watches together" },
     { "ask": "karaoke night with a playlist players vote on" }
   ],
+  "author-creator-graphs": [
+    { "ask": "my Visual Scripting button affects the wrong object" },
+    { "ask": "a port is missing from a graph node" }
+  ],
   "build-a-board-game": [
     { "ask": "a chess table", "feature": "wireTables" },
     { "ask": "a card game where the server deals hidden hands", "feature": "serverDeals" },
@@ -49,6 +53,10 @@
   "capture-photos-and-recordings": [
     { "ask": "a photo booth" },
     { "ask": "a wall that shows players' photos" }
+  ],
+  "check-custom-avatars": [
+    { "ask": "the Avatars tab is missing in Builder" },
+    { "ask": "another player can't see my custom avatar" }
   ],
   "configure-world-settings": [
     { "ask": "change how high players jump and how fast they walk" },
@@ -134,6 +142,8 @@
     { "ask": "an audio visualiser with bars" },
     { "ask": "add footstep and door sounds" },
     { "ask": "the background music is too loud" },
+    { "ask": "set comfortable volumes for ambience and effects" },
+    { "ask": "a sound settings panel to turn sounds up or down" },
     { "ask": "players hear different random sounds for the same event" },
     { "ask": "a music player with a shuffled playlist and crossfades", "feature": "musicPlayer" },
     { "ask": "mute named sound groups for everyone", "feature": "wireSoundGroups" },
