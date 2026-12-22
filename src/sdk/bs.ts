@@ -502,6 +502,8 @@ declare global {
       // in the script with a default of -1, on no docs page
       resetAfterSeconds: number;
       takeOwnershipOnProximity: boolean;
+      // with takeOwnershipOnGrab, a hand closing on it takes it from its holder; read at each hand-over, so it can change any time
+      takeFromHand: boolean;
       // does nothing in SDK Play mode without local multiplayer, and nothing while another player holds the object
       TakeOwnership(): Promise<void>;
       // false always in SDK Play mode without local multiplayer
@@ -510,6 +512,12 @@ declare global {
     const SyncedObject: new (options?: Partial<Omit<SyncedObject, "TakeOwnership" | "DoIOwn">>) => SyncedObject;
 
     const AvatarBoneName: { readonly HEAD: number };
+
+    // streams a .rigs Gaussian splat from an https address; an empty url ends the stream
+    class Splat extends Component {
+      constructor(options?: { url?: string });
+      url: string;
+    }
 
     // pins its object to the local player, whatever uid it is given; `autoSync` shows it on the wearer to everyone else
     class AttachedObject extends Component {

@@ -3,8 +3,8 @@ name: build-for-each-device
 description: "Use when a world must look right and fit on every device: a Quest version by default with an optional richer PC version from the same scene, the SDK's BS and Mobile shaders, mirrors, Gaussian splats, the Quest 2 and Quest 3 platform filter, the Builder's checks (leftover APV data, the Bundle Analyzer) and the bundle size limit. Also when it looks different on Quest and PC, or the bundle is too big to upload."
 metadata:
   category: "performance"
-  sdk-checked: "4.0.47"
-  sdk-checked-on: "2026-12-19"
+  sdk-checked: "4.0.48"
+  sdk-checked-on: "2026-12-22"
 ---
 
 # Build for each device
@@ -57,10 +57,12 @@ version is an extra the creator chooses, made from the same scene:
   its ready-made one with its view and quality choices
   ([rendering](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md)), so each player can
   pick the cheap view. Keep a live one small and out of the way, and give a big one a way to switch off.
-- **Gaussian splats** ship in the world's bundle through the SDK's Gaussian Splat component, never a splat file dragged
-  into the scene, which the build refuses. Every loaded, switched-on splat counts against one budget whether seen or
-  not, the whole file is downloaded on joining (use the compressed format where the capture tool exports it), and a
-  splat in a world is cached unencrypted on a player's PC while they're there
+- **Gaussian splats** show through the SDK's BSSplat component from a `.rigs` file; splat files in the older formats
+  no longer load, so convert them with the converter the SDK's page links and pick the new file in each component.
+  A splat comes from the world's bundle (**File**, downloaded by everyone on joining) or streams from an https address
+  (**URL**, which keeps the world small and fills in after it opens; a page script sets one with `BS.Splat`). Each
+  switched-on splat draws its own share of blobs every frame, so keep few on at once on Quest, and a splat in a world
+  is cached unencrypted on a player's PC while they're there
   ([Gaussian splats](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/gaussian-splats.md)).
   Worlds and snippet bundles only. Switch off splats that aren't needed, and test on a Quest before publishing.
 - **The Builder's checks** catch leftovers such as APV data a bake left behind; fix what they list before a build.
