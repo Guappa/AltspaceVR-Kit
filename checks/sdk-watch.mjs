@@ -3,8 +3,8 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { Readable } from "node:stream";
-import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
+import { runAsScript } from "./run-main.mjs";
 
 // the SDK package is named once, in sdk-source.json beside this file
 const PACKAGE = JSON.parse(fs.readFileSync(new URL("./sdk-source.json", import.meta.url), "utf8")).package;
@@ -315,12 +315,4 @@ async function main() {
   return broken.length > 0 ? BREAKING_EXIT : 0;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main().then(
-    (code) => process.exit(code),
-    (error) => {
-      console.error(error.message);
-      process.exit(1);
-    },
-  );
-}
+runAsScript(import.meta.url, main);

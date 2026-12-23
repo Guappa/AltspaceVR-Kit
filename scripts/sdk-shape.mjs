@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { runAsScript } from "../checks/run-main.mjs";
 
 const SCRIPT = "Runtime/Resources/injection.js";
 const ENUMS_PAGE = "Docs/reference/enums.md";
@@ -49,13 +50,24 @@ function statementsOf(source) {
   return statements;
 }
 
-function splitTop(list, separator) {
+const CLOSING = { "(": ")", "[": "]", "{": "}", "<": ">" };
+
+// parts at top-level separators only; `quoted` keeps a string's separators inside it, and `=>` never closes a `<`
+function splitTop(list, separator, { brackets = "([{<", quoted = false } = {}) {
+  const closers = [...brackets].map((open) => CLOSING[open]).join("");
   const parts = [];
   let depth = 0;
   let current = "";
-  for (const char of list) {
-    if ("([{<".includes(char)) depth++;
-    else if (")]}>".includes(char) && !(char === ">" && current.endsWith("="))) depth--;
+  for (let index = 0; index < list.length; index++) {
+    const char = list[index];
+    if (quoted && (char === '"' || char === "'" || char === "`")) {
+      const end = skipQuoted(list, index);
+      current += list.slice(index, end + 1);
+      index = end;
+      continue;
+    }
+    if (brackets.includes(char)) depth++;
+    else if (closers.includes(char) && !(char === ">" && current.endsWith("="))) depth--;
     if (char === separator && depth === 0) {
       parts.push(current.trim());
       current = "";
@@ -211,26 +223,7 @@ function skipRegex(text, start) {
 
 // top-level commas only, so a default such as `t=(e,s)=>e` stays one parameter
 function splitParameters(list) {
-  const parts = [];
-  let depth = 0;
-  let current = "";
-  for (let index = 0; index < list.length; index++) {
-    const char = list[index];
-    if ("([{".includes(char)) depth++;
-    else if (")]}".includes(char)) depth--;
-    if ((char === '"' || char === "'" || char === "`") && depth >= 0) {
-      const end = skipQuoted(list, index);
-      current += list.slice(index, end + 1);
-      index = end;
-      continue;
-    }
-    if (char === "," && depth === 0) {
-      parts.push(current.trim());
-      current = "";
-    } else current += char;
-  }
-  if (current.trim()) parts.push(current.trim());
-  return parts;
+  return splitTop(list, ",", { brackets: "([{", quoted: true });
 }
 
 function parseClassBody(text, open) {
@@ -669,12 +662,4 @@ async function main() {
   return 1;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main().then(
-    (code) => process.exit(code),
-    (error) => {
-      console.error(error.message);
-      process.exit(1);
-    },
-  );
-}
+runAsScript(import.meta.url, main);
