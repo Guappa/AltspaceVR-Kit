@@ -6,6 +6,12 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Changed
+
+- Page script guidance chains scene updates so one failed update can't stop the rest, and saves wait out the gap
+  between the page's clock and the server's before sending, and compare a device copy with the server's save by
+  content rather than stored text.
+
 ## [0.73.0] - 2026-12-22
 
 ### Added

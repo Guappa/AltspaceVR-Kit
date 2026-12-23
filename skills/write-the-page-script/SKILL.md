@@ -38,8 +38,7 @@ metadata:
   [measure-performance](../measure-performance/SKILL.md), Page costs seen in worlds.
 - A body carried by velocity walks on until the page's next step brings its stop, and the simulation may hold it short
   of where it reached (behind a queue, at a blocker's face). On a stop, slide it from where its last leg has carried it
-  onto the simulation's spot over a fraction of a second; halted where it stands it sits inside the blocker, then jumps
-  back on its next move.
+  onto the simulation's spot over a fraction of a second; halted where it stands it sits inside the blocker, then jumps back on its next move.
 - Game rules and decisions live in the page, where Node tests reach them; what moves, times or shows in the scene is a
   graph's or a component's, driven by the page's messages or state. A held object's graph carries feel only (grip,
   aim line, trigger) and tells the page, which decides what it hit.
@@ -52,6 +51,7 @@ metadata:
   `% n` favours the low numbers.
 - The app defines `BS` only after the page's modules have run, so a module that touches `BS` as it loads throws and
   stops the whole bundle. Reach `BS` inside functions, and check it by loading every module with no `BS` defined.
+- Chain scene updates as `work = work.catch(() => undefined).then(update)`: after `work.then(update)` one failed update stops every later one. A memo of what an object last showed forgets the object whose update threw, so the next pass retries it.
 - Every object name the page looks up comes from one registry in the page, and a test reads the scene file and fails on
   a registered name the scene doesn't hold, so a renamed or missing object fails a test, not a lookup in the app.
 - Objects the page binds by role (buttons, seats, spawns, screens, sounds) come from the kit's scene export rather than
