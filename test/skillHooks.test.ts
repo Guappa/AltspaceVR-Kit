@@ -52,7 +52,8 @@ function hook(
   preload: string[] = [],
   startedIn?: string,
 ): { status: number | null; stdout: string } {
-  const env = { ...process.env, CLAUDE_PROJECT_DIR: startedIn };
+  const home = tempFolder();
+  const env = { ...process.env, CLAUDE_PROJECT_DIR: startedIn, HOME: home, USERPROFILE: home };
   const run = spawnSync(process.execPath, [...preload, script, "hook", agent], { input, env, encoding: "utf8" });
   return { status: run.status, stdout: run.stdout };
 }
@@ -230,6 +231,16 @@ describe("the session start line", () => {
     assert.match(text, /Before any task, open every skill/);
     assert.match(text, /Editor.log|Console audit unavailable/);
     assert.doesNotMatch(text, /restart/);
+    assert.doesNotMatch(text, /bake without asking/, "agents ask before a bake by default");
+  });
+
+  it("tells the agent it may bake without asking when the world turns askBeforeBake off", () => {
+    const root = syncedWorld();
+    put(root, "page/package.json", JSON.stringify({ "altspacevr-kit": { askBeforeBake: false } }));
+    for (const agent of ["claude", "codex"] as const) {
+      const text = context(agent, hookInput(agent, "SessionStart", root, { source: "startup" }));
+      assert.match(text, /bake without asking first \(askBeforeBake is off\).*the bake guards still apply/);
+    }
   });
 
   it("tells a session in the folder above a world to restart in it", () => {

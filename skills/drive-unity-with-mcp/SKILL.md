@@ -89,7 +89,7 @@ the log before restarting after a build.
   missing component unreplaced ([Unity Object](https://docs.unity3d.com/ScriptReference/Object.html)).
 - Work in small batches and check each one before the next: read the transforms back, read the console, take
   screenshots from fixed eye-height cameras inside the space, and run the area's checks. Bake once per batch, after the
-  edits settle and once the creator agrees. To check persistence, save only the intended scene or asset with
+  edits settle and once the creator agrees (or `askBeforeBake` is off). To check persistence, save only the intended scene or asset with
   permission and verify the change after a safe reopen.
 
 ## Keeping the editor responsive

@@ -91,7 +91,7 @@ is gone and, where the scene has reflection probes, a `ReflectionProbe-*.exr` is
 one, so a loop waiting for it never ends); a bake takes a couple of minutes. Scene objects can't be found while a bake runs, and a
 script recompile mid-bake can kill it: don't refresh Unity until it finishes. The probe pass saves `_tempScene.unity`, which
 the Builder counts as a second scene; the guard deletes it when the bake finishes. Bake once per batch of changes, once
-the creator agrees, not per request.
+the creator agrees (or `askBeforeBake` is off), not per request.
 
 A bake whose programs fail still repacks the atlases and links renderers to maps that were never written: the scene then
 renders stale maps on the wrong objects and an unwritten atlas as a null entry, which reads as flat bright colour. A bake

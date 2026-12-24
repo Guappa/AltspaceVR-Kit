@@ -1,5 +1,6 @@
-// The creator's switches for every rule the kit enforces, in the page's package.json under "altspacevr-kit"; each is on unless set to false. The Unity tools read the same keys (KitSwitches.cs).
+// The creator's switches for every rule the kit enforces, in the page's package.json under "altspacevr-kit", or for every world on the computer in ~/.altspacevr-kit.json; each is on unless set to false, and the world's own setting wins. The Unity tools read the same keys (KitSwitches.cs).
 import { existsSync, readFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 export const SWITCHES = {
@@ -13,10 +14,15 @@ export const SWITCHES = {
   worldAssetGuard: "a page or world build whose page lacks its world-asset attribute",
   spawnFloorGuard: "a build whose spawn has no floor",
   unbakedLightGuard: "a build shipping a Baked light without its bake (it ships switched off)",
+  askBeforeBake: "an agent's bake before the creator says yes",
 };
 
+export const COMPUTER_SWITCHES_FILE = ".altspacevr-kit.json";
+
+const readJson = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {});
+
 export function switchOn(page, name) {
-  const file = path.join(page, "package.json");
-  if (!existsSync(file)) return true;
-  return JSON.parse(readFileSync(file, "utf8"))["altspacevr-kit"]?.[name] !== false;
+  const world = readJson(path.join(page, "package.json"))["altspacevr-kit"]?.[name];
+  if (typeof world === "boolean") return world;
+  return readJson(path.join(os.homedir(), COMPUTER_SWITCHES_FILE))[name] !== false;
 }
