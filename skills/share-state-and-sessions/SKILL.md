@@ -198,7 +198,9 @@ Saves the server checks, when a world wants it: the page checks what it can, the
   anything beyond both; keep the previous rules beside the new ones until the old pages are gone, with a test for each.
 - A device copy backs the server up: the page keeps the save in device storage every few seconds, and on rejoin, if
   that copy is newer than the server's, sends it through the same server checks before it counts. It only helps on the
-  same device.
+  same device. Compare the copy with the server's save after reading both with the current build's reader, never as
+  stored text: a copy an earlier build wrote never matches a save that has gained fields since, and its unsent play is
+  dropped without a word.
 
 Choosing how a board ranks: pick what fits the world, there is no one shape.
 
@@ -224,6 +226,10 @@ If progress grows while a player is away (optional):
 - The slot's `boundedGain` check refuses a save that gains faster than the world's rate times the server time since the
   last save (capped). Its allowance is only what a first save may start at, so repeated saves at one moment gain
   nothing.
+- The server dates a save when it arrives, so a page counting play on its own clock runs ahead of it by the time the
+  last answer took and the part of a second since its last tick. Before sending, check the save against the slot's rule
+  with only the time the server is sure to have seen, and while it fails wait a second at a time, at most that gap;
+  otherwise a slow answer gets the next honest save refused.
 
 ```ts
 const MOST_AWAY_MS = 8 * 60 * 60 * 1000;
