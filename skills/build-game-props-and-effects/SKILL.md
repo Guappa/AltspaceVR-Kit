@@ -134,7 +134,8 @@ metadata:
   linearly with the GameObject count, inactive empties costing as much as active objects, particle systems more than
   mesh renderers, and fewer roots activating faster
   ([Avoiding hitches when loading scenes](https://developers.meta.com/horizon/blog/avoiding-hitches-when-loading-scenes-in-unity/)).
-  Size pools to the staged worst case, not past it, and keep one copy of a model per pooled body.
+  Size pools to the staged worst case, not past it, and keep one copy of a model per pooled body, its shadow card a
+  child of it ([light-a-world](../light-a-world/SKILL.md), Who receives what).
 - Pooled enemies, shots and corpses get no colliders
   ([optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md)).
 - Keyframes: scale curves cost more than position and rotation; a constant curve equal to the scene's value doesn't write.

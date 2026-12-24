@@ -6,6 +6,11 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Changed
+
+- Lighting guidance builds every soft shadow card from its piece's own outline, sharing the work with live shadows
+  where they draw, and the skills that build moving or resting pieces point to it.
+
 ## [0.74.0] - 2026-12-24
 
 ### Breaking
