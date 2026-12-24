@@ -62,7 +62,7 @@ metadata:
   down under each foot (paws at about +-0.1 m across and +-0.18 m along a cat) and keep the spot only where every foot
   lands within 2 cm of the same surface and clear of seats; a single centre ray puts it half over a mattress edge or
   sunk into the gap behind a cushion. A test casts the same feet on the built scene.
-- Contact shadows under resting pieces: [light-a-world](../light-a-world/SKILL.md), Who receives what.
+- Shadows under resting pieces: [light-a-world](../light-a-world/SKILL.md), Who receives what.
 - Join pieces into one surface only when the real object is continuous: built-in elements weld, installed furniture
   keeps its construction (both defined in the kit's rules for every world). Check all static mesh pairs with room-space
   BVHs; allow designed penetrations by part name and physical reason. Shared split vertices are seams, not crossings.

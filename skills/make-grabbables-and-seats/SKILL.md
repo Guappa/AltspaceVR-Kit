@@ -160,7 +160,8 @@ wobbles, and pays a bridge round trip for every force.
 - A home marker is an empty object where the mount lives. The graph reads it, so moving the stable moves the home with
   no page change.
 - Snap to the ground once at placement: start the downward ray inside the feet and ignore the mount's own colliders.
-  Repeating a snap whose ray hits the mount itself lifts it every step.
+  Repeating a snap whose ray hits the mount itself lifts it every step. Its ground shadow keeps the wheels and gaps of its outline
+  ([light-a-world](../light-a-world/SKILL.md), Who receives what).
 - The visual child carries the Animator: a `Speed` float through a blend tree from standing to walking to running.
 
 ### The drive graph
