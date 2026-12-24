@@ -1049,13 +1049,16 @@ with one warning when the app turned a free record down twice, so the mount may 
 `button-released`, `controller-axis-update` and `trigger-axis-update` events (only the first two with
 `devices: "keyboard"`) into `ControlIntents`: `moveX`, `moveY` and `turn` from -1 to 1 in tenths, and `jump`, `action`
 and `exit` held or not, told to `onChange` only on a change. A scheme names its bindings as the SDK's enums do
-(`BS.KeyCode`, `BS.ButtonType`, `BS.HandSide`), read once the app has loaded, and a name the app lacks is warned about once. `steer` is the default (left stick and the up and down arrows
-drive, its sideways and the left and right arrows turn), `twin-stick` moves on the left stick or I, J, K and L and turns
-on the right stick or the arrows, and `throttle` drives with the left trigger; all three jump on the right A or Return,
+(`BS.KeyCode`, `BS.ButtonType`, `BS.HandSide`), read once the app has loaded, and a name the app lacks is warned about once. `steer` is the default (left stick and W and S drive, its
+sideways and A and D turn), `twin-stick` moves on the left stick or W, A, S and D and turns on the right stick or J
+and L, and `throttle` drives with the left trigger; all three jump on the right A or Return,
 act on `TRIGGER_ACTION` (the right hand's only in `throttle`) or F, and get off on B, Y or Backspace.
 `takenControls(scheme)` names the app's controls a scheme takes over. `rebindControls(scheme, changes)` replaces only
 the entries named. `APP_DESKTOP_KEYS` names the app's own desktop keys and what it does on each, and the mapper throws
-on a scheme binding one (`appKeyBindings(scheme)` lists them), naming each key, its intent and the app's use. The mapper underneath (`createIntentMapper`) is pure, so anything else a player steers
+on a scheme binding one (`appKeyBindings(scheme, leftStickBlocked)` lists them), naming each key, its intent and the
+app's use. W, A, S and D are the desktop standard for driving: blocking the app's left stick also stops walking on
+desktop, so `wireMounts`, which blocks it while riding, frees them, and `watchControls` takes `leftStickBlocked: true`
+from a page that blocks it itself. The mapper underneath (`createIntentMapper`) is pure, so anything else a player steers
 can take the same intents.
 
 ```ts

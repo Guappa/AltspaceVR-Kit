@@ -155,7 +155,8 @@ export async function wireMounts(scene: BS.Scene, store: Store, room: HostedRoom
     send();
   };
   // watched before anything else is installed, as a scheme on the app's own keys throws here and must leave nothing running
-  const keyboard = watchControls(scene, { scheme, devices: "keyboard", onChange: steer });
+  const leftStickBlocked = blocking && blockers.includes("SetBlockLeftThumbstick");
+  const keyboard = watchControls(scene, { scheme, devices: "keyboard", onChange: steer, leftStickBlocked });
 
   const tell = (mount: number, message: MountGraphMessage, value: number): Promise<void> =>
     app.SendToVisualScripting(`${options.graphs[mount]}:${message}`, value);

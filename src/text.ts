@@ -422,7 +422,7 @@ export const TEXT = {
       Alpha3: "the right trigger",
     },
     appKeys: (found: readonly { key: string; binding: string; appUse: string }[]): string =>
-      `Controls: ${found.map(({ key, binding, appUse }) => `"${key}" (bound to ${binding}) is the app's own desktop key for ${appUse}`).join("; ")}, so pressing it would also do that in the app, and nothing was wired. Pick another key for each, such as an arrow key, I, J, K, L, F, Return or Backspace. The app's desktop keys: https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md`,
+      `Controls: ${found.map(({ key, binding, appUse }) => `"${key}" (bound to ${binding}) is the app's own desktop key for ${appUse}`).join("; ")}, so pressing it would also do that in the app, and nothing was wired. W, A, S and D drive a ride on desktop once the page blocks the app's left stick (wireMounts does while riding, or pass leftStickBlocked); for anything else pick I, J, K, L, F, Return or Backspace. The app's desktop keys: https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md`,
   },
   mounts: {
     turnedDown: (want: string, mount: number, name: string): string =>

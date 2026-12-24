@@ -44,8 +44,8 @@ const sameIntents = (left: ControlIntents, right: ControlIntents): boolean =>
   CONTROL_AXES.every((axis) => left[axis] === right[axis]) && CONTROL_BUTTONS.every((button) => left[button] === right[button]);
 
 // Turns VR controller and desktop events into one set of intents, reporting a change only when an intent moves a step.
-export function createIntentMapper(scheme: ControlScheme, names: InputNames): IntentMapper {
-  const onAppKeys = appKeyBindings(scheme);
+export function createIntentMapper(scheme: ControlScheme, names: InputNames, leftStickBlocked = false): IntentMapper {
+  const onAppKeys = appKeyBindings(scheme, leftStickBlocked);
   if (onAppKeys.length > 0) throw new Error(TEXT.controls.appKeys(onAppKeys));
   const unknown: { kind: string; name: string }[] = [];
   const known = <Value>(kind: string, name: string, value: Value | undefined): Value | null => {

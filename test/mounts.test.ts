@@ -30,10 +30,10 @@ type SendToGraph = (id: string, data: unknown) => Promise<void>;
 const TIMING = { beatSeconds: 2, silentReleaseAfterSeconds: 8, homeAfterSeconds: 30 };
 const GRAPHS = ["mount-a", "mount-b"];
 const KEY_CODES = {
-  UpArrow: 273,
-  DownArrow: 274,
-  RightArrow: 275,
-  LeftArrow: 276,
+  W: 119,
+  S: 115,
+  D: 100,
+  A: 97,
   Return: 13,
   F: 102,
   Backspace: 8,
@@ -816,7 +816,7 @@ describe("the rider's desktop keys", () => {
   it("pass the scheme's desktop keys to the graph and leave the controller to it", async () => {
     const world = await mounted(2, 1);
     const rider = world.pages[1]!;
-    await act(rider, () => rider.scene.emit("key-press", { key: KEY_CODES.UpArrow }));
+    await act(rider, () => rider.scene.emit("key-press", { key: KEY_CODES.W }));
     await act(rider, () => rider.scene.emit("controller-axis-update", { hand: 0, x: 1, y: 0 }));
     await act(rider, () => rider.scene.emit("button-pressed", { button: 2, side: 1 }));
     await advance(500);
@@ -834,12 +834,12 @@ describe("the rider's desktop keys", () => {
     const world = await mounted(2, 1);
     const rider = world.pages[1]!;
     const mounts = world.mounts[1]!;
-    await act(rider, () => rider.scene.emit("key-press", { key: KEY_CODES.UpArrow }));
-    await act(rider, () => rider.scene.emit("key-press", { key: KEY_CODES.LeftArrow }));
+    await act(rider, () => rider.scene.emit("key-press", { key: KEY_CODES.W }));
+    await act(rider, () => rider.scene.emit("key-press", { key: KEY_CODES.A }));
     await advance(500);
     await act(rider, () => mounts.holdTurn(0.5));
     await advance(500);
-    await act(rider, () => rider.scene.emit("key-release", { key: KEY_CODES.UpArrow }));
+    await act(rider, () => rider.scene.emit("key-release", { key: KEY_CODES.W }));
     await advance(500);
     await act(rider, () => mounts.holdTurn(null));
     await advance(500);
@@ -870,7 +870,7 @@ describe("the rider's desktop keys", () => {
     const world = await mounted(2, 1);
     const rider = world.pages[1]!;
     await act(rider, () => world.mounts[1]!.dispose());
-    await act(rider, () => rider.scene.emit("key-press", { key: KEY_CODES.UpArrow }));
+    await act(rider, () => rider.scene.emit("key-press", { key: KEY_CODES.W }));
     await advance(500);
     assert.deepEqual(steered(world, rider, "mount-a:moveY"), []);
   });

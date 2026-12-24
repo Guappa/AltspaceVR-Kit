@@ -62,14 +62,17 @@ const SHARED_BUTTONS: ControlScheme["buttons"] = {
 // the app's own desktop keys by BS.KeyCode name, and what it does on each (the SDK's testing-in-play-mode page; M mutes)
 export const APP_DESKTOP_KEYS: Readonly<Record<string, string>> = TEXT.controls.appDesktopKeys;
 
+// blocking the left stick also stops walking on desktop (the SDK's scene settings, Input Blocking), so a ride drives on these
+const WALK_KEYS: ReadonlySet<string> = new Set(["W", "A", "S", "D"]);
+
 const SHARED_KEY_BUTTONS: ControlScheme["keyButtons"] = { jump: ["Return"], action: ["F"], exit: ["Backspace"] };
 
 const NO_TRIGGERS: ControlScheme["triggers"] = { moveX: null, moveY: null, turn: null };
 
 const STEER_KEYS: ControlScheme["keyAxes"] = {
   moveX: { less: [], more: [] },
-  moveY: { less: ["DownArrow"], more: ["UpArrow"] },
-  turn: { less: ["LeftArrow"], more: ["RightArrow"] },
+  moveY: { less: ["S"], more: ["W"] },
+  turn: { less: ["A"], more: ["D"] },
 };
 
 const STEER: ControlScheme = {
@@ -89,9 +92,9 @@ export const CONTROL_SCHEMES = {
     ...STEER,
     sticks: { moveX: { hand: "LEFT", along: "x" }, moveY: { hand: "LEFT", along: "y" }, turn: { hand: "RIGHT", along: "x" } },
     keyAxes: {
-      moveX: { less: ["J"], more: ["L"] },
-      moveY: { less: ["K"], more: ["I"] },
-      turn: { less: ["LeftArrow"], more: ["RightArrow"] },
+      moveX: { less: ["A"], more: ["D"] },
+      moveY: { less: ["S"], more: ["W"] },
+      turn: { less: ["J"], more: ["L"] },
     },
   },
   throttle: {
@@ -145,7 +148,10 @@ export function takenControls(scheme: ControlScheme): AppControl[] {
 }
 
 // Each key binding on one of the app's own desktop keys, which would do the app's action as well as the scheme's.
-export function appKeyBindings(scheme: ControlScheme): { key: string; binding: string; appUse: string }[] {
+export function appKeyBindings(
+  scheme: ControlScheme,
+  leftStickBlocked = false,
+): { key: string; binding: string; appUse: string }[] {
   const bindings = [
     ...CONTROL_AXES.flatMap((axis) =>
       [...scheme.keyAxes[axis].less, ...scheme.keyAxes[axis].more].map((key) => ({ key, binding: axis })),
@@ -153,6 +159,7 @@ export function appKeyBindings(scheme: ControlScheme): { key: string; binding: s
     ...CONTROL_BUTTONS.flatMap((button) => scheme.keyButtons[button].map((key) => ({ key, binding: button }))),
   ];
   return bindings.flatMap(({ key, binding }) => {
+    if (leftStickBlocked && WALK_KEYS.has(key)) return [];
     const appUse = Object.hasOwn(APP_DESKTOP_KEYS, key) ? APP_DESKTOP_KEYS[key] : undefined;
     return appUse === undefined ? [] : [{ key, binding, appUse }];
   });
