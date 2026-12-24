@@ -6,6 +6,11 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- An `askBeforeBake` switch lets agents bake without asking first, set per world or for every world on a computer in
+  `~/.altspacevr-kit.json`, which now holds any switch; a world's own setting wins. The bake guards stay on either way.
+
 ### Changed
 
 - Lighting guidance builds every soft shadow card from its piece's own outline, sharing the work with live shadows

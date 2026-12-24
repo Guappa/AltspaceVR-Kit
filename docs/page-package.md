@@ -1138,6 +1138,15 @@ others at once.
 | `worldAssetGuard` | a page or world build whose page lacks its `world-asset` attribute ([publish-a-world](../skills/publish-a-world/SKILL.md)) |
 | `spawnFloorGuard` | a build whose spawn has no floor |
 | `unbakedLightGuard` | a build shipping a Baked light without its bake (it ships switched off) |
+| `askBeforeBake` | an agent's bake before the creator says yes; off, the session start tells the agent it may bake without asking, and the guards above still apply |
+
+A switch set in `~/.altspacevr-kit.json` (for example `{ "askBeforeBake": false }`) holds for every world on that
+computer, whichever agent runs, and a world's own setting wins over it.
+
+The agent app has its own permission check, which no kit switch reaches: it can still ask before running the bake
+command. A creator who wants it not to adds an allow rule for that command themselves, never an agent for itself:
+[Claude Code permissions](https://code.claude.com/docs/en/permissions) and
+[Codex rules](https://developers.openai.com/codex/rules) say how.
 
 
 The world's checks build on the kit's:

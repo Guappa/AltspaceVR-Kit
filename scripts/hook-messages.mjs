@@ -87,6 +87,9 @@ export const hookMessages = {
 
   statusLine: (version, items) => `${PREFIX} ${version}: ${items.join("; ")}.`,
 
+  bakeWithoutAsking: () =>
+    `${PREFIX}: the creator lets agents bake without asking first (askBeforeBake is off); bake once per batch as the skills say, and the bake guards still apply.`,
+
   showStatus: (line) => `Show the creator this line at the start of your first reply, as it is: ${line}`,
 
   statusNoWorld: (place) =>
