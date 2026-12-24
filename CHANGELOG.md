@@ -6,6 +6,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.74.0] - 2026-12-24
+
 ### Breaking
 
 - Every control scheme drives on W, A, S and D on desktop instead of the arrow keys (`twin-stick` turns on J and L),
