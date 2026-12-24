@@ -17,6 +17,8 @@ export interface ControlOptions {
   names?: InputNames;
   // keyboard: only the desktop keys, for a mount whose drive graph reads the VR controller itself
   devices?: "all" | "keyboard";
+  // the page blocks the app's left stick, as a ride does, which frees the walk keys W, A, S and D to drive with
+  leftStickBlocked?: boolean;
 }
 
 export interface Controls {
@@ -51,10 +53,10 @@ function appInputNames(): { names: InputNames; warned: boolean } {
 // The local player's controller and keyboard input as named intents, told to `onChange` only when one changes.
 export function watchControls(
   scene: ControlScene,
-  { scheme = DEFAULT_CONTROL_SCHEME, onChange, names, devices = "all" }: ControlOptions,
+  { scheme = DEFAULT_CONTROL_SCHEME, onChange, names, devices = "all", leftStickBlocked = false }: ControlOptions,
 ): Controls {
   const app = names ? { names, warned: false } : appInputNames();
-  const mapper = createIntentMapper(resolveScheme(scheme), app.names);
+  const mapper = createIntentMapper(resolveScheme(scheme), app.names, leftStickBlocked);
   if (!app.warned) for (const { kind, name } of mapper.unknown) console.warn(TEXT.controls.unknownName(kind, name));
   const feed = (event: ControlEvent): void => {
     const changed = mapper.input(event);

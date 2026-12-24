@@ -6,6 +6,16 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.74.0] - 2026-12-24
+
+### Breaking
+
+- Every control scheme drives on W, A, S and D on desktop instead of the arrow keys (`twin-stick` turns on J and L),
+  and `appKeyBindings` and `createIntentMapper` take whether the left stick is blocked, which frees the walk keys.
+  `watchControls` refuses a scheme on W, A, S or D unless given `leftStickBlocked: true`. Migration: a world that
+  watches controls itself while blocking the left stick passes `leftStickBlocked: true`; one that rebinds to the
+  arrow keys moves those bindings to W, A, S and D.
+
 ## [0.73.0] - 2026-12-22
 
 ### Added
