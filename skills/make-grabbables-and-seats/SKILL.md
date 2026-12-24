@@ -160,7 +160,8 @@ wobbles, and pays a bridge round trip for every force.
 - A home marker is an empty object where the mount lives. The graph reads it, so moving the stable moves the home with
   no page change.
 - Snap to the ground once at placement: start the downward ray inside the feet and ignore the mount's own colliders.
-  Repeating a snap whose ray hits the mount itself lifts it every step.
+  Repeating a snap whose ray hits the mount itself lifts it every step. Its ground shadow keeps the wheels and gaps of its outline
+  ([light-a-world](../light-a-world/SKILL.md), Who receives what).
 - The visual child carries the Animator: a `Speed` float through a blend tree from standing to walking to running.
 
 ### The drive graph
@@ -297,8 +298,8 @@ const { rider, riderName, mine, asking } = mounts.view(mountShown);
   block gets the rest and one warning; `blockWhileRiding: false` turns them off
   ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), Input
   Blocking & Controller Events).
-- Schemes: `steer` (the default: one stick drives and turns, the arrow keys on desktop), `twin-stick` (one stick
-  moves, the other turns) and `throttle` (the left trigger drives, the right one acts). Change a binding with
+- Schemes: `steer` (the default: one stick drives and turns, W and S drive and A and D turn on desktop), `twin-stick`
+  (one stick moves, the other turns; W, A, S and D move, J and L turn) and `throttle` (the left trigger drives, the right one acts). Change a binding with
   `rebindControls`, by the names on the SDK's enums page
   ([enums](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/enums.md)), and build the graph's reads to
   match. Bind what every rider needs to buttons every device sends (the hands' grab and trigger actions): a gamepad, a
@@ -309,8 +310,11 @@ const { rider, riderName, mine, asking } = mounts.view(mountShown);
   ([testing in Play mode](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md),
   Moving around and Clicking, grabbing and typing), and off M, which mutes: a key the app also acts on walks, jumps,
   crouches or grabs as it steers. The kit holds that list once (`APP_DESKTOP_KEYS`), and `wireMounts` refuses a
-  scheme that binds one, naming the key, the app's use and the intent; pick another (an arrow key, I J K L, F,
-  Return, Backspace). A graph reading `TRIGGER_ACTION` for `action` also hears the app's trigger keys on desktop (1
+  scheme that binds one, naming the key, the app's use and the intent; pick another (I J K L, F, Return, Backspace).
+  W, A, S and D are the exception and the standard for driving on desktop, never the arrow keys: blocking the left
+  stick while riding also stops walking on desktop, so the walk keys are free to steer with
+  ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), Input
+  Blocking). A graph reading `TRIGGER_ACTION` for `action` also hears the app's trigger keys on desktop (1
   and 3), so those keys act as well as doing the app's trigger. A 2D player holding something also sends `TRIGGER` and
   `GRIP`, and the click that pulls the trigger arrives as a `key-press` (`Mouse0`) too: act on one of them
   ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), Which device sends what).

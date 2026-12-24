@@ -135,7 +135,7 @@ metadata:
 - Distance culling with LOD Groups and which outdoor shapes occlude:
   [cull-what-cannot-be-seen](../cull-what-cannot-be-seen/SKILL.md). Shadows outdoors: only what moves casts realtime
   shadows, and static scenery's shadows are baked with the hook [light-a-world](../light-a-world/SKILL.md) describes
-  (Who receives what), which also has the blob shadow.
+  (Who receives what), which also builds the soft shadow card under each moving piece.
 
 ## Wayfinding
 
