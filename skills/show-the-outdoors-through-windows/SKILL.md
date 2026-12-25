@@ -33,8 +33,9 @@ metadata:
 ## A deep box behind a flat panel
 
 A cabinet a few centimetres thick can show a tunnel metres deep: each eye sees the box from its own place, so it has real
-depth in a headset and shifts as the head moves. *Needs an app test:* the shaders below compile against URP and their
-pictures match a real tunnel in an offline render, but their look and cost on a headset are unmeasured.
+depth in a headset and shifts as the head moves. The look is proven in a live world, with panels in a cabinet, a wall and
+a floor. *Not yet measured:* the frame time on a headset. The walls are worked out for every pixel the panel covers, so
+the cost grows as a player comes close.
 
 Pick the lightest route that gives what the panel needs:
 
@@ -58,6 +59,8 @@ their depth to just in front of the panel, so the cabinet and the wall behind do
 3. **Things inside are ordinary meshes** placed where they seem to be, behind the panel and through the wall if need be,
    on a Deep Box Object material. Give it the quad's world position (`_PanelPosition`) and blue axis (`_PanelForward`), and
    the panel's `_BoxDepth`. Without them the objects land in the wrong depth or vanish.
+   They don't take the walls' fade, so a far piece looks brighter than the tunnel round it: give far pieces a darker
+   `_BaseColor`, or lower the panel's `_FarFade`.
 4. **Each box in a world has its own `_StencilRef`**, the same on its panel and its objects, or one box's objects show
    through another's panel. The shaders keep to the low four bits, clear of the one the SDK's passthrough windows use
    ([rendering](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md)). Boxes never in view together can share a number.
