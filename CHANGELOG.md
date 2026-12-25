@@ -15,6 +15,12 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - `sharedStateAvailable` asks again for up to 20 seconds while a page is still joining, instead of leaving it running
   its own game beside the room's for the whole visit after one failed read.
 
+### Changed
+
+- Vehicle guidance keeps the seat's own jump exit on and turns it off only when jump does something on the vehicle; then
+  it asks for an exit button riders can see, with teleporting as a second way off. A vehicle that doesn't use jump leaves
+  `jump` unbound in its control scheme, or headset riders can't jump off.
+
 ### Added
 
 - `Store.catchUp()` hands every watcher the room's current value again. A hand-written stand-in for `Store` needs it.
