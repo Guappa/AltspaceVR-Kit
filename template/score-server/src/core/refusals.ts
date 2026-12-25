@@ -129,6 +129,16 @@ export const REFUSALS = {
     detail:
       "the server's ACCESS_ADMIN_SECRET is missing or shorter than 32 characters, so it takes no access changes; set a long random one in the host's secrets and deploy again.",
   },
+  "backup-refused": {
+    status: 401,
+    detail:
+      "the request carries no Authorization: Bearer header or not the server's BACKUP_SECRET; run npm run set-backup-secret -- --replace to give the server and this computer a new one.",
+  },
+  "backup-unset": {
+    status: 503,
+    detail:
+      "the server's BACKUP_SECRET is missing or shorter than 32 characters, so its backup routes are closed; run npm run set-backup-secret to open them.",
+  },
   "listed-in-source": {
     status: 409,
     detail:

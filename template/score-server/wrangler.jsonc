@@ -13,6 +13,7 @@
   },
   // NONCE_SECRET is a secret, not a var: `npx wrangler secret put NONCE_SECRET` (and a line in .dev.vars for `wrangler dev`)
   // ACCESS_ADMIN_SECRET, only for access lists an admin or a webhook fills, is a secret the same way
+  // BACKUP_SECRET, only for backups and restores, is set by `npm run set-backup-secret`
   "ratelimits": [
     {
       // requests per address the Worker passes to the Durable Object; namespace_id is any number no other world in the account uses

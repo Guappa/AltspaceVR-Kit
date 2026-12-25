@@ -272,7 +272,7 @@ Security on every host, the Worker included:
   name and a score, never an account id.
 - Per-player data (a rank, a save, a balance, a place on a list, a seat's items) comes only from the token's player;
   no route takes an account id to read someone else's.
-- Admin routes (`/access/admin`) need the host's secret in an `Authorization` header, sent from a server, never a page.
+- Admin routes (`/access/admin`, `/backup/*`) need the host's secret in an `Authorization` header, sent from a server, never a page.
 - Errors say what to fix and nothing more: no token, secret, account id or internal detail in an answer or a log.
 - Limit how fast each player and each address is served: the template limits every token request per player, runs per
   player per game, and requests per address on both hosts (a Workers rate-limiting binding, or a token bucket on Node).
@@ -280,7 +280,10 @@ Security on every host, the Worker included:
   the repo.
 - Validate and size-cap every input, and count each run id once, so a retry never counts twice.
 - Log no tokens or personal data. Before every server update, follow the README's Update a server that has saves: the
-  order of server and page, what must never change, and what each host offers as a backup.
+  order of server and page, and what must never change.
+- Set up backups before players have much to lose (README, Backups and restores): a copy before every deploy, one
+  player's saves or everyone's put back, and a check of the copy against new rules. The secret and the copies stay on the
+  creator's computer, never in the repo or in a chat. Ask the creator before any restore with `--apply`.
 - One server per world: on Cloudflare a second world deployed under the same Worker `name` takes over the first one's
   server and saves.
 

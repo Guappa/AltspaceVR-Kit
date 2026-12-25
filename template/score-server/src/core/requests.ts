@@ -212,3 +212,41 @@ export function readAccessChange(body: unknown): AccessChange | Refused {
   if (eventId !== undefined && eventId !== null && !matches(eventId, EVENT_ID)) return refuse("bad-request", "eventId");
   return { list, account, action: action as AccessChange["action"], until: (until as number | undefined) ?? null, eventId: (eventId as string | undefined) ?? null };
 }
+
+export interface BackupPageRequest {
+  table: string;
+  after: number;
+}
+
+export function readBackupPageRequest(body: unknown): BackupPageRequest | Refused {
+  if (typeof body !== "object" || body === null) return refuse("bad-request", "body");
+  const { table, after = 0 } = body as Fields;
+  if (typeof table !== "string") return refuse("bad-request", "table");
+  return Number.isSafeInteger(after) ? { table, after: after as number } : refuse("bad-request", "after");
+}
+
+export interface RestoredSave {
+  player: string;
+  slot: string;
+  data: string;
+  name: string;
+  spare: Record<string, number>;
+}
+
+function readRestoredSave(value: unknown): RestoredSave | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { player, slot, data, name, spare } = value as Fields;
+  if (!matches(player, ACCOUNT) || !matches(slot, SLOT) || typeof name !== "string") return null;
+  if (typeof data !== "string" || new TextEncoder().encode(data).length > SAVE_CAP_BYTES) return null;
+  if (typeof spare !== "object" || spare === null || !Object.values(spare).every(Number.isFinite)) return null;
+  return { player, slot, data, name: boardName(name), spare: spare as Record<string, number> };
+}
+
+// One broken save turns down the whole request, before any is written.
+export function readRestoreRequest(body: unknown): RestoredSave[] | Refused {
+  const saves = typeof body === "object" && body !== null ? (body as Fields).saves : null;
+  if (!Array.isArray(saves) || saves.length === 0) return refuse("bad-request", "saves");
+  const read = saves.map(readRestoredSave);
+  const broken = read.indexOf(null);
+  return broken < 0 ? (read as RestoredSave[]) : refuse("bad-request", `saves[${broken}]`);
+}

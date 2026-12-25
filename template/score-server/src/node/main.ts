@@ -46,6 +46,7 @@ const running = await startServer({
   saves: SAVES,
   access: ACCESS,
   accessAdminSecret: process.env.ACCESS_ADMIN_SECRET || undefined,
+  backupSecret: process.env.BACKUP_SECRET || undefined,
   verifySignature: signatureVerifier(sideQuestKeys()),
   dataDir: process.env.DATA_DIR ?? "data",
   port: Number(process.env.PORT ?? DEFAULT_PORT),
