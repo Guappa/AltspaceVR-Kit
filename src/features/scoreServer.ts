@@ -34,8 +34,7 @@ export interface ScoreServerOptions extends ServerLinkOptions {
   // shows the player one short line, for a save that didn't keep
   tell(message: string): void;
   saveAfterMs?: number;
-  // the slot as the page holds it now, undefined for none: a failed save goes again by itself with this, never with its old
-  // data, whose late arrival would leave the next save more play than time and refused; without it the page's next save resends
+  // the slot as the page holds it now, undefined for none: a failed save goes again with this, as old data sent late gets the next save refused
   latestSave?(slot: string): unknown;
   // the player's place on each board the saved slot feeds, by board name, so the page needs no board read for its own
   onSaved?(slot: string, boards: Readonly<Record<string, SaveBoardPlace>>): void;
