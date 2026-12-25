@@ -146,7 +146,7 @@
     },
     {
       "name": "show-the-outdoors-through-windows",
-      "description": "Use when an indoor world shows an outside view through windows (what players see out the window): skyboxes, backdrops, snow and keeping it cheap."
+      "description": "Use when an indoor world shows an outside view through windows (what players see out the window): skyboxes, backdrops, snow and keeping it cheap. Also when a flat panel should look deep: a tunnel, shaft or room behind a thin arcade cabinet, screen, picture frame or floor hatch, with things moving inside (a depth shader, interior mapping, a fake 3D box, an infinity mirror)."
     },
     {
       "name": "start-a-world",
@@ -858,6 +858,14 @@
     },
     {
       "ask": "snow falling outside the window",
+      "skill": "show-the-outdoors-through-windows"
+    },
+    {
+      "ask": "a thin arcade cabinet that looks deep inside",
+      "skill": "show-the-outdoors-through-windows"
+    },
+    {
+      "ask": "a depth shader for a fake tunnel behind a flat panel",
       "skill": "show-the-outdoors-through-windows"
     },
     {

@@ -218,7 +218,9 @@
   ],
   "show-the-outdoors-through-windows": [
     { "ask": "what players see out the windows" },
-    { "ask": "snow falling outside the window" }
+    { "ask": "snow falling outside the window" },
+    { "ask": "a thin arcade cabinet that looks deep inside" },
+    { "ask": "a depth shader for a fake tunnel behind a flat panel" }
   ],
   "start-a-world": [
     { "ask": "a page file 404s once the world is published" },

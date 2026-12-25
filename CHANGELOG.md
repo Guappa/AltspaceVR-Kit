@@ -21,6 +21,9 @@ everything but the refused saves and the blanked names. Its README's new Update 
 - `generate-images`: a skill for making pictures (card and header images, logos, posters, textures) with whichever image
   tool the creator has, such as Codex, Antigravity, Grok Build or an image API. It covers what a run costs, prompts with
   reference screenshots, transparent backgrounds and checking the result.
+- Two shaders in the Unity package, Deep Box Panel and Deep Box Object, make a flat panel show a deep box with real
+  objects moving inside. The windows skill says when to use them, when the SDK's own portal, Stereo or Parallax fits
+  better, and how to set them up. The frame time on a headset is not yet measured.
 
 ### Fixed
 
