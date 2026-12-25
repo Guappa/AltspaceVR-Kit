@@ -272,6 +272,10 @@ declare global {
       OpenEvent?(groupId: number, eventId: string): Promise<void>;
       // the settings named, leaving every other one as it is, where SetSettings sends them all
       SetSomeSettings(settings: Readonly<Record<string, number | boolean>>): Promise<void>;
+      // the local player's own size, which everyone sees, and the avatars' colour on this screen alone; an app from before them has none
+      SetPlayerScale?(scale: number): Promise<void>;
+      SetPlayerHeight?(metres: number): Promise<void>;
+      SetAvatarSaturation?(saturation: number, fadeSeconds?: number): Promise<void>;
       // holds players in the loading cage while the page builds, up to the app's own time limit
       SetWorldBuilding(building: boolean): Promise<void>;
       OneShot(message: object): Promise<void>;
@@ -502,6 +506,8 @@ declare global {
       // in the script with a default of -1, on no docs page
       resetAfterSeconds: number;
       takeOwnershipOnProximity: boolean;
+      // with takeOwnershipOnGrab, a hand closing on it takes it from its holder; read at each hand-over, so it can change any time
+      takeFromHand: boolean;
       // does nothing in SDK Play mode without local multiplayer, and nothing while another player holds the object
       TakeOwnership(): Promise<void>;
       // false always in SDK Play mode without local multiplayer
@@ -510,6 +516,12 @@ declare global {
     const SyncedObject: new (options?: Partial<Omit<SyncedObject, "TakeOwnership" | "DoIOwn">>) => SyncedObject;
 
     const AvatarBoneName: { readonly HEAD: number };
+
+    // streams a .rigs Gaussian splat from an https address; an empty url ends the stream
+    class Splat extends Component {
+      constructor(options?: { url?: string });
+      url: string;
+    }
 
     // pins its object to the local player, whatever uid it is given; `autoSync` shows it on the wearer to everyone else
     class AttachedObject extends Component {

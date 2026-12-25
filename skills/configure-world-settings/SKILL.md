@@ -1,10 +1,10 @@
 ---
 name: configure-world-settings
-description: "Use when a world needs settings that live on altvr.app rather than in Unity or the page: zones, player physics (how high players jump, how fast they walk, gravity), ice players slide on, whether scripts may move players, and anti-cheat for signed changes (stop players cheating by changing values)."
+description: "Use when a world needs settings that live on altvr.app rather than in Unity or the page: zones, player physics (how high players jump, how fast they walk, gravity), player size (make players tiny or giant), ice players slide on, whether scripts may move players, and anti-cheat for signed changes (stop players cheating by changing values)."
 metadata:
   category: "world"
-  sdk-checked: "4.0.47"
-  sdk-checked-on: "2026-12-21"
+  sdk-checked: "4.0.50"
+  sdk-checked-on: "2026-12-25"
 ---
 
 # Configure world settings
@@ -20,6 +20,14 @@ them. Read Settings before building something a setting already does.
   ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), Scene
   Physics Methods). A page that wants it sets it at every load, as nothing keeps it between visits. Gravity for one
   area is a Settings Zone, or Player Physics below, never `scene.Gravity`.
+- **Player size:** a world makes players small or large with the SDK's own setting, never by scaling the scene around
+  them. For everyone, set `playerScale` on the scene's Scene Settings object; for one player (a shrinking potion, a
+  giant's turn), run the **Set Player Scale** or **Set Player Height** node in a graph, or `SetPlayerScale` or
+  `SetPlayerHeight` on that player's own page, since each changes only the player it runs for. The app shows the new
+  size to everyone, so share only what decides it (who drank the potion). The size resets when a page loads, so a
+  player who should stay small is sized again then. Reach, steps, jumps and speed change with it, so walk every doorway,
+  stair and button at each size the world uses; what a player holds or wears keeps its own size
+  ([player size](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md#player-size)).
 - **Surfaces players cross (ice, mud):** the SDK has no friction setting, so a surface changes how hard players push off
   and how fast they walk (walking acceleration and speed, the SDK raising acceleration to its floor:
   [Every Setting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/settings/all-settings.md)). A surface that

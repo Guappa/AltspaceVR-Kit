@@ -1,10 +1,10 @@
 ---
 name: make-sounds
-description: "Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas; an equaliser or audio visualiser that moves to the music. Also when players hear different random sounds for the same event."
+description: "Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, comfortable volumes for music, ambience and effects (the world is too loud or too quiet), a sound settings panel where each player turns sounds up, down or off, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas; an equaliser or audio visualiser that moves to the music. Also when players hear different random sounds for the same event."
 metadata:
   category: "sound"
-  sdk-checked: "4.0.47"
-  sdk-checked-on: "2026-12-21"
+  sdk-checked: "4.0.50"
+  sdk-checked-on: "2026-12-25"
 ---
 
 # Make sounds
@@ -39,7 +39,7 @@ playing at once.
   back to lossy formats only when the plan refuses.
 - **Levels are set in the file, by a plain gain.** Targets: voice and stingers -18 LUFS, music -22, ambience beds -26,
   one-shots peaked to -1 dBTP but no louder than -16 LUFS (a dense two-second shimmer peaked alone lands near -12 and
-  hurts), mixed with the AudioSource's volume; everything under a -1 dBTP ceiling. ffmpeg's
+  hurts), then mixed with the AudioSource's volume (Comfortable volumes, below); everything under a -1 dBTP ceiling. ffmpeg's
   `loudnorm` measures but quietly compresses short clips, so measure with it and apply `volume=<gain>dB` (sound.py does
   both). Unity's Normalize stays off.
   Judge a one-shot by its maximum short-term loudness as well (the highest 3 s window, which ffmpeg `ebur128` prints as
@@ -102,6 +102,59 @@ playing at once.
 - A generated voice line can stop while its own reverb is still sounding, which sounds like a word cut short. Extend only
   the end: a tail convolved from the last moment, matched to the level at the cut and fading to silence, the voice's
   samples untouched (the sound script does it for every voice take). Reverb over the whole clip muffles the voice.
+
+## Comfortable volumes
+
+Every source gets a volume when it is made, never the component's default. An untouched source plays at full volume, and
+in 2D it does so everywhere in the world
+([audio](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/audio.md)), which is how worlds end up far
+too loud. The app's Master, Music and Gameplay sliders follow the player from world to world: someone who turned them
+down for a loud world hears nothing in the next one, and someone who turned them up for a quiet one is blasted. So mix
+every world to the same comfortable level, and never answer "too loud" with "turn your slider down".
+
+Start each AudioSource's volume here, then adjust by ear (*needs an app test:* these starts are not yet checked in the
+app or on a headset):
+
+| Sound | Start at |
+| --- | --- |
+| Ambience (wind, room tone, a hum) and background music | 0.1 |
+| Effects (clicks, pickups, doors, impacts, particles, game cues) | 0.3 to 0.5: the low end for what repeats, the high end for what is rare and matters |
+| Spoken lines players must follow | 0.5, raised only until the words are clear over the bed |
+
+- **The clip decides the rest.** These starts suit a clip at about -16 LUFS. Measure the clip (`ffmpeg -i clip.wav -af ebur128
+  -f null -`) and multiply the start by 10^((-16 - its LUFS) / 20): 6 dB quieter doubles the volume, 6 dB louder halves
+  it. A bed the sound script levelled to -26 therefore starts near 0.3 and its music at -22 near 0.2; left at 0.1 they
+  all but vanish. If the result passes 1, raise the file instead.
+- **Judge the mix where players stand**, at arrival and in the busiest spot, with everything playing: two unrelated
+  sounds at one level add about 3 dB, four about 6 dB. Two people talking at a normal distance must understand each
+  other without raising their voices. When they can't, turn the bed and music down first.
+- **Listen in the app with its sliders where a new player has them**, not where the last world left yours. Play mode
+  skips the app's mixer, so it can't confirm the final level. Compare with a world known to be comfortable, without
+  touching the sliders on the way.
+- **Get each source on the right slider.** Music sits on or directly under an object with `music` in its name, and nothing
+  else does, or players who turn music down lose effects with it
+  ([audio](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/audio.md), Volume and mixers).
+- **Sources the page adds need the most care**: no slider in the app reaches them, so set their volume and spatial blend
+  as they are created (an optional sound panel, below, can reach them too). Place the source in Unity where you can.
+- Video players and browsers count as music in the mix: start them low too, and give a browser a rolloff, since by default
+  it doesn't fade with distance ([browser](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/browser/bs-browser.md)).
+- A finished world lists each sound's clip loudness, volume and range in the audio manifest, so one that stands out shows
+  before anyone hears it.
+
+## An optional sound panel for each player
+
+When a creator wants players to set this world's levels for themselves, offer a small panel: a slider for music,
+ambience and effects (voices or a video player where there are some), each with an on/off toggle. It changes this world
+for one player without touching the app's sliders, which carry to the next world.
+
+- The kit's `slider` and `toggle` (`altspacevr-kit/ui`) make the rows; a 0 to 2 range starting at 1 keeps 100% as the
+  world's own mix. Keep each source's authored volume as its base and write base x level x (on ? 1 : 0), held to 1,
+  never a multiple of the current volume.
+- A group whose graph or player already sets volume (`wireAmbience`'s `set`, `musicPlayer`'s `volume`) takes the level
+  there instead. The levels are personal: they never go in space state, unlike muting for the room
+  (`wireSoundGroups`, Named sound groups), and they're kept on the device (`rememberAs`, `savedChoices`).
+- Build the sliders at load so remembered levels apply before music and beds start from the page.
+- *Needs an app test:* the panel has not yet been checked in the app or on a headset.
 
 ## Placing sounds
 
@@ -276,6 +329,8 @@ An equaliser or any shape that moves to the music is a graph, with no page code:
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
 
 - [components/audio.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/audio.md)
+- [browser/bs-browser.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/browser/bs-browser.md)
+- [javascript-api/saving-data.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/saving-data.md)
 - [reference/performance.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)
 - [building-in-unity/builder.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/builder.md)
 - [javascript-api/scene-api.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-api.md)

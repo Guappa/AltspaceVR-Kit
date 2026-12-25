@@ -44,7 +44,13 @@ keys it owns through `owned.write`, so the guard tells its own writes from anyon
 `link.beat({ id, elapsedSeconds })` between rounds, which `phaseElapsed(link.heardPhase(), id, Date.now())` reads back on
 every page whatever its clock says. Beat about once a second: a newer build counts a beat as the game it could carry on
 only for 2.5 s after it, so a world that beats slower leaves a newer joiner waiting for a snapshot or the old host's
-handover.
+handover. When a connection hangs long enough for the room to elect another host, the page that was cut off gives the
+game up once it hears the new host for 6 s, and its store's watchers get the room's values again. That takes a beat or
+snapshot at least every 3 s, and records written through `owned.write`: a plain `store.write` the cut-off page made
+late stands over the new host's value.
+
+`sharedStateAvailable` asks again for up to 20 s while the page is still joining, and answers no at once where nothing
+holds shared state, as in Play mode alone. A page that goes on without shared state runs its own game for the visit.
 
 After applying a map change, call `room.deferSilence()` so delayed messages get a fresh silence grace. Long frame stalls
 and pending store writes get that grace automatically. Rate-limited writes retry with the latest queued value per key;
@@ -144,7 +150,10 @@ write an announcement, so one newer than the live build goes to the back of the 
 Under the stamp, `buildBanner` adds one line crediting the kit, its version and repository read from the installed
 kit's `package.json`: `/*! Built with AltspaceVR-Kit v<version> - github.com/Guappa/AltspaceVR-Kit */`. It is a legal
 comment, so a minifier keeps it, and the stamp stays the first line every reader takes. A world that wants no credit
-builds with `buildBanner(stamp, { credit: false })`.
+builds with `buildBanner(stamp, { credit: false })`. `buildPage` then names the SDK the world builds against, read from
+the Unity package lock the world commits (or an embedded copy's own `package.json`):
+`/*! Built against com.sidequest.creator-sdk 4.0.48 */`, so a player's log or a downloaded `script.js` shows both
+versions. Without a lock, or with an SDK from a git source, the line is left out.
 
 Every build shows its version on a board, over a few notes in players' words from a hand-written notes file keyed by
 minor version. A patch keeps its minor's notes and adds at most one line; a pre-release version (`0.3.0-test.<id>`)
@@ -169,6 +178,17 @@ const opened = await floatingPanel("VersionBoard", [380, 400]);
 placeBeside(opened.holder, sign, vec(1.8, 0, 0));
 versionBoard(opened, DEFAULT_THEME, { version: GAME_BUILD.version, notes: GAME_NOTES, words: GAME_WORDS.version, status });
 ```
+
+A notice the world shows offers a way to keep playing only while `status.playsOn()`: beside a compatible build the
+page plays on, so the player may dismiss the notice and rejoin later. Beside an incompatible build, or a scene the page
+wasn't built with, the page only watches, so the notice offers only to rejoin and stays up; no page can make its player
+rejoin, so a dismissed notice would leave them in a game that no longer answers.
+
+Raise `compatibility` only for a release an old page would get wrong if it stayed in the room: a renamed or reshaped
+space-state key or saved record, a one-shot an old page would misread, or a rule both builds must agree on (scores,
+prices, a deal). Everyone inside then watches until they rejoin, and the newer build hosts. A release that only adds
+what an old page ignores (new content, a new key old pages never read, a look) keeps the number, and players finish
+on the old page.
 
 `bundleStampReport(bundlePath)` in `altspacevr-kit/checks/bundle-stamp` is an optional report a world's test or upload
 step may log before an upload: one block when the bundle's first line is no build banner, or a banner whose stamp
@@ -301,8 +321,9 @@ call `request()` after changes and `force()` after a press. `register()` returns
 the pacer and sheet when removing the UI. Canvas measurements are memoised and invalidated when fonts finish loading.
 
 Any large number reads through `formatBigNumber` in
-`altspacevr-kit/math`: three significant figures with a short-scale name (`1.00k`, `12.5M`, `456B`, on through `Dc`
-for a decillion), then scientific notation (`1.23e45`). Rounding carries into the next name, so 999,950 reads `1.00M`.
+`altspacevr-kit/math`: three significant figures with a short-scale name (`1.00k`, `12.5M`, `456B`, `1.23Dc` for a
+decillion, `1.23UDc`, `1.23Vg`, `1.23Ce` for a centillion, on to the 999th -illion at 10^3000), then scientific
+notation (`1.23e3003`). Rounding carries into the next name, so 999,950 reads `1.00M`.
 
 ```ts
 import { formatBigNumber } from "altspacevr-kit/math";
@@ -310,7 +331,7 @@ import { formatBigNumber } from "altspacevr-kit/math";
 formatBigNumber(gold); // "12.5M"
 formatBigNumber(gold, { style: "long" }); // "12.5 million"
 formatBigNumber(gold, { style: "scientific" }); // "1.25e7"
-formatBigNumber(10n ** 400n); // "1.00e400": a BigInt or a string of digits passes Number's 1.8e308
+formatBigNumber(10n ** 400n); // "10.0DTgCe": a BigInt or a string of digits passes Number's 1.8e308
 const SCALES: Record<string, readonly string[]> = { sv: [" tn", " mn", " md"] };
 const point = new Intl.NumberFormat(words.language).formatToParts(1.5).find((part) => part.type === "decimal")?.value;
 const shown = formatBigNumber(gold, { suffixes: SCALES[words.language], decimalSeparator: point });
@@ -322,7 +343,8 @@ as a string value, which `say` leaves as it is; past a language's last name the 
 Negatives keep their sign, infinities read `∞`, and NaN or a string that isn't whole digits throws, saying why.
 The text fit shortens a board's long numbers with it too.
 
-The `long` style spells the scale out, thousand through decillion (`1.23 quadrillion`), with a language's own words as
+The `long` style spells the scale out (`1.23 quadrillion`), from thousand to vigintillion by the dictionary and past
+it by Conway and Wechsler's system (`1.23 centillion`, `1.23 sexcentillion`), with a language's own words as
 `names`, each written after a space. On a board, `fitBigNumber(value, style, measure, options)` in
 `altspacevr-kit/ui` picks the longest style whose row fits near the board's size, in the order long, short,
 scientific, so the name reads in full while there is room and shortens as the board narrows. `row` builds the line
@@ -380,7 +402,9 @@ assert.deepEqual(sceneExportProblems(sceneExport, layout.screenNames), []);
 ```
 
 `bindSceneExport` waits for `WaitForUnityLoaded`, then resolves every entry from the object table the SDK hands the page,
-building each path once with no bridge call. An entry whose path the table lacks lands in `missing`, and one whose path
+building each path once with no bridge call. The app can report the scene loaded while that table is still filling, so
+while an exported path is absent it looks again every `ARRIVAL_CHECK_MS`, for up to `ARRIVAL_LIMIT_MS`, telling the
+log once that it waits (both are options, with a clock a test can drive). An entry whose path the table lacks lands in `missing`, and one whose path
 two loaded objects share lands in `ambiguous` rather than on either of them, each list with one warning; `byKind` leaves
 them out and `one` throws naming the path. `one` takes only names the
 export holds, so a typo or a name unmarked since is a type error. `sceneExportProblems` is what can be checked without
@@ -393,7 +417,13 @@ A world whose scores or saves must hold against a modified page sends them to a 
 every request; the server to copy is `template/score-server/` (`share-state-and-sessions` says when and how).
 `loadSave(slot)` answers `{ data, savedAt, now }`, the last two by the server's clock, so `now - savedAt` is the time
 the player was away without trusting the device's clock. `save(slot, data)` waits for a two-second pause
-(`saveAfterMs`), or ten seconds while saves keep coming, and `flushSaves()` sends what waits at once. A slot the world lists in the server's `src/world/saves.ts`
+(`saveAfterMs`), or ten seconds while saves keep coming, and `flushSaves()` sends what waits at once.
+A save that fails goes again with the page's next save unless the server turned its data down. Pass `latestSave(slot)`,
+returning what the page holds for the slot now, and it also goes again by itself, after 30 seconds and then less often,
+up to every 5 minutes. It asks for the current state because the server dates a save when it arrives, so old data sent
+late would get the next save refused. Keep one link for the whole visit: a link per save each retries on its own. A
+request gives up after 30 seconds, and a slot whose `loadSave` hasn't succeeded yet takes no saves, so a blank start never replaces
+stored progress. A slot the world lists in the server's `src/world/saves.ts`
 is checked on every save and may feed save boards: `readSaveBoard(board)` reads one with no token, and `onSaved` hands
 the page the player's own place after each save.
 
@@ -642,7 +672,8 @@ replaces a choice made against the old one. A field whose meaning changes while 
 highest version there is the one new saves carry. A save from before versions is read by the `unversioned` option
 into the fields that still read right, and each one away from today's default is kept as a choice made against it;
 without that option such a save keeps nothing. `resetAt` takes whole counts and throws on anything else. `chosen()`
-returns what the device kept, unchecked, for the caller to read as it reads anything untrusted.
+returns what the device kept, unchecked, for the caller to read as it reads anything untrusted. A field left out of
+`defaults` keeps its choice until the world gives it a default.
 `dailySeed(ms, salt)` is the same for everyone on one UTC day. `fairRandomInt(bound)` and `shuffled(items)` draw from
 `crypto.getRandomValues` with rejection sampling, so no number is favoured; `shuffled` takes a seeded `below` where
 every page must shuffle alike.
@@ -982,7 +1013,7 @@ import { findObjects } from "altspacevr-kit/sdk";
 
 const graphs = ["Mount1", "Mount2"];
 const bodies = await findObjects(scene, graphs, "a mount's body");
-const scheme = rebindControls(CONTROL_SCHEMES.steer, { keyButtons: { exit: ["Delete"] } });
+const scheme = rebindControls(CONTROL_SCHEMES.steer, { buttons: { jump: [] }, keyButtons: { jump: [], exit: ["Delete"] } });
 const mounts = await wireMounts(scene, store, game, {
   path: "game.mounts", tag: "game-mounts", graphs, bodies, scheme,
   timing: { homeAfterSeconds: 120 },
@@ -1033,13 +1064,18 @@ with one warning when the app turned a free record down twice, so the mount may 
 `button-released`, `controller-axis-update` and `trigger-axis-update` events (only the first two with
 `devices: "keyboard"`) into `ControlIntents`: `moveX`, `moveY` and `turn` from -1 to 1 in tenths, and `jump`, `action`
 and `exit` held or not, told to `onChange` only on a change. A scheme names its bindings as the SDK's enums do
-(`BS.KeyCode`, `BS.ButtonType`, `BS.HandSide`), read once the app has loaded, and a name the app lacks is warned about once. `steer` is the default (left stick and the up and down arrows
-drive, its sideways and the left and right arrows turn), `twin-stick` moves on the left stick or I, J, K and L and turns
-on the right stick or the arrows, and `throttle` drives with the left trigger; all three jump on the right A or Return,
+(`BS.KeyCode`, `BS.ButtonType`, `BS.HandSide`), read once the app has loaded, and a name the app lacks is warned about once. `steer` is the default (left stick and W and S drive, its
+sideways and A and D turn), `twin-stick` moves on the left stick or W, A, S and D and turns on the right stick or J
+and L, and `throttle` drives with the left trigger; all three jump on the right A or Return,
 act on `TRIGGER_ACTION` (the right hand's only in `throttle`) or F, and get off on B, Y or Backspace.
-`takenControls(scheme)` names the app's controls a scheme takes over. `rebindControls(scheme, changes)` replaces only
+`takenControls(scheme)` names the app's controls a scheme takes over. A scheme with `jump` bound takes the right A,
+which stops a jump from getting a headset rider off the seat, so a ride that doesn't use jump leaves it unbound
+(`jump: []`). `rebindControls(scheme, changes)` replaces only
 the entries named. `APP_DESKTOP_KEYS` names the app's own desktop keys and what it does on each, and the mapper throws
-on a scheme binding one (`appKeyBindings(scheme)` lists them), naming each key, its intent and the app's use. The mapper underneath (`createIntentMapper`) is pure, so anything else a player steers
+on a scheme binding one (`appKeyBindings(scheme, leftStickBlocked)` lists them), naming each key, its intent and the
+app's use. W, A, S and D are the desktop standard for driving: blocking the app's left stick also stops walking on
+desktop, so `wireMounts`, which blocks it while riding, frees them, and `watchControls` takes `leftStickBlocked: true`
+from a page that blocks it itself. The mapper underneath (`createIntentMapper`) is pure, so anything else a player steers
 can take the same intents.
 
 ```ts
@@ -1119,6 +1155,15 @@ others at once.
 | `worldAssetGuard` | a page or world build whose page lacks its `world-asset` attribute ([publish-a-world](../skills/publish-a-world/SKILL.md)) |
 | `spawnFloorGuard` | a build whose spawn has no floor |
 | `unbakedLightGuard` | a build shipping a Baked light without its bake (it ships switched off) |
+| `askBeforeBake` | an agent's bake before the creator says yes; off, the session start tells the agent it may bake without asking, and the guards above still apply |
+
+A switch set in `~/.altspacevr-kit.json` (for example `{ "askBeforeBake": false }`) holds for every world on that
+computer, whichever agent runs, and a world's own setting wins over it.
+
+The agent app has its own permission check, which no kit switch reaches: it can still ask before running the bake
+command. A creator who wants it not to adds an allow rule for that command themselves, never an agent for itself:
+[Claude Code permissions](https://code.claude.com/docs/en/permissions) and
+[Codex rules](https://developers.openai.com/codex/rules) say how.
 
 
 The world's checks build on the kit's:

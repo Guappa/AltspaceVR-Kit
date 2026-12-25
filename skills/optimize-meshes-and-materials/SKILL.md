@@ -3,8 +3,8 @@ name: optimize-meshes-and-materials
 description: "Use when a world adds props or materials, or the Builder warns about its budget: merging, colliders, probes for tiny props, decimation, cheap shaders, vertex channels, texture compression, texel density and Read/Write, and lightmaps. Also when there are too many draw calls or batches, SetPass calls are high, textures are too big, or sunlit colours wash out pale."
 metadata:
   category: "performance"
-  sdk-checked: "4.0.47"
-  sdk-checked-on: "2026-12-21"
+  sdk-checked: "4.0.50"
+  sdk-checked-on: "2026-12-25"
 ---
 
 # Optimize meshes and materials
@@ -60,7 +60,7 @@ Unity no longer recommends dynamic batching.
 - A cell's size follows what a merged mesh loses: one light-probe sample at its centre and one culling box. Probe-lit
   pieces merge in 1.5 m cells (6 m outside), and only where the baked probe light at each piece matches the centre;
   lightmapped outdoor dressing, which takes no probe sample, merges in squares of about 30 m
-  ([build-a-low-poly-landscape](../build-a-low-poly-landscape/SKILL.md)).
+  ([build-a-landscape](../build-a-landscape/SKILL.md)).
 - Merging costs memory: a merged mesh stores every copy's vertices again, where one mesh drawn many times stores them
   once. We recommend merging small repeated dressing (few vertices, many copies, many draws saved) and leaving a
   detailed mesh placed a handful of times (a statue, a carved door) unmerged, because merging it multiplies its memory
@@ -112,6 +112,9 @@ receives what: a probe-lit prop costs no lightmap space.
   Check every one up close against the original. What doesn't survive: label edges on bottles (they step), thin flat panels
   (holes), chains below a half (dashes), bedding below a half (pillows and folds turn jagged, with holes and dark specks
   along the creases; keep bedding whole). A mesh with a reduced copy already in use elsewhere just takes that copy.
+- Thin bars and rods (a cage, a railing) break up under decimation: rebuild each as a six-sided prism instead, and take its
+  UVs from the nearest triangle of the original, so the same texture still fits. A barred cage went from 15,400 triangles
+  to 6,400 that way with its look kept.
 
 ## Cheaper shaders
 
@@ -142,12 +145,13 @@ receives what: a probe-lit prop costs no lightmap space.
   shows a faint sky sheen.
 - Alpha clip only where the texture has holes: count texels under the cutoff. A clip at cutoff 0 cuts nothing and still
   costs. Blended glass and frost need blending; a rug lying on the floor gains little from clip and loses its soft edge.
-- Foliage: we recommend opaque modelled silhouettes (a faceted canopy, a few triangles per tuft) as the default, because
-  alpha clip turns off optimisations the GPU makes for opaque surfaces
+- Foliage follows the world's style ([build-a-landscape](../build-a-landscape/SKILL.md), Pick the style first). Opaque
+  modelled silhouettes (a solid canopy, a few triangles per tuft) suit low-poly and cost least: alpha clip turns off
+  optimisations the GPU makes for opaque surfaces
   ([transparencies](https://learn.unity.com/tutorial/transparencies-3263)) and dense cards stack it many layers deep;
-  alternative: leaf cards with clip where a silhouette needs holes (a fern, a hedge seen up close). Measure the two on a
-  Quest from the same viewpoint ([measure-performance](../measure-performance/SKILL.md)) before making cards a world's
-  default.
+  leaf cards with clip suit a style or a silhouette that needs holes (a leafy tree, a fern, a hedge seen up close).
+  Measure the two on a Quest from the same viewpoint ([measure-performance](../measure-performance/SKILL.md)) before
+  making cards a world's default.
 - Leave reflection-probe blending and box projection on (the app has them on).
 - Scenery that only ever shows baked light (far cliffs, a skyline) can use Baked Lit, the cheapest lit shader, but no
   realtime light or shadow lands on it, and a second shader costs every draw that switches to it. Worth it only for
@@ -159,7 +163,7 @@ receives what: a probe-lit prop costs no lightmap space.
   ([Meta's guidance](https://developers.meta.com/horizon/documentation/unity/unity-perf/)): tangents off (the model
   importer's Tangents set to None) where its material has no normal map, and no stray extra UV sets or vertex colours a
   pack or an exporter left in. A lightmapped mesh keeps its second UV set, a swaying mesh the channel its sway reads
-  ([build-a-low-poly-landscape](../build-a-low-poly-landscape/SKILL.md)), and a shader that animates through a channel
+  ([build-a-landscape](../build-a-landscape/SKILL.md)), and a shader that animates through a channel
   keeps that one ([import-assets](../import-assets/SKILL.md)).
 - No geometry or tessellation shaders: on Quest's tiled GPU a geometry shader stops the binning step and forces a slower
   mode
@@ -232,7 +236,9 @@ receives what: a probe-lit prop costs no lightmap space.
   (`BasisBundleBuild.EnsureReadWriteEnabled`, run on each build to count triangles) reimports any model with it off, so
   commit model metas with it on; turning it off only gets undone at the next build. Mesh assets (merged, extracted,
   Lite) aren't model files, so they keep the setting they're saved with: the merge tool marks merged meshes non-readable,
-  and they ship without a CPU copy.
+  and they ship without a CPU copy. The Builder's Mesh memory warning lists both kinds and offers to turn Read/Write
+  off: take that for mesh assets nothing reads at runtime, and copy the big model-file meshes out as above first, since
+  the next build turns theirs back on.
 - Prove an optimization changed nothing with a visual baseline
   ([find-visual-glitches](../find-visual-glitches/SKILL.md), Visual baselines).
 

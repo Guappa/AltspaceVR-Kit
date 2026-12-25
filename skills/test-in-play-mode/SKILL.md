@@ -3,8 +3,8 @@ name: test-in-play-mode
 description: "Use when testing a world in the Unity editor's Play mode: the page running in the editor, Visual Scripting graphs, scene checks (the kit's scene report, a kit rules check, accepting a finding), a one-click playground to tune movement feel and what Play mode can't show. For the real app see test-in-the-app; for several players see test-multiplayer-locally."
 metadata:
   category: "testing"
-  sdk-checked: "4.0.47"
-  sdk-checked-on: "2026-12-21"
+  sdk-checked: "4.0.50"
+  sdk-checked-on: "2026-12-25"
 ---
 
 # Test in Play mode
@@ -59,6 +59,11 @@ metadata:
 - To test a trigger zone or a teleporter without a headset, move the player's rig root (the top parent of
   `Camera.main`; [testing in Play mode](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md) describes the player), not the tagged body: a teleport moves the rig, so a body moved on its own keeps its
   offset and lands that far from the destination.
+- For a missed click, aim from the player's position. Trace the first collider hit (hierarchy path, layer and
+  distance), check the raycaster mask against [layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)
+  and compare the distance with the pointer range. Match the hit object's ID to the
+  [listener](../write-the-page-script/SKILL.md) and check the resulting action. A direct call below tests the
+  response, not the aim. For a trigger, follow the entering collider through the player filter to its listener.
 - To click an object from `execute_code`, call `BS.BSScene.Instance().Click(collider.gameObject, point, normal)`. It drops
   the click silently when `BSPointerRange.IsInRange` fails, measured from `Camera.main`: move the rig root to bring
   the player in range, and confirm
@@ -69,8 +74,8 @@ metadata:
 - A positioned `manage_camera` screenshot renders through a temporary camera that doesn't draw page panels. To see them,
   turn the rig root (and the head under it) toward the panel in Play mode and capture the Game view with no camera
   named.
-- `generate_image` needs a fal or OpenRouter key set in the editor's MCP settings; without one, paint with Pillow from a
-  generator script instead.
+- `generate_image` needs a fal or OpenRouter key set in the editor's MCP settings; without one, use another
+  image tool ([generate-images](../generate-images/SKILL.md)) or paint with Pillow from a generator script.
 - A fix goes where the object's owner is: for an object a generator still owns, into the generator's input (its
   script, layout or source asset), since the next run puts the old value back otherwise; for a hand-owned or handed-over
   object, into the scene or prefab, committed ([generate-geometry](../generate-geometry/SKILL.md), Who owns an object).

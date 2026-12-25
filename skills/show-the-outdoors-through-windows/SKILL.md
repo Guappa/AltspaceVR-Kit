@@ -3,8 +3,8 @@ name: show-the-outdoors-through-windows
 description: "Use when an indoor world shows an outside view through windows (what players see out the window): skyboxes, backdrops, snow and keeping it cheap. Also when a flat panel should look deep: a tunnel, shaft or room behind a thin arcade cabinet, screen, picture frame or floor hatch, with things moving inside (a depth shader, interior mapping, a fake 3D box, an infinity mirror)."
 metadata:
   category: "world"
-  sdk-checked: "4.0.47"
-  sdk-checked-on: "2026-12-19"
+  sdk-checked: "4.0.50"
+  sdk-checked-on: "2026-12-25"
 ---
 
 # Show the outdoors through windows

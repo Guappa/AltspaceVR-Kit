@@ -57,7 +57,8 @@ metadata:
 - Legs on IK, each foot copying the rotation of its target: a planted foot then holds still exactly. An in-place walk keeps
   each foot planted for most of the cycle and slides it back at stride over cycle time, which is the speed the game moves
   the character; write that speed beside the clips so the game can't drift from it. A foot pitching toe-down pivots on its
-  toes: raise the ankle by the foot's length times the sine of the pitch, or the toes dig in.
+  toes: raise the ankle by the foot's length times the sine of the pitch, or the toes dig in. Under the legs and body
+  goes a ground shadow drawn from the creature's outline ([light-a-world](../light-a-world/SKILL.md), Who receives what).
 - Check every frame of every clip: the foot's distance from its target (the leg can't reach) and the lowest posed vertex
   (sinking into the ground). Fit a lying death to the ground by its torso's lowest point; feet standing on the ground
   hide a body floating above it.

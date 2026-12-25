@@ -3,8 +3,8 @@ name: write-the-page-script
 description: "Use when writing a world page script and what players press, read or share: shared state packed into records, late joiners, game resets after an empty room, players on different page versions, timed events everyone sees and countdowns, hello on joining, buffered trigger-zone reports, player controls, objects attached to a player the page can't change; menus, buttons, settings sliders, on and off switches, floating panels, summon a panel in front that follows you, pin or dismiss it, spot menus facing players, radial buttons, cards opening and closing, headings, a shop with items to buy, show what the player is holding, huge numbers like 12.5M or a billion, scoreboards, info boards and text that fits (long names, painted frames, web page boards with rows of cards), accessible page sliders and playback transport controls (play, pause, next, previous), nameplates resizing to text, menus in world colours, words in the player language, and what the page can reach."
 metadata:
   category: "page"
-  sdk-checked: "4.0.47"
-  sdk-checked-on: "2026-12-21"
+  sdk-checked: "4.0.50"
+  sdk-checked-on: "2026-12-25"
 ---
 
 # Write the page script
@@ -52,6 +52,8 @@ metadata:
   `% n` favours the low numbers.
 - The app defines `BS` only after the page's modules have run, so a module that touches `BS` as it loads throws and
   stops the whole bundle. Reach `BS` inside functions, and check it by loading every module with no `BS` defined.
+- Chain scene updates as `work = work.catch(() => undefined).then(update)`: after `work.then(update)` one failed
+  update stops every later one. A memo of an object's last look forgets the object whose update threw, so it retries.
 - Every object name the page looks up comes from one registry in the page, and a test reads the scene file and fails on
   a registered name the scene doesn't hold, so a renamed or missing object fails a test, not a lookup in the app.
 - Objects the page binds by role (buttons, seats, spawns, screens, sounds) come from the kit's scene export rather than
@@ -63,7 +65,7 @@ metadata:
   writes `page/src/sceneExport.ts` and refuses, writing nothing, an unsaved scene or one open beside another, a marked
   object without a BS Object Id on it and every parent, one switched off at load or EditorOnly, or a path or name two
   objects share. Save the scene and rerun it after every change, in the same commit. The page binds once at boot with
-  `bindSceneExport(scene, sceneExport)`, which waits for Unity to load the scene, then `byKind("button")` and
+  `bindSceneExport(scene, sceneExport)`, which waits for the scene and every exported object to arrive, then `byKind("button")` and
   `one("Door")`; the world's test asserts `sceneExportProblems(sceneExport, namesTheWorldReadsFromData)` is empty.
 - The SDK's object table hands every lookup of a name the same object, and the SDK keeps one transform watch per
   object, so a second `WatchTransform` replaces the first. Watch through the kit's `watchTransform`, which shares the
@@ -170,22 +172,21 @@ metadata:
   multiplayer overview), so a game left behind is still there for the next arrival: the kit's alive stamp tells a
   left-behind game from a running one (a stamp older than the two-minute resume window, longer than a host's reload
   for a new version), and an arrival alone resets it.
-- A page reload (`location.reload()`) reloads the whole space, not the page: the app leaves the room, destroys the
-  instance and loads it again, and the loading cage stays shut, so the player can't walk and lands low. So pages never
-  reload themselves: a page that sees a newer upload tells its player to rejoin (after the game, when the newer build
-  can share it), and plays on until they do.
+- A page reload (`location.reload()`) reloads the whole space, not the page: the app leaves the room, reloads the
+  instance and keeps the loading cage shut, so the player can't walk and lands low. So a page never reloads itself: one
+  that sees a newer upload tells its player to rejoin (after the game, when the newer build can share it) and plays on.
 - A host can also stay in the room and stop: a stalled page or a headset taken off keeps the player listed while their
   page stops running. Have the host send a heartbeat (its snapshot, below, or a tiny one-shot between rounds) and let the
   others take over after about 5 s without one, the next uid in order first and each after it a few seconds later in
   case it's stalled too. A page counts that silence only while it was running itself (checks far apart mean it was the
   one stalled), or a player waking from a stall takes the game from a host who was fine; a host waking from a long stall
   reads the host key before acting again. A returning host finds the role taken and follows.
-- Fence every host with a number. Each claim writes the host key as the claimer's uid and an epoch one higher than the
-  highest it has seen, the host stamps its epoch on every snapshot and reply, and every page ignores anything stamped
-  with an older epoch, or with the current epoch from another uid than the key names
-  ([fencing tokens](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html)). Two claims at once
-  still settle by the last write, as above; the epoch is what makes a stalled former host's late snapshot harmless
-  instead of a jump back in time.
+- A host whose connection hangs runs its game on while the room follows a new one, and both host once it clears. The
+  kit's `wireRoom` has the cut-off page follow the other within seconds, showing the room's values. What it did alone is
+  lost, but its late writes outside `guardOwned` stand over the new host's, so guard every record the host keeps.
+- A host election of your own numbers every host: a claim writes the claimer's uid and an epoch one higher than any
+  seen, the host stamps it on every message, and pages ignore an older one, or the current one from another uid than the
+  key names ([fencing tokens](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html)).
 - Which player this page is comes from the kit's `localPlayer(scene)`, never `scene.localUser` read alone: the app can
   hand the local user with no uid, only its `rsess_` session id, or with the placeholder id before the join, while the
   room's list holds the whole entry. `localPlayer` finds it there by session id, uid or `isLocal`, and is undefined

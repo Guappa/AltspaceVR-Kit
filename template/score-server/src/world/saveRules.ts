@@ -1,7 +1,23 @@
 // Pure save rules both the page and the server run from byte-identical copies with the same kit math pin.
 
-// null keeps the save; a sentence refuses it, and the server answers that sentence as the refusal's reason
-export type SaveCheck = (previousData: unknown, previousSavedAt: number | null, nextData: unknown, now: number) => string | null;
+// The server dates a save when it arrives, so after a slow one the next holds more play than the time between the two.
+// What a field left unused of the time the server saw pass carries over to its next save, so honest play still fits.
+export interface SpareTime {
+  // by field, in ms, as kept with the stored save
+  readonly before: Readonly<Record<string, number>>;
+  // what a rule leaves for the save after this one
+  readonly after: Record<string, number>;
+}
+
+// null keeps the save; a sentence refuses it, and the server answers that sentence as the refusal's reason. A check that
+// calls another passes `spare` on.
+export type SaveCheck = (
+  previousData: unknown,
+  previousSavedAt: number | null,
+  nextData: unknown,
+  now: number,
+  spare?: SpareTime,
+) => string | null;
 
 // a board's score from the player's latest kept save as of `now`, so an absent player's total can keep climbing;
 // null keeps them off the board
@@ -25,11 +41,14 @@ export interface Projection {
 export interface GainBound {
   // the most the field may rise for each second of server time since the stored save
   perSecond: number;
-  // all a slot's first save may start at; later saves get none of it, so saving again can't step the field up
+  // all the field may start at, in a slot's first save or the first one holding it; later saves get none of it
   allowance: number;
   // the most time away that counts; none for no cap
   mostAwayMs?: number;
 }
+
+// the most time a field carries over, and what it starts with, since how long the first save travelled is unknown
+export const MOST_SPARE_MS = 60_000;
 
 const REASONS = {
   notNumber: (field: string): string => `${field} is missing or not a number`,
@@ -67,25 +86,32 @@ export const projected =
 
 export const allOf =
   (...checks: SaveCheck[]): SaveCheck =>
-  (previousData, previousSavedAt, nextData, now) => {
+  (previousData, previousSavedAt, nextData, now, spare) => {
     for (const check of checks) {
-      const reason = check(previousData, previousSavedAt, nextData, now);
+      const reason = check(previousData, previousSavedAt, nextData, now, spare);
       if (reason !== null) return reason;
     }
     return null;
   };
 
-// A number that rises no faster than the server's clock allows, so a page can't claim more time away than passed.
+// A number that rises no faster than the server's clock allows, so all its saves together never claim more time than
+// passed since the first, plus the minute a field starts with.
 export const boundedGain =
   (field: string, { perSecond, allowance, mostAwayMs = Number.POSITIVE_INFINITY }: GainBound): SaveCheck =>
-  (previousData, previousSavedAt, nextData, now) => {
+  (previousData, previousSavedAt, nextData, now, spare) => {
     const value = numberAt(nextData, field);
     if (value === null) return REASONS.notNumber(field);
-    const most =
-      previousSavedAt === null
-        ? allowance
-        : (numberAt(previousData, field) ?? 0) + (perSecond * Math.min(Math.max(0, now - previousSavedAt), mostAwayMs)) / 1000;
-    return value <= most ? null : REASONS.gainTooFast(field, Math.floor(most));
+    const before = numberAt(previousData, field) ?? allowance;
+    const carried = spare ? (spare.before[field] ?? MOST_SPARE_MS) : 0;
+    const usable = previousSavedAt === null ? 0 : Math.min(Math.max(0, now - previousSavedAt), mostAwayMs) + carried;
+    const most = before + (perSecond * usable) / 1000;
+    if (value > most) return REASONS.gainTooFast(field, Math.floor(most));
+    if (spare) {
+      const used = perSecond > 0 ? (Math.max(0, value - before) / perSecond) * 1000 : 0;
+      const left = previousSavedAt === null ? MOST_SPARE_MS : Math.min(MOST_SPARE_MS, usable - used);
+      spare.after[field] = Math.min(left, spare.after[field] ?? MOST_SPARE_MS);
+    }
+    return null;
   };
 
 // A number that never falls, so an older save sent again can't roll a one-off reward back to claim it twice.

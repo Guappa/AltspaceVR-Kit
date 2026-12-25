@@ -35,12 +35,12 @@ solution only when the creator explicitly asks.<!-- /core-rule -->
 
 <!-- skill-list -->
 - Getting started: drive-unity-with-mcp, onboard-a-new-creator, set-up-creation-services, start-a-world, stay-current-with-the-sdk
-- Building the world: build-a-large-world, build-a-low-poly-landscape, configure-world-settings, design-for-comfort-and-access, generate-geometry, keep-players-in-bounds, place-furniture-and-props, show-the-outdoors-through-windows
-- Models and assets: build-characters, build-inventory-objects, generate-models, import-assets, use-the-blender-pipeline
+- Building the world: build-a-landscape, build-a-large-world, configure-world-settings, design-for-comfort-and-access, generate-geometry, keep-players-in-bounds, place-furniture-and-props, show-the-outdoors-through-windows
+- Models and assets: build-characters, build-inventory-objects, check-custom-avatars, generate-images, generate-models, import-assets, use-the-blender-pipeline
 - Lighting: light-a-world, switch-the-world-look
 - Sound: make-sounds
 - Performance: build-for-each-device, cull-what-cannot-be-seen, find-visual-glitches, measure-performance, optimize-meshes-and-materials
-- Interaction and games: add-fire-v-player, build-a-board-game, build-game-props-and-effects, capture-photos-and-recordings, make-doors-and-lifts, make-grabbables-and-seats, make-scene-transitions, port-udon-behaviour
+- Interaction and games: add-fire-v-player, author-creator-graphs, build-a-board-game, build-game-props-and-effects, capture-photos-and-recordings, make-doors-and-lifts, make-grabbables-and-seats, make-scene-transitions, port-udon-behaviour
 - Page script and multiplayer: build-a-snippet, share-state-and-sessions, write-the-page-script
 - Testing and publishing: make-a-landing-page, publish-a-world, test-in-play-mode, test-in-the-app, test-multiplayer-locally
 <!-- /skill-list -->
@@ -65,7 +65,7 @@ built yet.
   mechanically detectable fault becomes a tested kit check. Every enforced rule has its own switch, on by default, in
   `page/package.json` under `"altspacevr-kit"`; turn one off only when the creator asks.
 - The creator starts Unity; never launch the interactive editor from a shell (a headless run on a disposable copy is fine).
-- Bake with the creator's yes, once per batch: finish every move first, bake the whole scene, check the bake. Bakery is
+- Bake with the creator's yes (unless the session start says `askBeforeBake` is off), once per batch: finish every move first, bake the whole scene, check the bake. Bakery is
   opt-in (`Tools/AltspaceVR-Kit/Lighting`); [light-a-world](../skills/light-a-world/SKILL.md) has the method.
 - Every object has one owner, a generator or hand edits. Generate the base structure once; place the rest by hand; model
   in Blender only what Unity can't make. An accepted generated area is edited in place, never regenerated for a small

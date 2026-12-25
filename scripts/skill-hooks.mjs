@@ -61,6 +61,7 @@ async function sessionStart(input, agent) {
     hookMessages.showStatus(status),
     restartNote(place, agent),
     hookMessages.sessionStart(coreRule, place.kit === true),
+    place.root && !switchOn(pageRoot(place.root), "askBeforeBake") ? hookMessages.bakeWithoutAsking() : null,
     update,
   ]
     .filter(Boolean)

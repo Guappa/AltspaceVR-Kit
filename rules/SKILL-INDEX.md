@@ -7,15 +7,15 @@ others where they meet. Each link is the skill's file, relative to this one.
 
 - [drive-unity-with-mcp](../skills/drive-unity-with-mcp/SKILL.md): Use when an agent inspects, edits or tests a Unity project through MCP for Unity or Creator Works MCP: check the project, choose supported tools, recover a pending or timed-out command without running it twice, and keep the editor from hanging: checks that only read, one call at a time, long work time-sliced or headless, batched asset writes, and keeping Editor.log. Also when an MCP call timed out, the editor freezes, a check changes model imports, or GetComponent returns null but AddComponent never runs.
 - [onboard-a-new-creator](../skills/onboard-a-new-creator/SKILL.md): Use first, when someone new to Unity or world building wants to make an Altspace world, or a computer has never built one (set up this computer): what to install and at which versions, starting the first world, connecting the services the creator chooses, and the check that it all works.
-- [set-up-creation-services](../skills/set-up-creation-services/SKILL.md): Use when a creator starts out or a task needs a service the agent can't reach yet: Unity editor control, a Blender MCP server, generated sound (ElevenLabs) or generated 3D models (Tripo). Says what the kit needs from each, where the provider's own setup guide is, and how to check the service answers. Also when the agent can't reach one of them.
+- [set-up-creation-services](../skills/set-up-creation-services/SKILL.md): Use when a creator starts out or a task needs a service the agent can't reach yet: Unity editor control, a Blender MCP server, generated sound (ElevenLabs), generated 3D models (Tripo) or generated images. Says what the kit needs from each, where the provider's own setup guide is, and how to check the service answers. Also when the agent can't reach one of them.
 - [start-a-world](../skills/start-a-world/SKILL.md): Use when creating a new Altspace world (an empty world project) or checking the platform's hard limits: Unity version, SDK registry, URP, layers, upload rules, Quest budgets, object-id limits. Also when a page file 404s once the world is published (web files in a subfolder).
-- [stay-current-with-the-sdk](../skills/stay-current-with-the-sdk/SKILL.md): Use at the start of a working session, before a build, or when the user pastes an SDK changelog: read the SDK docs, check for a newer SDK and, on the creator's yes, bump this world's SDK pin.
+- [stay-current-with-the-sdk](../skills/stay-current-with-the-sdk/SKILL.md): Use at the start of a working session, before a build, or when the user pastes an SDK changelog: read the SDK docs, check for a newer SDK and, on the creator's yes, bump this world's SDK pin. Also when finding a component without a bridge, checking which SDK package is installed, comparing sources with the same version or checking registry scopes for a custom install.
 
 ### Building the world
 
+- [build-a-landscape](../skills/build-a-landscape/SKILL.md): Use when making an outdoor world or landscape: picking its style first (low-poly, stylised or realistic), hills and mesas, paths, trees, rocks and scattered props, and the sky, fog, far scenery, far clipping plane and shadows outdoors; mesh ground or Terrain, scatter budgets, impostors and wayfinding (landmarks, paths and light that lead the eye). Also when the horizon looks cut off or empty.
 - [build-a-large-world](../skills/build-a-large-world/SKILL.md): Use when a world is bigger than a few hundred metres (a map several kilometres across), or wants a ready-made feature (a video player, a leaderboard, a jukebox) without writing script: the SDK's large-world support and snippets.
-- [build-a-low-poly-landscape](../skills/build-a-low-poly-landscape/SKILL.md): Use when making an outdoor world or landscape: big simple faces, mesas, paths and props for detail, and the sky, fog, far scenery, far clipping plane and shadows outdoors; mesh ground or Terrain, scatter budgets, impostors and wayfinding (landmarks, paths and light that lead the eye). Also when the horizon looks cut off or empty.
-- [configure-world-settings](../skills/configure-world-settings/SKILL.md): Use when a world needs settings that live on altvr.app rather than in Unity or the page: zones, player physics (how high players jump, how fast they walk, gravity), ice players slide on, whether scripts may move players, and anti-cheat for signed changes (stop players cheating by changing values).
+- [configure-world-settings](../skills/configure-world-settings/SKILL.md): Use when a world needs settings that live on altvr.app rather than in Unity or the page: zones, player physics (how high players jump, how fast they walk, gravity), player size (make players tiny or giant), ice players slide on, whether scripts may move players, and anti-cheat for signed changes (stop players cheating by changing values).
 - [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md): Use when designing how a world feels and who can use it: comfort and motion sickness (players feel sick, slopes, stair layout, walls, ceilings, rides; stair colliders are in generate-geometry), accessibility (make it work for seated and one-handed players, colour-blind players, text contrast, captions and subtitles, hit targets), spawn and arrival, wayfinding from the arrival point, and safety and moderation by design. Holds the comfort settings each player chooses (snap turning, steady flashing) and the comfort pass a test run checks against.
 - [generate-geometry](../skills/generate-geometry/SKILL.md): Use when building a world's shell, rooms, stairs or terrain from code, or setting up stair and step colliders players walk (players trip on the stairs or bump their heads on a spiral stair): generated meshes, lightmap UVs on a rebuilt mesh (blade-shaped scratches across it), welded built-in forms, a generated skeleton with props as assets, texture families and trim sheets, and depth offset for printed marks. Also when a generator overwrote a change, undid an edit, or needs to stop replacing hand edits.
 - [keep-players-in-bounds](../skills/keep-players-in-bounds/SKILL.md): Use when players must not leave an area, walk out of the play area, fall off the map or teleport where they shouldn't: guards that send them back to the spawn.
@@ -25,7 +25,9 @@ others where they meet. Each link is the skill's file, relative to this one.
 ### Models and assets
 
 - [build-characters](../skills/build-characters/SKILL.md): Use when making a character or creature: modelling, rigging, poses, animation, colliders a hand stops at, skinning and animation cost, and checking it against its reference. Asked as: a creature that walks around, an NPC, a pet.
-- [build-inventory-objects](../skills/build-inventory-objects/SKILL.md): Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder), shared by every player by default: its versions for each safety level, physics, animation, a sound when it's pressed and particles when it hits something, a toy that reacts when shaken (a snow globe), see-through bodies, light and snow inside a small glass body, and objects that find and read each other (link tags).
+- [build-inventory-objects](../skills/build-inventory-objects/SKILL.md): Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder), shared by every player by default: its versions for each safety level, physics, animation, a sound when it's pressed and particles when it hits something, a toy that reacts when shaken (a snow globe), see-through bodies, light and snow inside a small glass body, looks that hold at Safe (an item that turns white, faint or seamed there), glass that warps what is behind it, hollow shells a player stands inside (a hamster ball, a cage), a slow floaty bounce, and objects that find and read each other (link tags).
+- [check-custom-avatars](../skills/check-custom-avatars/SKILL.md): Use when checking a wearable custom avatar prefab before upload. Also when the Avatars tab is missing, Builder suggests a pickup collider, gaze or blinking looks wrong, accessories differ between variants, or another player can't see my avatar, hat or effects.
+- [generate-images](../skills/generate-images/SKILL.md): Use when a creator wants a picture made by an AI image tool: a world's card and header images, a logo or sign, a poster or painting, a texture, concept art, or an edit of a generated picture. Runs whichever tool the creator already has from the command line (Codex, Antigravity, Grok Build, an image API) and covers what each costs, prompts and reference screenshots, transparent backgrounds, adding the name as its own layer, and checking the result. Asked as: generate an image, make a thumbnail for my world, have Codex or Antigravity draw it.
 - [generate-models](../skills/generate-models/SKILL.md): Use when generating 3D models from a text prompt or a picture (Tripo and similar) and preparing them for a world.
 - [import-assets](../skills/import-assets/SKILL.md): Use when bringing third-party or downloaded models, textures and packs into a world: where they live, what stays out of git, and import settings. Sound files are in make-sounds. Asked as: an asset pack the creator downloaded, where bought models go.
 - [use-the-blender-pipeline](../skills/use-the-blender-pipeline/SKILL.md): Use when modelling in Blender for a world: running Blender from scripts, modelling to the kit's rules (real-world forms, welded built-ins, triangle budgets), checking a model, weighted normals on hard surfaces, and exporting FBX to Unity at the right scale. Asked as: model a detailed prop in Blender, the FBX comes in at the wrong scale.
@@ -37,7 +39,7 @@ others where they meet. Each link is the skill's file, relative to this one.
 
 ### Sound
 
-- [make-sounds](../skills/make-sounds/SKILL.md): Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas; an equaliser or audio visualiser that moves to the music. Also when players hear different random sounds for the same event.
+- [make-sounds](../skills/make-sounds/SKILL.md): Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, comfortable volumes for music, ambience and effects (the world is too loud or too quiet), a sound settings panel where each player turns sounds up, down or off, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas; an equaliser or audio visualiser that moves to the music. Also when players hear different random sounds for the same event.
 
 ### Performance
 
@@ -50,6 +52,7 @@ others where they meet. Each link is the skill's file, relative to this one.
 ### Interaction and games
 
 - [add-fire-v-player](../skills/add-fire-v-player/SKILL.md): Use when a world wants a shared YouTube player everyone watches together (videos, a movie night), a playlist players vote on, or a karaoke night: getting Fire-V-Player, the community player many worlds use, and setting it up from its own guide; what trips an agent up with it (placing it by its settings, not its GameObject, one per world, script-tag examples versus the snippet, second screens, a room that keeps its playlist, its log); keeping any YouTube screen playing on Quest (retries, a fallback) and what an always-on browser costs.
+- [author-creator-graphs](../skills/author-creator-graphs/SKILL.md): Use when asked to build, debug or profile a Unity Visual Scripting graph: a button affects the wrong object, an event never fires, a node is unresolved or a port is missing. Trace control and values on the right instance.
 - [build-a-board-game](../skills/build-a-board-game/SKILL.md): Use when adding a table or arcade game: a board game such as chess (pieces, rules, turns, shared state), seated players taking turns with a deadline at several tables, each hosted by its own players, hidden hands dealt by a server or sealed by the table's host, or machines players claim and play while everyone watches (deterministic sessions, 2D circle physics, a drop-and-merge template, runs a score server replays). Asked as: a chess or card table, an arcade machine, a match others watch.
 - [build-game-props-and-effects](../skills/build-game-props-and-effects/SKILL.md): Use when a game needs aimed props, things players build during play, a transition for every visible change of state (Animator states, particle effects ending, tints), shots and hit effects, or pools of enemies and particles and what they cost. Asked as: a blaster or bow that shoots, hit effects, waves of enemies.
 - [capture-photos-and-recordings](../skills/capture-photos-and-recordings/SKILL.md): Use when a world takes photos or recordings of players, offers a photo spot or photo booth, or shows players' photos on a wall, board or gallery (a photo board, a hall of fame): the SDK's photo and recording calls and its Photo Wall.
@@ -155,13 +158,15 @@ close to a row, open that skill and use that feature before writing the page's o
 | what are the platform's hard limits | [start-a-world](../skills/start-a-world/SKILL.md) |  |
 | is there a newer SDK | [stay-current-with-the-sdk](../skills/stay-current-with-the-sdk/SKILL.md) |  |
 | the SDK changelog came out, bump it | [stay-current-with-the-sdk](../skills/stay-current-with-the-sdk/SKILL.md) |  |
+| an outdoor landscape with hills and mesas | [build-a-landscape](../skills/build-a-landscape/SKILL.md) |  |
+| a realistic landscape with trees and rocks | [build-a-landscape](../skills/build-a-landscape/SKILL.md) |  |
+| the horizon looks cut off | [build-a-landscape](../skills/build-a-landscape/SKILL.md) |  |
 | my world is several kilometres across | [build-a-large-world](../skills/build-a-large-world/SKILL.md) |  |
 | drop in a ready-made jukebox without writing script | [build-a-large-world](../skills/build-a-large-world/SKILL.md) |  |
-| an outdoor landscape with hills and mesas | [build-a-low-poly-landscape](../skills/build-a-low-poly-landscape/SKILL.md) |  |
-| the horizon looks cut off | [build-a-low-poly-landscape](../skills/build-a-low-poly-landscape/SKILL.md) |  |
 | change how high players jump and how fast they walk | [configure-world-settings](../skills/configure-world-settings/SKILL.md) |  |
 | stop players cheating by changing values | [configure-world-settings](../skills/configure-world-settings/SKILL.md) |  |
 | players slide on ice | [configure-world-settings](../skills/configure-world-settings/SKILL.md) |  |
+| make players tiny or giant | [configure-world-settings](../skills/configure-world-settings/SKILL.md) |  |
 | players feel sick on the ramps | [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md) |  |
 | make it work for seated and one-handed players | [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md) |  |
 | let players choose snap or smooth turning | [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md) | `comfortSettings` (`altspacevr-kit/features`) |
@@ -187,6 +192,15 @@ close to a row, open that skill and use that feature before writing the page's o
 | an item players keep in their inventory | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |
 | two inventory objects that find each other | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |
 | a snow globe that snows when shaken | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |
+| a hamster ball players walk inside | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |
+| a bubble with a slow floaty bounce | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |
+| my item turns white or faint at Safe | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |
+| the Avatars tab is missing in Builder | [check-custom-avatars](../skills/check-custom-avatars/SKILL.md) |  |
+| another player can't see my custom avatar | [check-custom-avatars](../skills/check-custom-avatars/SKILL.md) |  |
+| generate an image with Codex or Antigravity | [generate-images](../skills/generate-images/SKILL.md) |  |
+| make the card and header images for my world | [generate-images](../skills/generate-images/SKILL.md) |  |
+| a thumbnail picture for my world | [generate-images](../skills/generate-images/SKILL.md) |  |
+| a logo with a transparent background | [generate-images](../skills/generate-images/SKILL.md) |  |
 | generate a 3D model from a picture | [generate-models](../skills/generate-models/SKILL.md) |  |
 | make a model from a text prompt | [generate-models](../skills/generate-models/SKILL.md) |  |
 | add this asset pack I downloaded | [import-assets](../skills/import-assets/SKILL.md) |  |
@@ -208,6 +222,8 @@ close to a row, open that skill and use that feature before writing the page's o
 | an audio visualiser with bars | [make-sounds](../skills/make-sounds/SKILL.md) |  |
 | add footstep and door sounds | [make-sounds](../skills/make-sounds/SKILL.md) |  |
 | the background music is too loud | [make-sounds](../skills/make-sounds/SKILL.md) |  |
+| set comfortable volumes for ambience and effects | [make-sounds](../skills/make-sounds/SKILL.md) |  |
+| a sound settings panel to turn sounds up or down | [make-sounds](../skills/make-sounds/SKILL.md) |  |
 | players hear different random sounds for the same event | [make-sounds](../skills/make-sounds/SKILL.md) |  |
 | a music player with a shuffled playlist and crossfades | [make-sounds](../skills/make-sounds/SKILL.md) | `musicPlayer` (`altspacevr-kit/features`) |
 | mute named sound groups for everyone | [make-sounds](../skills/make-sounds/SKILL.md) | `wireSoundGroups` (`altspacevr-kit/features`) |
@@ -230,6 +246,8 @@ close to a row, open that skill and use that feature before writing the page's o
 | sunlit colours look washed out and pale | [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md) |  |
 | a YouTube player everyone watches together | [add-fire-v-player](../skills/add-fire-v-player/SKILL.md) |  |
 | karaoke night with a playlist players vote on | [add-fire-v-player](../skills/add-fire-v-player/SKILL.md) |  |
+| my Visual Scripting button affects the wrong object | [author-creator-graphs](../skills/author-creator-graphs/SKILL.md) |  |
+| a port is missing from a graph node | [author-creator-graphs](../skills/author-creator-graphs/SKILL.md) |  |
 | a chess table | [build-a-board-game](../skills/build-a-board-game/SKILL.md) | `wireTables` (`altspacevr-kit/features`) |
 | a card game where the server deals hidden hands | [build-a-board-game](../skills/build-a-board-game/SKILL.md) | `serverDeals` (`altspacevr-kit/features`) |
 | arcade machines players claim and play | [build-a-board-game](../skills/build-a-board-game/SKILL.md) | `wireStations` (`altspacevr-kit/features`) |
@@ -253,6 +271,7 @@ close to a row, open that skill and use that feature before writing the page's o
 | a horse players can ride | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireMounts` (`altspacevr-kit/features`) |
 | custom buttons to steer a cart | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `rebindControls` (`altspacevr-kit/features`) |
 | a rider stuck after jumping off a horse | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireMounts` (`altspacevr-kit/features`) |
+| players can't get out of a cart or its seat by jumping | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `rebindControls` (`altspacevr-kit/features`) |
 | steer a cart with a wheel | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireSteeringWheels` (`altspacevr-kit/features`) |
 | grab the wheel to drive | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireSteeringWheels` (`altspacevr-kit/features`) |
 | only the player who spawned a horse may ride it | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireMounts` (`altspacevr-kit/features`) |

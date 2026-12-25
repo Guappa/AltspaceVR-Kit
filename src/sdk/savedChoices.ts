@@ -36,12 +36,12 @@ const sameSaved = (left: unknown, right: unknown): boolean => JSON.stringify(lef
 const resetSince = (resetAt: ResetAt, field: string, savedVersion: number): boolean =>
   (resetAt[field] ?? FIRST_VERSION) > savedVersion;
 
-// a choice stands while the world's default for it is the one it was chosen against and no reset came after it
+// a choice stands while the world's default for it is the one it was chosen against, or it had none and still has none, and no reset came after it
 function standingChoices(saved: unknown, defaults: Readonly<Record<string, unknown>>, resetAt: ResetAt): Record<string, unknown> {
   if (!isFields(saved) || !isCount(saved.version) || !isFields(saved.chosen)) return {};
   const standing: Record<string, unknown> = {};
   for (const [field, choice] of Object.entries(saved.chosen)) {
-    if (!Object.hasOwn(defaults, field) || !isFields(choice) || !Object.hasOwn(choice, "value")) continue;
+    if (!isFields(choice) || !Object.hasOwn(choice, "value")) continue;
     if (resetSince(resetAt, field, saved.version) || !sameSaved(choice.against, defaults[field])) continue;
     standing[field] = choice.value;
   }

@@ -91,7 +91,7 @@ is gone and, where the scene has reflection probes, a `ReflectionProbe-*.exr` is
 one, so a loop waiting for it never ends); a bake takes a couple of minutes. Scene objects can't be found while a bake runs, and a
 script recompile mid-bake can kill it: don't refresh Unity until it finishes. The probe pass saves `_tempScene.unity`, which
 the Builder counts as a second scene; the guard deletes it when the bake finishes. Bake once per batch of changes, once
-the creator agrees, not per request.
+the creator agrees (or `askBeforeBake` is off), not per request.
 
 A bake whose programs fail still repacks the atlases and links renderers to maps that were never written: the scene then
 renders stale maps on the wrong objects and an unwritten atlas as a null entry, which reads as flat bright colour. A bake
@@ -312,7 +312,7 @@ choice in a surface shader over the baked maps; the page itself writes only ligh
   to taste, as long as each lightmapped prop gets enough texels to show its shading (Bakery takes them as occluders
   without giving them lightmap space, and a 2 cm bauble would get no useful texels). Props with baked emission (candles,
   tree bulbs) stay lightmapped so their glow keeps baking, and merged outdoor dressing is lightmapped with its ground
-  ([build-a-low-poly-landscape](../build-a-low-poly-landscape/SKILL.md)). Interactables, animated or script-moved
+  ([build-a-landscape](../build-a-landscape/SKILL.md)). Interactables, animated or script-moved
   objects and glass panes stay out of the bake; light fixtures follow their own setup (Lights, above). Small props'
   shadows show only on surfaces with a raised Scale In Lightmap. Outdoor props need outdoor probes to blend from
   (below).
@@ -331,11 +331,23 @@ choice in a surface shader over the baked maps; the page itself writes only ligh
   from the depth texture that screen-space shadows resolve against, so a tower's shadow comes out partial. A vertex
   displacement depends on world position alone, never on a per-face value (normal, palette cell): coincident vertices
   of neighbouring faces then move apart and open slits to the sky.
-- A resting prop or animal that no shadow-casting light reaches gets a contact shadow: a quad laid on its surface a few
-  millimetres proud, multiplied over it, dark out to the body's outline and fading beyond (a `ContactShadow` shader).
-  Without it the piece looks pasted on; a realtime shadow light for it costs far more on Quest. Outdoors the same blob
-  shadow is a mesh quad with a soft dark texture, never a URP decal projector: the app has no decals on Quest, and on
-  Windows they need a renderer feature the host controls.
+- Anything resting or moving that no shadow-casting light reaches (a prop, an animal, a vehicle, an enemy, a loose
+  object players throw) gets a soft shadow card as it is built: one quad, a child of the piece, one transparent draw that
+  multiplies the ground, a few millimetres proud of it. Without it the piece looks pasted on; a realtime shadow light for
+  it costs far more on Quest. Outdoors it stays a mesh quad, never a URP decal projector: the app has no decals on
+  Quest, and on Windows they need a renderer feature the host controls.
+  - Make its texture from the piece's own outline, once at build time: cast rays up from the ground under the piece and
+    record how much of the air above it fills (the soft shade) and where it nearly touches down (the contact), softened
+    and clear at the card's edges. A box or blob round the whole piece fits only a compact one: under separate wheels,
+    a narrow body or a tool on its side it shows as a dark rectangle in the gaps and beside it.
+  - Its shader lays the card on the floor, a slope or a water level under the piece, wider, softer and paler the higher
+    the piece is. The outline holds only upright, so the card fades as the piece tips; something that tumbles gets a
+    shape that holds in any pose (a few boxes cut from it, or an egg for a round one).
+  - Where live shadows draw (Windows), the card keeps only the contact and the live shadow does the rest; everywhere
+    else, Quest included, it shows the full shade. A platform filter on the live shadow's root is that switch.
+  - Rebuild the card after any model change, and compare its shape as well as its size. Check it with the piece hidden,
+    three ways: live shadows on, off (as on Quest), and in the open scene outside Play mode, which shows what Play mode
+    on a PC hides. *Needs an app test:* a vehicle's card while driven, on a headset, and its frame cost.
 - A see-through overlay laid on a surface (rust, blood, signs) is lightmapped like the surface under it and casts no
   shadow. Lit from probes, a room's merged stains take one sample at the middle of their bounds, so a stain in a dark
   corner glows as bright as the room's centre.
@@ -457,6 +469,8 @@ Lay out reflection probes by room, one baked box-projected probe per room:
   app keeps blending on, so each overlap costs every pixel inside it.
 - A renderer takes its probe from where its bounds' centre sits, so a floor or wall mesh running through several rooms
   shows one room's reflection everywhere: split it at the doorways.
+- Check what the probes hold with a ball on URP Lit at Metallic 1 and Smoothness 1, moved from room to room: it shows only
+  what it reflects, so a room where it shows the sky most likely has no probe over it.
 - Rebake after moving anything a probe sees: the cubemap keeps the old room (Bakery renders the probes as part of its
   bake, under Settings live in code above).
 

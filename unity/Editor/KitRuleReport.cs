@@ -15,7 +15,7 @@ namespace AltspaceVRKit.SceneChecks
     public static class KitRuleReport
     {
         const string MenuRoot = "Tools/AltspaceVR-Kit/";
-        // build-a-low-poly-landscape: the SDK's default far plane (the SDK's Docs/components/player-setup.md, Settings)
+        // build-a-landscape: the SDK's default far plane (the SDK's Docs/components/player-setup.md, Settings)
         const float DefaultFarPlane = 1500f;
         // light-a-world: Quest's extra lights per object (the SDK's Docs/reference/performance.md)
         const int QuestLightsPerObject = 4;
@@ -226,7 +226,7 @@ namespace AltspaceVRKit.SceneChecks
             foreach (var pair in past.OrderByDescending(pair => pair.Value.farthest))
                 section.Add(pair.Key.gameObject, ColliderRoles.PathOf(pair.Key.transform), $"{string.Join("; ", pair.Value.builds)}, so it is sliced flat and pops " +
                                      "as a player turns their head. Set the far value (y) of clippingPlane on the Scene Settings that ship to that build, " +
-                                     "or bring the object closer. Skill: build-a-low-poly-landscape.");
+                                     "or bring the object closer. Skill: build-a-landscape.");
             return section;
         }
 

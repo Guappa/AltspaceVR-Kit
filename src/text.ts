@@ -68,8 +68,10 @@ export const TEXT = {
       `Scene export: the page asks for "${name}", which the export doesn't hold (renamed or unmarked in Unity since). Mark the object again or change the page's name, then rerun the export.`,
     missingObject: (name: string, path: string): string =>
       `Scene export: "${name}" is exported at "${path}", and the loaded scene has no object there carrying a BS Object Id. The scene changed after the export, or the object is switched off at load: rerun the export from Unity, rebuild the page and upload both.`,
+    waitingForObjects: (seconds: number): string =>
+      `Scene export: the app reports the scene loaded before every exported object reached the page, so the page looks again until they all arrive, for up to ${seconds} s, and names any still missing after that.`,
     missingAtRuntime: (missing: number, total: number, firstPath: string, sceneFile: string): string =>
-      `Scene export: ${missing} of ${total} exported objects aren't in the loaded scene, the first at "${firstPath}" (exported from ${sceneFile}). The scene changed since the export, or the app still has the previous upload cached: rerun the export, rebuild and upload both, and rejoin in a few minutes.`,
+      `Scene export: ${missing} of ${total} exported objects aren't in the loaded scene, the first at "${firstPath}" (exported from ${sceneFile}). The page waited for them to arrive and they never did: the scene changed since the export, or the app still has the previous upload cached. Rerun the export, rebuild and upload both, and rejoin in a few minutes.`,
     ambiguousObject: (name: string, path: string): string =>
       `Scene export: "${name}" is exported at "${path}", and more than one object in the loaded scene sits at that path carrying a BS Object Id, so the page won't guess which is meant. The scene changed after the export, which refuses a shared path: rename one in Unity, rerun the export, rebuild the page and upload both.`,
     ambiguousAtRuntime: (ambiguous: number, total: number, firstPath: string, sceneFile: string): string =>
@@ -169,6 +171,7 @@ export const TEXT = {
       `Scores: the app gave this page no role token (${reason}; a guest or a space still loading gets none), so the world's server can't tell who this player is and keeps nothing for them. Sign in to SideQuest, or try again once the space has loaded.`,
     unreachable: (url: string, reason: string): string =>
       `Scores: could not reach the world's server at ${url} (${reason}; no connection, the server asleep or down, or its allowed address not this world's). Try again in a moment; if it stays, check the server is running and its WORLD_ORIGIN.`,
+    noAnswerWithin: (seconds: number): string => `no answer within ${seconds} s`,
     refused: (code: string, detail: string, reason: string | null): string =>
       `Scores: the world's server turned the request down (${code}): ${detail}${reason ? ` Reason: ${reason}.` : ""}`,
     serverError: (status: number): string =>
@@ -181,7 +184,9 @@ export const TEXT = {
       `Scores: the data for save slot "${slot}" has no JSON form (undefined, a function or a symbol), so nothing is sent; save an object, array, string, number or boolean.`,
     savingCrashed: (reason: string): string =>
       `Scores: a save failed on an error in the page (${reason}); later saves still go up. The error follows this line.`,
-    saveFailed: "Your progress wasn't saved just now. It saves again the next time it changes, so keep playing.",
+    saveFailed: "Your progress wasn't saved just now. It goes up again with the next save, so keep playing.",
+    saveBeforeLoad:
+      "Your saved progress hasn't loaded yet, so nothing is saved over it. If this stays, rejoin the world to try loading it again.",
     saveOffInPlayMode: "Saving is off in Play mode; publish the world to keep progress.",
     saveRefused: "The world didn't accept that progress, so your last save stands. Rejoin to carry on from it.",
   },
@@ -197,6 +202,8 @@ export const TEXT = {
       "Room: this page can't follow the room's build, so it leaves the game as it stands for a page that can rather than starting a fresh one.",
     claimLost: (name: string, uid: string): string =>
       `Host: ${name} (${uid}) ran the game too (a split connection healing, or a stall long enough to be taken over from) and holds the last claim, so this player hands over and follows their game.`,
+    splitEnded: (name: string, uid: string): string =>
+      `Host: this player and ${name} (${uid}) have both been running the game (a connection that hung long enough to be taken over from), so this player stops and follows theirs. What this page's game did meanwhile may be lost.`,
     noHost: "no host",
     claimRefused: (name: string, uid: string | null): string =>
       `Host: a claim naming ${name} (${uid}) was refused while this player runs the game; a cheat or a broken page is the likely cause. This player writes its own uid back; rejoin if the page keeps claiming.`,
@@ -207,6 +214,7 @@ export const TEXT = {
   },
   updates: {
     kitCredit: (version: string, link: string): string => `/*! Built with AltspaceVR-Kit v${version} - ${link} */`,
+    sdkLine: (sdkPackage: string, version: string): string => `/*! Built against ${sdkPackage} ${version} */`,
     compatible: (buildId: string): string =>
       `Update: this world was updated (build ${buildId}) and the room can carry on with it, so this page plays on. A page never reloads itself, as the app would reload the whole space; rejoin the world to pick the update up.`,
     incompatible: (buildId: string): string =>
@@ -421,7 +429,7 @@ export const TEXT = {
       Alpha3: "the right trigger",
     },
     appKeys: (found: readonly { key: string; binding: string; appUse: string }[]): string =>
-      `Controls: ${found.map(({ key, binding, appUse }) => `"${key}" (bound to ${binding}) is the app's own desktop key for ${appUse}`).join("; ")}, so pressing it would also do that in the app, and nothing was wired. Pick another key for each, such as an arrow key, I, J, K, L, F, Return or Backspace. The app's desktop keys: https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md`,
+      `Controls: ${found.map(({ key, binding, appUse }) => `"${key}" (bound to ${binding}) is the app's own desktop key for ${appUse}`).join("; ")}, so pressing it would also do that in the app, and nothing was wired. W, A, S and D drive a ride on desktop once the page blocks the app's left stick (wireMounts does while riding, or pass leftStickBlocked); for anything else pick I, J, K, L, F, Return or Backspace. The app's desktop keys: https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md`,
   },
   mounts: {
     turnedDown: (want: string, mount: number, name: string): string =>

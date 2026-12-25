@@ -15,6 +15,8 @@ export interface StoredSave {
   data: string;
   // the server's clock when the slot was last saved, in ms since the epoch
   savedAt: number;
+  // time the save's bounded fields hadn't used, by field, in ms (src/world/saveRules.ts)
+  spare?: Readonly<Record<string, number>>;
 }
 
 export interface KeptSave extends StoredSave {
@@ -29,8 +31,10 @@ export interface ScoreStore {
   keepRun(game: string, player: string, record: PlayerRecord, board: readonly BoardEntry[] | null): void;
   loadSave(player: string, slot: string): StoredSave | null;
   slotCount(player: string): number;
+  // the name the player's saves last carried, empty for none
+  savedName(player: string): string;
   // the name rides along for the boards the slot feeds
-  keepSave(player: string, slot: string, data: string, now: number, name: string): void;
+  keepSave(player: string, slot: string, data: string, now: number, name: string, spare?: Readonly<Record<string, number>>): void;
   // every player's kept save in one slot, for rebuilding the boards it feeds, read lazily so a full slot never sits in memory
   slotSaves(slot: string): Iterable<KeptSave>;
 }
@@ -64,6 +68,9 @@ export const firstText = (rows: Array<Record<string, unknown>>, column: string):
 
 export const createTables = (database: SqlDatabase): void => {
   for (const statement of SCHEMA) database.run(statement);
+  // a server deployed before saves kept spare time has the table without this column
+  if (!database.rows("PRAGMA table_info(saves)").some((column) => column.name === "spare"))
+    database.run("ALTER TABLE saves ADD COLUMN spare TEXT NOT NULL DEFAULT '{}'");
 };
 
 // Each spend first drops the nonces that have run out, so the table holds only those still able to be used again.
@@ -107,20 +114,24 @@ export function sqlStore(database: SqlDatabase): ScoreStore {
       });
     },
     loadSave(player, slot) {
-      const [row] = database.rows("SELECT data, saved_at FROM saves WHERE player = ? AND slot = ?", player, slot);
-      return row ? { data: String(row.data), savedAt: Number(row.saved_at) } : null;
+      const [row] = database.rows("SELECT data, saved_at, spare FROM saves WHERE player = ? AND slot = ?", player, slot);
+      if (!row) return null;
+      const spare = JSON.parse(String(row.spare)) as Record<string, number>;
+      return { data: String(row.data), savedAt: Number(row.saved_at), spare };
     },
     slotCount(player) {
       return Number(database.rows("SELECT COUNT(*) AS slots FROM saves WHERE player = ?", player)[0]?.slots ?? 0);
     },
-    keepSave(player, slot, data, now, name) {
+    savedName: (player) => firstText(database.rows("SELECT name FROM save_names WHERE player = ?", player), "name") ?? "",
+    keepSave(player, slot, data, now, name, spare = {}) {
       database.inTransaction(() => {
         database.run(
-          "INSERT INTO saves (player, slot, data, saved_at) VALUES (?, ?, ?, ?) ON CONFLICT (player, slot) DO UPDATE SET data = excluded.data, saved_at = excluded.saved_at",
+          "INSERT INTO saves (player, slot, data, saved_at, spare) VALUES (?, ?, ?, ?, ?) ON CONFLICT (player, slot) DO UPDATE SET data = excluded.data, saved_at = excluded.saved_at, spare = excluded.spare",
           player,
           slot,
           data,
           now,
+          JSON.stringify(spare),
         );
         // an unchanged name writes no row
         database.run(

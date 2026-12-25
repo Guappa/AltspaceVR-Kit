@@ -3,8 +3,8 @@ name: test-in-the-app
 description: "Use when a world must be tested where Play mode can't reach it (testing on a Quest): in the real Windows or Quest app, driven by an agent through the app's own MCP server (move, look, click, grab, read state and snapshots), with QA hooks in the page and the app's log."
 metadata:
   category: "testing"
-  sdk-checked: "4.0.45"
-  sdk-checked-on: "2026-12-11"
+  sdk-checked: "4.0.50"
+  sdk-checked-on: "2026-12-25"
 ---
 
 # Test in the app
@@ -17,6 +17,19 @@ well; follow its pages for setup on each agent and system, the tool list and the
 - `reference/ai-agents-mcp.md`: starting the app with MCP (Windows and Quest), connecting each agent, the automated test
   loop, QA hooks in the page, reading the logs, two players at once, and what it can't tell you.
 - `reference/mcp-tools.md`: every tool and event, with what each argument means.
+
+## What each client loaded
+
+- By hand or with a bridge, check the world and instance on each client. Compare the page address, running
+  script's full build stamp and loaded scene bundle with the [hosted release](../publish-a-world/SKILL.md)
+  for that device. If the host differs from the build, check the upload destination. If only a client differs,
+  keep its log, rejoin and compare again before blaming caching or ownership.
+- Verify activation, not just download. Look for a scene marker unique to the build, then trigger the changed
+  feature and check its effect in the player's view or log. Report the behaviour separately if you can't verify
+  which revision ran.
+- Start a fresh record on reload or rejoin. Note device, input, actor, action and expected versus observed result
+  for each player. A completed run with a failed check still fails. Missing results are incomplete. Keep desktop
+  simulation, physical controller and headset tests separate.
 
 ## Kit notes
 
@@ -34,6 +47,9 @@ well; follow its pages for setup on each agent and system, the tool list and the
 - Check the result of each movement before taking the next action. Reaching a location or getting a successful MCP
   response does not prove which world event ran. For ambiguous outcomes, confirm the expected state change in the
   log or the world's read-only QA hook; mark the cause unverified without that evidence.
+- For a shared change, repeat the [multiplayer cases](../test-multiplayer-locally/SKILL.md) with an observer in
+  the same instance. Have them rejoin, then repeat the action once and check for a missed or doubled response.
+  With one client, sharing is untested.
 - Frame rate is measured on the headset with OVR Metrics Tool ([measure-performance](../measure-performance/SKILL.md));
   comfort and how it feels still take a person in a headset, against the comfort pass in
   [design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md).

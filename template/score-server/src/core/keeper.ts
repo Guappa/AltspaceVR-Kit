@@ -1,6 +1,8 @@
 import { type AccessLists, accessProblem } from "./access.ts";
 import { accessRoutes } from "./accessRoutes.ts";
 import type { AccessStore } from "./accessStore.ts";
+import { backupRoutes } from "./backupRoutes.ts";
+import type { BackupStore } from "./backupStore.ts";
 import { placeOnBoard, rankOf, shownRows } from "./board.ts";
 import { identify } from "./claims.ts";
 import { dealRoutes } from "./dealRoutes.ts";
@@ -25,7 +27,7 @@ import {
 import { type Answer, definedAs, type Identify, type Route } from "./route.ts";
 import { countedBefore, countRun, emptyRecord, type GameDefinition, gamesProblem, rankedScore, startedRun } from "./runs.ts";
 import { saveBoards } from "./saveBoards.ts";
-import { refusedSave, type SaveDefinitions, savedBoardShown, savesProblem } from "./saves.ts";
+import { checkedSave, type SaveDefinitions, savedBoardShown, savesProblem } from "./saves.ts";
 import type { ScoreStore } from "./store.ts";
 
 export interface KeeperSetup {
@@ -46,6 +48,9 @@ export interface KeeperSetup {
   access?: AccessLists;
   accessStore: AccessStore;
   accessAdminSecret?: string;
+  // copies of every table for the creator's backups, and the secret that opens them
+  backups: BackupStore;
+  backupSecret?: string;
   nonces: NonceBook;
   verifySignature(token: string): Promise<unknown>;
   // how fast one player is served on every route that takes a token, whatever addresses they send from
@@ -169,10 +174,12 @@ function routes(setup: KeeperSetup): Record<string, Route> {
       const held = store.loadSave(identity.player, request.slot);
       if (held === null && store.slotCount(identity.player) >= MOST_SAVE_SLOTS) return refuse("too-many-slots");
       const savedAt = now();
-      const refused = refusedSave(setup.saves, request.slot, held, request.data, savedAt);
-      if (refused) return refused;
-      store.keepSave(identity.player, request.slot, request.data, savedAt, request.name);
-      return { savedAt, boards: boardsFromSaves.placed(request.slot, identity.player, request.name, request.data, savedAt) };
+      const checked = checkedSave(setup.saves, request.slot, held, request.data, savedAt);
+      if (isRefused(checked)) return checked;
+      // a page can save before it knows its player's name
+      const name = request.name || store.savedName(identity.player);
+      store.keepSave(identity.player, request.slot, request.data, savedAt, name, checked.spare);
+      return { savedAt, boards: boardsFromSaves.placed(request.slot, identity.player, name, request.data, savedAt) };
     },
     // no token and no nonce: a cached list anyone may read, so a read writes nothing and reads storage only when stale
     "/save-board": async (body) => {
@@ -187,6 +194,7 @@ function routes(setup: KeeperSetup): Record<string, Route> {
     ...ledgerRoutes({ rules: setup.ledger, store: setup.ledgerStore, randomBelow, newId, now }, who),
     ...dealRoutes({ deals: setup.deals, store: setup.dealStore, randomBelow, newId, now }, who),
     ...accessRoutes({ lists: setup.access ?? {}, store: setup.accessStore, adminSecret: setup.accessAdminSecret, now }, who),
+    ...backupRoutes({ backups: setup.backups, store, secret: setup.backupSecret, now }),
   };
 }
 

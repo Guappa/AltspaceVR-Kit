@@ -3,8 +3,8 @@ name: build-game-props-and-effects
 description: "Use when a game needs aimed props, things players build during play, a transition for every visible change of state (Animator states, particle effects ending, tints), shots and hit effects, or pools of enemies and particles and what they cost. Asked as: a blaster or bow that shoots, hit effects, waves of enemies."
 metadata:
   category: "interaction"
-  sdk-checked: "4.0.47"
-  sdk-checked-on: "2026-12-19"
+  sdk-checked: "4.0.50"
+  sdk-checked-on: "2026-12-25"
 ---
 
 # Build game props and effects
@@ -110,9 +110,10 @@ metadata:
   judge the line in edit-mode renders. A mount that turns all the way round has its joint's turn axis Free.
 - Lightning is a zigzag of unit length along +Z, which the page places at the caster, turns to the target and stretches
   by the distance; the zigzag's sway is in metres across, so it stays jagged at any reach.
-- Particles are small solid palette meshes (a chip, a puff, a splinter), never soft transparent sprites: they match the
-  faceted look and cost no overdraw on Quest. Size them in metres from a 1 m mesh, shrink them to nothing over their
-  life instead of fading, and aim a burst's cone (it looks along +Z) up from the ground.
+- In a low-poly world particles are small solid palette meshes (a chip, a puff, a splinter): they match the faceted look
+  and cost no overdraw on Quest. Another style may need soft sprites; keep them few and small on screen, and measure
+  their overdraw on a Quest. Size the solid ones in metres from a 1 m mesh, shrink them to nothing over their life
+  instead of fading, and aim a burst's cone (it looks along +Z) up from the ground.
 - Thousands of particles, collisions against depth or trails are a VFX Graph effect, in worlds only, driven from a
   script graph (Play, Stop, SendEvent, exposed properties set from the graph, never Property Binders, which the world
   check refuses). It runs on PC and Quest 3, so a world that also targets Quest 2 keeps a Particle System for it behind
@@ -134,7 +135,8 @@ metadata:
   linearly with the GameObject count, inactive empties costing as much as active objects, particle systems more than
   mesh renderers, and fewer roots activating faster
   ([Avoiding hitches when loading scenes](https://developers.meta.com/horizon/blog/avoiding-hitches-when-loading-scenes-in-unity/)).
-  Size pools to the staged worst case, not past it, and keep one copy of a model per pooled body.
+  Size pools to the staged worst case, not past it, and keep one copy of a model per pooled body, its shadow card a
+  child of it ([light-a-world](../light-a-world/SKILL.md), Who receives what).
 - Pooled enemies, shots and corpses get no colliders
   ([optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md)).
 - Keyframes: scale curves cost more than position and rotation; a constant curve equal to the scene's value doesn't write.

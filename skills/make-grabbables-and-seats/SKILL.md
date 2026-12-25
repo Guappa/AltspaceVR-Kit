@@ -3,8 +3,8 @@ name: make-grabbables-and-seats
 description: "Use when adding objects players pick up and throw, a wall that stops thrown objects but not avatars, grabbables locked or assigned to one player with grab, release and respawn, seats they sit in (a seat pose forced on everyone over the player's own sitting pose), or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph, a steering wheel the rider grabs and turns, and the page rider lock and controls. Also a mount that rises every step, hidden Animators spamming warnings, and vehicles sliding on low-grip surfaces. Asked as: a horse to ride, custom buttons to steer a cart, steer with a wheel."
 metadata:
   category: "interaction"
-  sdk-checked: "4.0.47"
-  sdk-checked-on: "2026-12-21"
+  sdk-checked: "4.0.50"
+  sdk-checked-on: "2026-12-25"
 ---
 
 # Make grabbables and seats
@@ -13,6 +13,10 @@ metadata:
 
 - Anything a player can grab also takes a distance pull (distance grab, `EnableForceGrab`, is on by default, but a `BS.BSSettings` built in a page script starts with it false, so set it there; settings saved on altvr.app override both, and each player can turn it off in Controls): players expect to pull an object to their hand from afar almost
   everywhere. Switch it off only for one object with a reason (a mounted weapon that must stay on its mount). A distance grab changes a synced object's owner the way a hand grab does (`takeOwnershipOnGrab` is on by default). If a first pull from a player who never held the object fails, make that player the owner as the interaction starts.
+- A held synced object passes to another player who closes a hand on it (`takeFromHand`, on by default with
+  `takeOwnershipOnGrab`; a distance pull doesn't take it), so players hand things over. Turn it off for something that
+  must stay with its holder (a ball being carried in a game); a script can change it at any time
+  ([synced objects](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md#synced-objects)).
 - Physics hands collide with the Grabbable layer and get stuck between and under solid colliders. Grabbables packed close
   together (chess pieces) get trigger colliders: the app's grab scan and the desktop grab ray both include triggers. A body
   with only trigger colliders needs its centre of mass and inertia set by hand.
@@ -115,6 +119,11 @@ takes them out of the wall's collisions ([layers](https://github.com/SideQuestVR
 The SDK's Seat prefab; see [place-furniture-and-props](../place-furniture-and-props/SKILL.md) for placement. Sitting does not always report a teleport, so a seat's
 click counts as sitting and with Use Exit Position on, the teleport to its exit as standing up.
 
+- If the Builder finds nothing to click, check how the rider boards. For click-to-sit, trace the
+  [pointer hit](../test-in-play-mode/SKILL.md). For scripted boarding, test the actual control and its assigned
+  seat instead of adding a second way in. A click is a request, not proof of sitting.
+- Check the intended seat's occupant, the rider's pose and view, then stand and check that the seat is free
+  and the rider's feet land clear. Board another seat and verify only that one is held.
 - When making a seat, ask the creator whether it should have a custom pose for everyone or let each player sit in their
   own saved pose. A custom pose is authored on the seat (posed in the Scene, a preset or a looping seated animation)
   and forced over the player's own with **Personal Pose** set to **Use Seat Pose**
@@ -144,15 +153,33 @@ wobbles, and pays a bridge round trip for every force.
 - The seat is the SDK's, a child of the body, so the rider becomes the body's owner and their own physics drives it.
   Give the seat no click collider of its own: clicking it would seat a player the lock never granted, so the drive
   graph sits and stands the rider instead. The SDK's build checklist then warns that the seat has nothing to click;
-  for a mount seat that is expected, so leave it. Turn Unseat On Move and Unseat On Jump off (the stick and the jump button
-  are the controls now), put the exit point beside the mount clear of its colliders, and keep the view upright unless
+  for a mount seat that is expected, so leave it. Turn Unseat On Move off (the stick steers now), leave Unseat On Jump
+  as Ways off (below) says, put the exit point beside the mount clear of its colliders, and keep the view upright unless
   the mount banks ([seats](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/seats.md)).
 - A click target is a child collider on the clickable layer; the page hears its `click` and calls `mounts.ride(i)`.
 - A home marker is an empty object where the mount lives. The graph reads it, so moving the stable moves the home with
   no page change.
 - Snap to the ground once at placement: start the downward ray inside the feet and ignore the mount's own colliders.
-  Repeating a snap whose ray hits the mount itself lifts it every step.
+  Repeating a snap whose ray hits the mount itself lifts it every step. Its ground shadow keeps the wheels and gaps of its outline
+  ([light-a-world](../light-a-world/SKILL.md), Who receives what).
 - The visual child carries the Animator: a `Speed` float through a blend tree from standing to walking to running.
+
+### Ways off
+
+- Jumping is the seat's own way off, on every device, and players expect it: leave Unseat On Jump on, and don't rebuild
+  it in a graph. Turn it off only when the jump button does something on the vehicle itself (a horse that leaps, a
+  boost) ([seats](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/seats.md), Sitting down and getting off).
+- The kit's schemes bind `jump`, and `wireMounts` then blocks the app's own jump on the right A, so the seat never
+  hears it in a headset, while Space on desktop still gets the rider off. A vehicle that doesn't use jump clears the
+  binding, as The page below does.
+- With Unseat On Jump off, give riders another way off, in this order:
+  1. An exit button they can see and reach from the seat, with a pointer or either hand. Its click calls
+     `mounts.dismount()`; a seat `wireMounts` doesn't run, such as a passenger's, calls its own `Stand()`.
+  2. Teleporting, as a second way: the player's own teleport takes them off the seat, on desktop and in a headset. It
+     can't be the only one, as it needs teleporting allowed in the world and somewhere in reach to land. The schemes
+     hold B on both hands for `exit`, which blocks the app's teleport on the right one, so bind `exit` to the left hand
+     alone (`{ button: "SECONDARY", hand: "LEFT" }`) and have the graph read the same
+     ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), Input Blocking).
 
 ### The drive graph
 
@@ -213,7 +240,7 @@ with the Builder's checklist on
 - On low-grip surfaces, reuse the player's underfoot test, grip value and glide-sound unit
   ([configure-world-settings](../configure-world-settings/SKILL.md), Surfaces players cross), with the vehicle's own
   braking scale; keep the response in the drive graph.
-- Jump: on `jump` turning 1, a short ray down checks the ground and a cooldown stops a second jump in the air; then one
+- Jump, on a mount that jumps (its seat's Unseat On Jump off): on `jump` turning 1, a short ray down checks the ground and a cooldown stops a second jump in the air; then one
   upward velocity change (AddForce, VelocityChange). Never write the whole velocity, which throws away the speed the
   body had ([physics](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/physics.md)).
 - Riderless and owned: brake the horizontal velocity to nothing, so a mount whose rider's app closed doesn't coast on
@@ -242,13 +269,15 @@ with the Builder's checklist on
 ### The page
 
 ```ts
-import { wireMounts } from "altspacevr-kit/features";
+import { CONTROL_SCHEMES, rebindControls, wireMounts } from "altspacevr-kit/features";
 import { findObjects } from "altspacevr-kit/sdk";
 
 const graphs = ["Mount1", "Mount2"];
 const bodies = await findObjects(scene, graphs, "a mount's body, where its graph says the rider left");
+// jump stays the seat's own way off; a mount that jumps passes "steer" itself
+const scheme = rebindControls(CONTROL_SCHEMES.steer, { buttons: { jump: [] }, keyButtons: { jump: [] } });
 const mounts = await wireMounts(scene, store, room, {
-  path: "game.mounts", tag: "game-mounts", graphs, bodies, scheme: "steer",
+  path: "game.mounts", tag: "game-mounts", graphs, bodies, scheme,
 });
 mountTargets.forEach((target, mount) => target.On("click", () => mounts.ride(mount)));
 offButton.On("click", () => mounts.dismount());
@@ -280,16 +309,16 @@ const { rider, riderName, mine, asking } = mounts.view(mountShown);
 - `mounts.steer(intents)` is the channel for a control the world builds (a lever the rider holds): the graph takes its
   intents beside its own controller read, as above. A wheel holds only the turn (`mounts.holdTurn`, below).
 - While riding, the page blocks the app's own use of the controls the rider's scheme takes over: the move stick, the
-  right A (jump) and B (teleport), the right stick for `twin-stick`, and a stick click a rebinding uses (the left one
+  right A (jump, unless the scheme leaves it unbound) and B (teleport), the right stick for `twin-stick`, and a stick click a rebinding uses (the left one
   runs, the right one recentres a seated player). The graph reads the controller, but the app still acts on it: an
-  unblocked stick walks, A jumps and B teleports the rider off the seat. A block stops only the app's use, and the
+  unblocked stick walks, and A or B jumps or teleports the rider off the seat. A block stops only the app's use, and the
   controller events still arrive. A trigger the scheme reads (the `throttle` scheme's left) stays unblocked: blocked,
   it stopped reaching the ride in the app. Getting off lifts them, and so does the page's next load. An app lacking a
   block gets the rest and one warning; `blockWhileRiding: false` turns them off
   ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), Input
   Blocking & Controller Events).
-- Schemes: `steer` (the default: one stick drives and turns, the arrow keys on desktop), `twin-stick` (one stick
-  moves, the other turns) and `throttle` (the left trigger drives, the right one acts). Change a binding with
+- Schemes: `steer` (the default: one stick drives and turns, W and S drive and A and D turn on desktop), `twin-stick`
+  (one stick moves, the other turns; W, A, S and D move, J and L turn) and `throttle` (the left trigger drives, the right one acts). Change a binding with
   `rebindControls`, by the names on the SDK's enums page
   ([enums](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/enums.md)), and build the graph's reads to
   match. Bind what every rider needs to buttons every device sends (the hands' grab and trigger actions): a gamepad, a
@@ -300,9 +329,14 @@ const { rider, riderName, mine, asking } = mounts.view(mountShown);
   ([testing in Play mode](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md),
   Moving around and Clicking, grabbing and typing), and off M, which mutes: a key the app also acts on walks, jumps,
   crouches or grabs as it steers. The kit holds that list once (`APP_DESKTOP_KEYS`), and `wireMounts` refuses a
-  scheme that binds one, naming the key, the app's use and the intent; pick another (an arrow key, I J K L, F,
-  Return, Backspace). A graph reading `TRIGGER_ACTION` for `action` also hears the app's trigger keys on desktop (1
-  and 3), so those keys act as well as doing the app's trigger.
+  scheme that binds one, naming the key, the app's use and the intent; pick another (I J K L, F, Return, Backspace).
+  W, A, S and D are the exception and the standard for driving on desktop, never the arrow keys: blocking the left
+  stick while riding also stops walking on desktop, so the walk keys are free to steer with
+  ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), Input
+  Blocking). A graph reading `TRIGGER_ACTION` for `action` also hears the app's trigger keys on desktop (1
+  and 3), so those keys act as well as doing the app's trigger. A 2D player holding something also sends `TRIGGER` and
+  `GRIP`, and the click that pulls the trigger arrives as a `key-press` (`Mouse0`) too: act on one of them
+  ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), Which device sends what).
 
 ### Steering wheel
 
@@ -358,9 +392,8 @@ const wheels = wireSteeringWheels({ mounts, wheels: [{ mount: 0, wheel: cartWhee
 
 ### Comfort and access
 
-- There is always a way off on every device: the exit buttons the graph reads (B or Y), Backspace on desktop, and a
-  button the world shows.
-  With unseating turned off, the app no longer offers one.
+- There is always a way off on every device: jumping, or what replaces it (Ways off, above), beside the exit buttons
+  the graph reads (B or Y) and Backspace on desktop.
 - A mount is a ride, so the ride rules apply: steady speeds, eased changes, a level view, never a jump in one step
   ([design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md),
   [make-doors-and-lifts](../make-doors-and-lifts/SKILL.md)). A little of the seat's view smoothing softens sharp turns
@@ -373,6 +406,8 @@ const wheels = wireSteeringWheels({ mounts, wheels: [{ mount: 0, wheel: cartWhee
   and with the headset's controllers. For the editor's limits and a playground for tuning player movement, see
   [testing in Play mode](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md),
   [test-in-play-mode](../test-in-play-mode/SKILL.md), [test-in-the-app](../test-in-the-app/SKILL.md).
+- Get off every way the vehicle offers, on desktop and in a headset, moving and standing still: the rider lands at the
+  exit point, their own controls work again and the mount is free for the next.
 - With two players ([test-multiplayer-locally](../test-multiplayer-locally/SKILL.md)): both click one mount at once,
   the rider leaves mid-ride, a third joins while it moves, and the mount goes home only after the idle time.
 

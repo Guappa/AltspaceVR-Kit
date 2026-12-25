@@ -118,7 +118,7 @@ it("shortens long numbers before the type gets small, and keeps them in full whi
   assert.deepEqual(fitPageText("99999 gold coins", style, measure), { text: "99999 gold coins", size: 25 });
   assert.deepEqual(fitPageText("999999 gold 102400 coins", style, measure), { text: "1.00M gold 102k coins", size: 19 });
   assert.equal(compactNumbers("12500 and 1250000 but 9999"), "12.5k and 1.25M but 9999");
-  assert.equal(compactNumbers("999999 and 1250000000 and 4000000000000000000000000000000000000"), "1.00M and 1.25B and 4.00e36");
+  assert.equal(compactNumbers("999999 and 1250000000 and 4000000000000000000000000000000000000"), "1.00M and 1.25B and 4.00UDc");
 });
 
 it("spells a big number out while its row fits, then falls back to short names, then scientific notation", () => {

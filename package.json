@@ -1,6 +1,6 @@
 {
   "name": "altspacevr-kit",
-  "version": "0.71.0",
+  "version": "0.76.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -106,9 +106,9 @@
     "@types/node": "^26.6.12",
     "esbuild": "0.28.2",
     "jose": "^6.3.1",
-    "jscpd": "^5.4.2",
-    "knip": "^6.55.0",
-    "typescript": "^7.0.2",
+    "jscpd": "^5.4.4",
+    "knip": "^6.57.0",
+    "typescript": "^7.1.2",
     "yaml": "^2.9.1"
   },
   "bin": {

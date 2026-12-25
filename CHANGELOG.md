@@ -6,21 +6,140 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+A world with a score server updates both: redeploy the server first, then publish the page. The page alone fixes
+everything but the refused saves and the blanked names. Its README's new Update a server that has saves has the steps.
+
 ### Added
 
+- `scoreServer` takes `latestSave(slot)`, which returns what the page holds for a slot now. With it a failed save goes
+  again by itself, after 30 seconds and then less often, up to every 5 minutes. Give it when a page may save nothing
+  more after a failure.
+- Score server: backups and restores, closed until `npm run set-backup-secret` gives the server a secret of its own.
+  `npm run backup` copies every table to a file, `npm run deploy` takes one first, `npm run restore` puts one player's
+  saves or everyone's back, and `npm run check-backup` runs a backup's saves through a new build's rules. A server
+  already live needs one deploy of this version first.
+- `generate-images`: a skill for making pictures (card and header images, logos, posters, textures) with whichever image
+  tool the creator has, such as Codex, Antigravity, Grok Build or an image API. It covers what a run costs, prompts with
+  reference screenshots, transparent backgrounds and checking the result.
+
+### Fixed
+
+- A request or role token that never answers no longer holds back every later save for the rest of the visit: each
+  gives up after 30 seconds.
+- Saves made while the server was silent go up as one, the newest, when it answers again. They used to go up one after
+  another, so a server that checks saves refused them and every later one of the visit.
+- A save is no longer dropped when the app has no role token yet or the server's settings are briefly wrong; it waits
+  for the page's next save. A run's submission is tried twice more when the server can't be reached.
+- A page whose `loadSave` failed no longer saves its blank start over the player's stored progress: the slot takes no
+  saves until it has loaded, a save made before the first `loadSave` is dropped, and the player is told. A page has to
+  ask again after a failed load.
+- An error in the page's `onSaved` no longer loses the other slots saved with it.
+- Score server: `boundedGain` no longer refuses honest saves for the rest of a visit after one that travelled slowly.
+  Time a field didn't use carries over, up to a minute, and each field starts with that minute once. It also starts a
+  field added to an existing slot at its `allowance`.
+- Score server: a save sent before the page knows its player's name keeps the name the boards had.
+- `savedChoices` keeps a choice of a field that has no default instead of dropping it on the next visit.
+- The score server's guide says to give each world its own Worker name, since two worlds under one name share their
+  saves, what never to change once players have saves, how to update a live server, how often to save on a free plan
+  and how to copy a running server's database.
+
+### Changed
+
+- **Breaking:** the skill `build-a-low-poly-landscape` is now `build-a-landscape`; run `npx --no altspacevr-kit-skills`
+  after moving the pin, and update any link to the old name in a world's own docs.
+- Landscape guidance picks the world's style first instead of assuming low-poly, keeps the low-poly method as one
+  option, and says plainly that the kit has no proven method for realistic landscapes yet. Foliage, surface and particle
+  advice in the other skills names the style it suits.
+- Vehicle guidance keeps the seat's own jump exit on and turns it off only when jump does something on the vehicle; then
+  it asks for an exit button riders can see, with teleporting as a second way off. A vehicle that doesn't use jump leaves
+  `jump` unbound in its control scheme, or headset riders can't jump off.
+
+## [0.76.0] - 2026-12-25
+
+### Fixed
+
+- Two pages no longer go on hosting the same room for good after the host's connection hangs for about 9 seconds or
+  more. The page that was cut off follows the host the room chose meanwhile, about 6 seconds after it hears it, and
+  shows that host's game; what it did while cut off is lost. A page that took the role hands it back after 12 seconds
+  to a host that never gives way, such as one on an older kit. Two pages that are both on an older kit stay split.
+- `sharedStateAvailable` asks again for up to 20 seconds while a page is still joining, instead of leaving it running
+  its own game beside the room's for the whole visit after one failed read.
+
+### Added
+
+- `Store.catchUp()` hands every watcher the room's current value again. A hand-written stand-in for `Store` needs it.
+- The skills follow SDK 4.0.50: making players tiny or giant, taking avatars along in a black-and-white look, walk
+  styles in place of an avatar's own walk clips, and the Builder's Mesh memory warning. `SetPlayerScale`,
+  `SetPlayerHeight` and `SetAvatarSaturation` are declared for page scripts.
+
+## [0.75.0] - 2026-12-25
+
+### Fixed
+
+- `bindSceneExport` looks again while an exported object is absent from the page's object table, for up to a minute,
+  instead of reading the table once and naming every object it hasn't seen yet missing for the rest of the visit.
+
+### Added
+
+- An `askBeforeBake` switch lets agents bake without asking first, set per world or for every world on a computer in
+  `~/.altspacevr-kit.json`, which now holds any switch; a world's own setting wins. The bake guards stay on either way.
+
+### Changed
+
+- Lighting guidance builds every soft shadow card from its piece's own outline, sharing the work with live shadows
+  where they draw, and the skills that build moving or resting pieces point to it.
+- Page script guidance chains scene updates so one failed update can't stop the rest, and saves wait out the gap
+  between the page's clock and the server's before sending, and compare a device copy with the server's save by
+  content rather than stored text.
+
+## [0.74.0] - 2026-12-24
+
+### Breaking
+
+- Every control scheme drives on W, A, S and D on desktop instead of the arrow keys (`twin-stick` turns on J and L),
+  and `appKeyBindings` and `createIntentMapper` take whether the left stick is blocked, which frees the walk keys.
+  `watchControls` refuses a scheme on W, A, S or D unless given `leftStickBlocked: true`. Migration: a world that
+  watches controls itself while blocking the left stick passes `leftStickBlocked: true`; one that rebinds to the
+  arrow keys moves those bindings to W, A, S and D.
+
+## [0.73.0] - 2026-12-22
+
+### Added
+
+- `versionStatus(...).playsOn()` says whether a page still plays beside a newer build, so an update notice offers to
+  keep playing only for a compatible one and only a rejoin after a compatibility break; the page-package guide names
+  when to raise `compatibility`.
+- `buildPage` writes the SDK version the world's package lock resolved under the kit's credit in `script.js`, and
+  leaves the line out when the lock doesn't name one.
+
+## [0.72.0] - 2026-12-22
+
+### Added
+
+- The skills follow SDK 4.0.48: Gaussian splats as `.rigs` files through BSSplat, from the bundle or streamed from an
+  address, handing a held object to another player's hand (`takeFromHand`), and the trigger and grip a 2D player sends
+  while holding something. `BS.Splat` and a synced object's `takeFromHand` are declared for page scripts.
+- `formatBigNumber` names every scale up to the 999th -illion (10^3000): the dictionary names through vigintillion,
+  Conway and Wechsler's names past it (centillion at 10^303), and short suffixes such as `UDc`, `Vg` and `Ce`.
+- Trace a Visual Scripting event from the button to the object it changes, and check the graph's ports before rewiring.
+- Check a custom avatar before upload and narrow down why a variant looks different to another player.
 - `BS.Scene` declares `OpenGroup`, `OpenWorld` and `OpenEvent`, and the page-script skill opens the app's own group, world or event page from a player's press.
 - Two shaders in the Unity package, Deep Box Panel and Deep Box Object, make a flat panel show a deep box with real objects moving inside; the windows skill says when to use them, when the SDK's own portal, Stereo or Parallax fits better, and how to set them up. Not yet measured on a headset.
 
 ### Changed
 
+- The SDK and bridge guides check which project and package copy are in use. Testing guides separate what worked in the Editor, the build and each player's app.
+- Sound guidance sets comfortable starting volumes for ambience, music, effects and voice lines, adjusted by each clip's loudness, and offers an optional sound panel where each player sets their own levels; the pre-release gate checks the volumes.
 - The seats guidance names how a seat forces its own pose on everyone over a player's saved pose, and an ask finds it.
 - A radial world button with its own icon is a World Option placed in the scene, its press sent on to the page's code.
 - Lighting guidance covers reflection probes in depth: a baked box probe in the centre of each room with its box on the walls, floor and ceiling, resolution and capture settings by room, and outdoor probes with or without box projection.
 - Grabbables guidance covers a wall that stops objects but lets players through, by taking the body and hand layers out of its collisions from a world graph.
 - An inventory item's shake is detected on the owner's copy whenever anyone holds it, so another holder's shake is shared with the room; remote shakes take a lower threshold, and another holder's button presses stay invisible to the owner's copy.
+- Inventory objects learned from bubbles, lens orbs, a mirror ball and a cage: looks that hold at Safe (matcaps carried by a custom shader, reflections, seams, worlds without probes), glass that warps the view on PC and Quest, hollow shells from convex tiles, a slow floaty bounce by graph, and what grabs and ownership rule out.
 
 ### Fixed
 
+- The skill sync check names missing or changed supporting files, rules and skill indexes without rewriting them.
 - A world that saves to its score server more often than every two seconds uploads its players' progress at least every ten seconds, so a player who leaves loses no more than that.
 - A save that fails slowly no longer replaces a newer save of the same slot on the score server.
 - Two pages on different builds that both host after a failed live check end on one host, the live build's, once the older page reads the live build again.

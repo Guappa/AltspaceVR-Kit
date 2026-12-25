@@ -3,6 +3,10 @@
     { "ask": "a YouTube player everyone watches together" },
     { "ask": "karaoke night with a playlist players vote on" }
   ],
+  "author-creator-graphs": [
+    { "ask": "my Visual Scripting button affects the wrong object" },
+    { "ask": "a port is missing from a graph node" }
+  ],
   "build-a-board-game": [
     { "ask": "a chess table", "feature": "wireTables" },
     { "ask": "a card game where the server deals hidden hands", "feature": "serverDeals" },
@@ -15,8 +19,9 @@
     { "ask": "my world is several kilometres across" },
     { "ask": "drop in a ready-made jukebox without writing script" }
   ],
-  "build-a-low-poly-landscape": [
+  "build-a-landscape": [
     { "ask": "an outdoor landscape with hills and mesas" },
+    { "ask": "a realistic landscape with trees and rocks" },
     { "ask": "the horizon looks cut off" }
   ],
   "build-a-snippet": [
@@ -41,16 +46,24 @@
     { "ask": "particles when my inventory item hits something" },
     { "ask": "an item players keep in their inventory" },
     { "ask": "two inventory objects that find each other" },
-    { "ask": "a snow globe that snows when shaken" }
+    { "ask": "a snow globe that snows when shaken" },
+    { "ask": "a hamster ball players walk inside" },
+    { "ask": "a bubble with a slow floaty bounce" },
+    { "ask": "my item turns white or faint at Safe" }
   ],
   "capture-photos-and-recordings": [
     { "ask": "a photo booth" },
     { "ask": "a wall that shows players' photos" }
   ],
+  "check-custom-avatars": [
+    { "ask": "the Avatars tab is missing in Builder" },
+    { "ask": "another player can't see my custom avatar" }
+  ],
   "configure-world-settings": [
     { "ask": "change how high players jump and how fast they walk" },
     { "ask": "stop players cheating by changing values" },
-    { "ask": "players slide on ice" }
+    { "ask": "players slide on ice" },
+    { "ask": "make players tiny or giant" }
   ],
   "cull-what-cannot-be-seen": [
     { "ask": "don't draw rooms the player can't see" },
@@ -79,6 +92,12 @@
     { "ask": "my generator overwrote my change" },
     { "ask": "the generator undid my edit" },
     { "ask": "stop the generator replacing hand edits" }
+  ],
+  "generate-images": [
+    { "ask": "generate an image with Codex or Antigravity" },
+    { "ask": "make the card and header images for my world" },
+    { "ask": "a thumbnail picture for my world" },
+    { "ask": "a logo with a transparent background" }
   ],
   "generate-models": [
     { "ask": "generate a 3D model from a picture" },
@@ -117,6 +136,7 @@
     { "ask": "a horse players can ride", "feature": "wireMounts" },
     { "ask": "custom buttons to steer a cart", "feature": "rebindControls" },
     { "ask": "a rider stuck after jumping off a horse", "feature": "wireMounts" },
+    { "ask": "players can't get out of a cart or its seat by jumping", "feature": "rebindControls" },
     { "ask": "steer a cart with a wheel", "feature": "wireSteeringWheels" },
     { "ask": "grab the wheel to drive", "feature": "wireSteeringWheels" },
     { "ask": "only the player who spawned a horse may ride it", "feature": "wireMounts" },
@@ -131,6 +151,8 @@
     { "ask": "an audio visualiser with bars" },
     { "ask": "add footstep and door sounds" },
     { "ask": "the background music is too loud" },
+    { "ask": "set comfortable volumes for ambience and effects" },
+    { "ask": "a sound settings panel to turn sounds up or down" },
     { "ask": "players hear different random sounds for the same event" },
     { "ask": "a music player with a shuffled playlist and crossfades", "feature": "musicPlayer" },
     { "ask": "mute named sound groups for everyone", "feature": "wireSoundGroups" },

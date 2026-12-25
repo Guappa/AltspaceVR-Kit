@@ -1,6 +1,19 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { advance, closeRooms, crash, elapsed, join, Network, PATHS, runAs, SNAPSHOT_TAG } from "./support/fakeRoom.ts";
+import {
+  advance,
+  closeRooms,
+  crash,
+  elapsed,
+  hang,
+  hostsSeen,
+  join,
+  linesSince,
+  Network,
+  PATHS,
+  runAs,
+  SNAPSHOT_TAG,
+} from "./support/fakeRoom.ts";
 
 const BUILD = { id: "first", builtAt: 1, compatibility: 1, version: "1.0.0" };
 
@@ -55,6 +68,71 @@ describe("two builds that both host after the live check failed", () => {
     await advance(120_000);
     assert.deepEqual([older.game.host, latest.game.host], [latest.uid, latest.uid]);
     assert.equal(network.valueAt(PATHS.host), latest.uid);
+  });
+});
+
+describe("a connection that hangs through a takeover", () => {
+  const pageBeats = (page: Awaited<ReturnType<typeof join>>) =>
+    runAs(page, () => page.link.beat({ id: "break", elapsedSeconds: 1 }));
+
+  it("ends on the one host everyone else followed, with the cut-off page showing that host's game", async () => {
+    const { network, host, guest } = await hostedRoom();
+    const watcher = await join(network, { uid: "watcher", name: "Watcher" }, BUILD);
+    await advance(6000);
+    hang(host, 12_000);
+    await untilHosting(guest);
+    await runAs(watcher, () => watcher.requests.send({ slot: "a1", level: 1 }));
+    await runAs(host, () => host.requests.send({ slot: "b1", level: 1 }));
+    await runAs(host, () => host.requests.send({ slot: "b1", level: 2 }));
+    await advance(6000);
+    assert.equal(host.game.isHost() && guest.game.isHost(), true, "each page runs the room while the connection hangs");
+    await advance(16_000);
+    assert.deepEqual(hostsSeen(network), [guest.uid, guest.uid, guest.uid]);
+    assert.equal(network.valueAt(PATHS.host), guest.uid);
+    assert.equal(guest.board.slots.a1, 1, "a press served by the new host stands");
+    assert.deepEqual([host.board.coins, watcher.board.coins, network.valueAt(PATHS.coins)], Array(3).fill(guest.board.coins));
+    assert.equal(linesSince(0, "have both been running the game").length, 1);
+  });
+
+  for (const seconds of [4, 8, 16, 45])
+    it(`leaves one host after a ${seconds} s hang of the host, then of its successor`, async () => {
+      const { network, host, guest } = await hostedRoom();
+      await join(network, { uid: "watcher", name: "Watcher" }, BUILD);
+      await advance(6000);
+      for (const page of [host, guest]) {
+        hang(page, seconds * 1000);
+        await advance(seconds * 1000 + 25_000);
+        const hosts = new Set(hostsSeen(network));
+        assert.equal(hosts.size, 1, `hosts ${[...hosts]}`);
+        assert.ok(hosts.has(network.valueAt(PATHS.host) as string));
+      }
+    });
+
+  it("hands the game back to the host it replaced when that page never gives way", async () => {
+    const { network, host, guest } = await hostedRoom();
+    network.delays = ({ to }) => (to === guest ? 20_000 : 0);
+    network.stateDelays = (page, path) =>
+      page === guest && path === PATHS.host && network.valueAt(path) === host.uid ? 20_000 : 0;
+    await untilHosting(guest);
+    await advance(7000);
+    network.delays = () => 0;
+    await advance(8000);
+    assert.equal(host.game.isHost() && guest.game.isHost(), true);
+    await advance(20_000);
+    assert.deepEqual(hostsSeen(network), [host.uid, host.uid]);
+    assert.equal(network.valueAt(PATHS.host), host.uid);
+  });
+
+  it("never gives a healthy host's game to a page that only claims it and beats", async () => {
+    const { network, host, guest } = await hostedRoom();
+    for (let second = 0; second < 40; second++) {
+      await runAs(guest, () => guest.scene.SpaceStateSet(PATHS.host, guest.uid));
+      await runAs(guest, () => guest.scene.SpaceStateSet(PATHS.alive, { uid: guest.uid, at: Date.now() }));
+      await pageBeats(guest);
+      await advance(1000);
+      assert.equal(host.game.host, host.uid);
+    }
+    assert.equal(network.valueAt(PATHS.host), host.uid);
   });
 });
 

@@ -5,16 +5,20 @@
       "description": "Use when a world wants a shared YouTube player everyone watches together (videos, a movie night), a playlist players vote on, or a karaoke night: getting Fire-V-Player, the community player many worlds use, and setting it up from its own guide; what trips an agent up with it (placing it by its settings, not its GameObject, one per world, script-tag examples versus the snippet, second screens, a room that keeps its playlist, its log); keeping any YouTube screen playing on Quest (retries, a fallback) and what an always-on browser costs."
     },
     {
+      "name": "author-creator-graphs",
+      "description": "Use when asked to build, debug or profile a Unity Visual Scripting graph: a button affects the wrong object, an event never fires, a node is unresolved or a port is missing. Trace control and values on the right instance."
+    },
+    {
       "name": "build-a-board-game",
       "description": "Use when adding a table or arcade game: a board game such as chess (pieces, rules, turns, shared state), seated players taking turns with a deadline at several tables, each hosted by its own players, hidden hands dealt by a server or sealed by the table's host, or machines players claim and play while everyone watches (deterministic sessions, 2D circle physics, a drop-and-merge template, runs a score server replays). Asked as: a chess or card table, an arcade machine, a match others watch."
     },
     {
-      "name": "build-a-large-world",
-      "description": "Use when a world is bigger than a few hundred metres (a map several kilometres across), or wants a ready-made feature (a video player, a leaderboard, a jukebox) without writing script: the SDK's large-world support and snippets."
+      "name": "build-a-landscape",
+      "description": "Use when making an outdoor world or landscape: picking its style first (low-poly, stylised or realistic), hills and mesas, paths, trees, rocks and scattered props, and the sky, fog, far scenery, far clipping plane and shadows outdoors; mesh ground or Terrain, scatter budgets, impostors and wayfinding (landmarks, paths and light that lead the eye). Also when the horizon looks cut off or empty."
     },
     {
-      "name": "build-a-low-poly-landscape",
-      "description": "Use when making an outdoor world or landscape: big simple faces, mesas, paths and props for detail, and the sky, fog, far scenery, far clipping plane and shadows outdoors; mesh ground or Terrain, scatter budgets, impostors and wayfinding (landmarks, paths and light that lead the eye). Also when the horizon looks cut off or empty."
+      "name": "build-a-large-world",
+      "description": "Use when a world is bigger than a few hundred metres (a map several kilometres across), or wants a ready-made feature (a video player, a leaderboard, a jukebox) without writing script: the SDK's large-world support and snippets."
     },
     {
       "name": "build-a-snippet",
@@ -34,15 +38,19 @@
     },
     {
       "name": "build-inventory-objects",
-      "description": "Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder), shared by every player by default: its versions for each safety level, physics, animation, a sound when it's pressed and particles when it hits something, a toy that reacts when shaken (a snow globe), see-through bodies, light and snow inside a small glass body, and objects that find and read each other (link tags)."
+      "description": "Use when making an item players keep in their inventory, a player inventory object (a prefab built in the SDK's Builder), shared by every player by default: its versions for each safety level, physics, animation, a sound when it's pressed and particles when it hits something, a toy that reacts when shaken (a snow globe), see-through bodies, light and snow inside a small glass body, looks that hold at Safe (an item that turns white, faint or seamed there), glass that warps what is behind it, hollow shells a player stands inside (a hamster ball, a cage), a slow floaty bounce, and objects that find and read each other (link tags)."
     },
     {
       "name": "capture-photos-and-recordings",
       "description": "Use when a world takes photos or recordings of players, offers a photo spot or photo booth, or shows players' photos on a wall, board or gallery (a photo board, a hall of fame): the SDK's photo and recording calls and its Photo Wall."
     },
     {
+      "name": "check-custom-avatars",
+      "description": "Use when checking a wearable custom avatar prefab before upload. Also when the Avatars tab is missing, Builder suggests a pickup collider, gaze or blinking looks wrong, accessories differ between variants, or another player can't see my avatar, hat or effects."
+    },
+    {
       "name": "configure-world-settings",
-      "description": "Use when a world needs settings that live on altvr.app rather than in Unity or the page: zones, player physics (how high players jump, how fast they walk, gravity), ice players slide on, whether scripts may move players, and anti-cheat for signed changes (stop players cheating by changing values)."
+      "description": "Use when a world needs settings that live on altvr.app rather than in Unity or the page: zones, player physics (how high players jump, how fast they walk, gravity), player size (make players tiny or giant), ice players slide on, whether scripts may move players, and anti-cheat for signed changes (stop players cheating by changing values)."
     },
     {
       "name": "cull-what-cannot-be-seen",
@@ -63,6 +71,10 @@
     {
       "name": "generate-geometry",
       "description": "Use when building a world's shell, rooms, stairs or terrain from code, or setting up stair and step colliders players walk (players trip on the stairs or bump their heads on a spiral stair): generated meshes, lightmap UVs on a rebuilt mesh (blade-shaped scratches across it), welded built-in forms, a generated skeleton with props as assets, texture families and trim sheets, and depth offset for printed marks. Also when a generator overwrote a change, undid an edit, or needs to stop replacing hand edits."
+    },
+    {
+      "name": "generate-images",
+      "description": "Use when a creator wants a picture made by an AI image tool: a world's card and header images, a logo or sign, a poster or painting, a texture, concept art, or an edit of a generated picture. Runs whichever tool the creator already has from the command line (Codex, Antigravity, Grok Build, an image API) and covers what each costs, prompts and reference screenshots, transparent backgrounds, adding the name as its own layer, and checking the result. Asked as: generate an image, make a thumbnail for my world, have Codex or Antigravity draw it."
     },
     {
       "name": "generate-models",
@@ -98,7 +110,7 @@
     },
     {
       "name": "make-sounds",
-      "description": "Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas; an equaliser or audio visualiser that moves to the music. Also when players hear different random sounds for the same event."
+      "description": "Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, comfortable volumes for music, ambience and effects (the world is too loud or too quiet), a sound settings panel where each player turns sounds up, down or off, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas; an equaliser or audio visualiser that moves to the music. Also when players hear different random sounds for the same event."
     },
     {
       "name": "measure-performance",
@@ -126,7 +138,7 @@
     },
     {
       "name": "set-up-creation-services",
-      "description": "Use when a creator starts out or a task needs a service the agent can't reach yet: Unity editor control, a Blender MCP server, generated sound (ElevenLabs) or generated 3D models (Tripo). Says what the kit needs from each, where the provider's own setup guide is, and how to check the service answers. Also when the agent can't reach one of them."
+      "description": "Use when a creator starts out or a task needs a service the agent can't reach yet: Unity editor control, a Blender MCP server, generated sound (ElevenLabs), generated 3D models (Tripo) or generated images. Says what the kit needs from each, where the provider's own setup guide is, and how to check the service answers. Also when the agent can't reach one of them."
     },
     {
       "name": "share-state-and-sessions",
@@ -142,7 +154,7 @@
     },
     {
       "name": "stay-current-with-the-sdk",
-      "description": "Use at the start of a working session, before a build, or when the user pastes an SDK changelog: read the SDK docs, check for a newer SDK and, on the creator's yes, bump this world's SDK pin."
+      "description": "Use at the start of a working session, before a build, or when the user pastes an SDK changelog: read the SDK docs, check for a newer SDK and, on the creator's yes, bump this world's SDK pin. Also when finding a component without a bridge, checking which SDK package is installed, comparing sources with the same version or checking registry scopes for a custom install."
     },
     {
       "name": "switch-the-world-look",
@@ -177,6 +189,14 @@
     {
       "ask": "karaoke night with a playlist players vote on",
       "skill": "add-fire-v-player"
+    },
+    {
+      "ask": "my Visual Scripting button affects the wrong object",
+      "skill": "author-creator-graphs"
+    },
+    {
+      "ask": "a port is missing from a graph node",
+      "skill": "author-creator-graphs"
     },
     {
       "ask": "a chess table",
@@ -224,11 +244,15 @@
     },
     {
       "ask": "an outdoor landscape with hills and mesas",
-      "skill": "build-a-low-poly-landscape"
+      "skill": "build-a-landscape"
+    },
+    {
+      "ask": "a realistic landscape with trees and rocks",
+      "skill": "build-a-landscape"
     },
     {
       "ask": "the horizon looks cut off",
-      "skill": "build-a-low-poly-landscape"
+      "skill": "build-a-landscape"
     },
     {
       "ask": "a snippet other creators drop into their own worlds by its slug",
@@ -287,12 +311,32 @@
       "skill": "build-inventory-objects"
     },
     {
+      "ask": "a hamster ball players walk inside",
+      "skill": "build-inventory-objects"
+    },
+    {
+      "ask": "a bubble with a slow floaty bounce",
+      "skill": "build-inventory-objects"
+    },
+    {
+      "ask": "my item turns white or faint at Safe",
+      "skill": "build-inventory-objects"
+    },
+    {
       "ask": "a photo booth",
       "skill": "capture-photos-and-recordings"
     },
     {
       "ask": "a wall that shows players' photos",
       "skill": "capture-photos-and-recordings"
+    },
+    {
+      "ask": "the Avatars tab is missing in Builder",
+      "skill": "check-custom-avatars"
+    },
+    {
+      "ask": "another player can't see my custom avatar",
+      "skill": "check-custom-avatars"
     },
     {
       "ask": "change how high players jump and how fast they walk",
@@ -304,6 +348,10 @@
     },
     {
       "ask": "players slide on ice",
+      "skill": "configure-world-settings"
+    },
+    {
+      "ask": "make players tiny or giant",
       "skill": "configure-world-settings"
     },
     {
@@ -379,6 +427,22 @@
     {
       "ask": "stop the generator replacing hand edits",
       "skill": "generate-geometry"
+    },
+    {
+      "ask": "generate an image with Codex or Antigravity",
+      "skill": "generate-images"
+    },
+    {
+      "ask": "make the card and header images for my world",
+      "skill": "generate-images"
+    },
+    {
+      "ask": "a thumbnail picture for my world",
+      "skill": "generate-images"
+    },
+    {
+      "ask": "a logo with a transparent background",
+      "skill": "generate-images"
     },
     {
       "ask": "generate a 3D model from a picture",
@@ -493,6 +557,12 @@
       "entry": "altspacevr-kit/features"
     },
     {
+      "ask": "players can't get out of a cart or its seat by jumping",
+      "skill": "make-grabbables-and-seats",
+      "feature": "rebindControls",
+      "entry": "altspacevr-kit/features"
+    },
+    {
       "ask": "steer a cart with a wheel",
       "skill": "make-grabbables-and-seats",
       "feature": "wireSteeringWheels",
@@ -542,6 +612,14 @@
     },
     {
       "ask": "the background music is too loud",
+      "skill": "make-sounds"
+    },
+    {
+      "ask": "set comfortable volumes for ambience and effects",
+      "skill": "make-sounds"
+    },
+    {
+      "ask": "a sound settings panel to turn sounds up or down",
       "skill": "make-sounds"
     },
     {

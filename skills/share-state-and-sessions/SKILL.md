@@ -3,8 +3,8 @@ name: share-state-and-sessions
 description: "Use when a world shares more than a simple game: cancellable multiplayer session readiness and stale session records; keys only the owner may write; owner-only admin panels (an admin panel that shows to everyone), room-admin tools and players the owner grants; server-run matches, private instances, world state, XP rewards, saved progress kept through a balance change, a device backup of saves, world files, leaderboards whose views show the same numbers, saves players can't cheat or fake, play credits or coins staked and won, server-dealt secrets, VIP areas, supporters-only content and paying members; a clock every player agrees on, verifying who hosts and takes over when the host leaves, a player press the host decides on, keeping bots out and limiting each player request rate."
 metadata:
   category: "page"
-  sdk-checked: "4.0.47"
-  sdk-checked-on: "2026-12-21"
+  sdk-checked: "4.0.50"
+  sdk-checked-on: "2026-12-25"
 ---
 
 # Share state and sessions
@@ -166,9 +166,11 @@ the results out:
   asks the app for a role token carrying it and sends the token; `submitRun` with a run id made once per run
   (`newRunId`, or `startRun` for a replayed game, which also hands the page the server's seed to play),
   `readBoard` with the player's own place, `loadSave` and a debounced `save` that tells the player when a save didn't
-  keep and sends it again only when the fault may pass (the server unreachable, busy or failing). Saves close together
+  keep and sends it again by itself, unless the server turned its data down. Saves close together
   go up as one within ten seconds, and leaving sends nothing, so call `flushSaves()` right after what a player must not
-  lose (a purchase, a finished level). In SDK Play mode it logs once that there is no token and the game plays on
+  lose (a purchase, a finished level), and otherwise save every few minutes: each save costs the host requests and
+  writes, and a free plan's day runs out for everyone at once. In SDK Play mode it logs once that there is no token and
+  the game plays on
   ([World Roles](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/world-roles.md) says why).
 - The server is the kit's `template/score-server/`, copied from the kit's repository at the pinned tag into the world's
   repo. The world lists its games in `src/games.ts`: bounds per game (most per run, runs a minute, gain a day) and, for
@@ -196,9 +198,20 @@ Saves the server checks, when a world wants it: the page checks what it can, the
   made under the old rules, sends saves the new check refuses, and they lose progress. For a transition period the
   slot's check accepts a save valid under either the current rules or the previous build's, and still refuses
   anything beyond both; keep the previous rules beside the new ones until the old pages are gone, with a test for each.
+- Load before saving. A load can fail while the space is still loading, and a page that plays on from a blank start
+  would save it over the player's progress, so a slot whose load was asked for and hasn't answered takes no saves.
+  Ask again after a few seconds, then less often, until it does, and only then let the player's progress count.
+- Give `scoreServer` a `latestSave(slot)` that returns the current state, so a failed save goes again by itself with
+  fresh data. Never resend an old copy: it arrives dated now, and a checked slot then refuses the saves after it.
+- One account open on two devices: the later save wins, and so does a save the network held back past the page's
+  30-second wait. `onlyGrows` on a count of play the save carries has the server refuse the one that is behind instead
+  of losing the newer progress.
 - A device copy backs the server up: the page keeps the save in device storage every few seconds, and on rejoin, if
   that copy is newer than the server's, sends it through the same server checks before it counts. It only helps on the
-  same device.
+  same device. Compare the copy with the server's save after reading both with the current build's reader, never as
+  stored text: a copy an earlier build wrote never matches a save that has gained fields since, and its unsent play is
+  dropped without a word. Write it at every purchase too, and keep in it the save it grew from and any save still on
+  its way: after a quick rejoin the server may hold either, and a copy that knows only the first is thrown away.
 
 Choosing how a board ranks: pick what fits the world, there is no one shape.
 
@@ -222,19 +235,30 @@ If progress grows while a player is away (optional):
   out what they earned from `now - savedAt`, capped by the world, and saves straight away, so the same absence isn't
   paid twice.
 - The slot's `boundedGain` check refuses a save that gains faster than the world's rate times the server time since the
-  last save (capped). Its allowance is only what a first save may start at, so repeated saves at one moment gain
-  nothing.
+  last save (capped). The server dates a save when it arrives, so a slow one leaves the next with more play than time;
+  the rule carries unused time over, up to a minute, so honest saves fit and repeated ones gain nothing.
+- A rule of the world's own that compares play with time needs the same care: keep unused time in the `spare` its check
+  is handed, and give a boost that ends between two page ticks a few seconds' grace. Where the page checks a save itself
+  and finds it early, it sends a later save with fresher play. Holding the same save back makes the next one look
+  earlier still, and the wait grows for the whole visit.
 
 ```ts
 const MOST_AWAY_MS = 8 * 60 * 60 * 1000;
-const loaded = await scores.loadSave("progress");
-if (loaded.ok) {
+const LOAD_AGAIN_MS = 5_000;
+const MOST_LOAD_AGAIN_MS = 60_000;
+async function join(waitMs = LOAD_AGAIN_MS): Promise<void> {
+  const loaded = await scores.loadSave("progress");
+  if (!loaded.ok) {
+    if (loaded.reason !== "play-mode") setTimeout(() => void join(Math.min(2 * waitMs, MOST_LOAD_AGAIN_MS)), waitMs);
+    return;
+  }
   const { data, savedAt, now } = loaded.value;
   const awayMs = savedAt === null ? 0 : Math.min(now - savedAt, MOST_AWAY_MS);
   progress.restore(data);
   progress.grow(awayMs);
   scores.save("progress", progress.state());
 }
+await join();
 ```
 
 Security on every host, the Worker included:
@@ -248,15 +272,20 @@ Security on every host, the Worker included:
   name and a score, never an account id.
 - Per-player data (a rank, a save, a balance, a place on a list, a seat's items) comes only from the token's player;
   no route takes an account id to read someone else's.
-- Admin routes (`/access/admin`) need the host's secret in an `Authorization` header, sent from a server, never a page.
+- Admin routes (`/access/admin`, `/backup/*`) need the host's secret in an `Authorization` header, sent from a server, never a page.
 - Errors say what to fix and nothing more: no token, secret, account id or internal detail in an answer or a log.
 - Limit how fast each player and each address is served: the template limits every token request per player, runs per
   player per game, and requests per address on both hosts (a Workers rate-limiting binding, or a token bucket on Node).
 - Secrets (the template's `NONCE_SECRET`, signing keys, API keys) live in the host's environment, never in the page or
   the repo.
 - Validate and size-cap every input, and count each run id once, so a retry never counts twice.
-- Log no tokens or personal data, and back up the board and save data regularly (the Durable Object's storage, or the
-  Node host's `DATA_DIR`).
+- Log no tokens or personal data. Before every server update, follow the README's Update a server that has saves: the
+  order of server and page, and what must never change.
+- Set up backups before players have much to lose (README, Backups and restores): a copy before every deploy, one
+  player's saves or everyone's put back, and a check of the copy against new rules. The secret and the copies stay on the
+  creator's computer, never in the repo or in a chat. Ask the creator before any restore with `--apply`.
+- One server per world: on Cloudflare a second world deployed under the same Worker `name` takes over the first one's
+  server and saves.
 
 ## Play credits
 

@@ -3,8 +3,8 @@ name: switch-the-world-look
 description: "Use when a world changes its whole look in play: named presets (day, night, winter, a party), a season and weather changer other systems subscribe to, season or weather changed events with current state for late joiners, one-shot effects (fireworks, confetti), who may switch (owner, named players, owner grants, schedules by time or date), the environment graph fading fog, ambient, sun, global shader values, sky and particles, the shader coat (snow on upward faces, wet, tint, glow), night for a baked world by tinting its baked light, and snowfall that follows each player. Also what a look can't reach (players' own objects and avatars) and its Quest budgets."
 metadata:
   category: "lighting"
-  sdk-checked: "4.0.47"
-  sdk-checked-on: "2026-12-21"
+  sdk-checked: "4.0.50"
+  sdk-checked-on: "2026-12-25"
 ---
 
 # Switch the world look
@@ -13,7 +13,7 @@ A look is data the page holds; one record in space state says which look the roo
 environment graph fades between them. The page decides when, the graph carries the fade, and nothing runs per frame
 once a fade ends. Lighting the world itself (bakes, probes, the lights a look adjusts) is
 [light-a-world](../light-a-world/SKILL.md); the sky, fog and far scenery a look starts from are
-[build-a-low-poly-landscape](../build-a-low-poly-landscape/SKILL.md) and
+[build-a-landscape](../build-a-landscape/SKILL.md) and
 [show-the-outdoors-through-windows](../show-the-outdoors-through-windows/SKILL.md).
 
 ## Presets as data
@@ -52,7 +52,7 @@ look.fire("fireworks");
 - A preset may only change channels the base names; the page refuses options a graph couldn't show and names every
   problem at once.
 - Keep fog on in every look and change only its colour and distances: a scene saved with fog off strips the fog
-  variants from its shaders ([build-a-low-poly-landscape](../build-a-low-poly-landscape/SKILL.md)), so no graph can
+  variants from its shaders ([build-a-landscape](../build-a-landscape/SKILL.md)), so no graph can
   bring it back.
 - Use one fog mode across presets: density drives exponential fog, start and end drive linear fog
   ([Unity's fog settings](https://docs.unity3d.com/Manual/lighting-window.html)).
@@ -377,6 +377,12 @@ graph's Particles list, name it in the page's `particles`, and switch it on in t
   read them, the world's own, so snow, wetness, tint, glow and the night tint coat the world's surfaces and never
   avatars or what players bring. The per-material fallback in
   [What takes the coat](#what-takes-the-coat-and-what-cant) covers the world's own objects whose shader can't.
+- A black-and-white or faded look (film noir, an old photo) takes avatars along with the SDK's avatar saturation, not a
+  kit global: `avatarSaturation` on the Scene Settings object for a world that always looks so, or the
+  **Set Avatar Saturation** node with its own fade when a look switches. It changes only the screen of the player it runs
+  for, so each player's own graph sets it, a late joiner's included. Avatars with their creator's own shaders are drawn
+  with a built-in one meanwhile, and what players hold keeps its colours
+  ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md#one-setting-the-spawn-point-the-sky)).
 - On Quest the cost is mostly coated pixels and snow overdraw. Starting budgets for the Quest version, to measure
   against ([measure-performance](../measure-performance/SKILL.md),
   [build-for-each-device](../build-for-each-device/SKILL.md)):

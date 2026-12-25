@@ -3,9 +3,11 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { type BuildOptions, build, type OutputFile } from "esbuild";
 import { checkPageAttributes, worldPageFile } from "../checks/page-attributes.ts";
+import sdkSource from "../checks/sdk-source.json" with { type: "json" };
 import { type BuildStamp, buildBanner, kitCredit, readBuildBanner, stampText } from "../src/net/builds.ts";
 import { liveHostPage } from "./live-host.ts";
 import { BUILD_TEXT } from "./messages.ts";
+import { TEXT } from "../src/text.ts";
 
 // a readable page under this loads in a moment on Quest at each join; past it minifying saves enough download and parse to pay for the harder log
 export const MINIFY_ABOVE_BYTES = 512 * 1024;
@@ -49,10 +51,42 @@ function readArguments(args: readonly string[]): PageArguments {
   return { out: typeof values.out === "string" ? values.out : undefined, verify: values.verify === true };
 }
 
-function bannerFor(stamp: BuildStamp | undefined, credit: boolean, worldBanner: string | undefined): string | undefined {
-  const stampBanner = stamp ? buildBanner(stamp, { credit }) : credit ? kitCredit() : "";
-  if (!stampBanner) return worldBanner;
-  return worldBanner ? `${stampBanner}\n${worldBanner}` : stampBanner;
+const RELEASE_VERSION = /^\d+\.\d+\.\d+(?:[-+][\w.-]+)?$/;
+
+function readJson(file: string): Record<string, unknown> | undefined {
+  if (!fs.existsSync(file)) return undefined;
+  try {
+    const value: unknown = JSON.parse(fs.readFileSync(file, "utf8"));
+    return value !== null && typeof value === "object" ? (value as Record<string, unknown>) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+// the SDK Unity last resolved, as the world commits it: the lock's version, or an embedded or local copy's own package.json
+export function resolvedSdkVersion(world: string): string | undefined {
+  const packages = path.join(world, "Packages");
+  const locked = readJson(path.join(packages, "packages-lock.json"))?.dependencies as
+    | Record<string, { version?: unknown }>
+    | undefined;
+  const version = locked?.[sdkSource.package]?.version;
+  if (typeof version !== "string") return undefined;
+  const copy = version.startsWith("file:") ? readJson(path.join(packages, version.slice(5), "package.json"))?.version : version;
+  return typeof copy === "string" && RELEASE_VERSION.test(copy) ? copy : undefined;
+}
+
+function bannerFor(
+  stamp: BuildStamp | undefined,
+  credit: boolean,
+  sdkVersion: string | undefined,
+  worldBanner: string | undefined,
+): string | undefined {
+  const lines = [
+    stamp ? buildBanner(stamp, { credit }) : credit ? kitCredit() : "",
+    sdkVersion ? TEXT.updates.sdkLine(sdkSource.package, sdkVersion) : "",
+    worldBanner ?? "",
+  ].filter(Boolean);
+  return lines.length > 0 ? lines.join("\n") : undefined;
 }
 
 function scriptOf(files: readonly OutputFile[], outfile: string): OutputFile {
@@ -132,7 +166,7 @@ export async function buildPage(options: PageBuildOptions): Promise<PageBuild> {
   const shown = path.relative(process.cwd(), outfile) || outfile;
   const shipped = args.verify ? readShipped(outfile, shown) : undefined;
   const stamp = shippedStamp(shipped, options.stamp);
-  const banner = bannerFor(stamp, credit, esbuild.banner?.js);
+  const banner = bannerFor(stamp, credit, resolvedSdkVersion(path.resolve(root, "..")), esbuild.banner?.js);
   const settings: BuildOptions = {
     absWorkingDir: root,
     bundle: true,

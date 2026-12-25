@@ -3,8 +3,8 @@ name: generate-geometry
 description: "Use when building a world's shell, rooms, stairs or terrain from code, or setting up stair and step colliders players walk (players trip on the stairs or bump their heads on a spiral stair): generated meshes, lightmap UVs on a rebuilt mesh (blade-shaped scratches across it), welded built-in forms, a generated skeleton with props as assets, texture families and trim sheets, and depth offset for printed marks. Also when a generator overwrote a change, undid an edit, or needs to stop replacing hand edits."
 metadata:
   category: "world"
-  sdk-checked: "4.0.47"
-  sdk-checked-on: "2026-12-19"
+  sdk-checked: "4.0.50"
+  sdk-checked-on: "2026-12-25"
 ---
 
 # Generate geometry
@@ -191,10 +191,10 @@ A generated world splits in two: a skeleton a generator builds, and props that a
   Wind), or by a clip on the material's `_BaseMap_ST` on another shader; what
   floats in it as its own part with a slow looping drift (centimetres, a few degrees), each container's loop a different
   length so none move in step. Anything hung from the lid reaches into the lid, so the drift never shows a gap.
-- Foliage is leaf cards cut out of a leaf sheet (alpha clip, both sides drawn). Dense random cards always end up with two
-  lying nearly flat against each other somewhere, so a card that would is re-angled before it is placed, and repeated
-  growth (vines up a trellis) climbs in steps of its own per vine, never in step with its neighbours.
-  Whether a world's foliage is cards or opaque shapes is measured first
+- Leafy foliage is made of cards cut out of a leaf sheet (alpha clip, both sides drawn). Dense random cards always end
+  up with two lying nearly flat against each other somewhere, so a card that would is re-angled before it is placed, and
+  repeated growth (vines up a trellis) climbs in steps of its own per vine, never in step with its neighbours. Whether a
+  world's foliage is cards or opaque shapes follows its style and is measured first
   ([optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md), Cheaper shaders).
 - A run that stands against a wall (counters, shelves) is declared on its room as a wall feature, from the same table the
   layout places it with, so the wall behind it gets no ribs, trim or kick plate for it to cut through. A hanging fixture
@@ -211,16 +211,17 @@ A generated world splits in two: a skeleton a generator builds, and props that a
   at least 1.5 mm off what they're printed on, clear of the z-fight scan's tolerance. Nothing is mounted where a monitor
   stands over the board (its bezel's footprint plus a margin), and the rest of the board stays; lamps running under a
   screen read as clipping. The frame fits the blocks it holds, so no empty strip shows inside it.
-- Every surface bigger than a hand wears a tiling texture family (panel seams, rivets, grime, wear), never a flat palette
-  colour: one plain surface beside the textured world reads as an untextured placeholder. Palette colours are for small
-  parts (lamps, handles, knobs, legends). A new finish gets its own family and texture; family keys stay out of the palette,
-  because the palette is laid out in sorted key order and one added key shifts every cell after it, out of step with the
-  palette texture the deck already uses. Every model's palette UVs belong to the palette of the run that wrote it, so a
-  run that changes the palette texture has every model in the project copied from that same run, not only the designs
-  that changed: a model left from an older run lands its parts on other cells and shows them as wrong or glowing colours.
-  A family's material `<prefix>_<family>` with no remap on its model (deck or prop) maps
-  to the world material named `<family>.mat`, so a new finish needs only its texture pair and that material. Measure which
-  flat keys cover the most prop area (sum face areas per key from the generated designs) before choosing what to texture.
+- In a textured world, every surface bigger than a hand wears a tiling texture family (panel seams, rivets, grime,
+  wear), never a flat palette colour: one plain surface beside the textured world reads as an untextured placeholder.
+  Palette colours are for small parts (lamps, handles, knobs, legends). A new finish gets its own family and texture;
+  family keys stay out of the palette, because the palette is laid out in sorted key order and one added key shifts
+  every cell after it, out of step with the palette texture the deck already uses. Every model's palette UVs belong to
+  the palette of the run that wrote it, so a run that changes the palette texture has every model in the project copied
+  from that same run, not only the designs that changed: a model left from an older run lands its parts on other cells
+  and shows them as wrong or glowing colours. A family's material `<prefix>_<family>` with no remap on its model (deck
+  or prop) maps to the world material named `<family>.mat`, so a new finish needs only its texture pair and that
+  material. Measure which flat keys cover the most prop area (sum face areas per key from the generated designs) before
+  choosing what to texture.
 - Architectural detail (skirtings, cornices, door casings, panel edges, pipe runs) we recommend drawing from a trim
   sheet: one texture of horizontal strips, each a profile, that long thin faces map onto by their UVs
   ([trim texturing](https://gdcvault.com/play/1022323/The-Ultimate-Trim-Texturing-Techniques)), because one sheet and
