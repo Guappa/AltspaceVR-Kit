@@ -6,6 +6,12 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Changed
+
+- Vehicle guidance keeps the seat's own jump exit on and turns it off only when jump does something on the vehicle; then
+  it asks for an exit button riders can see, with teleporting as a second way off. A vehicle that doesn't use jump leaves
+  `jump` unbound in its control scheme, or headset riders can't jump off.
+
 ## [0.76.0] - 2026-12-25
 
 ### Fixed
@@ -16,12 +22,6 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   to a host that never gives way, such as one on an older kit. Two pages that are both on an older kit stay split.
 - `sharedStateAvailable` asks again for up to 20 seconds while a page is still joining, instead of leaving it running
   its own game beside the room's for the whole visit after one failed read.
-
-### Changed
-
-- Vehicle guidance keeps the seat's own jump exit on and turns it off only when jump does something on the vehicle; then
-  it asks for an exit button riders can see, with teleporting as a second way off. A vehicle that doesn't use jump leaves
-  `jump` unbound in its control scheme, or headset riders can't jump off.
 
 ### Added
 
