@@ -6,6 +6,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.75.0] - 2026-12-25
+
 ### Fixed
 
 - `bindSceneExport` looks again while an exported object is absent from the page's object table, for up to a minute,
