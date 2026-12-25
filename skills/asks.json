@@ -129,6 +129,7 @@
     { "ask": "a horse players can ride", "feature": "wireMounts" },
     { "ask": "custom buttons to steer a cart", "feature": "rebindControls" },
     { "ask": "a rider stuck after jumping off a horse", "feature": "wireMounts" },
+    { "ask": "players can't get out of a cart or its seat by jumping", "feature": "rebindControls" },
     { "ask": "steer a cart with a wheel", "feature": "wireSteeringWheels" },
     { "ask": "grab the wheel to drive", "feature": "wireSteeringWheels" },
     { "ask": "only the player who spawned a horse may ride it", "feature": "wireMounts" },

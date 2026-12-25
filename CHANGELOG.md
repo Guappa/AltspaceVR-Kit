@@ -6,6 +6,12 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Changed
+
+- Vehicle guidance keeps the seat's own jump exit on and turns it off only when jump does something on the vehicle; then
+  it asks for an exit button riders can see, with teleporting as a second way off. A vehicle that doesn't use jump leaves
+  `jump` unbound in its control scheme, or headset riders can't jump off.
+
 ## [0.76.0] - 2026-12-25
 
 ### Fixed

@@ -263,6 +263,7 @@ close to a row, open that skill and use that feature before writing the page's o
 | a horse players can ride | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireMounts` (`altspacevr-kit/features`) |
 | custom buttons to steer a cart | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `rebindControls` (`altspacevr-kit/features`) |
 | a rider stuck after jumping off a horse | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireMounts` (`altspacevr-kit/features`) |
+| players can't get out of a cart or its seat by jumping | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `rebindControls` (`altspacevr-kit/features`) |
 | steer a cart with a wheel | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireSteeringWheels` (`altspacevr-kit/features`) |
 | grab the wheel to drive | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireSteeringWheels` (`altspacevr-kit/features`) |
 | only the player who spawned a horse may ride it | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireMounts` (`altspacevr-kit/features`) |

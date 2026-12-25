@@ -1006,7 +1006,7 @@ import { findObjects } from "altspacevr-kit/sdk";
 
 const graphs = ["Mount1", "Mount2"];
 const bodies = await findObjects(scene, graphs, "a mount's body");
-const scheme = rebindControls(CONTROL_SCHEMES.steer, { keyButtons: { exit: ["Delete"] } });
+const scheme = rebindControls(CONTROL_SCHEMES.steer, { buttons: { jump: [] }, keyButtons: { jump: [], exit: ["Delete"] } });
 const mounts = await wireMounts(scene, store, game, {
   path: "game.mounts", tag: "game-mounts", graphs, bodies, scheme,
   timing: { homeAfterSeconds: 120 },
@@ -1061,7 +1061,9 @@ and `exit` held or not, told to `onChange` only on a change. A scheme names its 
 sideways and A and D turn), `twin-stick` moves on the left stick or W, A, S and D and turns on the right stick or J
 and L, and `throttle` drives with the left trigger; all three jump on the right A or Return,
 act on `TRIGGER_ACTION` (the right hand's only in `throttle`) or F, and get off on B, Y or Backspace.
-`takenControls(scheme)` names the app's controls a scheme takes over. `rebindControls(scheme, changes)` replaces only
+`takenControls(scheme)` names the app's controls a scheme takes over. A scheme with `jump` bound takes the right A,
+which stops a jump from getting a headset rider off the seat, so a ride that doesn't use jump leaves it unbound
+(`jump: []`). `rebindControls(scheme, changes)` replaces only
 the entries named. `APP_DESKTOP_KEYS` names the app's own desktop keys and what it does on each, and the mapper throws
 on a scheme binding one (`appKeyBindings(scheme, leftStickBlocked)` lists them), naming each key, its intent and the
 app's use. W, A, S and D are the desktop standard for driving: blocking the app's left stick also stops walking on

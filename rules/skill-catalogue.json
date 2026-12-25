@@ -533,6 +533,12 @@
       "entry": "altspacevr-kit/features"
     },
     {
+      "ask": "players can't get out of a cart or its seat by jumping",
+      "skill": "make-grabbables-and-seats",
+      "feature": "rebindControls",
+      "entry": "altspacevr-kit/features"
+    },
+    {
       "ask": "steer a cart with a wheel",
       "skill": "make-grabbables-and-seats",
       "feature": "wireSteeringWheels",

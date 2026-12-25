@@ -149,6 +149,18 @@ describe("the other schemes", () => {
     assert.deepEqual(takenControls(CONTROL_SCHEMES.throttle).sort(), ["LeftTrigger", ...steer].sort());
   });
 
+  it("leaves the right A to the app when jump is unbound, so jumping still gets a rider off the seat", () => {
+    const unbound = rebindControls(CONTROL_SCHEMES.steer, { buttons: { jump: [] }, keyButtons: { jump: [] } });
+    assert.deepEqual(takenControls(unbound).sort(), ["LeftThumbstick", "RightSecondary"]);
+    assert.deepEqual(intentsAfter(unbound, [press("PRIMARY", RIGHT), key("Return")]), NEUTRAL_INTENTS);
+  });
+
+  it("leaves the right B to the app when exit is on the left hand alone, so a rider can still teleport off", () => {
+    const leftExit = rebindControls(CONTROL_SCHEMES.steer, { buttons: { exit: [{ button: "SECONDARY", hand: "LEFT" }] } });
+    assert.ok(!takenControls(leftExit).includes("RightSecondary"));
+    assert.equal(intentsAfter(leftExit, [press("SECONDARY", LEFT)]).exit, true);
+  });
+
   it("takes a stick click a rebinding uses on its hand, or both with no hand named, since the app runs and recentres on them", () => {
     const steer = CONTROL_SCHEMES.steer;
     const onLeft = rebindControls(steer, { buttons: { exit: [{ button: "THUMBSTICKCLICK", hand: "LEFT" }] } });
