@@ -3,6 +3,8 @@ import { TEXT } from "../text.ts";
 
 // refusals a fresh nonce and token fix: a slow request outlived its token, or a restarted server forgot the nonce
 const FRESH_TOKEN_FIXES: ReadonlySet<string> = new Set(["token-expired", "nonce-unknown"]);
+// neither fetch nor the app's token gives up by itself, and one that never answers would hold back every later save
+export const SERVER_WAIT_MS = 30_000;
 
 export interface ServerLinkOptions {
   // the server's address, such as https://scores.example.com, with no path after it
@@ -29,6 +31,21 @@ export const failure = (reason: string, message: string): Failure => ({ ok: fals
 export const fieldsOf = (value: unknown): Fields | null =>
   typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Fields) : null;
 
+async function answeredInTime<Value>(
+  work: (signal: AbortSignal) => Promise<ServerAnswer<Value>>,
+  late: Failure,
+): Promise<ServerAnswer<Value>> {
+  const limit = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const outOfTime = new Promise<Failure>((resolve) => {
+    timer = setTimeout(() => {
+      limit.abort();
+      resolve(late);
+    }, SERVER_WAIT_MS);
+  });
+  return Promise.race([work(limit.signal), outOfTime]).finally(() => clearTimeout(timer));
+}
+
 // A page's link to its world's own server: every request but a nonce proves the player with a fresh single-use role token.
 export function serverLink(scene: Pick<BS.Scene, "GetRoleToken">, options: ServerLinkOptions): ServerLink {
   const send = options.fetch ?? fetch;
@@ -42,13 +59,14 @@ export function serverLink(scene: Pick<BS.Scene, "GetRoleToken">, options: Serve
     return answer;
   };
 
-  const post = async (path: string, body: Fields): Promise<ServerAnswer<Fields>> => {
+  const postWithin = async (path: string, body: Fields, signal: AbortSignal): Promise<ServerAnswer<Fields>> => {
     let response: Response;
     try {
       response = await send(`${base}${path}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
+        signal,
       });
     } catch (error) {
       return failure("unreachable", TEXT.scores.unreachable(base, errorCode(error)));
@@ -61,17 +79,31 @@ export function serverLink(scene: Pick<BS.Scene, "GetRoleToken">, options: Serve
     return failure(answer.refused, TEXT.scores.refused(answer.refused, String(answer.detail ?? ""), reason));
   };
 
-  const token = async (): Promise<ServerAnswer<string>> => {
-    const issued = await post("/nonce", {});
-    if (!issued.ok) return issued;
-    if (typeof issued.value.nonce !== "string") return failure("unreadable-answer", TEXT.scores.unreadableAnswer("/nonce"));
+  const post: ServerLink["post"] = (path, body) =>
+    answeredInTime(
+      (signal) => postWithin(path, body, signal),
+      failure("unreachable", TEXT.scores.unreachable(base, TEXT.scores.noAnswerWithin(SERVER_WAIT_MS / 1000))),
+    );
+
+  const roleToken = async (nonce: string): Promise<ServerAnswer<string>> => {
     try {
-      return { ok: true, value: (await scene.GetRoleToken(issued.value.nonce)).token };
+      return { ok: true, value: (await scene.GetRoleToken(nonce)).token };
     } catch (error) {
       const reason = errorCode(error);
       if (reason.includes(TEXT.scores.appPlayModeWords)) return failure("play-mode", TEXT.scores.playMode);
       return failure("no-token", TEXT.scores.noToken(reason));
     }
+  };
+
+  const token = async (): Promise<ServerAnswer<string>> => {
+    const issued = await post("/nonce", {});
+    if (!issued.ok) return issued;
+    const { nonce } = issued.value;
+    if (typeof nonce !== "string") return failure("unreadable-answer", TEXT.scores.unreadableAnswer("/nonce"));
+    return answeredInTime(
+      () => roleToken(nonce),
+      failure("no-token", TEXT.scores.noToken(TEXT.scores.noAnswerWithin(SERVER_WAIT_MS / 1000))),
+    );
   };
 
   const ask = async (path: string, fields: Fields, freshTokenTried = false): Promise<ServerAnswer<Fields>> => {

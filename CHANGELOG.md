@@ -6,11 +6,38 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+A world with a score server updates both: redeploy the server first, then publish the page. The page alone fixes
+everything but the refused saves and the blanked names. Its README's new Update a server that has saves has the steps.
+
 ### Added
 
+- `scoreServer` takes `latestSave(slot)`, which returns what the page holds for a slot now. With it a failed save goes
+  again by itself, after 30 seconds and then less often, up to every 5 minutes. Give it when a page may save nothing
+  more after a failure.
 - `generate-images`: a skill for making pictures (card and header images, logos, posters, textures) with whichever image
   tool the creator has, such as Codex, Antigravity, Grok Build or an image API. It covers what a run costs, prompts with
   reference screenshots, transparent backgrounds and checking the result.
+
+### Fixed
+
+- A request or role token that never answers no longer holds back every later save for the rest of the visit: each
+  gives up after 30 seconds.
+- Saves made while the server was silent go up as one, the newest, when it answers again. They used to go up one after
+  another, so a server that checks saves refused them and every later one of the visit.
+- A save is no longer dropped when the app has no role token yet or the server's settings are briefly wrong; it waits
+  for the page's next save. A run's submission is tried twice more when the server can't be reached.
+- A page whose `loadSave` failed no longer saves its blank start over the player's stored progress: the slot takes no
+  saves until it has loaded, a save made before the first `loadSave` is dropped, and the player is told. A page has to
+  ask again after a failed load.
+- An error in the page's `onSaved` no longer loses the other slots saved with it.
+- Score server: `boundedGain` no longer refuses honest saves for the rest of a visit after one that travelled slowly.
+  Time a field didn't use carries over, up to a minute, and each field starts with that minute once. It also starts a
+  field added to an existing slot at its `allowance`.
+- Score server: a save sent before the page knows its player's name keeps the name the boards had.
+- `savedChoices` keeps a choice of a field that has no default instead of dropping it on the next visit.
+- The score server's guide says to give each world its own Worker name, since two worlds under one name share their
+  saves, what never to change once players have saves, how to update a live server, how often to save on a free plan
+  and how to copy a running server's database.
 
 ### Changed
 

@@ -87,9 +87,17 @@ The page checks what it can, and the server decides. A slot listed in `src/world
 every save: given the stored save, its `savedAt`, the server's `now` and the new save, it answers null to keep it or a
 sentence to refuse it, which the server sends back as `save-implausible` with that sentence as `reason`, keeping the
 stored save. `saveRules.ts` has the common rules: `boundedGain` (a number rises no faster than `perSecond` times the
-server time since the stored save, capped at `mostAwayMs`; `allowance` is all a slot's first save may start at, and
-later saves get none of it, so saving again and again at one moment gains nothing), `onlyGrows`, `numberWithin`,
-`mostBytes`, and `allOf` to combine them. The template lists no slots, so every slot keeps whatever the page sends, as
+server time since the stored save, capped at `mostAwayMs`; `allowance` is all it may start at), `onlyGrows`,
+`numberWithin`, `mostBytes`, and `allOf` to combine them.
+
+The server dates a save when it arrives, so after a save that took seconds to travel the next one holds more play than
+the time between the two. `boundedGain` therefore carries over the time a field didn't use, up to a minute
+(`MOST_SPARE_MS`), and starts each field with that minute, once. Honest play at the full rate always fits, and a page
+that saves again and again still gains only the time that passed. A check of the world's own that calls `boundedGain`
+passes its fifth argument, `spare`, on. The page has no `spare`, so it leaves `boundedGain` to the server and runs only
+its other checks before saving.
+
+ The template lists no slots, so every slot keeps whatever the page sends, as
 before. Every value a board ranks must be bounded by a rule like these or worked out from values that are, or a
 player picks their score. An example, for a slot `progress` whose coins grow while the player is away, starting at 20
 at most, and a level board worked out from those coins, so the level rises as fast as the coins allow and no page
@@ -132,7 +140,7 @@ top 100, so a slot of thousands of saves fits a Worker's memory. Equal scores ra
 restart lists ties in the same order. A player's own place comes back with each save instead, from the
 same list with their new save on it; past the top 100 the rank is null.
 
-Copy `src/world/` into the page (`page/src/world/` by default) so it runs the same checks before saving and the same
+Copy `src/world/` into the page (`page/src/world/` by default) so it runs the same rules and the same
 growth while away that the board projects. `npm run check:world` fails when the two copies differ or a file there imports
 from outside the folder; set `WORLD_COPY` to the page's folder when it lives elsewhere.
 
@@ -202,12 +210,40 @@ Node also closes a request that hasn't arrived whole within 15 seconds.
 ## Deploy on Cloudflare
 
 1. `npm install`
-2. Set `WORLD_ID` and `WORLD_ORIGIN` under `vars` in `wrangler.jsonc`.
+2. In `wrangler.jsonc`, set `WORLD_ID` and `WORLD_ORIGIN` under `vars`, and give this world a `name` and a rate-limit
+   `namespace_id` no other world in your account uses. Two worlds deployed under one `name` replace each other's server
+   and share one storage, so players would load and overwrite the other world's saves.
 3. `npx wrangler login`, then `npx wrangler secret put NONCE_SECRET` and paste the secret. For `npm run dev`, put
    `NONCE_SECRET=<the secret>` in `.dev.vars` (git ignores it). Add `ACCESS_ADMIN_SECRET` the same way if an admin or
    a webhook fills the world's access lists.
 4. `npm run deploy`.
-5. Put the Worker's address in the page: `scoreServer(scene, { url: "https://score-server.<account>.workers.dev", tell })`.
+5. Put the Worker's address in the page: `scoreServer(scene, { url: "https://<name>.<account>.workers.dev", tell })`.
+
+Once players have saves, never change `name`, `class_name`, the `migrations` entry or the `"world"` in `worker.ts`: the
+storage belongs to them, and a changed one starts empty while the page keeps asking the old address or finds no saves.
+Never delete the Worker either; its storage goes with it.
+
+Every save is two requests (a nonce, then the save) and writes several rows, and a board or save read that carries a
+token writes rows too. The free plan's daily limits
+([requests](https://developers.cloudflare.com/workers/platform/limits/),
+[rows](https://developers.cloudflare.com/durable-objects/platform/pricing/)) cover the whole account, and past them
+every save fails until midnight UTC. A page that saves without a pause goes up every ten seconds, so a few players
+online all day can use a day up. Call `save` every few minutes and after what a player would hate to lose, not on every
+change, and move to the paid plan before the world gets busy.
+
+## Update a server that has saves
+
+1. Take a copy first. On Node, back up as below. On Cloudflare, SQLite storage can go back to any moment in its recovery
+   window ([point-in-time recovery](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/)), but only
+   from code running in the Durable Object, and the template has no route for it or for an export. Note the time of the
+   deploy, so there is a moment to go back to.
+2. Copy the new tag's `scripts/`, `src/core/`, `src/kit/`, `src/node/`, `src/cloudflare/` and `src/roleKeys.ts` over
+   yours, and `src/world/saveRules.ts` into both the server and the page. Keep your own `wrangler.jsonc`, `src/games.ts`,
+   `src/ledger.ts`, `src/deals.ts`, `src/world/saves.ts` and `src/world/access.ts`.
+3. Move the `altspacevr-kit` pin in both `package.json` files, then run `npm install`, `npm run typecheck` and
+   `npm run check:world`.
+4. Deploy the server first and publish the page after it. Pages still open on the old build keep saving, as long as a
+   changed check still takes the old build's saves.
 
 ## Deploy on Bonto
 
@@ -235,7 +271,10 @@ A VPS or a machine of your own runs the Node host as it is, no container needed:
 3. `npm start`, under whatever keeps it running (a systemd unit, pm2).
 4. Put it behind HTTPS with a reverse proxy (Caddy, nginx) on the same machine and set `TRUST_PROXY=1`; the server then
    listens on `127.0.0.1` alone, so every caller comes through the proxy. The page only calls `https://`.
-5. Back up `DATA_DIR` regularly: it holds every board, run, save and access list.
+5. Back up `DATA_DIR` regularly: it holds every board, run, save and access list. A file copied while the server writes
+   can be broken, so stop the server for the copy, or make it with SQLite's own backup:
+   `sqlite3 <DATA_DIR>/scores.sqlite ".backup <copy>"`.
+6. Run one process only (no cluster mode): each keeps its own boards and limits in memory.
 
 ## Check it
 

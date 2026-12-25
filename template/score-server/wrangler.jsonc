@@ -1,5 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
+  // one name a world: two worlds under one name share a server and its saves; never change it once players have saves
   "name": "score-server",
   "main": "src/cloudflare/worker.ts",
   "compatibility_date": "2026-12-01",
@@ -14,7 +15,7 @@
   // ACCESS_ADMIN_SECRET, only for access lists an admin or a webhook fills, is a secret the same way
   "ratelimits": [
     {
-      // requests per address the Worker passes to the Durable Object; namespace_id is any number unique in the account
+      // requests per address the Worker passes to the Durable Object; namespace_id is any number no other world in the account uses
       "name": "ADDRESS_LIMIT",
       "namespace_id": "1001",
       "simple": { "limit": 120, "period": 60 }

@@ -7,8 +7,21 @@ import { type Fields, failure, fieldsOf, type ServerAnswer, type ServerLinkOptio
 export const SAVE_AFTER_MS = 2_000;
 // a page that saves without a pause still uploads this often, so a player who leaves loses no more than this
 export const SAVE_WITHIN_MS = 10_000;
-// a save refused for one of these may keep next time; any other refusal would refuse the same data again
-const PASSING_SAVE_FAULTS: ReadonlySet<string> = new Set([
+// a page that gives latestSave has a failed save go again by itself after this, waiting twice as long each time up to the most
+export const SAVE_AGAIN_MS = 30_000;
+export const MOST_SAVE_AGAIN_MS = 5 * 60_000;
+// a run is submitted once, so its own request tries again after each of these before the page hears it failed
+export const RUN_AGAIN_MS: readonly number[] = [3_000, 15_000];
+// the server would refuse the same data every time; after any other failure the save may keep next time
+const FINAL_SAVE_REFUSALS: ReadonlySet<string> = new Set([
+  "play-mode",
+  "bad-request",
+  "too-large",
+  "save-too-large",
+  "save-implausible",
+  "too-many-slots",
+]);
+const PASSING_RUN_FAULTS: ReadonlySet<string> = new Set([
   "unreachable",
   "server-error",
   "server-fault",
@@ -21,6 +34,8 @@ export interface ScoreServerOptions extends ServerLinkOptions {
   // shows the player one short line, for a save that didn't keep
   tell(message: string): void;
   saveAfterMs?: number;
+  // the slot as the page holds it now, undefined for none: a failed save goes again with this, as old data sent late gets the next save refused
+  latestSave?(slot: string): unknown;
   // the player's place on each board the saved slot feeds, by board name, so the page needs no board read for its own
   onSaved?(slot: string, boards: Readonly<Record<string, SaveBoardPlace>>): void;
 }
@@ -195,48 +210,105 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
   let lastTold: string | null = null;
 
   const pending = new Map<string, string>();
-  // also holds saves already on their way, which pending no longer does
-  const newest = new Map<string, string>();
+  const failed = new Set<string>();
   const saveAfterMs = options.saveAfterMs ?? SAVE_AFTER_MS;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let saveBy: number | null = null;
   let saving: Promise<void> = Promise.resolve();
+  let flushQueued = false;
+  let saveAgainMs = SAVE_AGAIN_MS;
+  const loaded = new Set<string>();
+  // slots the page asked for and hasn't been given yet, so what it holds may be a blank start
+  const unloaded = new Set<string>();
 
   let crashLogged = false;
+
+  const tellOnce = (line: string): void => {
+    if (line !== lastTold) options.tell(line);
+    lastTold = line;
+  };
 
   const storeOne = async (slot: string, data: string): Promise<void> => {
     const answer = await link.read("/save", { slot, data, name: scene.localUser?.name ?? "" }, readSaveAnswer);
     if (answer.ok) {
       lastTold = null;
+      saveAgainMs = SAVE_AGAIN_MS;
       options.onSaved?.(slot, answer.value);
       return;
     }
     // kept for the next save unless a newer one replaced it meanwhile, which is what the player's message promises
-    if (PASSING_SAVE_FAULTS.has(answer.reason) && newest.get(slot) === data) pending.set(slot, data);
-    const told =
-      answer.reason === "play-mode"
-        ? TEXT.scores.saveOffInPlayMode
-        : answer.reason === "save-implausible"
-          ? TEXT.scores.saveRefused
-          : TEXT.scores.saveFailed;
-    if (told !== lastTold) options.tell(told);
-    lastTold = told;
+    const final = FINAL_SAVE_REFUSALS.has(answer.reason);
+    if (!final && !pending.has(slot) && !unloaded.has(slot)) {
+      pending.set(slot, data);
+      failed.add(slot);
+    }
+    if (answer.reason === "play-mode") tellOnce(TEXT.scores.saveOffInPlayMode);
+    else tellOnce(final ? TEXT.scores.saveRefused : TEXT.scores.saveFailed);
   };
 
-  const flushSaves = (): Promise<void> => {
-    clearTimeout(timer);
-    saveBy = null;
+  const logCrash = (error: unknown): void => {
+    if (!crashLogged) console.error(TEXT.scores.savingCrashed(errorCode(error)), error);
+    crashLogged = true;
+  };
+
+  const refreshFailed = (): void => {
+    for (const slot of failed) {
+      try {
+        const latest: string | undefined = JSON.stringify(options.latestSave?.(slot));
+        if (latest !== undefined) pending.set(slot, latest);
+      } catch (error) {
+        logCrash(error);
+      }
+    }
+    failed.clear();
+  };
+
+  const sendPending = async (): Promise<void> => {
+    refreshFailed();
     const batch = [...pending];
     pending.clear();
-    saving = saving
-      .then(async () => {
-        for (const [slot, data] of batch) await storeOne(slot, data);
-      })
-      .catch((error: unknown) => {
-        if (!crashLogged) console.error(TEXT.scores.savingCrashed(errorCode(error)), error);
-        crashLogged = true;
-      });
+    for (const [slot, data] of batch) await storeOne(slot, data).catch(logCrash);
+    if (!options.latestSave || failed.size === 0 || timer !== undefined) return;
+    timer = setTimeout(() => void flushSaves(), saveAgainMs);
+    saveAgainMs = Math.min(2 * saveAgainMs, MOST_SAVE_AGAIN_MS);
+  };
+
+  // what is sent is read when its turn comes, so saves made while the server was silent go up as one, not as a queue of old ones
+  const flushSaves = (): Promise<void> => {
+    clearTimeout(timer);
+    timer = undefined;
+    saveBy = null;
+    if (flushQueued) return saving;
+    flushQueued = true;
+    saving = saving.then(() => {
+      flushQueued = false;
+      return sendPending();
+    });
     return saving;
+  };
+
+  const loadSave = async (slot: string): Promise<ServerAnswer<LoadedSave>> => {
+    if (!loaded.has(slot)) {
+      unloaded.add(slot);
+      failed.delete(slot);
+      if (pending.delete(slot)) tellOnce(TEXT.scores.saveBeforeLoad);
+    }
+    const answer = await link.read("/load", { slot }, (value) => readLoadedSave(slot, value));
+    if (answer.ok) loaded.add(slot);
+    if (answer.ok || answer.reason === "play-mode") unloaded.delete(slot);
+    return answer;
+  };
+
+  const submitRun = async (run: RunSubmission): Promise<ServerAnswer<RunCounted>> => {
+    const submit = (): Promise<ServerAnswer<RunCounted>> =>
+      link.read("/run", { ...run, name: scene.localUser?.name ?? "" }, readRunCounted);
+    let answer = await submit();
+    for (const wait of RUN_AGAIN_MS) {
+      if (answer.ok || !PASSING_RUN_FAULTS.has(answer.reason)) return answer;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      answer = await submit();
+    }
+    return answer;
   };
 
   return {
@@ -248,17 +320,21 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
         return link.warnOnce(failure("unreadable-answer", TEXT.scores.unreadableAnswer("/nonce")));
       return { ok: true, value: { runId: nonce, seed } };
     },
-    submitRun: (run) => link.read("/run", { ...run, name: scene.localUser?.name ?? "" }, readRunCounted),
+    submitRun,
     readBoard: (game, { limit } = {}) => link.read("/board", { game, limit }, readBoardAnswer),
-    loadSave: (slot) => link.read("/load", { slot }, (value) => readLoadedSave(slot, value)),
+    loadSave,
     save(slot, data) {
       const text: string | undefined = JSON.stringify(data);
       if (text === undefined) {
         console.warn(TEXT.scores.unsavable(slot));
         return;
       }
+      if (unloaded.has(slot)) {
+        tellOnce(TEXT.scores.saveBeforeLoad);
+        return;
+      }
       pending.set(slot, text);
-      newest.set(slot, text);
+      failed.delete(slot);
       saveBy ??= Date.now() + Math.max(SAVE_WITHIN_MS, saveAfterMs);
       clearTimeout(timer);
       timer = setTimeout(() => void flushSaves(), Math.min(saveAfterMs, saveBy - Date.now()));

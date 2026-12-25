@@ -25,7 +25,7 @@ import {
 import { type Answer, definedAs, type Identify, type Route } from "./route.ts";
 import { countedBefore, countRun, emptyRecord, type GameDefinition, gamesProblem, rankedScore, startedRun } from "./runs.ts";
 import { saveBoards } from "./saveBoards.ts";
-import { refusedSave, type SaveDefinitions, savedBoardShown, savesProblem } from "./saves.ts";
+import { checkedSave, type SaveDefinitions, savedBoardShown, savesProblem } from "./saves.ts";
 import type { ScoreStore } from "./store.ts";
 
 export interface KeeperSetup {
@@ -169,10 +169,12 @@ function routes(setup: KeeperSetup): Record<string, Route> {
       const held = store.loadSave(identity.player, request.slot);
       if (held === null && store.slotCount(identity.player) >= MOST_SAVE_SLOTS) return refuse("too-many-slots");
       const savedAt = now();
-      const refused = refusedSave(setup.saves, request.slot, held, request.data, savedAt);
-      if (refused) return refused;
-      store.keepSave(identity.player, request.slot, request.data, savedAt, request.name);
-      return { savedAt, boards: boardsFromSaves.placed(request.slot, identity.player, request.name, request.data, savedAt) };
+      const checked = checkedSave(setup.saves, request.slot, held, request.data, savedAt);
+      if (isRefused(checked)) return checked;
+      // a page can save before it knows its player's name
+      const name = request.name || store.savedName(identity.player);
+      store.keepSave(identity.player, request.slot, request.data, savedAt, name, checked.spare);
+      return { savedAt, boards: boardsFromSaves.placed(request.slot, identity.player, name, request.data, savedAt) };
     },
     // no token and no nonce: a cached list anyone may read, so a read writes nothing and reads storage only when stale
     "/save-board": async (body) => {

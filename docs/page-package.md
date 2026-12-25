@@ -417,7 +417,13 @@ A world whose scores or saves must hold against a modified page sends them to a 
 every request; the server to copy is `template/score-server/` (`share-state-and-sessions` says when and how).
 `loadSave(slot)` answers `{ data, savedAt, now }`, the last two by the server's clock, so `now - savedAt` is the time
 the player was away without trusting the device's clock. `save(slot, data)` waits for a two-second pause
-(`saveAfterMs`), or ten seconds while saves keep coming, and `flushSaves()` sends what waits at once. A slot the world lists in the server's `src/world/saves.ts`
+(`saveAfterMs`), or ten seconds while saves keep coming, and `flushSaves()` sends what waits at once.
+A save that fails goes again with the page's next save unless the server turned its data down. Pass `latestSave(slot)`,
+returning what the page holds for the slot now, and it also goes again by itself, after 30 seconds and then less often,
+up to every 5 minutes. It asks for the current state because the server dates a save when it arrives, so old data sent
+late would get the next save refused. Keep one link for the whole visit: a link per save each retries on its own. A
+request gives up after 30 seconds, and a slot whose `loadSave` hasn't succeeded yet takes no saves, so a blank start never replaces
+stored progress. A slot the world lists in the server's `src/world/saves.ts`
 is checked on every save and may feed save boards: `readSaveBoard(board)` reads one with no token, and `onSaved` hands
 the page the player's own place after each save.
 
@@ -666,7 +672,8 @@ replaces a choice made against the old one. A field whose meaning changes while 
 highest version there is the one new saves carry. A save from before versions is read by the `unversioned` option
 into the fields that still read right, and each one away from today's default is kept as a choice made against it;
 without that option such a save keeps nothing. `resetAt` takes whole counts and throws on anything else. `chosen()`
-returns what the device kept, unchecked, for the caller to read as it reads anything untrusted.
+returns what the device kept, unchecked, for the caller to read as it reads anything untrusted. A field left out of
+`defaults` keeps its choice until the world gives it a default.
 `dailySeed(ms, salt)` is the same for everyone on one UTC day. `fairRandomInt(bound)` and `shuffled(items)` draw from
 `crypto.getRandomValues` with rejection sampling, so no number is favoured; `shuffled` takes a seeded `below` where
 every page must shuffle alike.
