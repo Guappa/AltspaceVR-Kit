@@ -110,9 +110,10 @@ metadata:
   judge the line in edit-mode renders. A mount that turns all the way round has its joint's turn axis Free.
 - Lightning is a zigzag of unit length along +Z, which the page places at the caster, turns to the target and stretches
   by the distance; the zigzag's sway is in metres across, so it stays jagged at any reach.
-- Particles are small solid palette meshes (a chip, a puff, a splinter), never soft transparent sprites: they match the
-  faceted look and cost no overdraw on Quest. Size them in metres from a 1 m mesh, shrink them to nothing over their
-  life instead of fading, and aim a burst's cone (it looks along +Z) up from the ground.
+- In a low-poly world particles are small solid palette meshes (a chip, a puff, a splinter): they match the faceted look
+  and cost no overdraw on Quest. Another style may need soft sprites; keep them few and small on screen, and measure
+  their overdraw on a Quest. Size the solid ones in metres from a 1 m mesh, shrink them to nothing over their life
+  instead of fading, and aim a burst's cone (it looks along +Z) up from the ground.
 - Thousands of particles, collisions against depth or trails are a VFX Graph effect, in worlds only, driven from a
   script graph (Play, Stop, SendEvent, exposed properties set from the graph, never Property Binders, which the world
   check refuses). It runs on PC and Quest 3, so a world that also targets Quest 2 keeps a Particle System for it behind

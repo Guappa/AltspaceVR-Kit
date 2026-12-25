@@ -184,7 +184,7 @@ export const TEXT = {
       `Scores: the data for save slot "${slot}" has no JSON form (undefined, a function or a symbol), so nothing is sent; save an object, array, string, number or boolean.`,
     savingCrashed: (reason: string): string =>
       `Scores: a save failed on an error in the page (${reason}); later saves still go up. The error follows this line.`,
-    saveFailed: "Your progress wasn't saved just now. The world tries again by itself, so keep playing.",
+    saveFailed: "Your progress wasn't saved just now. It goes up again with the next save, so keep playing.",
     saveBeforeLoad:
       "Your saved progress hasn't loaded yet, so nothing is saved over it. If this stays, rejoin the world to try loading it again.",
     saveOffInPlayMode: "Saving is off in Play mode; publish the world to keep progress.",

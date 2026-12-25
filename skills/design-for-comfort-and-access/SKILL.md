@@ -77,7 +77,7 @@ before any script. Where a mechanism lives in another skill, this one links it.
   radius does the same, [first world](https://creators.vrchat.com/worlds/creating-your-first-world/)).
 - The spawn faces the world's highlight: its rotation points the first view at the best sight or the first landmark
   ([player setup](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/player-setup.md)), and the way on
-  is in view from there ([build-a-low-poly-landscape](../build-a-low-poly-landscape/SKILL.md), Wayfinding; indoors, the
+  is in view from there ([build-a-landscape](../build-a-landscape/SKILL.md), Wayfinding; indoors, the
   room signs in [generate-geometry](../generate-geometry/SKILL.md)).
 - Nothing interactive at the spawn: grabbables, spawners, game zones, scares and anything thrown or fired stay a few
   metres off and never aim at it, so a newcomer arrives into calm and nobody can bury the arrival point in props.

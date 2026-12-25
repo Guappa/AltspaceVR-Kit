@@ -200,9 +200,12 @@ Saves the server checks, when a world wants it: the page checks what it can, the
   anything beyond both; keep the previous rules beside the new ones until the old pages are gone, with a test for each.
 - Load before saving. A load can fail while the space is still loading, and a page that plays on from a blank start
   would save it over the player's progress, so a slot whose load was asked for and hasn't answered takes no saves.
-  Ask again every few seconds until it does, and only then let the player's progress count.
-- One account open on two devices: the later save wins. `onlyGrows` on a count of play the save carries has the server
-  refuse the page that is behind instead of losing the newer progress.
+  Ask again after a few seconds, then less often, until it does, and only then let the player's progress count.
+- Give `scoreServer` a `latestSave(slot)` that returns the current state, so a failed save goes again by itself with
+  fresh data. Never resend an old copy: it arrives dated now, and a checked slot then refuses the saves after it.
+- One account open on two devices: the later save wins, and so does a save the network held back past the page's
+  30-second wait. `onlyGrows` on a count of play the save carries has the server refuse the one that is behind instead
+  of losing the newer progress.
 - A device copy backs the server up: the page keeps the save in device storage every few seconds, and on rejoin, if
   that copy is newer than the server's, sends it through the same server checks before it counts. It only helps on the
   same device. Compare the copy with the server's save after reading both with the current build's reader, never as
@@ -242,10 +245,11 @@ If progress grows while a player is away (optional):
 ```ts
 const MOST_AWAY_MS = 8 * 60 * 60 * 1000;
 const LOAD_AGAIN_MS = 5_000;
-async function join(): Promise<void> {
+const MOST_LOAD_AGAIN_MS = 60_000;
+async function join(waitMs = LOAD_AGAIN_MS): Promise<void> {
   const loaded = await scores.loadSave("progress");
   if (!loaded.ok) {
-    if (loaded.reason !== "play-mode") setTimeout(() => void join(), LOAD_AGAIN_MS);
+    if (loaded.reason !== "play-mode") setTimeout(() => void join(Math.min(2 * waitMs, MOST_LOAD_AGAIN_MS)), waitMs);
     return;
   }
   const { data, savedAt, now } = loaded.value;

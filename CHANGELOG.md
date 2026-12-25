@@ -9,16 +9,26 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 A world with a score server updates both: redeploy the server first, then publish the page. The page alone fixes
 everything but the refused saves and the blanked names. Its README's new Update a server that has saves has the steps.
 
+### Added
+
+- `scoreServer` takes `latestSave(slot)`, which returns what the page holds for a slot now. With it a failed save goes
+  again by itself, after 30 seconds and then less often, up to every 5 minutes. Give it when a page may save nothing
+  more after a failure.
+- `generate-images`: a skill for making pictures (card and header images, logos, posters, textures) with whichever image
+  tool the creator has, such as Codex, Antigravity, Grok Build or an image API. It covers what a run costs, prompts with
+  reference screenshots, transparent backgrounds and checking the result.
+
 ### Fixed
 
 - A request or role token that never answers no longer holds back every later save for the rest of the visit: each
   gives up after 30 seconds.
-- A save that fails is sent again by itself every 30 seconds, not only when something else is saved, and is no longer
-  dropped when the app has no role token yet or the server's settings are briefly wrong. A run's submission is tried
-  twice more when the server can't be reached. A page that makes a new `scoreServer` for each save, or loads the slot
-  again itself after a failure, passes `retrySaves: false`, or an old save can go up after a newer one.
+- Saves made while the server was silent go up as one, the newest, when it answers again. They used to go up one after
+  another, so a server that checks saves refused them and every later one of the visit.
+- A save is no longer dropped when the app has no role token yet or the server's settings are briefly wrong; it waits
+  for the page's next save. A run's submission is tried twice more when the server can't be reached.
 - A page whose `loadSave` failed no longer saves its blank start over the player's stored progress: the slot takes no
-  saves until it has loaded, and the player is told. A page has to ask again after a failed load.
+  saves until it has loaded, a save made before the first `loadSave` is dropped, and the player is told. A page has to
+  ask again after a failed load.
 - An error in the page's `onSaved` no longer loses the other slots saved with it.
 - Score server: `boundedGain` no longer refuses honest saves for the rest of a visit after one that travelled slowly.
   Time a field didn't use carries over, up to a minute, and each field starts with that minute once. It also starts a
@@ -31,6 +41,11 @@ everything but the refused saves and the blanked names. Its README's new Update 
 
 ### Changed
 
+- **Breaking:** the skill `build-a-low-poly-landscape` is now `build-a-landscape`; run `npx --no altspacevr-kit-skills`
+  after moving the pin, and update any link to the old name in a world's own docs.
+- Landscape guidance picks the world's style first instead of assuming low-poly, keeps the low-poly method as one
+  option, and says plainly that the kit has no proven method for realistic landscapes yet. Foliage, surface and particle
+  advice in the other skills names the style it suits.
 - Vehicle guidance keeps the seat's own jump exit on and turns it off only when jump does something on the vehicle; then
   it asks for an exit button riders can see, with teleporting as a second way off. A vehicle that doesn't use jump leaves
   `jump` unbound in its control scheme, or headset riders can't jump off.

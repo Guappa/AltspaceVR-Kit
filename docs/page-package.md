@@ -418,9 +418,11 @@ every request; the server to copy is `template/score-server/` (`share-state-and-
 `loadSave(slot)` answers `{ data, savedAt, now }`, the last two by the server's clock, so `now - savedAt` is the time
 the player was away without trusting the device's clock. `save(slot, data)` waits for a two-second pause
 (`saveAfterMs`), or ten seconds while saves keep coming, and `flushSaves()` sends what waits at once.
-A save that fails goes again by itself every 30 seconds unless the server turned its data down; `retrySaves: false`
-leaves it for the next one, for a page that makes a link per save or loads the slot again itself. A request gives up
-after 30 seconds, and a slot whose `loadSave` hasn't succeeded yet takes no saves, so a blank start never replaces
+A save that fails goes again with the page's next save unless the server turned its data down. Pass `latestSave(slot)`,
+returning what the page holds for the slot now, and it also goes again by itself, after 30 seconds and then less often,
+up to every 5 minutes. It asks for the current state because the server dates a save when it arrives, so old data sent
+late would get the next save refused. Keep one link for the whole visit: a link per save each retries on its own. A
+request gives up after 30 seconds, and a slot whose `loadSave` hasn't succeeded yet takes no saves, so a blank start never replaces
 stored progress. A slot the world lists in the server's `src/world/saves.ts`
 is checked on every save and may feed save boards: `readSaveBoard(board)` reads one with no token, and `onSaved` hands
 the page the player's own place after each save.

@@ -10,6 +10,7 @@ import {
 } from "../src/features/scoreServer.ts";
 import { SERVER_WAIT_MS } from "../src/features/serverLink.ts";
 import { TEXT } from "../src/text.ts";
+import { boundedGain, type SaveCheck, type SpareTime } from "../template/score-server/src/world/saveRules.ts";
 
 type Body = Record<string, unknown>;
 type Route = (path: string, body: Body) => Response | Promise<Response>;
@@ -282,23 +283,102 @@ describe("the board and saves", () => {
     ]);
   });
 
-  it("sends a failed save again by itself, though the page saves nothing more", async (context) => {
+  it("sends a failed save again by itself with what the page holds then, waiting longer each time", async (context) => {
     context.mock.timers.enable({ apis: ["setTimeout", "Date"] });
     const outcomes = [down(), down()];
-    const { server, calls } = fake(context, () => outcomes.shift() ?? kept());
-    server.save("progress", { level: 1 });
+    let level = 1;
+    const { server, calls } = fake(context, () => outcomes.shift() ?? kept(), undefined, undefined, {
+      latestSave: () => ({ level }),
+    });
+    server.save("progress", { level });
     void server.flushSaves();
+    await pass(context, 0);
+    level = 2;
+    await pass(context, SAVE_AGAIN_MS);
+    level = 3;
+    await pass(context, SAVE_AGAIN_MS);
+    assert.equal(sentSaves(calls).length, 2);
     for (let again = 0; again < 4; again++) await pass(context, SAVE_AGAIN_MS);
-    assert.deepEqual(sentSaves(calls), Array(3).fill(["progress", { level: 1 }]));
+    assert.deepEqual(
+      sentSaves(calls),
+      [1, 2, 3].map((sent) => ["progress", { level: sent }]),
+    );
   });
 
-  it("leaves a failed save for the next one where the page turned the retries off", async (context) => {
+  it("leaves a failed save for the page's next one where the page can't say what it holds now", async (context) => {
     context.mock.timers.enable({ apis: ["setTimeout", "Date"] });
-    const { server, calls } = fake(context, down, undefined, undefined, { retrySaves: false });
+    const { server, calls } = fake(context, down);
     server.save("progress", { level: 1 });
     void server.flushSaves();
     for (let again = 0; again < 2; again++) await pass(context, SAVE_AGAIN_MS);
     assert.equal(sentSaves(calls).length, 1);
+  });
+
+  it("still sends a failed save when the page's latestSave throws", async (context) => {
+    context.mock.method(console, "error", () => {});
+    const outcomes = [down()];
+    const latestSave = (): never => assert.fail("latestSave broke");
+    const { server, calls } = fake(context, () => outcomes.shift() ?? kept(), undefined, undefined, { latestSave });
+    server.save("progress", { level: 1 });
+    await server.flushSaves();
+    await server.flushSaves();
+    assert.deepEqual(sentSaves(calls), Array(2).fill(["progress", { level: 1 }]));
+  });
+
+  const RATE = boundedGain("coins", { perSecond: 1, allowance: 0 });
+  const rules: Record<string, SaveCheck> = {
+    "today's rules": RATE,
+    "the rules of a server not updated yet": (held, heldAt, sent, now) => RATE(held, heldAt, sent, now),
+  };
+  for (const [whose, check] of Object.entries(rules))
+    for (const [how, savesEverySeconds, retries] of [
+      ["every three minutes", 180, false],
+      ["every three minutes and again after a failure", 180, true],
+      ["without a pause", 1, true],
+    ] as const)
+      for (const outage of ["refuses", "never answers"])
+        it(`keeps every save by ${whose} after a server ${outage} for minutes, from a page saving ${how}`, async (context) => {
+          context.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+          let second = 0;
+          let held: { data: { coins: number }; at: number; spare: SpareTime } | null = null;
+          const answers: number[] = [];
+          const save = (body: Body): Response => {
+            const data = JSON.parse(String(body.data)) as { coins: number };
+            const spare: SpareTime = { before: held?.spare.after ?? {}, after: {} };
+            const problem = check(held?.data ?? null, held?.at ?? null, data, second * 1_000, spare);
+            answers.push(problem ? 422 : 200);
+            if (problem) return refusal("save-implausible", 422);
+            held = { data, at: second * 1_000, spare };
+            return kept();
+          };
+          const { server } = fake(
+            context,
+            (_path, body) => {
+              if (second < 175 || second >= 300) return save(body);
+              return outage === "refuses" ? down() : never;
+            },
+            undefined,
+            undefined,
+            retries ? { latestSave: () => ({ coins: second }) } : {},
+          );
+          server.save("progress", { coins: 0 });
+          await server.flushSaves();
+          for (second = 1; second <= 900; second++) {
+            context.mock.timers.tick(1_000);
+            if (second % savesEverySeconds === 0) server.save("progress", { coins: second });
+            for (let turn = 0; turn < 8; turn++) await settle();
+          }
+          assert.ok(answers.length > 3);
+          assert.deepEqual(new Set(answers), new Set([200]));
+        });
+
+  it("drops a save made before the slot's first load, which may be a blank start", async (context) => {
+    const { server, calls, told } = fake(context, (path) => (path === "/load" ? down() : kept()));
+    server.save("progress", { level: 0 });
+    await server.loadSave("progress");
+    await server.flushSaves();
+    assert.deepEqual(sentSaves(calls), []);
+    assert.deepEqual(told, [TEXT.scores.saveBeforeLoad]);
   });
 
   for (const fault of ["no-token", "token-expired", "nonce-unknown", "token-invalid", "secret-unset", "rules-invalid"])

@@ -312,7 +312,7 @@ choice in a surface shader over the baked maps; the page itself writes only ligh
   to taste, as long as each lightmapped prop gets enough texels to show its shading (Bakery takes them as occluders
   without giving them lightmap space, and a 2 cm bauble would get no useful texels). Props with baked emission (candles,
   tree bulbs) stay lightmapped so their glow keeps baking, and merged outdoor dressing is lightmapped with its ground
-  ([build-a-low-poly-landscape](../build-a-low-poly-landscape/SKILL.md)). Interactables, animated or script-moved
+  ([build-a-landscape](../build-a-landscape/SKILL.md)). Interactables, animated or script-moved
   objects and glass panes stay out of the bake; light fixtures follow their own setup (Lights, above). Small props'
   shadows show only on surfaces with a raised Scale In Lightmap. Outdoor props need outdoor probes to blend from
   (below).
