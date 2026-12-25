@@ -3,8 +3,8 @@ name: optimize-meshes-and-materials
 description: "Use when a world adds props or materials, or the Builder warns about its budget: merging, colliders, probes for tiny props, decimation, cheap shaders, vertex channels, texture compression, texel density and Read/Write, and lightmaps. Also when there are too many draw calls or batches, SetPass calls are high, textures are too big, or sunlit colours wash out pale."
 metadata:
   category: "performance"
-  sdk-checked: "4.0.48"
-  sdk-checked-on: "2026-12-22"
+  sdk-checked: "4.0.50"
+  sdk-checked-on: "2026-12-25"
 ---
 
 # Optimize meshes and materials
@@ -235,7 +235,9 @@ receives what: a probe-lit prop costs no lightmap space.
   (`BasisBundleBuild.EnsureReadWriteEnabled`, run on each build to count triangles) reimports any model with it off, so
   commit model metas with it on; turning it off only gets undone at the next build. Mesh assets (merged, extracted,
   Lite) aren't model files, so they keep the setting they're saved with: the merge tool marks merged meshes non-readable,
-  and they ship without a CPU copy.
+  and they ship without a CPU copy. The Builder's Mesh memory warning lists both kinds and offers to turn Read/Write
+  off: take that for mesh assets nothing reads at runtime, and copy the big model-file meshes out as above first, since
+  the next build turns theirs back on.
 - Prove an optimization changed nothing with a visual baseline
   ([find-visual-glitches](../find-visual-glitches/SKILL.md), Visual baselines).
 
