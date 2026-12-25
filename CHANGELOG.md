@@ -6,6 +6,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.76.0] - 2026-12-25
+
 ### Fixed
 
 - Two pages no longer go on hosting the same room for good after the host's connection hangs for about 9 seconds or
