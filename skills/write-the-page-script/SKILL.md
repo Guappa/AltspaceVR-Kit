@@ -65,7 +65,7 @@ metadata:
   writes `page/src/sceneExport.ts` and refuses, writing nothing, an unsaved scene or one open beside another, a marked
   object without a BS Object Id on it and every parent, one switched off at load or EditorOnly, or a path or name two
   objects share. Save the scene and rerun it after every change, in the same commit. The page binds once at boot with
-  `bindSceneExport(scene, sceneExport)`, which waits for Unity to load the scene, then `byKind("button")` and
+  `bindSceneExport(scene, sceneExport)`, which waits for the scene and every exported object to arrive, then `byKind("button")` and
   `one("Door")`; the world's test asserts `sceneExportProblems(sceneExport, namesTheWorldReadsFromData)` is empty.
 - The SDK's object table hands every lookup of a name the same object, and the SDK keeps one transform watch per
   object, so a second `WatchTransform` replaces the first. Watch through the kit's `watchTransform`, which shares the

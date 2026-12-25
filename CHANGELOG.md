@@ -6,6 +6,11 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Fixed
+
+- `bindSceneExport` looks again while an exported object is absent from the page's object table, for up to a minute,
+  instead of reading the table once and naming every object it hasn't seen yet missing for the rest of the visit.
+
 ### Added
 
 - An `askBeforeBake` switch lets agents bake without asking first, set per world or for every world on a computer in
