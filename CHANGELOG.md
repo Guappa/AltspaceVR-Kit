@@ -18,6 +18,9 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ### Added
 
 - `Store.catchUp()` hands every watcher the room's current value again. A hand-written stand-in for `Store` needs it.
+- The skills follow SDK 4.0.50: making players tiny or giant, taking avatars along in a black-and-white look, walk
+  styles in place of an avatar's own walk clips, and the Builder's Mesh memory warning. `SetPlayerScale`,
+  `SetPlayerHeight` and `SetAvatarSaturation` are declared for page scripts.
 
 ## [0.75.0] - 2026-12-25
 

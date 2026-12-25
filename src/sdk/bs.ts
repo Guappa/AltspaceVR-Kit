@@ -272,6 +272,10 @@ declare global {
       OpenEvent?(groupId: number, eventId: string): Promise<void>;
       // the settings named, leaving every other one as it is, where SetSettings sends them all
       SetSomeSettings(settings: Readonly<Record<string, number | boolean>>): Promise<void>;
+      // the local player's own size, which everyone sees, and the avatars' colour on this screen alone; an app from before them has none
+      SetPlayerScale?(scale: number): Promise<void>;
+      SetPlayerHeight?(metres: number): Promise<void>;
+      SetAvatarSaturation?(saturation: number, fadeSeconds?: number): Promise<void>;
       // holds players in the loading cage while the page builds, up to the app's own time limit
       SetWorldBuilding(building: boolean): Promise<void>;
       OneShot(message: object): Promise<void>;

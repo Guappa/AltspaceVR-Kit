@@ -3,8 +3,8 @@ name: port-udon-behaviour
 description: "Use when moving a VRChat world, Udon, UdonSharp or other existing Unity behaviour to Altspace: preserve authored values, choose supported Creator SDK equivalents, and verify events, ownership and late joins separately."
 metadata:
   category: "interaction"
-  sdk-checked: "4.0.48"
-  sdk-checked-on: "2026-12-22"
+  sdk-checked: "4.0.50"
+  sdk-checked-on: "2026-12-25"
 ---
 
 # Port Udon behaviour
