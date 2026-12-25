@@ -92,6 +92,12 @@
     { "ask": "the generator undid my edit" },
     { "ask": "stop the generator replacing hand edits" }
   ],
+  "generate-images": [
+    { "ask": "generate an image with Codex or Antigravity" },
+    { "ask": "make the card and header images for my world" },
+    { "ask": "a thumbnail picture for my world" },
+    { "ask": "a logo with a transparent background" }
+  ],
   "generate-models": [
     { "ask": "generate a 3D model from a picture" },
     { "ask": "make a model from a text prompt" }

@@ -6,6 +6,12 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- `generate-images`: a skill for making pictures (card and header images, logos, posters, textures) with whichever image
+  tool the creator has, such as Codex, Antigravity, Grok Build or an image API. It covers what a run costs, prompts with
+  reference screenshots, transparent backgrounds and checking the result.
+
 ### Changed
 
 - Vehicle guidance keeps the seat's own jump exit on and turns it off only when jump does something on the vehicle; then

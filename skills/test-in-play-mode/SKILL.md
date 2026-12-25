@@ -74,8 +74,8 @@ metadata:
 - A positioned `manage_camera` screenshot renders through a temporary camera that doesn't draw page panels. To see them,
   turn the rig root (and the head under it) toward the panel in Play mode and capture the Game view with no camera
   named.
-- `generate_image` needs a fal or OpenRouter key set in the editor's MCP settings; without one, paint with Pillow from a
-  generator script instead.
+- `generate_image` needs a fal or OpenRouter key set in the editor's MCP settings; without one, use another
+  image tool ([generate-images](../generate-images/SKILL.md)) or paint with Pillow from a generator script.
 - A fix goes where the object's owner is: for an object a generator still owns, into the generator's input (its
   script, layout or source asset), since the next run puts the old value back otherwise; for a hand-owned or handed-over
   object, into the scene or prefab, committed ([generate-geometry](../generate-geometry/SKILL.md), Who owns an object).

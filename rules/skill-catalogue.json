@@ -73,6 +73,10 @@
       "description": "Use when building a world's shell, rooms, stairs or terrain from code, or setting up stair and step colliders players walk (players trip on the stairs or bump their heads on a spiral stair): generated meshes, lightmap UVs on a rebuilt mesh (blade-shaped scratches across it), welded built-in forms, a generated skeleton with props as assets, texture families and trim sheets, and depth offset for printed marks. Also when a generator overwrote a change, undid an edit, or needs to stop replacing hand edits."
     },
     {
+      "name": "generate-images",
+      "description": "Use when a creator wants a picture made by an AI image tool: a world's card and header images, a logo or sign, a poster or painting, a texture, concept art, or an edit of a generated picture. Runs whichever tool the creator already has from the command line (Codex, Antigravity, Grok Build, an image API) and covers what each costs, prompts and reference screenshots, transparent backgrounds, adding the name as its own layer, and checking the result. Asked as: generate an image, make a thumbnail for my world, have Codex or Antigravity draw it."
+    },
+    {
       "name": "generate-models",
       "description": "Use when generating 3D models from a text prompt or a picture (Tripo and similar) and preparing them for a world."
     },
@@ -134,7 +138,7 @@
     },
     {
       "name": "set-up-creation-services",
-      "description": "Use when a creator starts out or a task needs a service the agent can't reach yet: Unity editor control, a Blender MCP server, generated sound (ElevenLabs) or generated 3D models (Tripo). Says what the kit needs from each, where the provider's own setup guide is, and how to check the service answers. Also when the agent can't reach one of them."
+      "description": "Use when a creator starts out or a task needs a service the agent can't reach yet: Unity editor control, a Blender MCP server, generated sound (ElevenLabs), generated 3D models (Tripo) or generated images. Says what the kit needs from each, where the provider's own setup guide is, and how to check the service answers. Also when the agent can't reach one of them."
     },
     {
       "name": "share-state-and-sessions",
@@ -419,6 +423,22 @@
     {
       "ask": "stop the generator replacing hand edits",
       "skill": "generate-geometry"
+    },
+    {
+      "ask": "generate an image with Codex or Antigravity",
+      "skill": "generate-images"
+    },
+    {
+      "ask": "make the card and header images for my world",
+      "skill": "generate-images"
+    },
+    {
+      "ask": "a thumbnail picture for my world",
+      "skill": "generate-images"
+    },
+    {
+      "ask": "a logo with a transparent background",
+      "skill": "generate-images"
     },
     {
       "ask": "generate a 3D model from a picture",
