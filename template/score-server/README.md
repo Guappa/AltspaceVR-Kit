@@ -40,6 +40,7 @@ with its HTTP status (`src/core/refusals.ts` lists them).
 | `/account` | none | `{ account }`, the token's account id |
 | `/access` | `list?` | `{ list, allowed, until }`; with no `list`, `{ lists: { <list>: { until } } }`, every list the player is on |
 | `/access/admin` | `list`, `account`, `action` (`"add"` or `"remove"`), `until?`, `eventId?`; no token, `Authorization: Bearer <ACCESS_ADMIN_SECRET>` | `{ list, account, listed, until, duplicate }` |
+| `/backup/tables`, `/backup/export`, `/backup/restore` | `Authorization: Bearer <BACKUP_SECRET>`; for `npm run backup` and `npm run restore` only, never a page | every table a page at a time; `{ restored, restoredAt }` |
 | `/ledger/balance` | none | `{ balance, topUp: { amount, below, left, nextAt } or "off", games: { <game>: [{ pick, chance, pays, returns }] } }` |
 | `/ledger/top-up` | none | as `/ledger/balance` |
 | `/ledger/round` | `game` | `{ roundId, closesAt }` |
@@ -192,6 +193,7 @@ check it before listing a long replayed game there.
 | `WORLD_ORIGIN` | The world's page origin as its address shows it, `https://<address>.<world host>` with no trailing slash or path (the Builder shows the address). |
 | `NONCE_SECRET` | A secret of 32 or more random characters that signs the nonces, such as the output of `openssl rand -hex 32`. Keep it out of the repo, and enter it yourself in the host's secret prompt or settings rather than on a command line an agent runs, where it would land in a shell history and a transcript. Changing it voids the nonces and run ids already issued. |
 | `ACCESS_ADMIN_SECRET` | Optional: a secret of 32 or more random characters that `/access/admin` takes as a bearer token, for a world whose access lists an admin or a webhook fills. Keep it out of the repo and the page, and enter it as `NONCE_SECRET` is entered. Left unset, `/access/admin` refuses every change. |
+| `BACKUP_SECRET` | Optional: a secret `npm run set-backup-secret` makes for backups and restores. Left unset, `/backup/*` answers nothing. |
 | `DATA_DIR` | Node only: a folder that survives restarts. Defaults to `data` (git ignores it). |
 | `PORT` | Node only. Defaults to 3000. |
 | `TRUST_PROXY` | Node only: `1` behind a reverse proxy, so the per-address limit reads each caller's address from the `X-Forwarded-For` the proxy adds rather than counting every request as the proxy's. The header is read only from a request that arrives from a loopback or private address, where a proxy sits. Leave it unset when nothing sits in front. |
@@ -203,8 +205,8 @@ Each host limits how fast one address is served before a request reaches the kee
 (`NODE_LIMITS` in `src/node/server.ts`: a burst of 60, then 2 a second). An IPv6 caller counts by its /64, which one
 subscriber holds whole. Both hosts refuse any method but `POST` and `OPTIONS` before reading a body, and limit both.
 Every route that takes a token, `/access` included, also limits the token's player, whatever addresses they send from
-(`PLAYER_LIMITS` in `src/core/keeper.ts`: a burst of 30, then 1 a second); `/access/admin` has no player, so the
-address limit and its secret stand in.
+(`PLAYER_LIMITS` in `src/core/keeper.ts`: a burst of 30, then 1 a second); `/access/admin` and `/backup/*` have no player, so
+the address limit and their secrets stand in.
 Node also closes a request that hasn't arrived whole within 15 seconds.
 
 ## Deploy on Cloudflare
@@ -231,12 +233,35 @@ every save fails until midnight UTC. A page that saves without a pause goes up e
 online all day can use a day up. Call `save` every few minutes and after what a player would hate to lose, not on every
 change, and move to the paid plan before the world gets busy.
 
+## Backups and restores
+
+Off until you set them up. `npm run set-backup-secret -- --url <the server's address>` makes a secret, gives it to the
+Worker as `BACKUP_SECRET` and keeps it on this computer, never showing it; on a Node host add `--by-hand` and copy it
+from the file it names into the server's environment yourself. The secret and the backups live in
+`~/.score-servers/<name>/`, outside the repo: the secret opens every save, and a backup holds players' account ids and
+names. Never commit, print or share either. Any other computer needs the same file, or `--replace` for a new secret.
+
+| Command | What |
+| --- | --- |
+| `npm run backup` | Copies every table to a new dated file and reads it back. Fails when the server holds fewer saves than the last backup. |
+| `npm run deploy` | Takes a backup first and stops if it fails; without a secret it says so and deploys. `npx wrangler deploy` skips the backup. |
+| `npm run check-backup` | Runs every save in the newest backup (`-- --from <file>` for another) through this build's `src/world/saves.ts`: it saves again and scores on its boards. Counts only. Run it before deploying changed rules. It doesn't run the page, so test there that the page's reader still reads an old save. |
+| `npm run restore -- --player "<name or account id>"` | Shows that player's saves now and in the newest backup. `--everyone` covers all, `--from <file>` picks another backup, `--apply` puts them back. |
+
+A restore puts back saves only; boards of runs, credits and access lists are in the file, but no command puts them
+back. It first keeps a `before-restore-` copy to undo it with, and leaves alone every player who isn't in the backup.
+Have the player leave the world first, or close the world for `--everyone`: a page still open can save over what was
+restored. The save is dated at the restore, so a player earns nothing for the time since the backup, and save boards
+catch up within five minutes. A save that holds its own clock time needs a page that accepts a later `savedAt`. If a
+restore stops halfway, run it again.
+
+Two worlds whose servers share a `name` need `SCORE_SERVER_NAME` set to a name of their own for these commands.
+`SCORE_SERVERS_DIR` moves the folder.
+
 ## Update a server that has saves
 
-1. Take a copy first. On Node, back up as below. On Cloudflare, SQLite storage can go back to any moment in its recovery
-   window ([point-in-time recovery](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/)), but only
-   from code running in the Durable Object, and the template has no route for it or for an export. Note the time of the
-   deploy, so there is a moment to go back to.
+1. `npm run backup` (`npm run deploy` runs it too). The first update to a tag that has these commands comes before the
+   server has the routes, so set them up after it ([Backups and restores](#backups-and-restores)).
 2. Copy the new tag's `scripts/`, `src/core/`, `src/kit/`, `src/node/`, `src/cloudflare/` and `src/roleKeys.ts` over
    yours, and `src/world/saveRules.ts` into both the server and the page. Keep your own `wrangler.jsonc`, `src/games.ts`,
    `src/ledger.ts`, `src/deals.ts`, `src/world/saves.ts` and `src/world/access.ts`.
@@ -271,7 +296,7 @@ A VPS or a machine of your own runs the Node host as it is, no container needed:
 3. `npm start`, under whatever keeps it running (a systemd unit, pm2).
 4. Put it behind HTTPS with a reverse proxy (Caddy, nginx) on the same machine and set `TRUST_PROXY=1`; the server then
    listens on `127.0.0.1` alone, so every caller comes through the proxy. The page only calls `https://`.
-5. Back up `DATA_DIR` regularly: it holds every board, run, save and access list. A file copied while the server writes
+5. Back up `DATA_DIR` regularly as well: it holds every board, run, save and access list. A file copied while the server writes
    can be broken, so stop the server for the copy, or make it with SQLite's own backup:
    `sqlite3 <DATA_DIR>/scores.sqlite ".backup <copy>"`.
 6. Run one process only (no cluster mode): each keeps its own boards and limits in memory.

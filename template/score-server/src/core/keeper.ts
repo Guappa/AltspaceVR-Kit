@@ -1,6 +1,8 @@
 import { type AccessLists, accessProblem } from "./access.ts";
 import { accessRoutes } from "./accessRoutes.ts";
 import type { AccessStore } from "./accessStore.ts";
+import { backupRoutes } from "./backupRoutes.ts";
+import type { BackupStore } from "./backupStore.ts";
 import { placeOnBoard, rankOf, shownRows } from "./board.ts";
 import { identify } from "./claims.ts";
 import { dealRoutes } from "./dealRoutes.ts";
@@ -46,6 +48,9 @@ export interface KeeperSetup {
   access?: AccessLists;
   accessStore: AccessStore;
   accessAdminSecret?: string;
+  // copies of every table for the creator's backups, and the secret that opens them
+  backups: BackupStore;
+  backupSecret?: string;
   nonces: NonceBook;
   verifySignature(token: string): Promise<unknown>;
   // how fast one player is served on every route that takes a token, whatever addresses they send from
@@ -189,6 +194,7 @@ function routes(setup: KeeperSetup): Record<string, Route> {
     ...ledgerRoutes({ rules: setup.ledger, store: setup.ledgerStore, randomBelow, newId, now }, who),
     ...dealRoutes({ deals: setup.deals, store: setup.dealStore, randomBelow, newId, now }, who),
     ...accessRoutes({ lists: setup.access ?? {}, store: setup.accessStore, adminSecret: setup.accessAdminSecret, now }, who),
+    ...backupRoutes({ backups: setup.backups, store, secret: setup.backupSecret, now }),
   };
 }
 

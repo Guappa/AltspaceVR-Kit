@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { sqlAccess } from "../core/accessStore.ts";
 import { addressKey } from "../core/addresses.ts";
+import { sqlBackup } from "../core/backupStore.ts";
 import { sqlDeals } from "../core/dealStore.ts";
 import { declaredLengthRefusal, refusalResponse, scoreKeeper } from "../core/keeper.ts";
 import { sqlLedger } from "../core/ledgerStore.ts";
@@ -22,6 +23,8 @@ interface Env {
   NONCE_SECRET?: string;
   // a Worker secret, only for a world whose access lists an admin or a webhook fills: `npx wrangler secret put ACCESS_ADMIN_SECRET`
   ACCESS_ADMIN_SECRET?: string;
+  // a Worker secret, only for backups and restores: `npm run set-backup-secret`
+  BACKUP_SECRET?: string;
   SCORE_KEEPER: DurableObjectNamespace<ScoreKeeper>;
   ADDRESS_LIMIT: RateLimit;
 }
@@ -59,6 +62,8 @@ export class ScoreKeeper extends DurableObject<Env> {
           access: ACCESS,
           accessStore: sqlAccess(database),
           accessAdminSecret: env.ACCESS_ADMIN_SECRET,
+          backups: sqlBackup(database),
+          backupSecret: env.BACKUP_SECRET,
           nonces: nonceBook(secret, sqlSpentNonces(database)),
           verifySignature: signatureVerifier(sideQuestKeys()),
         })

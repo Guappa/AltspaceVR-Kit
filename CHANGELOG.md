@@ -14,6 +14,10 @@ everything but the refused saves and the blanked names. Its README's new Update 
 - `scoreServer` takes `latestSave(slot)`, which returns what the page holds for a slot now. With it a failed save goes
   again by itself, after 30 seconds and then less often, up to every 5 minutes. Give it when a page may save nothing
   more after a failure.
+- Score server: backups and restores, closed until `npm run set-backup-secret` gives the server a secret of its own.
+  `npm run backup` copies every table to a file, `npm run deploy` takes one first, `npm run restore` puts one player's
+  saves or everyone's back, and `npm run check-backup` runs a backup's saves through a new build's rules. A server
+  already live needs one deploy of this version first.
 - `generate-images`: a skill for making pictures (card and header images, logos, posters, textures) with whichever image
   tool the creator has, such as Codex, Antigravity, Grok Build or an image API. It covers what a run costs, prompts with
   reference screenshots, transparent backgrounds and checking the result.

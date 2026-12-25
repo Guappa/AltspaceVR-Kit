@@ -11,6 +11,11 @@
   "scripts": {
     "start": "node src/node/main.ts",
     "dev": "wrangler dev",
+    "set-backup-secret": "node scripts/setBackupSecret.ts",
+    "backup": "node scripts/backup.ts",
+    "restore": "node scripts/restore.ts",
+    "check-backup": "node scripts/checkBackup.ts",
+    "predeploy": "node scripts/backup.ts --before-deploy",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
     "check:world": "node scripts/check-world-copy.ts"

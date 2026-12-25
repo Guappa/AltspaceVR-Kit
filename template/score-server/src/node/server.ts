@@ -5,6 +5,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { sqlAccess } from "../core/accessStore.ts";
 import { addressKey } from "../core/addresses.ts";
+import { sqlBackup } from "../core/backupStore.ts";
 import { sqlDeals } from "../core/dealStore.ts";
 import { type KeeperSetup, refusalResponse, scoreKeeper } from "../core/keeper.ts";
 import { sqlLedger } from "../core/ledgerStore.ts";
@@ -26,7 +27,7 @@ const TIMEOUT_CHECKS_PER_LIMIT = 3;
 
 export interface NodeServerOptions
   extends Pick<KeeperSetup, 
-    "worldId" | "worldOrigin" | "games" | "ledger" | "deals" | "saves" | "access" | "accessAdminSecret" | "verifySignature" | "randomBelow" | "now" | "playerLimits"
+    "worldId" | "worldOrigin" | "games" | "ledger" | "deals" | "saves" | "access" | "accessAdminSecret" | "backupSecret" | "verifySignature" | "randomBelow" | "now" | "playerLimits"
   > {
   // a folder that outlives a restart; the runs, boards and saves live in one SQLite file there
   dataDir: string;
@@ -117,7 +118,7 @@ export async function startServer(options: NodeServerOptions): Promise<RunningSe
   const database = new DatabaseSync(path.join(options.dataDir, "scores.sqlite"));
   const sql = fileSql(database);
   const nonces = nonceBook(options.nonceSecret, sqlSpentNonces(sql));
-  const handle = scoreKeeper({ ...options, store: sqlStore(sql), ledgerStore: sqlLedger(sql), dealStore: sqlDeals(sql), accessStore: sqlAccess(sql), nonces });
+  const handle = scoreKeeper({ ...options, store: sqlStore(sql), ledgerStore: sqlLedger(sql), dealStore: sqlDeals(sql), accessStore: sqlAccess(sql), backups: sqlBackup(sql), nonces });
   const limits = { ...NODE_LIMITS, ...options.limits };
   const allow = bucketLimiter(limits);
   const trustedHops = options.trustProxy ? (options.trustedHops ?? 1) : 0;
