@@ -3,8 +3,8 @@ name: write-the-page-script
 description: "Use when writing a world page script and what players press, read or share: shared state packed into records, late joiners, game resets after an empty room, players on different page versions, timed events everyone sees and countdowns, hello on joining, buffered trigger-zone reports, player controls, objects attached to a player the page can't change; menus, buttons, settings sliders, on and off switches, floating panels, summon a panel in front that follows you, pin or dismiss it, spot menus facing players, radial buttons, cards opening and closing, headings, a shop with items to buy, show what the player is holding, huge numbers like 12.5M or a billion, scoreboards, info boards and text that fits (long names, painted frames, web page boards with rows of cards), accessible page sliders and playback transport controls (play, pause, next, previous), nameplates resizing to text, menus in world colours, words in the player language, and what the page can reach."
 metadata:
   category: "page"
-  sdk-checked: "4.0.48"
-  sdk-checked-on: "2026-12-22"
+  sdk-checked: "4.0.50"
+  sdk-checked-on: "2026-12-25"
 ---
 
 # Write the page script

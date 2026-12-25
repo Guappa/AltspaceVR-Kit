@@ -50,7 +50,7 @@
     },
     {
       "name": "configure-world-settings",
-      "description": "Use when a world needs settings that live on altvr.app rather than in Unity or the page: zones, player physics (how high players jump, how fast they walk, gravity), ice players slide on, whether scripts may move players, and anti-cheat for signed changes (stop players cheating by changing values)."
+      "description": "Use when a world needs settings that live on altvr.app rather than in Unity or the page: zones, player physics (how high players jump, how fast they walk, gravity), player size (make players tiny or giant), ice players slide on, whether scripts may move players, and anti-cheat for signed changes (stop players cheating by changing values)."
     },
     {
       "name": "cull-what-cannot-be-seen",
@@ -340,6 +340,10 @@
     },
     {
       "ask": "players slide on ice",
+      "skill": "configure-world-settings"
+    },
+    {
+      "ask": "make players tiny or giant",
       "skill": "configure-world-settings"
     },
     {

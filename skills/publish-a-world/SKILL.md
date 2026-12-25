@@ -3,8 +3,8 @@ name: publish-a-world
 description: "Use before building or uploading a world (is it ready to upload, wrap it up so I can upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the target world and the pre-release gate. Also when players fall forever, the world loads empty or the scene does not load: world-asset and spawn-floor checks. Also a board showing what is new in this version (patch notes), release status display, update notices and telling players in the room a new version is up."
 metadata:
   category: "testing"
-  sdk-checked: "4.0.48"
-  sdk-checked-on: "2026-12-22"
+  sdk-checked: "4.0.50"
+  sdk-checked-on: "2026-12-25"
 ---
 
 # Publish a world

@@ -3,8 +3,8 @@ name: check-custom-avatars
 description: "Use when checking a wearable custom avatar prefab before upload. Also when the Avatars tab is missing, Builder suggests a pickup collider, gaze or blinking looks wrong, accessories differ between variants, or another player can't see my avatar, hat or effects."
 metadata:
   category: "models"
-  sdk-checked: "4.0.48"
-  sdk-checked-on: "2026-12-22"
+  sdk-checked: "4.0.50"
+  sdk-checked-on: "2026-12-25"
 ---
 
 # Check a custom avatar
@@ -51,6 +51,9 @@ upload, replace or remove anything. Give the creator one next check at a time.
    Do both eyes follow together? Blink at centre and to each side. Check both lids close and reopen without
    moving the mouth. Then [preview speech](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/custom-avatars.md#talking)
    and check that the mouth changes shape and returns to rest. Check the wearer's view for obstructions too.
+4. **Walk it in preview.** Walk, turn, crouch and jump with the walk style each variant is set to. Does an avatar that
+   carries its own walk clips move with the style instead? That is expected: the app no longer plays own walk clips, so
+   report them as unused, not broken ([how it walks](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/custom-avatars.md)).
 
 ## Only one player sees a problem?
 
@@ -59,6 +62,9 @@ Check the active world and avatar revisions on both sides. If either differs or 
 observations separately, not as a shared pass. Record each device and the variant actually seen.
 Compare a working control on that same variant before blaming the whole avatar.
 
+- **Grey or in a different shader:** ask whether the world turns avatars grey; it does so per screen, and draws own
+  shaders with a built-in one meanwhile
+  ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md#one-setting-the-spawn-point-the-sky)).
 - **Wrong look or missing avatar:** compare [what other players see](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/custom-avatars.md#what-other-players-see)
   with the world's avatar policy, the viewer's friend or general setting, individual hiding, available variants
   and device memory. Compare desktop and headset results separately. Don't ask anyone to raise trust.
@@ -74,4 +80,5 @@ see it doesn't, that viewer's check failed even if the cause is unknown.
 ## SDK docs
 
 - [building-in-unity/custom-avatars.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/custom-avatars.md)
+- [javascript-api/scene-settings.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md)
 - [safety-levels/scripts.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/scripts.md)

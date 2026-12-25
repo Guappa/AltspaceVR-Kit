@@ -61,7 +61,8 @@
   "configure-world-settings": [
     { "ask": "change how high players jump and how fast they walk" },
     { "ask": "stop players cheating by changing values" },
-    { "ask": "players slide on ice" }
+    { "ask": "players slide on ice" },
+    { "ask": "make players tiny or giant" }
   ],
   "cull-what-cannot-be-seen": [
     { "ask": "don't draw rooms the player can't see" },
