@@ -6,6 +6,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.77.0] - 2026-12-25
+
 A world with a score server updates both: redeploy the server first, then publish the page. The page alone fixes
 everything but the refused saves and the blanked names. Its README's new Update a server that has saves has the steps.
 
