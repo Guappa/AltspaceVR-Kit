@@ -11,7 +11,14 @@ import { savesProblem } from "../template/score-server/src/core/saves.ts";
 import { type KeptSave, sqlStore } from "../template/score-server/src/core/store.ts";
 import { fileSql, type RunningServer } from "../template/score-server/src/node/server.ts";
 import { worldCopyProblems } from "../template/score-server/scripts/check-world-copy.ts";
-import { numberAt, onlyGrows } from "../template/score-server/src/world/saveRules.ts";
+import {
+  boundedGain,
+  MOST_SPARE_MS,
+  numberAt,
+  onlyGrows,
+  type SaveCheck,
+  type SpareTime,
+} from "../template/score-server/src/world/saveRules.ts";
 import { SAVES } from "../template/score-server/src/world/saves.ts";
 import { type Body, clockedServer, localSigner, type Posted, postTo, type Signer, tokenFrom } from "./support/scoreServerRig.ts";
 
@@ -49,13 +56,40 @@ describe("a world's save checks and the boards its saves feed, over real HTTP", 
     await fresh();
     assert.equal((await save("account-ada", progress(10))).status, 200);
     clock += 60_000;
-    // 10 stored and 60 s at one a second make 70 the most
-    const greedy = await save("account-ada", progress(71));
+    // 10 stored, 60 s at one a second and the minute a field starts with make 130 the most
+    const greedy = await save("account-ada", progress(131));
     assert.deepEqual([greedy.status, greedy.body.refused], [422, "save-implausible"]);
     assert.match(String(greedy.body.reason), /coins/);
     assert.equal((await load("account-ada")).data, progress(10));
-    assert.equal((await save("account-ada", progress(70))).status, 200);
-    assert.equal((await load("account-ada")).data, progress(70));
+    assert.equal((await save("account-ada", progress(130))).status, 200);
+    assert.equal((await load("account-ada")).data, progress(130));
+  });
+
+  it("keeps every save of a player earning at the full rate, though an earlier one took seconds to arrive", async () => {
+    await fresh();
+    const earned = { coins: 0 };
+    const play = async (seconds: number, travelSeconds: number): Promise<number> => {
+      clock += seconds * 1000;
+      earned.coins += seconds;
+      const token = await tokenFrom(at(), sign, "account-eve");
+      const data = progress(earned.coins);
+      clock += travelSeconds * 1000;
+      earned.coins += travelSeconds;
+      return (await postTo(at(), "/save", { token, slot: "progress", data, name: "Eve" })).status;
+    };
+    const statuses = [await play(0, 12)];
+    for (const travel of [8, 0, 0.2, 9, 0, 0.1]) statuses.push(await play(20, travel));
+    assert.deepEqual(statuses, Array(7).fill(200));
+  });
+
+  it("keeps the board name of a player whose page saves before it knows who they are", async () => {
+    await fresh();
+    await save("account-bob", progress(10), "Bob");
+    await save("account-bob", progress(20), "");
+    assert.deepEqual((await top("progress-coins")).rows, [{ rank: 1, name: "Bob", score: 20 }]);
+    clock += SAVE_BOARD_REFRESH_MS;
+    const [row] = (await top("progress-coins")).rows as Body[];
+    assert.equal(row?.name, "Bob");
   });
 
   it("ranks a level worked out from the bounded coins, so a level rises as fast as the coins allow and no faster", async () => {
@@ -73,22 +107,24 @@ describe("a world's save checks and the boards its saves feed, over real HTTP", 
       );
     }
     clock += 9_000;
-    assert.equal((await save("account-gus", progress(50))).status, 422);
+    // the starting minute is still unused, so 40 stored and 69 s make 109 the most
+    assert.equal((await save("account-gus", progress(110))).status, 422);
   });
 
-  it("grants the allowance to a slot's first save only, so saves at one server time can't step a number up", async () => {
+  it("grants the allowance and the starting minute once, so saves at one server time can't step a number up", async () => {
     await fresh();
     assert.equal((await save("account-fay", progress(21))).status, 422);
     assert.equal((await save("account-fay", progress(20))).status, 200);
-    for (const coins of [40, 21]) {
+    assert.equal((await save("account-fay", progress(80))).status, 200);
+    for (const coins of [100, 81]) {
       const again = await save("account-fay", progress(coins));
       assert.deepEqual([again.status, again.body.refused], [422, "save-implausible"]);
     }
-    assert.equal((await save("account-fay", progress(20))).status, 200);
+    assert.equal((await save("account-fay", progress(80))).status, 200);
     clock += 5_000;
-    assert.equal((await save("account-fay", progress(26))).status, 422);
-    assert.equal((await save("account-fay", progress(25))).status, 200);
-    assert.equal((await load("account-fay")).data, progress(25));
+    assert.equal((await save("account-fay", progress(86))).status, 422);
+    assert.equal((await save("account-fay", progress(85))).status, 200);
+    assert.equal((await load("account-fay")).data, progress(85));
   });
 
   it("ranks a kept save on its boards and answers the player's own place, while a refused save moves nothing", async () => {
@@ -102,7 +138,7 @@ describe("a world's save checks and the boards its saves feed, over real HTTP", 
       { rank: 2, name: "Anna", score: 1 },
     ];
     assert.deepEqual((await top("progress-level")).rows, ranked);
-    assert.equal((await save("account-ben", progress(25), "Ben")).status, 422);
+    assert.equal((await save("account-ben", progress(81), "Ben")).status, 422);
     assert.deepEqual((await top("progress-level")).rows, ranked);
   });
 
@@ -293,6 +329,51 @@ describe("the common save rules", () => {
     const grows = onlyGrows("level");
     assert.equal(grows({ level: 3 }, 0, { level: 3 }, 0), null);
     assert.match(grows({ level: 3 }, 0, { level: 2 }, 0) ?? "", /level fell below 3/);
+  });
+
+  // saves one after another through a rule, each with what the one before left, as the server keeps them
+  const saver = (check: SaveCheck): ((data: unknown, now: number) => boolean) => {
+    let held: { data: unknown; savedAt: number | null; spare: SpareTime["before"] } = { data: null, savedAt: null, spare: {} };
+    return (data, now) => {
+      const spare: SpareTime = { before: held.spare, after: {} };
+      if (check(held.data, held.savedAt, data, now, spare) !== null) return false;
+      held = { data, savedAt: now, spare: spare.after };
+      return true;
+    };
+  };
+
+  it("never lets boundedGain pay more than the time passed and the starting minute, however a page spends and saves", () => {
+    const saves = saver(boundedGain("coins", { perSecond: 1, allowance: 0 }));
+    assert.ok(saves({ coins: 0 }, 0));
+    const hourMs = 60 * MOST_SPARE_MS;
+    assert.ok(saves({ coins: 0 }, hourMs));
+    let gained = 0;
+    for (let step = 0; step < 10; step++) {
+      if (saves({ coins: 40 }, hourMs)) gained += 40;
+      assert.ok(saves({ coins: 0 }, hourMs));
+    }
+    assert.equal(gained, 40);
+  });
+
+  it("starts a bounded field at its allowance for a player whose earlier saves lack it", () => {
+    const gems = boundedGain("gems", { perSecond: 0.001, allowance: 5 });
+    assert.equal(gems({ coins: 9 }, 0, { coins: 9, gems: 5 }, 1000), null);
+    assert.match(gems({ coins: 9 }, 0, { coins: 9, gems: 6 }, 1000) ?? "", /gems rose past 5/);
+  });
+});
+
+describe("a server deployed before saves kept their spare time", () => {
+  it("keeps its saves through the update and takes new ones", () => {
+    const database = fileSql(new DatabaseSync(":memory:"));
+    database.run(
+      "CREATE TABLE saves (player TEXT NOT NULL, slot TEXT NOT NULL, data TEXT NOT NULL, saved_at INTEGER NOT NULL, PRIMARY KEY (player, slot))",
+    );
+    database.run("INSERT INTO saves VALUES ('account-ada', 'progress', '{}', 5)");
+    sqlStore(database);
+    const store = sqlStore(database);
+    assert.deepEqual(store.loadSave("account-ada", "progress"), { data: "{}", savedAt: 5, spare: {} });
+    store.keepSave("account-ada", "progress", "[]", 6, "Ada", { coins: 7 });
+    assert.deepEqual(store.loadSave("account-ada", "progress"), { data: "[]", savedAt: 6, spare: { coins: 7 } });
   });
 });
 

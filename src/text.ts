@@ -171,6 +171,7 @@ export const TEXT = {
       `Scores: the app gave this page no role token (${reason}; a guest or a space still loading gets none), so the world's server can't tell who this player is and keeps nothing for them. Sign in to SideQuest, or try again once the space has loaded.`,
     unreachable: (url: string, reason: string): string =>
       `Scores: could not reach the world's server at ${url} (${reason}; no connection, the server asleep or down, or its allowed address not this world's). Try again in a moment; if it stays, check the server is running and its WORLD_ORIGIN.`,
+    noAnswerWithin: (seconds: number): string => `no answer within ${seconds} s`,
     refused: (code: string, detail: string, reason: string | null): string =>
       `Scores: the world's server turned the request down (${code}): ${detail}${reason ? ` Reason: ${reason}.` : ""}`,
     serverError: (status: number): string =>
@@ -183,7 +184,9 @@ export const TEXT = {
       `Scores: the data for save slot "${slot}" has no JSON form (undefined, a function or a symbol), so nothing is sent; save an object, array, string, number or boolean.`,
     savingCrashed: (reason: string): string =>
       `Scores: a save failed on an error in the page (${reason}); later saves still go up. The error follows this line.`,
-    saveFailed: "Your progress wasn't saved just now. It saves again the next time it changes, so keep playing.",
+    saveFailed: "Your progress wasn't saved just now. The world tries again by itself, so keep playing.",
+    saveBeforeLoad:
+      "Your saved progress hasn't loaded yet, so nothing is saved over it. If this stays, rejoin the world to try loading it again.",
     saveOffInPlayMode: "Saving is off in Play mode; publish the world to keep progress.",
     saveRefused: "The world didn't accept that progress, so your last save stands. Rejoin to carry on from it.",
   },

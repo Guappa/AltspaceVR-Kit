@@ -60,6 +60,15 @@ it("reads a save from before settings versions as the choices away from today's 
   assert.deepEqual(savedChoices({ storage, key: KEY, defaults: DEFAULTS, unversioned: bareValue }).chosen(), { volume: 0.3 });
 });
 
+it("keeps a choice of a field the world gives no default, until the field gets one", () => {
+  const storage = memoryStorage();
+  const defaults: typeof DEFAULTS & { amount?: string } = DEFAULTS;
+  savedChoices({ storage, key: KEY, defaults }).choose({ amount: "max" });
+  storage.kept.set(KEY, JSON.parse(JSON.stringify(storage.kept.get(KEY))));
+  assert.deepEqual(savedChoices({ storage, key: KEY, defaults }).chosen(), { amount: "max" });
+  assert.deepEqual(savedChoices({ storage, key: KEY, defaults: { ...DEFAULTS, amount: "one" } }).chosen(), {});
+});
+
 it("refuses a reset version that is not a whole count, saying what resetAt takes", () => {
   const storage = memoryStorage();
   for (const version of [1.5, -1, Number.NaN]) {

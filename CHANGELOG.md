@@ -6,6 +6,29 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+A world with a score server updates both: redeploy the server first, then publish the page. The page alone fixes
+everything but the refused saves and the blanked names. Its README's new Update a server that has saves has the steps.
+
+### Fixed
+
+- A request or role token that never answers no longer holds back every later save for the rest of the visit: each
+  gives up after 30 seconds.
+- A save that fails is sent again by itself every 30 seconds, not only when something else is saved, and is no longer
+  dropped when the app has no role token yet or the server's settings are briefly wrong. A run's submission is tried
+  twice more when the server can't be reached. A page that makes a new `scoreServer` for each save, or loads the slot
+  again itself after a failure, passes `retrySaves: false`, or an old save can go up after a newer one.
+- A page whose `loadSave` failed no longer saves its blank start over the player's stored progress: the slot takes no
+  saves until it has loaded, and the player is told. A page has to ask again after a failed load.
+- An error in the page's `onSaved` no longer loses the other slots saved with it.
+- Score server: `boundedGain` no longer refuses honest saves for the rest of a visit after one that travelled slowly.
+  Time a field didn't use carries over, up to a minute, and each field starts with that minute once. It also starts a
+  field added to an existing slot at its `allowance`.
+- Score server: a save sent before the page knows its player's name keeps the name the boards had.
+- `savedChoices` keeps a choice of a field that has no default instead of dropping it on the next visit.
+- The score server's guide says to give each world its own Worker name, since two worlds under one name share their
+  saves, what never to change once players have saves, how to update a live server, how often to save on a free plan
+  and how to copy a running server's database.
+
 ### Changed
 
 - Vehicle guidance keeps the seat's own jump exit on and turns it off only when jump does something on the vehicle; then

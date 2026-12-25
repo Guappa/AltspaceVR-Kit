@@ -166,9 +166,11 @@ the results out:
   asks the app for a role token carrying it and sends the token; `submitRun` with a run id made once per run
   (`newRunId`, or `startRun` for a replayed game, which also hands the page the server's seed to play),
   `readBoard` with the player's own place, `loadSave` and a debounced `save` that tells the player when a save didn't
-  keep and sends it again only when the fault may pass (the server unreachable, busy or failing). Saves close together
+  keep and sends it again by itself, unless the server turned its data down. Saves close together
   go up as one within ten seconds, and leaving sends nothing, so call `flushSaves()` right after what a player must not
-  lose (a purchase, a finished level). In SDK Play mode it logs once that there is no token and the game plays on
+  lose (a purchase, a finished level), and otherwise save every few minutes: each save costs the host requests and
+  writes, and a free plan's day runs out for everyone at once. In SDK Play mode it logs once that there is no token and
+  the game plays on
   ([World Roles](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/world-roles.md) says why).
 - The server is the kit's `template/score-server/`, copied from the kit's repository at the pinned tag into the world's
   repo. The world lists its games in `src/games.ts`: bounds per game (most per run, runs a minute, gain a day) and, for
@@ -196,11 +198,17 @@ Saves the server checks, when a world wants it: the page checks what it can, the
   made under the old rules, sends saves the new check refuses, and they lose progress. For a transition period the
   slot's check accepts a save valid under either the current rules or the previous build's, and still refuses
   anything beyond both; keep the previous rules beside the new ones until the old pages are gone, with a test for each.
+- Load before saving. A load can fail while the space is still loading, and a page that plays on from a blank start
+  would save it over the player's progress, so a slot whose load was asked for and hasn't answered takes no saves.
+  Ask again every few seconds until it does, and only then let the player's progress count.
+- One account open on two devices: the later save wins. `onlyGrows` on a count of play the save carries has the server
+  refuse the page that is behind instead of losing the newer progress.
 - A device copy backs the server up: the page keeps the save in device storage every few seconds, and on rejoin, if
   that copy is newer than the server's, sends it through the same server checks before it counts. It only helps on the
   same device. Compare the copy with the server's save after reading both with the current build's reader, never as
   stored text: a copy an earlier build wrote never matches a save that has gained fields since, and its unsent play is
-  dropped without a word.
+  dropped without a word. Write it at every purchase too, and keep in it the save it grew from and any save still on
+  its way: after a quick rejoin the server may hold either, and a copy that knows only the first is thrown away.
 
 Choosing how a board ranks: pick what fits the world, there is no one shape.
 
@@ -224,23 +232,29 @@ If progress grows while a player is away (optional):
   out what they earned from `now - savedAt`, capped by the world, and saves straight away, so the same absence isn't
   paid twice.
 - The slot's `boundedGain` check refuses a save that gains faster than the world's rate times the server time since the
-  last save (capped). Its allowance is only what a first save may start at, so repeated saves at one moment gain
-  nothing.
-- The server dates a save when it arrives, so a page counting play on its own clock runs ahead of it by the time the
-  last answer took and the part of a second since its last tick. Before sending, check the save against the slot's rule
-  with only the time the server is sure to have seen, and while it fails wait a second at a time, at most that gap;
-  otherwise a slow answer gets the next honest save refused.
+  last save (capped). The server dates a save when it arrives, so a slow one leaves the next with more play than time;
+  the rule carries unused time over, up to a minute, so honest saves fit and repeated ones gain nothing.
+- A rule of the world's own that compares play with time needs the same care: keep unused time in the `spare` its check
+  is handed, and give a boost that ends between two page ticks a few seconds' grace. Where the page checks a save itself
+  and finds it early, it sends a later save with fresher play. Holding the same save back makes the next one look
+  earlier still, and the wait grows for the whole visit.
 
 ```ts
 const MOST_AWAY_MS = 8 * 60 * 60 * 1000;
-const loaded = await scores.loadSave("progress");
-if (loaded.ok) {
+const LOAD_AGAIN_MS = 5_000;
+async function join(): Promise<void> {
+  const loaded = await scores.loadSave("progress");
+  if (!loaded.ok) {
+    if (loaded.reason !== "play-mode") setTimeout(() => void join(), LOAD_AGAIN_MS);
+    return;
+  }
   const { data, savedAt, now } = loaded.value;
   const awayMs = savedAt === null ? 0 : Math.min(now - savedAt, MOST_AWAY_MS);
   progress.restore(data);
   progress.grow(awayMs);
   scores.save("progress", progress.state());
 }
+await join();
 ```
 
 Security on every host, the Worker included:
@@ -261,8 +275,10 @@ Security on every host, the Worker included:
 - Secrets (the template's `NONCE_SECRET`, signing keys, API keys) live in the host's environment, never in the page or
   the repo.
 - Validate and size-cap every input, and count each run id once, so a retry never counts twice.
-- Log no tokens or personal data, and back up the board and save data regularly (the Durable Object's storage, or the
-  Node host's `DATA_DIR`).
+- Log no tokens or personal data. Before every server update, follow the README's Update a server that has saves: the
+  order of server and page, what must never change, and what each host offers as a backup.
+- One server per world: on Cloudflare a second world deployed under the same Worker `name` takes over the first one's
+  server and saves.
 
 ## Play credits
 
