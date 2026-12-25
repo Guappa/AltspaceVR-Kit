@@ -1,7 +1,7 @@
 import { TEXT } from "../text.ts";
 import { errorCode } from "./errors.ts";
 import { type Branch, isPlainObject, reachesPrototype, stateWriteProblem } from "./stateKeys.ts";
-import { NO_VALUE, queueStateWrites, valueWorkedOut } from "./stateWrites.ts";
+import { NO_VALUE, queueStateWrites, RETRIED, valueWorkedOut } from "./stateWrites.ts";
 
 // a write arrives one leaf per event, old leaves deleted first, so watchers wait for the burst to end
 const SETTLE_MS = 80;
@@ -26,6 +26,8 @@ export interface Store {
   watch(path: string, onChange: Watcher): void;
   // runs before the path's watchers, and a change it turns away never reaches them
   screen(path: string, admits: Screen): void;
+  // hands every watcher the room's current value again, as a snapshot on joining does
+  catchUp(): void;
   read(path: string, feature: string): Promise<unknown>;
   writing(): boolean;
   // a function value is called afresh for each try, so a value stamped with its send time stays true through retries
@@ -112,13 +114,15 @@ export function createStore(scene: StateScene): Store {
     pending.set(watched, { live: anyLive, timer });
   };
 
+  const watchedPaths = (): Set<string> => new Set([...watchers.keys(), ...screens.keys()]);
+
   const apply = (changes: StateChange[], full: boolean): void => {
     if (full) leaves.clear();
     for (const { path, value, deleted } of changes) {
       for (const leaf of [...leaves.keys()]) if (under(leaf, path)) leaves.delete(leaf);
       if (!deleted) setLeaves(path, value);
     }
-    for (const watched of new Set([...watchers.keys(), ...screens.keys()])) {
+    for (const watched of watchedPaths()) {
       // a snapshot on joining only catches up, so its changes are not live
       if (full || changes.some(({ path }) => under(path, watched) || under(watched, path))) settle(watched, !full);
     }
@@ -144,6 +148,9 @@ export function createStore(scene: StateScene): Store {
     },
     screen(path, admits) {
       screens.set(path, [...(screens.get(path) ?? []), admits]);
+    },
+    catchUp() {
+      for (const watched of watchedPaths()) settle(watched, false);
     },
     async read(path, feature) {
       const known = valueAt(path);
@@ -173,12 +180,23 @@ export function createStore(scene: StateScene): Store {
   return store;
 }
 
+const PROBE_EVERY_MS = 1000;
+// a page that gives up runs its own game beside the room's for the whole visit, so a slow join gets this long
+const PROBE_LIMIT_MS = 20_000;
+
 export async function sharedStateAvailable(scene: StateScene, probePath: string, keptLocally: string): Promise<boolean> {
-  try {
-    await scene.SpaceStateGet(probePath);
-    return true;
-  } catch (error) {
-    console.warn(TEXT.store.unavailable(errorCode(error), keptLocally));
-    return false;
+  const startedAt = Date.now();
+  for (;;) {
+    try {
+      await scene.SpaceStateGet(probePath);
+      return true;
+    } catch (error) {
+      const code = errorCode(error);
+      if (!RETRIED.has(code) || Date.now() - startedAt >= PROBE_LIMIT_MS) {
+        console.warn(TEXT.store.unavailable(code, keptLocally));
+        return false;
+      }
+    }
+    await new Promise<void>((resolve) => setTimeout(resolve, PROBE_EVERY_MS));
   }
 }

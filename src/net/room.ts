@@ -4,6 +4,7 @@ import type { Store } from "../sdk/store.ts";
 import { TEXT } from "../text.ts";
 import { roomWasEmpty, wireAliveStamp } from "./alive.ts";
 import { newerBuild, type RoomBuilds, sameBuild } from "./builds.ts";
+import { watchHostSplit } from "./hostSplit.ts";
 
 // everyone plays together; `host` is the one client that runs the game and serves everyone's requests
 export interface HostedRoom {
@@ -99,7 +100,14 @@ function claimsOn(
   store: Store,
   game: HostedRoom,
   hostPath: string,
-): { claim(): void; follow(host: string | null): void; abandon(): void; pending(): boolean; challenged(): string | null } {
+): {
+  claim(): void;
+  follow(host: string | null): void;
+  abandon(): void;
+  pending(): boolean;
+  challenged(): string | null;
+  replaced(): string | null;
+} {
   let claimedAt = Number.NEGATIVE_INFINITY;
   let pending = false;
   let lostClaims = 0;
@@ -128,6 +136,8 @@ function claimsOn(
     pending: () => pending,
     // a challenged host that answers no sooner than a silence after the claim landed was silent indeed
     challenged: () => (pending || Date.now() - wonAt < HOST_SILENT_MS ? challenged : null),
+    // the silent host this page claimed from, for as long as the page keeps the role
+    replaced: () => challenged,
     follow(host) {
       if (pending && host === game.me()) wonAt = Date.now();
       pending = false;
@@ -171,7 +181,8 @@ export async function wireRoom(
 ): Promise<RoomHandover> {
   const loadedAt = Date.now();
   const settled = (): boolean => Date.now() - loadedAt >= ROOM_SETTLE_MS;
-  const { claim, follow, abandon, pending, challenged } = claimsOn(store, game, hostPath);
+  const { claim, follow, abandon, pending, challenged, replaced } = claimsOn(store, game, hostPath);
+  const split = watchHostSplit(() => game.isHost());
   let awakeSince = loadedAt;
   let checkedAt = loadedAt;
   let resumingUntil = 0;
@@ -201,12 +212,13 @@ export async function wireRoom(
     }, CLAIM_MS);
   };
   let handingOver = false;
-  const passHost = async (host: string | null): Promise<void> => {
+  const passHost = async (host: string | null, contested = false): Promise<void> => {
     if (!game.isHost() || handingOver) return;
     handingOver = true;
     try {
       await scene.OneShot({ tag: handoverTag, host });
       takeHost(host, true);
+      if (contested) store.catchUp();
       await store.write(hostPath, host, "Host", () => game.host === host);
     } catch (error) {
       console.warn(TEXT.room.handoverMissed(errorCode(error)));
@@ -306,9 +318,12 @@ export async function wireRoom(
     follow(host);
     if (host !== me) delete game.claimEpisode;
     if (host === me && me) hostedHere = true;
+    const contested = game.isHost() && !handedOver;
     if (game.isHost() && host !== null) lostRole(host, handedOver);
     if (host !== null) console.log(TEXT.room.hostRuns(host === me ? TEXT.room.thisPlayer : game.nameOf(host), host));
     game.host = host;
+    // another page ran the game too, so what this one last knew gives way to what the room holds
+    if (contested) store.catchUp();
     if (refusedClaim) awakeSince = now;
     resumingUntil = 0;
   };
@@ -319,12 +334,21 @@ export async function wireRoom(
     if (!candidate || !live || builds.hostLine()[0] !== uid) return false;
     return sameBuild(candidate, live) && newerBuild(candidate, builds.mine);
   };
+  const gaveWay = (rival: string): boolean => {
+    split.heard(rival);
+    const successor = game.isHost() ? split.giveWayTo(replaced()) : null;
+    if (successor === null || !game.room().has(successor) || !builds.hostLine().includes(successor)) return false;
+    if (!handingOver) console.warn(TEXT.room.splitEnded(game.nameOf(successor), successor));
+    void passHost(successor, true);
+    return true;
+  };
   link.onHeartbeat((uid) => {
     // a refused page still running the game would run it beside this one for good, so the better build ends the split
     if (game.isHost() && refused.has(uid) && game.room().has(uid) && mayPassTo(uid)) {
-      void passHost(uid);
+      void passHost(uid, true);
       return;
     }
+    if (gaveWay(uid)) return;
     if (game.claimEpisode && refused.has(uid)) noteDispute(game);
     if (uid !== challenged() || !game.room().has(uid)) return;
     const restoring = game.isHost() || pending();
@@ -380,12 +404,13 @@ export async function wireRoom(
     if (game.isHost()) waitUntil(handOver());
   });
   builds.onChange(elect);
-  const foundAlive = await wireAliveStamp(store, game, alivePath, aliveEverySeconds);
+  const foundAlive = await wireAliveStamp(store, game, alivePath, aliveEverySeconds, split);
   // a host that wakes from a stall long enough to be taken over from looks up who runs the game before running it again
   let silenceClaimedAt = 0;
   setInterval(() => {
     const now = Date.now();
     observePause(now);
+    split.check();
     if (now - checkedAt > STALLED_MS) {
       if (game.isHost() && now - checkedAt > HOST_SILENT_MS) {
         resumingUntil = now + CLAIM_MS;

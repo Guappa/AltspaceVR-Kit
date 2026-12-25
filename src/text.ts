@@ -199,6 +199,8 @@ export const TEXT = {
       "Room: this page can't follow the room's build, so it leaves the game as it stands for a page that can rather than starting a fresh one.",
     claimLost: (name: string, uid: string): string =>
       `Host: ${name} (${uid}) ran the game too (a split connection healing, or a stall long enough to be taken over from) and holds the last claim, so this player hands over and follows their game.`,
+    splitEnded: (name: string, uid: string): string =>
+      `Host: this player and ${name} (${uid}) have both been running the game (a connection that hung long enough to be taken over from), so this player stops and follows theirs. What this page's game did meanwhile may be lost.`,
     noHost: "no host",
     claimRefused: (name: string, uid: string | null): string =>
       `Host: a claim naming ${name} (${uid}) was refused while this player runs the game; a cheat or a broken page is the likely cause. This player writes its own uid back; rejoin if the page keeps claiming.`,

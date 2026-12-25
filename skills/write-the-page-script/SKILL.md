@@ -181,12 +181,12 @@ metadata:
   case it's stalled too. A page counts that silence only while it was running itself (checks far apart mean it was the
   one stalled), or a player waking from a stall takes the game from a host who was fine; a host waking from a long stall
   reads the host key before acting again. A returning host finds the role taken and follows.
-- Fence every host with a number. Each claim writes the host key as the claimer's uid and an epoch one higher than the
-  highest it has seen, the host stamps its epoch on every snapshot and reply, and every page ignores anything stamped
-  with an older epoch, or with the current epoch from another uid than the key names
-  ([fencing tokens](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html)). Two claims at once
-  still settle by the last write, as above; the epoch is what makes a stalled former host's late snapshot harmless
-  instead of a jump back in time.
+- A host whose connection hangs runs its game on while the room follows a new one, and both host once it clears. The
+  kit's `wireRoom` has the cut-off page follow the other within seconds, showing the room's values. What it did alone is
+  lost, but its late writes outside `guardOwned` stand over the new host's, so guard every record the host keeps.
+- A host election of your own numbers every host: a claim writes the claimer's uid and an epoch one higher than any
+  seen, the host stamps it on every message, and pages ignore an older one, or the current one from another uid than the
+  key names ([fencing tokens](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html)).
 - Which player this page is comes from the kit's `localPlayer(scene)`, never `scene.localUser` read alone: the app can
   hand the local user with no uid, only its `rsess_` session id, or with the placeholder id before the join, while the
   room's list holds the whole entry. `localPlayer` finds it there by session id, uid or `isLocal`, and is undefined
