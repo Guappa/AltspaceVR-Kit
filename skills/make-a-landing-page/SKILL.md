@@ -30,7 +30,8 @@ boards as before.
   `og:image` with its width and height) plus `twitter:card` give Discord, chat apps and search a card with a picture. The
   app itself takes the world's name and pictures from altvr.app, not these tags
   ([page attributes](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/publishing.md#page-attributes)).
-- The preview image is a 1200 × 630 picture at an absolute address on the world's own host.
+- The preview image is a 1200 × 630 picture at an absolute address on the world's own host;
+  [generate-images](../generate-images/SKILL.md) can make one.
 
 ## A header music player
 
