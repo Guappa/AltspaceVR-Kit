@@ -6,6 +6,12 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- `make-scene-transitions`: one graph for the whole world that keeps a held object in the player's hand through any
+  teleport. Without it the object stays behind, flies after them and can drag them into a wall. Tested in the editor
+  only, not yet in the app.
+
 ## [0.77.0] - 2026-12-25
 
 A world with a score server updates both: redeploy the server first, then publish the page. The page alone fixes

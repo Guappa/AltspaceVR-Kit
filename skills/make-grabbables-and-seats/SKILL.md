@@ -22,6 +22,8 @@ metadata:
   with only trigger colliders needs its centre of mass and inertia set by hand.
 - The hand holds an object with a joint, so a held object must be dynamic: a kinematic one pins the hand. Switch it dynamic
   on grab and kinematic again on drop.
+- A teleport leaves a held object behind, and the joint then drags the player after it into walls: one graph for the whole
+  world brings it along ([make-scene-transitions](../make-scene-transitions/SKILL.md), Bring held objects along).
 - A synced object at rest until someone claims it (a crate on the floor, a prop on a shelf) sets `kinematicIfNotOwned`,
   so nobody's physics moves it before it has an owner.
 - Only the right player may move a piece: release the grab at once (`ReleaseGrab`) when it isn't theirs.
