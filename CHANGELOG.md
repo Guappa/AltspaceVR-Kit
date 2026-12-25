@@ -6,6 +6,19 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Fixed
+
+- Two pages no longer go on hosting the same room for good after the host's connection hangs for about 9 seconds or
+  more. The page that was cut off follows the host the room chose meanwhile, about 6 seconds after it hears it, and
+  shows that host's game; what it did while cut off is lost. A page that took the role hands it back after 12 seconds
+  to a host that never gives way, such as one on an older kit. Two pages that are both on an older kit stay split.
+- `sharedStateAvailable` asks again for up to 20 seconds while a page is still joining, instead of leaving it running
+  its own game beside the room's for the whole visit after one failed read.
+
+### Added
+
+- `Store.catchUp()` hands every watcher the room's current value again. A hand-written stand-in for `Store` needs it.
+
 ## [0.75.0] - 2026-12-25
 
 ### Fixed

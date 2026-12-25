@@ -149,6 +149,8 @@ export interface FakePage {
   dead: boolean;
   // a headset taken off: the page runs nothing and hears nothing until it wakes, then catches up at once
   stalled: boolean;
+  // until then nothing the page sends leaves it and nothing sent to it arrives, while it runs on; then all of it does, in order
+  hungUntil: number;
   group: string;
   queued: [string, unknown][];
   view: Map<string, Member>;
@@ -221,7 +223,7 @@ export class FakeScene {
       if (error) throw { code: error };
       if (!page.dead) this.network.set(page, path, value);
     };
-    const delay = this.network.writeDelay(page, path);
+    const delay = this.network.writeDelay(page, path) + hungFor(page);
     if (!delay) {
       try {
         send();
@@ -242,6 +244,8 @@ export class FakeScene {
     });
   }
 }
+
+const hungFor = (page: FakePage): number => Math.max(0, page.hungUntil - clock.now);
 
 const asScene = (scene: FakeScene): BS.Scene => scene as unknown as BS.Scene;
 
@@ -334,7 +338,7 @@ export class Network {
   deliver(page: FakePage, delay: number, work: () => void): void {
     const before = clock.current;
     clock.current = page;
-    setTimeout(work, delay);
+    setTimeout(work, Math.max(delay, hungFor(page)));
     clock.current = before;
   }
   fullSnapshot(page: FakePage): void {
@@ -348,7 +352,7 @@ export class Network {
       const delivery = { from, to, message };
       if (this.drops(delivery)) continue;
       const data = JSON.stringify(message);
-      this.deliver(to, this.latency + this.delays(delivery), () => {
+      this.deliver(to, this.latency + this.delays(delivery) + hungFor(from), () => {
         if (to.game.isHost() && message.tag === REQUEST_TAG) this.reachedHost.add(String(message.slot));
         to.scene.emit("one-shot", { data, fromId: from.sessionId, fromAdmin: from.uid === this.owner });
       });
@@ -507,6 +511,7 @@ export async function join(network: Network, player: Player, build: BuildStamp):
     build,
     dead: false,
     stalled: false,
+    hungUntil: 0,
     group: "main",
     queued: [],
     view,
@@ -541,6 +546,11 @@ export async function leave(network: Network, uid: string): Promise<void> {
   );
   await runAs(page, () => Promise.all(waits));
   crash(network, uid);
+}
+
+// a page whose connection hangs runs on alone; what it sent and what was sent to it arrives late rather than never
+export function hang(page: FakePage, ms: number): void {
+  page.hungUntil = Math.max(page.hungUntil, clock.now + ms);
 }
 
 // a page whose connection drops hears nothing and reaches nobody; its writes wait until it is back

@@ -4,7 +4,7 @@ import { errorCode } from "./errors.ts";
 export const WRITE_RETRY_MS = 500;
 export const LONGEST_WRITE_RETRY_MS = 4000;
 // the server or the connection is busy or briefly gone: the same write succeeds later
-const RETRIED = new Set(["rate_limited", "timeout", "not_connected", "session_not_found"]);
+export const RETRIED = new Set(["rate_limited", "timeout", "not_connected", "session_not_found"]);
 // nothing in the app holds shared state (Play mode alone), so the page runs on its own copy
 const LOCAL_ONLY = "app_unavailable";
 

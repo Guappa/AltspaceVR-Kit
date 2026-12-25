@@ -42,29 +42,39 @@ export function roomWasEmpty(
 
 const FEATURE = "Alive stamp";
 
+export interface StampAnswers {
+  stampSent(): void;
+  // anything arriving at the stamp's path counts, as only a connection that works brings it
+  stampAnswered(): void;
+}
+
 // The host stamps the room; the stamp as this page found it stays current with others' writes, never with its own.
 export async function wireAliveStamp(
   store: Store,
   game: HostedRoom,
   alivePath: string,
   aliveEverySeconds: number = ALIVE_EVERY_SECONDS,
+  answers?: StampAnswers,
 ): Promise<() => AliveStamp | null> {
   let found = readAliveStamp(await store.read(alivePath, FEATURE));
   store.watch(alivePath, (value, live) => {
     const stamp = readAliveStamp(value);
+    if (live) answers?.stampAnswered();
     if (live && stamp?.uid === game.me()) return;
     // a stamp that arrives live was written just now, whatever the writer's clock says
     found = stamp && live ? { uid: stamp.uid, at: Date.now() } : stamp;
   });
   setInterval(() => {
     const me = game.me();
-    if (me && game.isHost())
+    if (me && game.isHost()) {
+      answers?.stampSent();
       void store.write(
         alivePath,
         { uid: me, at: Date.now() } satisfies AliveStamp,
         FEATURE,
         () => game.isHost() && !game.watchOnly,
       );
+    }
   }, aliveEverySeconds * 1000);
   return () => found;
 }

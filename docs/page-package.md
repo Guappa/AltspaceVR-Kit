@@ -44,7 +44,13 @@ keys it owns through `owned.write`, so the guard tells its own writes from anyon
 `link.beat({ id, elapsedSeconds })` between rounds, which `phaseElapsed(link.heardPhase(), id, Date.now())` reads back on
 every page whatever its clock says. Beat about once a second: a newer build counts a beat as the game it could carry on
 only for 2.5 s after it, so a world that beats slower leaves a newer joiner waiting for a snapshot or the old host's
-handover.
+handover. When a connection hangs long enough for the room to elect another host, the page that was cut off gives the
+game up once it hears the new host for 6 s, and its store's watchers get the room's values again. That takes a beat or
+snapshot at least every 3 s, and records written through `owned.write`: a plain `store.write` the cut-off page made
+late stands over the new host's value.
+
+`sharedStateAvailable` asks again for up to 20 s while the page is still joining, and answers no at once where nothing
+holds shared state, as in Play mode alone. A page that goes on without shared state runs its own game for the visit.
 
 After applying a map change, call `room.deferSilence()` so delayed messages get a fresh silence grace. Long frame stalls
 and pending store writes get that grace automatically. Rate-limited writes retry with the latest queued value per key;
