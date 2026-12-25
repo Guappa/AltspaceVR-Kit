@@ -37,6 +37,27 @@ export interface SceneBinding<Export extends SceneExport> {
   readonly ambiguous: readonly ExportedObject[];
 }
 
+// how often the page looks again for objects still on their way, and how long it waits for them before naming them missing
+export const ARRIVAL_CHECK_MS = 500;
+export const ARRIVAL_LIMIT_MS = 60_000;
+
+export interface ArrivalClock {
+  now(): number;
+  wait(milliseconds: number): Promise<void>;
+}
+
+export interface BindOptions {
+  // every interval and limit with a named default, and a clock a test can drive
+  checkEveryMs?: number;
+  waitAtMostMs?: number;
+  clock?: ArrivalClock;
+}
+
+const pageClock: ArrivalClock = {
+  now: () => performance.now(),
+  wait: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+};
+
 const isFiniteNumber = (value: unknown): boolean => typeof value === "number" && Number.isFinite(value);
 
 function entryProblems(entry: ExportedObject): string[] {
@@ -87,15 +108,37 @@ function objectsByPath(scene: BS.Scene): Map<string, BS.GameObject | null> {
   return byPath;
 }
 
+const allArrived = (table: Map<string, BS.GameObject | null>, exported: SceneExport): boolean =>
+  exported.objects.every((entry) => table.has(entry.path));
+
+// The app can report the scene loaded while its object table is still filling, so the page looks again until every exported path is in it.
+async function arrivedTable(
+  scene: BS.Scene,
+  exported: SceneExport,
+  options: BindOptions,
+): Promise<Map<string, BS.GameObject | null>> {
+  const { checkEveryMs = ARRIVAL_CHECK_MS, waitAtMostMs = ARRIVAL_LIMIT_MS, clock = pageClock } = options;
+  let table = objectsByPath(scene);
+  if (allArrived(table, exported)) return table;
+  console.info(TEXT.sceneExport.waitingForObjects(Math.round(waitAtMostMs / 1000)));
+  const deadline = clock.now() + waitAtMostMs;
+  while (!allArrived(table, exported) && clock.now() < deadline) {
+    await clock.wait(checkEveryMs);
+    table = objectsByPath(scene);
+  }
+  return table;
+}
+
 // Resolves every exported object from the object table once Unity has loaded the scene, with no bridge call per object.
 export async function bindSceneExport<Export extends SceneExport>(
   scene: BS.Scene,
   exported: Export,
+  options: BindOptions = {},
 ): Promise<SceneBinding<Export>> {
   if (exported.format !== SCENE_EXPORT_FORMAT)
     throw new Error(TEXT.sceneExport.otherFormat(exported.format, SCENE_EXPORT_FORMAT));
   await scene.WaitForUnityLoaded();
-  const table = objectsByPath(scene);
+  const table = await arrivedTable(scene, exported, options);
   const bound = new Map<string, BoundObject<NameIn<Export>>>();
   const missing: ExportedObject[] = [];
   const ambiguous: ExportedObject[] = [];

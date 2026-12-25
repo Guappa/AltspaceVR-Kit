@@ -6,6 +6,9 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { pathToFileURL } from "node:url";
 import {
+  ARRIVAL_CHECK_MS,
+  ARRIVAL_LIMIT_MS,
+  type ArrivalClock,
   bindSceneExport,
   SCENE_EXPORT_FORMAT,
   SCENE_OBJECT_KINDS,
@@ -63,15 +66,33 @@ function sceneHolding(paths: readonly string[]): FakeScene {
   return { scene, askedPaths };
 }
 
-async function quietly<Result>(run: () => Promise<Result>): Promise<{ result: Result; warned: string[] }> {
+async function quietly<Result>(run: () => Promise<Result>): Promise<{ result: Result; warned: string[]; told: string[] }> {
   const warned: string[] = [];
-  const original = console.warn;
+  const told: string[] = [];
+  const original = { warn: console.warn, info: console.info };
   console.warn = (line: string) => warned.push(line);
+  console.info = (line: string) => told.push(line);
   try {
-    return { result: await run(), warned };
+    return { result: await run(), warned, told };
   } finally {
-    console.warn = original;
+    Object.assign(console, original);
   }
+}
+
+// a clock whose every wait passes at once, running a hook first so a test can let objects arrive mid-wait
+function steppingClock(onWait: (waits: number) => void = () => {}): { clock: ArrivalClock; waits: () => number } {
+  let now = 0;
+  let waits = 0;
+  return {
+    clock: {
+      now: () => now,
+      wait: async (milliseconds) => {
+        now += milliseconds;
+        onWait(++waits);
+      },
+    },
+    waits: () => waits,
+  };
 }
 
 describe("the generated scene export", () => {
@@ -170,7 +191,9 @@ describe("bindSceneExport", () => {
 
   it("names a path the table lacks as missing, asking Unity for nothing", async () => {
     const { scene, askedPaths } = sceneHolding(["Root/Hall/Door", "Root/Hall/Bell"]);
-    const { result: bound, warned } = await quietly(() => bindSceneExport(scene, hall));
+    const { clock, waits } = steppingClock();
+    const { result: bound, warned } = await quietly(() => bindSceneExport(scene, hall, { clock }));
+    assert.equal(waits(), ARRIVAL_LIMIT_MS / ARRIVAL_CHECK_MS, "it looks again until the limit before naming one missing");
     assert.deepEqual(askedPaths, []);
     assert.deepEqual(warned, [TEXT.sceneExport.missingAtRuntime(1, 3, "Root/Hall/Lever", hall.scene)]);
     assert.deepEqual(
@@ -183,6 +206,24 @@ describe("bindSceneExport", () => {
       ["Door"],
     );
     assert.throws(() => bound.one("Lever"), { message: TEXT.sceneExport.missingObject("Lever", "Root/Hall/Lever") });
+  });
+
+  it("looks again when the app reports the scene loaded before every object arrived, and binds them all", async () => {
+    const { scene } = sceneHolding(["Root/Hall/Door", "Root/Hall/Lever", "Root/Hall/Bell"]);
+    const full = sceneHolding(["Root/Hall/Door", "Root/Hall/Lever", "Root/Hall/Bell"]).scene;
+    await full.WaitForUnityLoaded();
+    scene.WaitForUnityLoaded = async () => {
+      scene.objects = {};
+    };
+    const { clock, waits } = steppingClock((wait) => {
+      if (wait === 3) scene.objects = full.objects;
+    });
+    const { result: bound, warned, told } = await quietly(() => bindSceneExport(scene, hall, { clock }));
+    assert.equal(waits(), 3);
+    assert.deepEqual(warned, [], "objects that arrive late are never named missing");
+    assert.deepEqual(told, [TEXT.sceneExport.waitingForObjects(ARRIVAL_LIMIT_MS / 1000)]);
+    assert.deepEqual(bound.missing, []);
+    assert.equal(bound.one("Lever").path, "Root/Hall/Lever");
   });
 
   it("names a path two loaded objects share as ambiguous rather than picking one", async () => {

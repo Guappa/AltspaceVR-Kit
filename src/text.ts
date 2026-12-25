@@ -68,8 +68,10 @@ export const TEXT = {
       `Scene export: the page asks for "${name}", which the export doesn't hold (renamed or unmarked in Unity since). Mark the object again or change the page's name, then rerun the export.`,
     missingObject: (name: string, path: string): string =>
       `Scene export: "${name}" is exported at "${path}", and the loaded scene has no object there carrying a BS Object Id. The scene changed after the export, or the object is switched off at load: rerun the export from Unity, rebuild the page and upload both.`,
+    waitingForObjects: (seconds: number): string =>
+      `Scene export: the app reports the scene loaded before every exported object reached the page, so the page looks again until they all arrive, for up to ${seconds} s, and names any still missing after that.`,
     missingAtRuntime: (missing: number, total: number, firstPath: string, sceneFile: string): string =>
-      `Scene export: ${missing} of ${total} exported objects aren't in the loaded scene, the first at "${firstPath}" (exported from ${sceneFile}). The scene changed since the export, or the app still has the previous upload cached: rerun the export, rebuild and upload both, and rejoin in a few minutes.`,
+      `Scene export: ${missing} of ${total} exported objects aren't in the loaded scene, the first at "${firstPath}" (exported from ${sceneFile}). The page waited for them to arrive and they never did: the scene changed since the export, or the app still has the previous upload cached. Rerun the export, rebuild and upload both, and rejoin in a few minutes.`,
     ambiguousObject: (name: string, path: string): string =>
       `Scene export: "${name}" is exported at "${path}", and more than one object in the loaded scene sits at that path carrying a BS Object Id, so the page won't guess which is meant. The scene changed after the export, which refuses a shared path: rename one in Unity, rerun the export, rebuild the page and upload both.`,
     ambiguousAtRuntime: (ambiguous: number, total: number, firstPath: string, sceneFile: string): string =>

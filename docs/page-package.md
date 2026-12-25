@@ -396,7 +396,9 @@ assert.deepEqual(sceneExportProblems(sceneExport, layout.screenNames), []);
 ```
 
 `bindSceneExport` waits for `WaitForUnityLoaded`, then resolves every entry from the object table the SDK hands the page,
-building each path once with no bridge call. An entry whose path the table lacks lands in `missing`, and one whose path
+building each path once with no bridge call. The app can report the scene loaded while that table is still filling, so
+while an exported path is absent it looks again every `ARRIVAL_CHECK_MS`, for up to `ARRIVAL_LIMIT_MS`, telling the
+log once that it waits (both are options, with a clock a test can drive). An entry whose path the table lacks lands in `missing`, and one whose path
 two loaded objects share lands in `ambiguous` rather than on either of them, each list with one warning; `byKind` leaves
 them out and `one` throws naming the path. `one` takes only names the
 export holds, so a typo or a name unmarked since is a type error. `sceneExportProblems` is what can be checked without
