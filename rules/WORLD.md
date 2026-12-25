@@ -35,7 +35,7 @@ solution only when the creator explicitly asks.<!-- /core-rule -->
 
 <!-- skill-list -->
 - Getting started: drive-unity-with-mcp, onboard-a-new-creator, set-up-creation-services, start-a-world, stay-current-with-the-sdk
-- Building the world: build-a-large-world, build-a-low-poly-landscape, configure-world-settings, design-for-comfort-and-access, generate-geometry, keep-players-in-bounds, place-furniture-and-props, show-the-outdoors-through-windows
+- Building the world: build-a-landscape, build-a-large-world, configure-world-settings, design-for-comfort-and-access, generate-geometry, keep-players-in-bounds, place-furniture-and-props, show-the-outdoors-through-windows
 - Models and assets: build-characters, build-inventory-objects, check-custom-avatars, generate-images, generate-models, import-assets, use-the-blender-pipeline
 - Lighting: light-a-world, switch-the-world-look
 - Sound: make-sounds

@@ -19,8 +19,9 @@
     { "ask": "my world is several kilometres across" },
     { "ask": "drop in a ready-made jukebox without writing script" }
   ],
-  "build-a-low-poly-landscape": [
+  "build-a-landscape": [
     { "ask": "an outdoor landscape with hills and mesas" },
+    { "ask": "a realistic landscape with trees and rocks" },
     { "ask": "the horizon looks cut off" }
   ],
   "build-a-snippet": [

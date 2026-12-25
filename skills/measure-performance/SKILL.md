@@ -24,10 +24,10 @@ after screenshots from the same viewpoints for every change, up close for anythi
   ([Meta's Unity performance guidance](https://developers.meta.com/horizon/documentation/unity/unity-perf/)). A static
   baked interior with hundreds of small props blows past that long before it runs out of triangles. Per-object cost
   is CPU: culling, light lists, state setup.
-- **Then fill rate**: per-pixel shader cost (URP Lit's PBR maths and reflection-probe lookups), transparent overdraw (glass,
-  frost decals, particles, all twice in VR), and anything that turns off Adreno's early depth rejection: alpha clip,
-  alpha blending, alpha to coverage, a shader writing depth. Opaque geometry is the cheap default; a solid faceted canopy
-  beats leaf cards.
+- **Then fill rate**: per-pixel shader cost (URP Lit's PBR maths and reflection-probe lookups), transparent overdraw
+  (glass, frost decals, particles, all twice in VR), and anything that turns off Adreno's early depth rejection: alpha
+  clip, alpha blending, alpha to coverage, a shader writing depth. Opaque geometry is the cheap case: a solid canopy
+  costs less than leaf cards.
 - **Draw calls aren't equal.** Meta measured a draw that switches shader at about 175 % more than one that doesn't,
   and a material switch at about 64 %; a texture or colour change costs little
   ([Meta's Unity performance guidance](https://developers.meta.com/horizon/documentation/unity/unity-perf/),

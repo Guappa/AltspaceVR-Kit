@@ -13,8 +13,8 @@ others where they meet. Each link is the skill's file, relative to this one.
 
 ### Building the world
 
+- [build-a-landscape](../skills/build-a-landscape/SKILL.md): Use when making an outdoor world or landscape: picking its style first (low-poly, stylised or realistic), hills and mesas, paths, trees, rocks and scattered props, and the sky, fog, far scenery, far clipping plane and shadows outdoors; mesh ground or Terrain, scatter budgets, impostors and wayfinding (landmarks, paths and light that lead the eye). Also when the horizon looks cut off or empty.
 - [build-a-large-world](../skills/build-a-large-world/SKILL.md): Use when a world is bigger than a few hundred metres (a map several kilometres across), or wants a ready-made feature (a video player, a leaderboard, a jukebox) without writing script: the SDK's large-world support and snippets.
-- [build-a-low-poly-landscape](../skills/build-a-low-poly-landscape/SKILL.md): Use when making an outdoor world or landscape: big simple faces, mesas, paths and props for detail, and the sky, fog, far scenery, far clipping plane and shadows outdoors; mesh ground or Terrain, scatter budgets, impostors and wayfinding (landmarks, paths and light that lead the eye). Also when the horizon looks cut off or empty.
 - [configure-world-settings](../skills/configure-world-settings/SKILL.md): Use when a world needs settings that live on altvr.app rather than in Unity or the page: zones, player physics (how high players jump, how fast they walk, gravity), player size (make players tiny or giant), ice players slide on, whether scripts may move players, and anti-cheat for signed changes (stop players cheating by changing values).
 - [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md): Use when designing how a world feels and who can use it: comfort and motion sickness (players feel sick, slopes, stair layout, walls, ceilings, rides; stair colliders are in generate-geometry), accessibility (make it work for seated and one-handed players, colour-blind players, text contrast, captions and subtitles, hit targets), spawn and arrival, wayfinding from the arrival point, and safety and moderation by design. Holds the comfort settings each player chooses (snap turning, steady flashing) and the comfort pass a test run checks against.
 - [generate-geometry](../skills/generate-geometry/SKILL.md): Use when building a world's shell, rooms, stairs or terrain from code, or setting up stair and step colliders players walk (players trip on the stairs or bump their heads on a spiral stair): generated meshes, lightmap UVs on a rebuilt mesh (blade-shaped scratches across it), welded built-in forms, a generated skeleton with props as assets, texture families and trim sheets, and depth offset for printed marks. Also when a generator overwrote a change, undid an edit, or needs to stop replacing hand edits.
@@ -158,10 +158,11 @@ close to a row, open that skill and use that feature before writing the page's o
 | what are the platform's hard limits | [start-a-world](../skills/start-a-world/SKILL.md) |  |
 | is there a newer SDK | [stay-current-with-the-sdk](../skills/stay-current-with-the-sdk/SKILL.md) |  |
 | the SDK changelog came out, bump it | [stay-current-with-the-sdk](../skills/stay-current-with-the-sdk/SKILL.md) |  |
+| an outdoor landscape with hills and mesas | [build-a-landscape](../skills/build-a-landscape/SKILL.md) |  |
+| a realistic landscape with trees and rocks | [build-a-landscape](../skills/build-a-landscape/SKILL.md) |  |
+| the horizon looks cut off | [build-a-landscape](../skills/build-a-landscape/SKILL.md) |  |
 | my world is several kilometres across | [build-a-large-world](../skills/build-a-large-world/SKILL.md) |  |
 | drop in a ready-made jukebox without writing script | [build-a-large-world](../skills/build-a-large-world/SKILL.md) |  |
-| an outdoor landscape with hills and mesas | [build-a-low-poly-landscape](../skills/build-a-low-poly-landscape/SKILL.md) |  |
-| the horizon looks cut off | [build-a-low-poly-landscape](../skills/build-a-low-poly-landscape/SKILL.md) |  |
 | change how high players jump and how fast they walk | [configure-world-settings](../skills/configure-world-settings/SKILL.md) |  |
 | stop players cheating by changing values | [configure-world-settings](../skills/configure-world-settings/SKILL.md) |  |
 | players slide on ice | [configure-world-settings](../skills/configure-world-settings/SKILL.md) |  |

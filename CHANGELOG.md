@@ -14,6 +14,11 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Changed
 
+- **Breaking:** the skill `build-a-low-poly-landscape` is now `build-a-landscape`; run `npx --no altspacevr-kit-skills`
+  after moving the pin, and update any link to the old name in a world's own docs.
+- Landscape guidance picks the world's style first instead of assuming low-poly, keeps the low-poly method as one
+  option, and says plainly that the kit has no proven method for realistic landscapes yet. Foliage, surface and particle
+  advice in the other skills names the style it suits.
 - Vehicle guidance keeps the seat's own jump exit on and turns it off only when jump does something on the vehicle; then
   it asks for an exit button riders can see, with teleporting as a second way off. A vehicle that doesn't use jump leaves
   `jump` unbound in its control scheme, or headset riders can't jump off.

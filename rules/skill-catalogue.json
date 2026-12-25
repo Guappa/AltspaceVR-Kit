@@ -13,12 +13,12 @@
       "description": "Use when adding a table or arcade game: a board game such as chess (pieces, rules, turns, shared state), seated players taking turns with a deadline at several tables, each hosted by its own players, hidden hands dealt by a server or sealed by the table's host, or machines players claim and play while everyone watches (deterministic sessions, 2D circle physics, a drop-and-merge template, runs a score server replays). Asked as: a chess or card table, an arcade machine, a match others watch."
     },
     {
-      "name": "build-a-large-world",
-      "description": "Use when a world is bigger than a few hundred metres (a map several kilometres across), or wants a ready-made feature (a video player, a leaderboard, a jukebox) without writing script: the SDK's large-world support and snippets."
+      "name": "build-a-landscape",
+      "description": "Use when making an outdoor world or landscape: picking its style first (low-poly, stylised or realistic), hills and mesas, paths, trees, rocks and scattered props, and the sky, fog, far scenery, far clipping plane and shadows outdoors; mesh ground or Terrain, scatter budgets, impostors and wayfinding (landmarks, paths and light that lead the eye). Also when the horizon looks cut off or empty."
     },
     {
-      "name": "build-a-low-poly-landscape",
-      "description": "Use when making an outdoor world or landscape: big simple faces, mesas, paths and props for detail, and the sky, fog, far scenery, far clipping plane and shadows outdoors; mesh ground or Terrain, scatter budgets, impostors and wayfinding (landmarks, paths and light that lead the eye). Also when the horizon looks cut off or empty."
+      "name": "build-a-large-world",
+      "description": "Use when a world is bigger than a few hundred metres (a map several kilometres across), or wants a ready-made feature (a video player, a leaderboard, a jukebox) without writing script: the SDK's large-world support and snippets."
     },
     {
       "name": "build-a-snippet",
@@ -244,11 +244,15 @@
     },
     {
       "ask": "an outdoor landscape with hills and mesas",
-      "skill": "build-a-low-poly-landscape"
+      "skill": "build-a-landscape"
+    },
+    {
+      "ask": "a realistic landscape with trees and rocks",
+      "skill": "build-a-landscape"
     },
     {
       "ask": "the horizon looks cut off",
-      "skill": "build-a-low-poly-landscape"
+      "skill": "build-a-landscape"
     },
     {
       "ask": "a snippet other creators drop into their own worlds by its slug",

@@ -13,7 +13,7 @@ A look is data the page holds; one record in space state says which look the roo
 environment graph fades between them. The page decides when, the graph carries the fade, and nothing runs per frame
 once a fade ends. Lighting the world itself (bakes, probes, the lights a look adjusts) is
 [light-a-world](../light-a-world/SKILL.md); the sky, fog and far scenery a look starts from are
-[build-a-low-poly-landscape](../build-a-low-poly-landscape/SKILL.md) and
+[build-a-landscape](../build-a-landscape/SKILL.md) and
 [show-the-outdoors-through-windows](../show-the-outdoors-through-windows/SKILL.md).
 
 ## Presets as data
@@ -52,7 +52,7 @@ look.fire("fireworks");
 - A preset may only change channels the base names; the page refuses options a graph couldn't show and names every
   problem at once.
 - Keep fog on in every look and change only its colour and distances: a scene saved with fog off strips the fog
-  variants from its shaders ([build-a-low-poly-landscape](../build-a-low-poly-landscape/SKILL.md)), so no graph can
+  variants from its shaders ([build-a-landscape](../build-a-landscape/SKILL.md)), so no graph can
   bring it back.
 - Use one fog mode across presets: density drives exponential fog, start and end drive linear fog
   ([Unity's fog settings](https://docs.unity3d.com/Manual/lighting-window.html)).
