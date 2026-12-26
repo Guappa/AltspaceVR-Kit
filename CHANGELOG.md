@@ -6,6 +6,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.78.0] - 2026-12-26
+
 ### Changed
 
 - The app's own features come first. The world rules, the agent hooks, the template and the skills now tell an agent to
