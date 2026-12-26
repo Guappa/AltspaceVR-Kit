@@ -85,9 +85,8 @@ Try the Kit on a disposable working copy first. Keep the existing Unity and SDK 
 and per-project AI connection. Compare the template with the project's agent instructions and merge what applies
 instead of replacing those instructions, the package manifest, or ProjectSettings. Add the page dependency and sync
 the skills and adapt the existing page build to call `buildPage` from `altspacevr-kit/build`, keeping its options.
-Follow WORLD.md's core rule: use the kit first, build on it or around gaps, and offer a GitHub issue naming the missing
-capability and generic use case without personal or world-specific details. Only an explicit creator request bypasses
-a fitting kit solution. Review the diff before adding the Unity tools.
+Follow WORLD.md's core rule: the app's own feature first, the kit's where it adds something the world needs, and the
+creator chooses. What the world already does with the app's own features stays as it is. Review the diff before adding the Unity tools.
 Before adding the kit's Unity package, check for old copies of the kit's editor scripts: keeping both causes
 CS0436 type conflicts and duplicate menu items. Compare any local edits, keep a recoverable copy and get approval
 before removing duplicates. Open the working copy in its existing editor version, check the scene and any bridge

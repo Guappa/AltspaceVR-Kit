@@ -152,7 +152,7 @@ const ASKS: { prompt: string; feature: string | null; skill: string }[] = [
   { prompt: "Looking better, wrap it up so I can upload and playtest", feature: null, skill: "publish-a-world" },
 ];
 
-describe("the prompt hook uses the kit's own solution by default", () => {
+describe("the prompt hook puts the app's own feature before the kit's", () => {
   for (const agent of ["claude", "codex"] as const) {
     for (const { prompt, feature, skill } of ASKS) {
       it(`${agent}: "${prompt}" names ${feature ?? "no feature"} and ${skill}`, () => {
@@ -161,11 +161,15 @@ describe("the prompt hook uses the kit's own solution by default", () => {
         assert.ok(text.includes(`skills/${skill}/SKILL.md`) || text.includes(`--- ${skill} `), text);
         if (feature) {
           assert.ok(text.includes(`\`${feature}\``), text);
-          assert.match(text, /use the kit's solution by default/);
+          assert.match(text, /the app's own feature comes first/);
+          assert.match(
+            text,
+            /The app: .+ The kit's `\w+` \(`[\w/-]+`\) adds |The SDK's docs name nothing in the app; the kit has/,
+          );
           assert.match(text, /build on it or around it/);
           assert.match(text, /offer a GitHub issue naming the missing capability and generic use case/);
           assert.match(text, /no personal or world-specific details/);
-          assert.match(text, /Bypass a fitting kit solution only when the creator explicitly asks/);
+          assert.match(text, /let the creator choose/);
         } else assert.doesNotMatch(text, /solution in the kit/);
       });
     }

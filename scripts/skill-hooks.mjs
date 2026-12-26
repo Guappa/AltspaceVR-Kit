@@ -133,7 +133,14 @@ function userPromptSubmit(input, agent) {
   }));
   const parts = [
     checked ? hookMessages.skillCheck(entries, place.kit === true) : hookMessages.skillsMatched(entries),
-    ...(offers.length > 0 ? [hookMessages.promptFeatures(offers, place.kit === true)] : []),
+    ...(offers.length > 0
+      ? [
+          hookMessages.promptFeatures(
+            offers.map((row) => ({ ...row, own: catalogue.appFirst[row.feature] })),
+            place.kit === true,
+          ),
+        ]
+      : []),
   ];
   return addContext("UserPromptSubmit", parts.join("\n\n"));
 }

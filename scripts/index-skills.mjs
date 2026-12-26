@@ -1,7 +1,7 @@
 // Writes the skill index, grouped by category, into AGENTS.md, llms.txt and the index every world syncs, a skill list by name into the world rules every session loads, the kit feature catalogue into the index and the hooks' table, and AGENTS.md's agent steps into README.md and llms.txt; --check fails when one is stale.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { readAsks } from "./skill-asks.mjs";
+import { readAppFirst, readAsks } from "./skill-asks.mjs";
 import { kitRoot as root, readSkills, skillsByCategory } from "./skill-files.mjs";
 
 const AGENTS_FILE = "AGENTS.md";
@@ -42,52 +42,49 @@ function agentsIndex(skills) {
 
 const rulesLink = (name) => `[${name}](../skills/${name}/SKILL.md)`;
 
-function asksTable(skills, asks) {
+function asksTable(skills, asks, appFirst) {
   const rows = skillsByCategory(skills).flatMap(({ skills: grouped }) =>
     grouped.flatMap((skill) =>
       asks
         .filter((ask) => ask.skill === skill.name)
         .map(
           ({ ask, feature, entry }) =>
-            `| ${ask} | ${rulesLink(skill.name)} | ${feature ? `\`${feature}\` (\`${entry}\`)` : ""} |`,
+            `| ${ask} | ${rulesLink(skill.name)} | ${appFirst[feature]?.app ?? ""} | ${feature ? `\`${feature}\` (\`${entry}\`)` : ""} |`,
         ),
     ),
   );
   return [
     "## Asked for, look here",
     "",
-    "What creators ask, the skill that owns it, and the kit feature that does it where one does. Asked for something",
-    "close to a row, open that skill and use that feature before writing the page's own.",
+    "What creators ask, the skill that owns it, what the app itself has for it, and the kit feature where there is one.",
+    "Asked for something close to a row, open that skill and start from the app's own; Kit features, above, says what the",
+    "kit's adds. Look at both before writing the page's own.",
     "",
-    "| Asked for | Skill | Kit feature |",
-    "| --- | --- | --- |",
+    "| Asked for | Skill | The app's own | Kit feature |",
+    "| --- | --- | --- | --- |",
     ...rows,
     "",
   ];
 }
 
-// One line per feature area: the first ask it answers, its features with their entry, and the skills that own them.
-function featureCatalogue(skills, asks) {
-  const areas = new Map();
-  for (const { skills: grouped } of skillsByCategory(skills)) {
-    for (const skill of grouped) {
-      for (const ask of asks.filter((row) => row.skill === skill.name && row.feature)) {
-        const key = `${ask.entry} ${ask.area}`;
-        const area = areas.get(key) ?? { ask: ask.ask, entry: ask.entry, features: new Set(), skills: new Set() };
-        area.features.add(ask.feature);
-        area.skills.add(ask.skill);
-        areas.set(key, area);
-      }
-    }
-  }
-  const lines = [...areas.values()].map(
-    ({ ask, entry, features, skills: owners }) =>
-      `- ${ask}: ${[...features].map((feature) => `\`${feature}\``).join(", ")} (\`${entry}\`), ${[...owners].map(rulesLink).join(", ")}`,
+// One line per feature: the first ask it answers, what the app itself has for it, what the kit adds and the skill that owns it.
+function featureCatalogue(skills, asks, appFirst) {
+  const rows = skillsByCategory(skills).flatMap(({ skills: grouped }) =>
+    grouped.flatMap((skill) => asks.filter((ask) => ask.skill === skill.name && ask.feature)),
   );
+  const firstAsks = [...new Map(rows.toReversed().map((row) => [row.feature, row])).values()].toReversed();
+  const lines = firstAsks.map(({ ask, feature, entry, skill }) => {
+    const own = appFirst[feature];
+    const comparison = own
+      ? `The app: [${own.app}](${own.page}). The kit adds: ${own.adds}.`
+      : "The SDK's docs name nothing in the app for this.";
+    return `- ${ask}: \`${feature}\` (\`${entry}\`), ${rulesLink(skill)}. ${comparison}`;
+  });
   return [
     "## Kit features",
     "",
-    "Each line: an ask it answers, the features, their entry, and the skill that explains them.",
+    "Each line: an ask, the kit's feature with its entry and skill, what the app itself has for it, and what the kit adds.",
+    "The app's own comes first. Offer the kit's where the world needs what it adds, and let the creator choose.",
     "",
     ...lines,
     "",
@@ -101,15 +98,18 @@ function skillList(skills) {
   return [LIST_START, ...lines, LIST_END].join("\n");
 }
 
-function hookCatalogue(skills, asks) {
+function hookCatalogue(skills, asks, appFirst) {
   const catalogue = {
     skills: skills.map(({ name, description }) => ({ name, description })),
     asks: asks.map(({ ask, skill, feature, entry }) => ({ ask, skill, ...(feature ? { feature, entry } : {}) })),
+    appFirst: Object.fromEntries(
+      Object.entries(appFirst).map(([feature, own]) => [feature, own && { app: own.app, adds: own.adds }]),
+    ),
   };
   return `${JSON.stringify(catalogue, null, 2)}\n`;
 }
 
-function rulesIndex(skills, asks) {
+function rulesIndex(skills, asks, appFirst) {
   const groups = skillsByCategory(skills).flatMap(({ title, skills: grouped }) => [
     `### ${title}`,
     "",
@@ -123,8 +123,8 @@ function rulesIndex(skills, asks) {
     "others where they meet. Each link is the skill's file, relative to this one.",
     "",
     ...groups,
-    ...featureCatalogue(skills, asks),
-    ...asksTable(skills, asks),
+    ...featureCatalogue(skills, asks, appFirst),
+    ...asksTable(skills, asks, appFirst),
   ].join("\n");
 }
 
@@ -158,6 +158,7 @@ function llmsText(skills, agents, steps) {
 
 const skills = readSkills();
 const asks = readAsks(skills);
+const appFirst = readAppFirst(asks);
 const agentsPath = path.join(root, AGENTS_FILE);
 // a checkout that turns line endings into CRLF still holds the same index
 const agents = readFileSync(agentsPath, "utf8").replace(/\r\n/g, "\n");
@@ -173,7 +174,7 @@ const readmeParts = between(readme, STEPS_START, STEPS_END, README_FILE);
 const nextReadme = readmeParts.before + steps + readmeParts.after;
 const llmsPath = path.join(root, LLMS_FILE);
 const currentLlms = existsSync(llmsPath) ? readFileSync(llmsPath, "utf8").replace(/\r\n/g, "\n") : "";
-const nextRules = rulesIndex(skills, asks);
+const nextRules = rulesIndex(skills, asks, appFirst);
 const rulesPath = path.join(root, RULES_INDEX_FILE);
 const currentRules = existsSync(rulesPath) ? readFileSync(rulesPath, "utf8").replace(/\r\n/g, "\n") : "";
 const worldRulesPath = path.join(root, WORLD_RULES_FILE);
@@ -183,7 +184,7 @@ const nextWorldRules =
   worldParts.before.slice(0, -LIST_START.length) + skillList(skills) + worldParts.after.slice(LIST_END.length);
 const cataloguePath = path.join(root, CATALOGUE_FILE);
 const currentCatalogue = existsSync(cataloguePath) ? readFileSync(cataloguePath, "utf8").replace(/\r\n/g, "\n") : "";
-const nextCatalogue = hookCatalogue(skills, asks);
+const nextCatalogue = hookCatalogue(skills, asks, appFirst);
 
 if (process.argv.includes("--check")) {
   const stale = [

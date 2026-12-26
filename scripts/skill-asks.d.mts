@@ -16,4 +16,14 @@ export function asksProblems(
   skills: { name: string }[],
   features: Map<string, KitFeature>,
 ): string[];
+export interface AppFirst {
+  app: string;
+  adds: string;
+  page: string;
+}
+export function appFirstProblems(
+  appFirst: Record<string, { app?: string; adds?: string; doc?: string } | null>,
+  asked: ReadonlySet<string>,
+): string[];
+export function readAppFirst(asks: Ask[], root?: string): Record<string, AppFirst | null>;
 export function readAsks(skills: { name: string }[], root?: string): Ask[];

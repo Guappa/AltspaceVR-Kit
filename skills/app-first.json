@@ -1,0 +1,250 @@
+{
+  "wireTables": {
+    "app": "Seat sits players down, and a world played in Matches gets a roster and a host per match",
+    "doc": "javascript-api/matches.md",
+    "adds": "turn order, turn deadlines and a host for each table, several tables to a room"
+  },
+  "serverDeals": null,
+  "wireStations": null,
+  "dropAndMergeGame": null,
+  "wireSessions": null,
+  "wireScreenClicks": {
+    "app": "BS Browser and UI Panel take a player's clicks themselves",
+    "doc": "browser/bs-browser.md#interaction",
+    "adds": "clicks on scene screens that each show a part of the world's own page"
+  },
+  "comfortSettings": null,
+  "runShow": {
+    "app": "Sync Loop and Spline Clock Rider keep anything that repeats in step",
+    "doc": "multiplayer/overview.md#shared-time",
+    "adds": "a show a player starts, and late arrivals joining it at the right second"
+  },
+  "wireMounts": {
+    "app": "a Seat on a synced object gives the vehicle to whoever sits first",
+    "doc": "building-in-unity/seats.md#vehicles",
+    "adds": "a lock that lets only the rider the host accepted ride, who may ride which, and keyboard driving for the graph"
+  },
+  "rebindControls": {
+    "app": "key events, controller blocking and Held Events",
+    "doc": "javascript-api/scene-events.md#keyboard-events",
+    "adds": "one table of named actions for controller and keyboard that a world can change"
+  },
+  "wireSteeringWheels": {
+    "app": "Hinge Joint and grab handles make a wheel players turn",
+    "doc": "components/joints.md",
+    "adds": "the wheel's turn sent to a mount's drive graph as steering"
+  },
+  "wireAssignedGrabbable": {
+    "app": "a synced object decides who holds it and puts back what falls out of the world",
+    "doc": "multiplayer/overview.md#synced-objects",
+    "adds": "a grab only the player the game chose can make"
+  },
+  "travelVeil": {
+    "app": "Portal Pair is walked through with no jump to hide",
+    "doc": "building-in-unity/easy-prefabs.md#walk-through-portals",
+    "adds": "a cover round the player's head while a teleport moves them"
+  },
+  "wireAreaTravel": {
+    "app": "Teleporter and Portal Pair move each player who walks in",
+    "doc": "building-in-unity/easy-prefabs.md",
+    "adds": "one area for the whole room, which the host changes and late joiners and respawns land in"
+  },
+  "musicPlayer": {
+    "app": "Audio Stream plays an address, a station or a hosted playlist",
+    "doc": "components/audio.md#audio-stream",
+    "adds": "track lists the page picks from, shuffling, skipping and crossfades"
+  },
+  "wireSoundGroups": {
+    "app": "protected space state keeps settings only the owner and moderators change",
+    "doc": "javascript-api/scene-api.md#what-protected-means",
+    "adds": "a world's own rule for who may mute a group for everyone"
+  },
+  "cueScheduler": null,
+  "shuffleBag": null,
+  "pointsAlongPath": null,
+  "wireAmbience": {
+    "app": "looping spatial Audio Sources fade with distance by themselves",
+    "doc": "components/audio.md",
+    "adds": "levels the page sets while areas and copies of one sound overlap"
+  },
+  "versionBoard": null,
+  "watchForUpdates": null,
+  "releaseStatusDisplay": null,
+  "wireVisibility": {
+    "app": "GetRoomInfo and isSpaceAdmin say who a player is in this room",
+    "doc": "javascript-api/private-instances.md",
+    "adds": "one list of what the owner, room admins or granted players see, hidden until the app has answered"
+  },
+  "wireAccess": {
+    "app": "Verify Group checks membership of a SideQuest group",
+    "doc": "components/special.md#verifygroup",
+    "adds": "lists the world's own server keeps, with roles and end dates"
+  },
+  "scoreServer": {
+    "app": "world files keep what the owner saves for everyone",
+    "doc": "javascript-api/saving-data.md#world-files",
+    "adds": "saves and scores for each player, checked by the world's own server"
+  },
+  "creditLedger": null,
+  "wireXpRewards": {
+    "app": "Grant XP pays a key and tells what a player can still earn",
+    "doc": "javascript-api/xp.md",
+    "adds": "one status for every key, a gap for each key and no payout from a page that only watches"
+  },
+  "guardOwned": {
+    "app": "protected space state takes writes from the owner and moderators only",
+    "doc": "javascript-api/scene-api.md#what-protected-means",
+    "adds": "keys any hosting player may keep, put back when someone else writes them"
+  },
+  "wireRequests": {
+    "app": "one-shots carry a message and name its sender",
+    "doc": "multiplayer/overview.md#one-shots",
+    "adds": "presses that are sent again until the host answers, and a limit for each sender"
+  },
+  "wireRoom": {
+    "app": "a synced object always has one owner, and Matches name a host",
+    "doc": "multiplayer/overview.md#who-owns-it",
+    "adds": "one player who runs a shared game in any world, replaced when their page stalls or a newer build arrives"
+  },
+  "waitForLocalSession": {
+    "app": "user-joined tells when the player has joined",
+    "doc": "javascript-api/scene-events.md#user-events",
+    "adds": "a wait that can be cancelled or time out"
+  },
+  "sessionPresent": {
+    "app": "scene.users lists who is in the room",
+    "doc": "multiplayer/overview.md#players",
+    "adds": "a check that a stored record's player is still that visit"
+  },
+  "wireEnvironment": {
+    "app": "graphs change lights, materials and particles, and a space state value says which look is on",
+    "doc": "visual-scripting/overview.md",
+    "adds": "named looks with fades that late joiners enter partway, schedules and who may switch"
+  },
+  "runSharedEvent": {
+    "app": "Sync Loop fires at the same moment for everyone, over and over",
+    "doc": "multiplayer/overview.md#sync-loop",
+    "adds": "an event a player sets off once, with a choice of what late arrivals see"
+  },
+  "timesSharedEvent": {
+    "app": "Sync Loop fires at the same moment for everyone, over and over",
+    "doc": "multiplayer/overview.md#sync-loop",
+    "adds": "who times a countdown someone started, also after they leave"
+  },
+  "formatBigNumber": null,
+  "watchJoins": {
+    "app": "user-joined and ShowToast",
+    "doc": "javascript-api/scene-api.md#showing-a-toast",
+    "adds": "no notices for players already there or for quick reconnects, and a chime"
+  },
+  "menu": {
+    "app": "UI Kit controls on a UI Panel",
+    "doc": "components/ui-kit.md",
+    "adds": "a card of offers that updates in place, with a note and actions"
+  },
+  "button": {
+    "app": "UI Kit's KitButton",
+    "doc": "components/ui-kit.md#kitbutton",
+    "adds": "a label that can switch the press off, and fades"
+  },
+  "slider": {
+    "app": "UI Kit's KitSlider",
+    "doc": "components/ui-kit.md#kitslider",
+    "adds": "a value kept on the player's device"
+  },
+  "toggle": {
+    "app": "UI Kit's KitToggle",
+    "doc": "components/ui-kit.md#kittoggle",
+    "adds": "only a shorter call that skips a value already set"
+  },
+  "floatingPanel": {
+    "app": "UI Panel on an object the page makes",
+    "doc": "components/ui-system.md#uipanel",
+    "adds": "the object and panel opened in one call"
+  },
+  "spotMenu": {
+    "app": "Billboard turns a UI Panel to each player",
+    "doc": "components/rendering.md#billboard",
+    "adds": "a menu that circles its spot, so the thing it serves never blocks it"
+  },
+  "radialMenu": {
+    "app": "World Option puts a button on the radial menu",
+    "doc": "components/special.md#worldoption",
+    "adds": "slots handed out so two options never clash, and options only the owner sees"
+  },
+  "readout": {
+    "app": "UI Kit's KitText",
+    "doc": "components/ui-kit.md#kittext",
+    "adds": "text sent to the app only when it changes"
+  },
+  "title": {
+    "app": "UI Kit's KitText and KitSectionHeader",
+    "doc": "components/ui-kit.md#kitsectionheader",
+    "adds": "a heading that changes in place"
+  },
+  "card": {
+    "app": "UI Kit's KitSurface and KitCard",
+    "doc": "components/ui-kit.md#kitcard",
+    "adds": "opening and closing without rebuilding the panel, fitted to its content"
+  },
+  "offerCard": {
+    "app": "UI Kit's KitCard",
+    "doc": "components/ui-kit.md#kitcard",
+    "adds": "a price and state, and a check that the words fit"
+  },
+  "heldItemPanel": {
+    "app": "UI Kit's KitCard and KitText",
+    "doc": "components/ui-kit.md",
+    "adds": "a ready layout for the item in hand and a check that its words fit"
+  },
+  "board": {
+    "app": "UI Kit's KitText and KitSurface on a UI Panel",
+    "doc": "components/ui-kit.md",
+    "adds": "text that shrinks to fit a painted face"
+  },
+  "fitBoard": null,
+  "boardCanvas": null,
+  "pageCardRow": {
+    "app": "UI Kit's KitCard in a grid on a UI Panel, without enlarging the page picture the app copies every frame",
+    "doc": "components/ui-kit.md#layout-classes-on-plain-elements",
+    "adds": "HTML cards for a world whose boards are already drawn on its page"
+  },
+  "themeWith": {
+    "app": "UI Kit's tokens and theming",
+    "doc": "components/ui-kit.md#tokens-and-theming",
+    "adds": "one theme for the kit's own menus and boards"
+  },
+  "pageWords": null,
+  "wireAliveStamp": null,
+  "wireBuilds": null,
+  "packRecord": {
+    "app": "space state takes objects and nested paths",
+    "doc": "javascript-api/scene-api.md#json-space-state",
+    "adds": "small messages with every field checked on arrival, for state sent often"
+  },
+  "wireSnapshots": {
+    "app": "space state reaches late joiners by itself",
+    "doc": "multiplayer/overview.md#space-state",
+    "adds": "a running simulation corrected twice a second, too much for space state"
+  },
+  "wireFollowingPanel": {
+    "app": "Attached Object holds a panel to the player",
+    "doc": "components/vr-interaction.md",
+    "adds": "a panel that follows with a lag and can be pinned or dismissed"
+  },
+  "pageSlider": {
+    "app": "UI Kit's KitSlider on a UI Panel",
+    "doc": "components/ui-kit.md#kitslider",
+    "adds": "a labelled HTML slider for a world whose boards are already drawn on its page"
+  },
+  "pageTransport": {
+    "app": "UI Kit's KitIconButton on a UI Panel",
+    "doc": "components/ui-kit.md#kiticonbutton",
+    "adds": "HTML playback buttons for a world whose boards are already drawn on its page"
+  },
+  "zoneReports": {
+    "app": "Collider Events report who enters and leaves",
+    "doc": "components/physics.md#colliderevents",
+    "adds": "reports kept until the page is ready to listen"
+  }
+}

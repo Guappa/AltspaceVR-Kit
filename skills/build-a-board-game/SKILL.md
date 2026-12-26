@@ -65,7 +65,8 @@ of the largest vanish for its score, and a landed piece above the line for the w
 ## Seats, turns and tables
 
 A table game where seated players take turns (a dice race, a word game, a card game) stands on `wireTables` in
-`altspacevr-kit/features`; the kit's `docs/page-package.md`, Seats, turns and tables, has the code. The world gives
+`altspacevr-kit/features` when several tables share one room. One table to a room, with players matched for it, is the
+app's own [Matches](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/matches.md), which gives the roster and the host. The kit's `docs/page-package.md`, Seats, turns and tables, has the code. The world gives
 the game as a `TableGame`: `fresh`, `readState`, `readAction`, a pure `act` that says whether the turn ends, and
 `timeUp`, what the table does for a player out of time. The rules stay the world's own.
 
