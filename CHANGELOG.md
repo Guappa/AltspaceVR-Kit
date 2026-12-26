@@ -6,6 +6,15 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- Who runs the room is a choice. `wireObjectHost` lets the owner of a hidden synced object host, `wireMatchHost` the
+  host of the app's own match, and `wireRoom`'s election stays as it is. Mounts, stations, looks, sound groups and area
+  travel take any of them. The page package's docs compare them. The owner's behaviour was seen with two players in the
+  SDK's local multiplayer; both are untested in the app.
+
+## [0.78.0] - 2026-12-26
+
 ### Changed
 
 - The app's own features come first. The world rules, the agent hooks, the template and the skills now tell an agent to
@@ -19,10 +28,6 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
-- Who runs the room is a choice. `wireObjectHost` lets the owner of a hidden synced object host, `wireMatchHost` the
-  host of the app's own match, and `wireRoom`'s election stays as it is. Mounts, stations, looks, sound groups and area
-  travel take any of them. The page package's docs compare them. The owner's behaviour was seen with two players in the
-  SDK's local multiplayer; both are untested in the app.
 - Skill `light-a-wall-from-a-video`: a glow behind a video screen that follows the colours of the video, as one even
   strip that doesn't flicker with subtitles or credits. It holds the shader code and the settings to start from. It is
   tested in the editor's Play mode; the averaged map in the released app and all of it on a headset are not.
@@ -44,6 +49,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   world's own code.
 - A handover that a hung connection delivers late, or two that cross, no longer leave two hosts: one of the two pages
   gives way within about 18 seconds after they hear each other.
+- A host whose connection drops long enough to be taken over from no longer gets the game back the moment they return.
+  Their page saw everyone else leave meanwhile and dropped their builds from the room's list, the new host's with them, so
+  the new host passed the game on. A page now drops a player's build only once it knows its writes reach the room. A world
+  that calls `builds.prune()` itself passes the time its last answered write was sent.
 
 ## [0.77.0] - 2026-12-25
 

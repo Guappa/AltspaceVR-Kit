@@ -454,7 +454,7 @@ export async function wireRoom(
     const quiet = episode && challenged() === null && now - episode.activityAt >= CLAIM_MS;
     if (episode && (quiet || now - episode.startedAt >= LONGEST_DISPUTE_MS)) delete game.claimEpisode;
     // a player who left takes their announced build with them, so the entries never outgrow the room
-    if (game.isHost() && settled()) void builds.prune();
+    if (game.isHost() && settled()) void builds.prune(split.reachedRoomAt());
     takeOverForNewerBuild();
     const me = game.me();
     const wait = claimAfter(game.host, me, builds.hostLine());

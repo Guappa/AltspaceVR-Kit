@@ -27,13 +27,13 @@ const running = (network: Network): string[] =>
 
 async function objectRoom() {
   const network = new Network(BUILD);
-  hostByObject(network);
+  const object = hostByObject(network);
   const first = await enter(network, "first");
   await advance(1500);
   const second = await enter(network, "second");
   const third = await enter(network, "third");
   await advance(3000);
-  return { network, first, second, third };
+  return { network, object, first, second, third };
 }
 
 afterEach(closeRooms);
@@ -82,8 +82,60 @@ describe("the owner of a hidden synced object runs the room", () => {
   it("never lets a page that only watches run the room", async () => {
     const { network, first } = await objectRoom();
     first.game.watchOnly = true;
+    await advance(10_000);
+    assert.deepEqual(running(network), ["second"]);
+  });
+
+  it("passes over a page that only watches when the host's page freezes", async () => {
+    const { network, first, second } = await objectRoom();
+    second.game.watchOnly = true;
+    await runAs(second, () => second.builds.announceWatchOnly());
+    await advance(500);
+    first.stalled = true;
+    await advance(8500);
+    assert.equal(network.page("third").game.isHost(), true);
+  });
+
+  it("doesn't believe another player who names themselves while the host is heard", async () => {
+    const { network, third } = await objectRoom();
+    network.oneShot(third, { tag: "room-host:host" });
+    await advance(500);
+    assert.deepEqual(hostsSeen(network), ["first", "first", "first"]);
+  });
+
+  it("a host back from a stall takes on what the room shared before it runs the game again", async () => {
+    const { network, first } = await objectRoom();
+    first.stalled = true;
+    await advance(4500);
+    network.apply(PATHS.coins, 40, null);
+    first.stalled = false;
+    await advance(1000);
+    assert.equal(first.game.isHost(), false);
+    await advance(6000);
+    assert.equal(running(network).length, 1);
+    assert.equal(first.board.coins, 40);
+    assert.equal(network.valueAt(PATHS.coins), 40);
+  });
+
+  it("stops running the room when the app no longer answers, and goes on once it does", async () => {
+    const { network, object, first } = await objectRoom();
+    object.unanswered = first;
+    await advance(3000);
+    assert.equal(first.game.isHost(), false);
     await advance(9000);
     assert.deepEqual(running(network), ["second"]);
+    object.unanswered = null;
+    await advance(3000);
+    assert.equal(first.game.host, "second");
+  });
+
+  it("announces every page's build and drops those of players long gone", async () => {
+    const { network, first } = await objectRoom();
+    assert.deepEqual([...first.builds.hostLine()].sort(), ["first", "second", "third"]);
+    assert.ok(first.builds.buildOf("third"));
+    crash(network, "third");
+    await advance(65_000);
+    assert.equal(first.builds.buildOf("third"), undefined);
   });
 });
 
@@ -107,7 +159,7 @@ async function matchRoom() {
     status: "inProgress",
     seats: [seat("second", true), seat("first", false), seat("third", false)],
   };
-  network.wireHost = async (page) => wireMatchHost(asScene(page.scene), page.store, page.game);
+  network.wireHost = async (page) => wireMatchHost(asScene(page.scene), page.store, page.game, page.builds);
   for (const uid of ["first", "second", "third"]) await enter(network, uid);
   await advance(4000);
   const change = async (match: BS.Match | null): Promise<void> => {
@@ -135,14 +187,47 @@ describe("the match's host runs the room", () => {
   it("a host back from a lost connection takes on the stand-in's game before running it", async () => {
     const { network } = await matchRoom();
     const second = network.page("second");
+    await advance(3000);
     cutOff(second);
     network.apply(PATHS.coins, 40, null);
     await advance(500);
     reconnect(network, second);
+    await runAs(second, () => second.scene.emit("host-ext", { command: "instances", evt: "room", data: {} }));
     await advance(500);
     assert.equal(second.game.isHost(), false);
     await advance(4000);
     assert.equal(second.game.isHost(), true);
+    assert.equal(second.board.coins, 40);
+  });
+
+  it("keeps running the room through a full snapshot without a lost connection", async () => {
+    const { network } = await matchRoom();
+    const second = network.page("second");
+    network.fullSnapshot(second);
+    await advance(500);
+    assert.equal(second.game.isHost(), true);
+  });
+
+  it("agrees on a stand-in when the match's host only watches", async () => {
+    const { network } = await matchRoom();
+    const second = network.page("second");
+    second.game.watchOnly = true;
+    await runAs(second, () => second.builds.announceWatchOnly());
+    await advance(1000);
+    assert.deepEqual(hostsSeen(network), ["first", "first", "first"]);
+  });
+
+  it("a host that loses the role takes on what the room holds", async () => {
+    const { network, change } = await matchRoom();
+    const second = network.page("second");
+    second.board.coins = 40;
+    await runAs(second, () => second.owned.write(second.coinsKey, second.board.coins));
+    await advance(500);
+    second.board.coins = 7;
+    const match = network.match!;
+    await change({ ...match, seats: [seat("first", true), seat("second", false), seat("third", false)] });
+    await advance(500);
+    assert.equal(second.game.isHost(), false);
     assert.equal(second.board.coins, 40);
   });
 

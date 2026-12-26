@@ -2,10 +2,13 @@ import { errorCode } from "../sdk/errors.ts";
 import { readTagged, senderOf } from "../sdk/oneShots.ts";
 import type { Store } from "../sdk/store.ts";
 import { TEXT } from "../text.ts";
+import type { RoomBuilds } from "./builds.ts";
 import { CLAIM_MS, HOST_SILENT_MS, type HostedRoom, SILENCE_CHECK_MS, STALLED_MS } from "./room.ts";
+import { keepBuilds } from "./roomBuildsUpkeep.ts";
 
 // the app has no event for a change of owner, so each page asks
 const OWNER_CHECK_MS = 250;
+const ANSWER_WITHIN_MS = 2000;
 
 export interface ObjectHostOptions {
   // the hidden object's network id, the same on every page and used by nothing else in the world
@@ -22,16 +25,30 @@ async function hiddenObject(objectId: string): Promise<BS.SyncedObject> {
   );
 }
 
+// No answer counts as not the owner, so a page the app has lost never runs the room.
+async function ownsNow(sync: BS.SyncedObject): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const unanswered = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => resolve(false), ANSWER_WITHIN_MS);
+  });
+  const owns = await Promise.race([sync.DoIOwn().catch(() => false), unanswered]);
+  clearTimeout(timer);
+  return owns;
+}
+
 // The owner of a hidden synced object runs the room: the app keeps one owner and passes the object on when they leave.
 export async function wireObjectHost(
   scene: BS.Scene,
   store: Store,
   game: HostedRoom,
+  builds: RoomBuilds,
   { objectId, tag = `${objectId}:host` }: ObjectHostOptions,
 ): Promise<void> {
   let heardAt = Date.now();
   let checkedAt = Date.now();
+  let askedAt = Number.NEGATIVE_INFINITY;
   let toldAt = Number.NEGATIVE_INFINITY;
+  let hostsAgainAt = Number.NEGATIVE_INFINITY;
   let checking = false;
   const setHost = (host: string | null): void => {
     if (host === game.host) return;
@@ -39,9 +56,12 @@ export async function wireObjectHost(
     game.host = host;
     heardAt = Date.now();
     if (host !== null) console.log(TEXT.room.hostRuns(host === game.me() ? TEXT.room.thisPlayer : game.nameOf(host), host));
-    // another page runs the game now, so what this one last knew gives way to what the room holds
-    if (wasHost) store.catchUp();
+    if (!wasHost) return;
+    // another page may run the game now, so what this one last knew gives way to what the room holds before it hosts again
+    hostsAgainAt = Date.now() + CLAIM_MS;
+    store.catchUp();
   };
+  keepBuilds(game, builds);
   // Play mode alone never names an owner, and a page without shared state runs its own game
   if (!store.shared) {
     const runAlone = (): void => setHost(game.me() ?? null);
@@ -50,23 +70,25 @@ export async function wireObjectHost(
     return;
   }
   const sync = await hiddenObject(objectId);
+  const hostGone = (): boolean => game.host === null || !game.room().has(game.host);
   // the app says only whether this page owns the object, so the owner tells the others who it is
   const tellRoom = (now: number): void => {
     if (now - toldAt < SILENCE_CHECK_MS) return;
     toldAt = now;
     scene.OneShot({ tag }).catch((error: unknown) => console.warn(TEXT.snapshots.beatMissed(errorCode(error))));
   };
-  // a page left on the object by a stall keeps owning it, so the next in line asks for it, each a claim window later
+  // a stalled page keeps the object, so the next in line asks for it, each a claim window later in case one stalls too
   const askWhenSilent = (now: number): void => {
     const me = game.me();
-    if (!me || game.watchOnly) return;
-    const place = [...game.room()]
+    if (!me || game.watchOnly || now - askedAt < HOST_SILENT_MS) return;
+    const place = builds
+      .hostLine()
       .filter((uid) => uid !== game.host)
-      .sort()
       .indexOf(me);
-    if (place < 0 || now - heardAt < HOST_SILENT_MS + place * CLAIM_MS) return;
+    // a new owner is believed at its first beat after the silence, so nobody asks before that beat is due
+    if (place < 0 || now - heardAt < HOST_SILENT_MS + SILENCE_CHECK_MS + place * CLAIM_MS) return;
     console.warn(TEXT.room.objectUnowned(game.host === null ? TEXT.room.noHost : game.nameOf(game.host), HOST_SILENT_MS / 1000));
-    heardAt = now;
+    askedAt = now;
     void sync.TakeOwnership();
   };
   const check = async (): Promise<void> => {
@@ -75,30 +97,28 @@ export async function wireObjectHost(
     const startedAt = Date.now();
     if (startedAt - checkedAt > STALLED_MS) {
       heardAt = startedAt;
-      // whoever took over meanwhile is asked about before this page runs anything again
       if (game.isHost()) setHost(null);
     }
-    // no answer counts as not the owner, so a page the app has lost never runs the room
-    const owns = await sync.DoIOwn().catch(() => false);
+    const owns = await ownsNow(sync);
     const now = Date.now();
     checking = false;
     checkedAt = now;
     if (owns && !game.watchOnly) {
+      if (now < hostsAgainAt) return;
       setHost(game.me() ?? null);
       if (game.isHost()) tellRoom(now);
       return;
     }
-    if (game.isHost() || (game.host !== null && !game.room().has(game.host))) setHost(null);
+    if (game.isHost() || hostGone()) setHost(null);
     askWhenSilent(now);
   };
   scene.On("one-shot", (event) => {
     const sender = readTagged(event.detail.data, tag) ? senderOf(scene, event.detail.fromId) : undefined;
-    if (!sender) return;
-    if (game.isHost()) {
-      void check();
-      return;
-    }
-    heardAt = Date.now();
+    if (!sender || game.isHost()) return;
+    const now = Date.now();
+    // anyone can send on the tag, so another name is believed only once the host is gone or silent
+    if (sender.uid !== game.host && !hostGone() && now - heardAt < HOST_SILENT_MS) return;
+    heardAt = now;
     setHost(sender.uid);
   });
   await check();

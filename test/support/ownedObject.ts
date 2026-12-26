@@ -4,7 +4,13 @@ import { asScene, type FakePage, type Network, pageRunning } from "./fakeRoom.ts
 const PASSED_ON_AFTER_MS = 1000;
 
 // the owner's behaviour as two players saw it in the SDK's local multiplayer
-export function hostByObject(network: Network): void {
+export interface ObjectOwner {
+  // the page the app never answers when it asks whether it owns the object
+  unanswered: FakePage | null;
+}
+
+export function hostByObject(network: Network): ObjectOwner {
+  const control: ObjectOwner = { unanswered: null };
   let owner: FakePage | null = null;
   let goneSince: number | null = null;
   const inRoom = (page: FakePage | null): boolean => page !== null && !page.dead && page.group === "main";
@@ -20,6 +26,7 @@ export function hostByObject(network: Network): void {
     private readonly page = pageRunning();
     DoIOwn(): Promise<boolean> {
       passOn();
+      if (control.unanswered === this.page) return new Promise(() => {});
       return Promise.resolve(owner === this.page && inRoom(this.page));
     }
     TakeOwnership(): Promise<void> {
@@ -37,5 +44,6 @@ export function hostByObject(network: Network): void {
     }
   }
   Object.assign(globalThis, { BS: { GameObject, SyncedObject } });
-  network.wireHost = (page) => wireObjectHost(asScene(page.scene), page.store, page.game, { objectId: "room-host" });
+  network.wireHost = (page) => wireObjectHost(asScene(page.scene), page.store, page.game, page.builds, { objectId: "room-host" });
+  return control;
 }

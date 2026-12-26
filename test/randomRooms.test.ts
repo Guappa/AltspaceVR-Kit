@@ -3,8 +3,10 @@ import { afterEach, describe, it } from "node:test";
 import {
   advance,
   closeRooms,
+  comeBack,
   crash,
   cutOff,
+  dropOut,
   elapsed,
   type FakePage,
   hang,
@@ -61,6 +63,12 @@ async function dropsOut(network: Network, page: FakePage, random: Random): Promi
   reconnect(network, page);
 }
 
+async function leavesAndComesBack(network: Network, page: FakePage, random: Random): Promise<void> {
+  await dropOut(network, page);
+  await advance(random() * LONGEST_TROUBLE_MS);
+  await comeBack(network, page);
+}
+
 async function freezes(_network: Network, page: FakePage, random: Random): Promise<void> {
   page.stalled = true;
   await advance(random() * LONGEST_TROUBLE_MS);
@@ -77,9 +85,9 @@ async function handsOver(_network: Network, page: FakePage): Promise<void> {
   });
 }
 
-const TROUBLES = [rejoins, rejoins, dropsOut, freezes, hangs, handsOver];
+const TROUBLES = [rejoins, rejoins, dropsOut, leavesAndComesBack, freezes, hangs, handsOver];
 // how the app treats an owner whose connection hangs isn't known, and it hands the object over by itself
-const OBJECT_TROUBLES = [rejoins, rejoins, dropsOut, freezes];
+const OBJECT_TROUBLES = [rejoins, rejoins, dropsOut, leavesAndComesBack, freezes];
 
 async function playRoom(
   seed: number,
