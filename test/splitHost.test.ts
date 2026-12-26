@@ -700,6 +700,23 @@ describe("a reset during a slow connection", () => {
       assert.deepEqual(linesSince(back, "Host: this player ("), []);
     });
 
+  it("settles at once when the host who is back runs a newer build than the player who took over", async () => {
+    const newer = { ...BUILD, id: "second", builtAt: 2 };
+    const network = new Network(newer);
+    const host = await join(network, { uid: "host", name: "Host" }, newer);
+    await advance(6000);
+    await join(network, { uid: "guest", name: "Guest" }, BUILD);
+    await advance(6000);
+    await dropOut(network, host, { writesWait: true });
+    await advance(2000);
+    await comeBack(network, host);
+    await advance(1000);
+    const settledAt = elapsed();
+    assert.deepEqual(hostsSeen(network), ["host", "host"]);
+    await advance(20_000);
+    assertNoHostClaims(network, settledAt);
+  });
+
   it("takes over from a host who leaves as fast after many handovers as after none", async () => {
     const { network, host, guest } = await hostedRoom();
     for (let round = 0; round < 6; round++)

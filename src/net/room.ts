@@ -358,10 +358,18 @@ export async function wireRoom(
     if (!candidate || !live || builds.hostLine()[0] !== uid) return false;
     return sameBuild(candidate, live) && newerBuild(candidate, builds.mine);
   };
+  // a host on an older build passes the game to this page as soon as it hears it, so giving way to it would cross that
+  const wouldPassToMe = (uid: string | null): boolean => {
+    const theirs = uid === null ? undefined : builds.buildOf(uid);
+    const live = builds.liveBuild();
+    const mine = builds.mine;
+    return !!theirs && !!live && builds.hostLine()[0] === game.me() && sameBuild(mine, live) && newerBuild(mine, theirs);
+  };
   const gaveWay = (rival: string): boolean => {
     noticeReturn();
     split.heard(rival);
-    const successor = game.isHost() ? split.giveWayTo(replaced(), nextInLine()) : null;
+    const next = nextInLine();
+    const successor = game.isHost() ? split.giveWayTo(replaced(), wouldPassToMe(next) ? null : next) : null;
     if (successor === null || !game.room().has(successor) || !builds.hostLine().includes(successor)) return false;
     if (handingOver) return true;
     console.warn(TEXT.room.splitEnded(game.nameOf(successor), successor));
