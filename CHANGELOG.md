@@ -11,6 +11,11 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - `make-scene-transitions`: one graph for the whole world that keeps a held object in the player's hand through any
   teleport. Without it the object stays behind, flies after them and can drag them into a wall. Tested in the editor
   only, not yet in the app.
+- A `handEditGuard` switch, on by default, lets a creator turn off the stop before a generator rebuilds over hand edits,
+  per world or for every world on a computer. With it off the run goes on and logs which objects it may replace.
+- Skill `make-doors-and-lifts` has a Moving platforms section for decks, moving floors, turntables and lift cars: always
+  add a Ride Zone, or other riders lag behind on the platform. It also says how a platform carries its riders by friction
+  and when a lift still needs `TeleportTo`.
 
 ## [0.77.0] - 2026-12-25
 

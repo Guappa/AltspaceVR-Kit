@@ -1156,6 +1156,7 @@ others at once.
 | `spawnFloorGuard` | a build whose spawn has no floor |
 | `unbakedLightGuard` | a build shipping a Baked light without its bake (it ships switched off) |
 | `askBeforeBake` | an agent's bake before the creator says yes; off, the session start tells the agent it may bake without asking, and the guards above still apply |
+| `handEditGuard` | a generator's rebuild over objects edited, added or deleted by hand since its last run; off, the run goes on and logs what it may replace, so save and commit the scene first ([generate-geometry](../skills/generate-geometry/SKILL.md)) |
 
 A switch set in `~/.altspacevr-kit.json` (for example `{ "askBeforeBake": false }`) holds for every world on that
 computer, whichever agent runs, and a world's own setting wins over it.

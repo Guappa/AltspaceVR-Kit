@@ -98,7 +98,7 @@
     },
     {
       "name": "make-doors-and-lifts",
-      "description": "Use when adding doors players open, lifts and elevators that carry them between floors, or rides and shows everyone sees at the same moment (a tour past scenery, a sky show), including a ride that stays comfortable (constant speed, a cage, a fade for long drops, the world moving past a rider who stands still)."
+      "description": "Use when adding doors players open, lifts and elevators that carry them between floors, moving platforms they stand on (a deck, a moving floor, a turntable), or rides and shows everyone sees at the same moment (a tour past scenery, a sky show), including a ride that stays comfortable (constant speed, a cage, a fade for long drops, the world moving past a rider who stands still). Also when other riders lag behind on a moving platform, or trail it on other players' screens."
     },
     {
       "name": "make-grabbables-and-seats",
@@ -502,6 +502,14 @@
     },
     {
       "ask": "an elevator between floors",
+      "skill": "make-doors-and-lifts"
+    },
+    {
+      "ask": "a moving platform players stand on",
+      "skill": "make-doors-and-lifts"
+    },
+    {
+      "ask": "other riders lag behind on a moving platform",
       "skill": "make-doors-and-lifts"
     },
     {

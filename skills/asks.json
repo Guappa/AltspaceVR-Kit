@@ -123,6 +123,8 @@
   "make-doors-and-lifts": [
     { "ask": "a door that opens" },
     { "ask": "an elevator between floors" },
+    { "ask": "a moving platform players stand on" },
+    { "ask": "other riders lag behind on a moving platform" },
     { "ask": "a sky show everyone watches at the same moment", "feature": "runShow" }
   ],
   "make-grabbables-and-seats": [

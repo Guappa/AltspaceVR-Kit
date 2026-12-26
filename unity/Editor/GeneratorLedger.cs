@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using AltspaceVRKit.SceneChecks;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -225,6 +226,13 @@ namespace AltspaceVRKit.Generators
         static bool ResolveChanges(string generatorName, Transform root, Store store, CheckResult result)
         {
             var description = $"{generatorName} ({store.rootName ?? generatorName})\n{result.Describe(store.rootName ?? generatorName)}";
+            if (!KitSwitches.On(KitSwitches.HandEditGuard))
+            {
+                Debug.LogWarning($"GENERATOR REBUILDS OVER HAND EDITS: {description}\n" +
+                                 "handEditGuard is off, so the run goes on and may replace these objects. " +
+                                 "To get one back, restore the scene from the commit made before this run.");
+                return true;
+            }
             if (Application.isBatchMode || EditorPrefs.GetBool(AgentRunPreference, false))
             {
                 Debug.LogError($"GENERATOR STOPPED: {description}\n" +
