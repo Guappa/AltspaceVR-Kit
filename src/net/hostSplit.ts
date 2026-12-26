@@ -2,42 +2,70 @@
 const SPLIT_SETTLE_MS = 6000;
 // long enough for the host that was cut off to give way first, or both would hand the game to each other
 const HAND_BACK_MS = 12_000;
+// when two late handovers cross, each page holds the game from the other, so the one with the lower player id waits this long
+const CROSSED_HAND_BACK_MS = 18_000;
 // hosts beat about once a second, so one unheard this long has stopped running the game
 const RIVAL_QUIET_MS = 3000;
 // the app answers a write well within a second, so a stamp unanswered this long never left this page or its echo is held up
 const CUT_OFF_MS = 3000;
 // the messages a hung connection held back arrive together once it clears, so another host is first heard right after
 const CUT_OFF_RECENT_MS = 10_000;
+// a host that took over while a page was away is heard within a few beats, counted from when the connection is known to work
+const RETURN_SETTLE_MS = 10_000;
 
 export interface HostSplit {
+  // the page loaded and found itself named as host, which may be left over from before it went away
+  cameBack(): void;
+  // whether giving way to this host comes from having come back
+  returningTo(uid: string): boolean;
+  // this page got the game by a handover that may have arrived late; it gives the game back to this giver if that one still hosts
+  handedOver(giver: string, giverHasLowerId: boolean): void;
   stampSent(): void;
   stampAnswered(): void;
   check(): void;
   heard(uid: string): void;
-  // the host this page leaves the game to, given the one it took the game from when that one went silent
-  giveWayTo(replaced: string | null): string | null;
+  // the host this page leaves the game to, given the one it took the game from when that one went silent and the next in line
+  giveWayTo(replaced: string | null, nextInLine: string | null): string | null;
 }
 
-// a page judges by its own unanswered writes, never by what another page says, so no page can talk a healthy host out of the game
+// a page judges by its own unanswered writes or return, never by another's word, so no page can talk a host that stayed out of it
 export function watchHostSplit(isHost: () => boolean): HostSplit {
   const rivals = new Map<string, { since: number; heardAt: number }>();
   let unansweredSince: number | null = null;
   let cutOffAt = Number.NEGATIVE_INFINITY;
+  let returningUntil = Number.NEGATIVE_INFINITY;
+  let givenBy: string | null = null;
+  let handedOverAt = Number.NEGATIVE_INFINITY;
+  let giveBackAfter = HAND_BACK_MS;
   const check = (): void => {
     if (!isHost()) {
       rivals.clear();
       unansweredSince = null;
       cutOffAt = Number.NEGATIVE_INFINITY;
+      returningUntil = Number.NEGATIVE_INFINITY;
+      givenBy = null;
     } else if (unansweredSince !== null && Date.now() - unansweredSince >= CUT_OFF_MS) cutOffAt = Date.now();
   };
   return {
     check,
+    cameBack() {
+      returningUntil = Number.POSITIVE_INFINITY;
+    },
+    returningTo: (uid) => (rivals.get(uid)?.since ?? Number.POSITIVE_INFINITY) < returningUntil,
+    handedOver(giver, giverHasLowerId) {
+      givenBy = giver;
+      giveBackAfter = giverHasLowerId ? HAND_BACK_MS : CROSSED_HAND_BACK_MS;
+      handedOverAt = Date.now();
+      // how long another host was heard before this page passed the game on says nothing about hosting it now
+      rivals.clear();
+    },
     stampSent() {
       unansweredSince ??= Date.now();
     },
     stampAnswered() {
       check();
       unansweredSince = null;
+      if (returningUntil === Number.POSITIVE_INFINITY) returningUntil = Date.now() + RETURN_SETTLE_MS;
     },
     heard(uid) {
       check();
@@ -46,20 +74,23 @@ export function watchHostSplit(isHost: () => boolean): HostSplit {
       for (const [rival, { heardAt }] of rivals) if (now - heardAt >= RIVAL_QUIET_MS) rivals.delete(rival);
       rivals.set(uid, { since: rivals.get(uid)?.since ?? now, heardAt: now });
     },
-    giveWayTo(replaced) {
+    giveWayTo(replaced, nextInLine) {
       const now = Date.now();
       const heardFor = (uid: string): number => now - (rivals.get(uid)?.since ?? now);
       const successors = [...rivals.keys()].filter((uid) => uid !== replaced);
       const [successor] = successors;
       // of several, the one cut off in its turn gives way first, and following it would lose the game again
-      if (
-        successor !== undefined &&
-        successors.length === 1 &&
-        heardFor(successor) >= SPLIT_SETTLE_MS &&
-        cutOffAt >= rivals.get(successor)!.since - CUT_OFF_RECENT_MS
-      )
-        return successor;
-      return replaced !== null && heardFor(replaced) >= HAND_BACK_MS ? replaced : null;
+      if (successor !== undefined && successors.length === 1) {
+        const { since } = rivals.get(successor)!;
+        const settled = heardFor(successor) >= SPLIT_SETTLE_MS;
+        // the room gave the game to the next in line, so a beat from anyone else has to last before it counts
+        if (since < returningUntil && (successor === nextInLine || settled)) return successor;
+        if (settled && cutOffAt >= since - CUT_OFF_RECENT_MS) return successor;
+      }
+      if (replaced !== null && heardFor(replaced) >= HAND_BACK_MS) return replaced;
+      // a giver that never stopped hosting is heard at once; one that starts later has no claim to the game
+      const stillHosts = givenBy !== null && (rivals.get(givenBy)?.since ?? now) < handedOverAt + RETURN_SETTLE_MS;
+      return stillHosts && heardFor(givenBy!) >= giveBackAfter ? givenBy : null;
     },
   };
 }

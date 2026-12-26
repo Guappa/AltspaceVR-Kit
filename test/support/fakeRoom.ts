@@ -214,6 +214,8 @@ export class FakeScene {
     return Promise.resolve();
   }
   SpaceStateGet(path: string): Promise<unknown> {
+    const error = this.network.readError(path);
+    if (error) return Promise.reject({ code: error });
     return Promise.resolve(this.network.valueAt(path));
   }
   SpaceStateSet(path: string, value: unknown): Promise<void> {
@@ -268,6 +270,9 @@ export class Network {
   stateDelays: (page: FakePage, path: string) => number = () => 0;
   writeDelay: (page: FakePage, path: string) => number = () => 0;
   stateError: (page: FakePage, path: string) => string | null = () => null;
+  readError: (path: string) => string | null = () => null;
+  // the app can take a while to say which player a page belongs to
+  namesPlayersAfterMs = 0;
   writes: { at: number; by: string | undefined; path: string; value: unknown }[] = [];
   oneShots: { from: string; tag: unknown; at: number }[] = [];
   served: string[] = [];
@@ -474,12 +479,13 @@ async function boot(network: Network, page: FakePage): Promise<void> {
 }
 
 function gameOf(network: Network, page: Pick<FakePage, "uid" | "view">): HostedRoom {
+  const namedAt = clock.now + network.namesPlayersAfterMs;
   return {
     host: null,
     watchOnly: false,
-    me: () => page.uid,
+    me: () => (clock.now >= namedAt ? page.uid : undefined),
     isHost() {
-      return this.host === page.uid;
+      return this.host !== null && this.host === this.me();
     },
     room: () => new Set(page.view.keys()),
     nameOf: (uid) => network.nameOf(uid),

@@ -142,7 +142,8 @@ describe("the host key", () => {
     await runAs(host, () => host.handover.handOver());
     await advance(12_000);
     assert.ok(hostsSeen(network).every((uid) => uid === GUEST.uid));
-    assert.equal(network.writes.filter((write) => write.path === PATHS.host && write.at >= from).length, 1);
+    const written = network.writes.filter((write) => write.path === PATHS.host && write.at >= from);
+    assert.deepEqual([...new Set(written.map((write) => write.value))], [GUEST.uid]);
   });
 
   it("takes over a silent host despite forged fresh alive stamps and beats from another sender", async () => {

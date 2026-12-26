@@ -5,6 +5,7 @@ import {
   closeRooms,
   crash,
   elapsed,
+  type FakePage,
   hang,
   hostsSeen,
   join,
@@ -31,6 +32,26 @@ function assertNoHostClaims(network: Network, from: number): void {
     network.writes.filter((write) => write.at >= from && write.path === PATHS.host),
     [],
   );
+}
+
+const handsOver = (page: FakePage): Promise<void> =>
+  runAs(page, () => {
+    void page.handover.handOver();
+  });
+
+function slowToCountAsSent(page: FakePage, ms: number): void {
+  const sendNow = page.scene.OneShot.bind(page.scene);
+  page.scene.OneShot = (message) => {
+    void sendNow(message);
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  };
+}
+
+// the handover reaches the others, but the page closes before its write of the host key goes out
+async function leaveBeforeTheKeyIsWritten({ network, host }: { network: Network; host: FakePage }): Promise<void> {
+  network.writeDelay = (page, path) => (page === host && path === PATHS.host ? 500 : 0);
+  await runAs(host, () => host.scene.emit("user-leaving", { isLastUser: false, waitUntil: () => 0 }));
+  crash(network, host.uid);
 }
 
 async function untilHosting(page: { game: { isHost(): boolean } }): Promise<void> {
@@ -133,6 +154,273 @@ describe("a connection that hangs through a takeover", () => {
       assert.equal(host.game.host, host.uid);
     }
     assert.equal(network.valueAt(PATHS.host), host.uid);
+  });
+});
+
+describe("a host that leaves and comes back", () => {
+  const NEWER = { ...BUILD, id: "second", builtAt: 2 };
+  const rejoin = (network: Network, build = BUILD) => join(network, { uid: "host", name: "Host" }, build);
+
+  for (const seconds of [0.2, 3, 15])
+    it(`finds the successor's name in the room after ${seconds} s away`, async () => {
+      const room = await hostedRoom();
+      const { network, guest } = room;
+      await leaveBeforeTheKeyIsWritten(room);
+      await advance(seconds * 1000);
+      assert.equal(network.valueAt(PATHS.host), guest.uid);
+      const back = await rejoin(network);
+      assert.deepEqual([guest.game.host, back.game.host], [guest.uid, guest.uid]);
+      await advance(20_000);
+      assert.deepEqual(hostsSeen(network), [guest.uid, guest.uid]);
+    });
+
+  async function leaveAnOldKey(awayMs = 3000) {
+    const room = await hostedRoom();
+    const { network, guest } = room;
+    network.stateError = (page, path) => (page === guest && path === PATHS.host ? "rate_limited" : null);
+    await leaveBeforeTheKeyIsWritten(room);
+    await advance(awayMs);
+    return room;
+  }
+
+  async function returnToAnOldKey(build = BUILD) {
+    const { network, guest } = await leaveAnOldKey();
+    const back = await rejoin(network, build);
+    assert.deepEqual([guest.game.isHost(), back.game.isHost()], [true, true], "the old key makes the returning page host too");
+    return { network, guest, back };
+  }
+
+  it("gives way at the successor's first beat when the key still names it", async () => {
+    const { network, guest } = await returnToAnOldKey();
+    await advance(1500);
+    assert.deepEqual(hostsSeen(network), [guest.uid, guest.uid]);
+    assert.equal(network.valueAt(PATHS.host), guest.uid);
+  });
+
+  it("gives way as soon as it hears the successor, however long its connection hung after it came back", async () => {
+    const { network, guest, back } = await returnToAnOldKey();
+    hang(back, 30_000);
+    await advance(29_000);
+    assert.equal(back.game.isHost(), true);
+    await advance(4000);
+    assert.deepEqual(hostsSeen(network), [guest.uid, guest.uid]);
+    assert.equal(network.valueAt(PATHS.host), guest.uid);
+  });
+
+  it("still takes the role for a newer build after giving way", async () => {
+    const { network, back } = await returnToAnOldKey(NEWER);
+    network.stateError = () => null;
+    network.liveBuild = NEWER;
+    await advance(90_000);
+    assert.deepEqual(hostsSeen(network), [back.uid, back.uid]);
+    assert.equal(network.valueAt(PATHS.host), back.uid);
+  });
+
+  it("gives way when the old key only arrives after a failed first read", async () => {
+    const { network, guest } = await leaveAnOldKey();
+    network.readError = (path) => (path === PATHS.host ? "timeout" : null);
+    const back = await rejoin(network);
+    network.readError = () => null;
+    assert.equal(back.game.host, null);
+    await advance(20_000);
+    assert.deepEqual(hostsSeen(network), [guest.uid, guest.uid]);
+  });
+
+  it("gives way when the app names its player only after the page has read the old key", async () => {
+    const { network, guest } = await leaveAnOldKey(200);
+    network.namesPlayersAfterMs = 2000;
+    const back = await rejoin(network);
+    assert.equal(back.game.me(), undefined);
+    await advance(30_000);
+    assert.deepEqual(hostsSeen(network), [guest.uid, guest.uid]);
+  });
+
+  it("still takes the role for a newer build after giving way late to a host not next in line", async () => {
+    const { network, guest } = await leaveAnOldKey(200);
+    const another = await join(network, { uid: "another", name: "Another" }, BUILD);
+    await advance(1000);
+    network.liveBuild = NEWER;
+    const heardFrom = elapsed() + 8000;
+    network.delays = ({ from, to }) => (from === guest && to.uid === "host" && elapsed() < heardFrom ? heardFrom - elapsed() : 0);
+    const back = await rejoin(network, NEWER);
+    await advance(1000);
+    assert.equal(back.builds.hostLine().filter((uid) => uid !== back.uid)[0], another.uid);
+    await advance(150_000);
+    assert.deepEqual(hostsSeen(network), Array(3).fill(back.uid));
+  });
+
+  it("does not ask for the game back when its give-way never went out and it hosted on", async () => {
+    const { network, guest, back } = await returnToAnOldKey(NEWER);
+    network.liveBuild = NEWER;
+    const { OneShot } = back.scene;
+    back.scene.OneShot = () => Promise.reject({ code: "rate_limited" });
+    await advance(1500);
+    crash(network, guest.uid);
+    back.scene.OneShot = OneShot;
+    network.stateError = () => null;
+    await advance(60_000);
+    assert.equal(back.game.isHost(), true);
+    const next = await join(network, { uid: "guest", name: "Guest" }, BUILD);
+    await advance(10_000);
+    await handsOver(back);
+    await advance(60_000);
+    assert.deepEqual(hostsSeen(network), [next.uid, next.uid]);
+  });
+
+  it("does not ask for the game back when the successor's beat comes before its handover counts as sent", async () => {
+    const { network, host, guest } = await hostedRoom();
+    crash(network, host.uid);
+    network.liveBuild = NEWER;
+    const back = await rejoin(network, NEWER);
+    await advance(4000);
+    slowToCountAsSent(back, 1500);
+    await handsOver(back);
+    await advance(60_000);
+    assert.deepEqual(hostsSeen(network), [guest.uid, guest.uid]);
+  });
+
+  it("keeps the role when a player who isn't next in line sends a stray beat", async () => {
+    const { network, host } = await hostedRoom();
+    const watcher = await join(network, { uid: "watcher", name: "Watcher" }, BUILD);
+    await advance(6000);
+    crash(network, host.uid);
+    const back = await rejoin(network);
+    await runAs(watcher, () => watcher.scene.OneShot({ tag: SNAPSHOT_TAG, beat: 1, phase: "break", elapsed: 0 }));
+    await advance(20_000);
+    assert.equal(back.game.isHost(), true);
+    assert.equal(network.valueAt(PATHS.host), back.uid);
+  });
+
+  it("does not take the game back after handing it over, even on a newer build", async () => {
+    const { network, host, guest } = await hostedRoom();
+    crash(network, host.uid);
+    network.liveBuild = NEWER;
+    const back = await rejoin(network, NEWER);
+    await advance(100_000);
+    assert.equal(back.game.isHost(), true);
+    await runAs(back, () => back.handover.handOver());
+    await advance(20_000);
+    assert.deepEqual(hostsSeen(network), [guest.uid, guest.uid]);
+  });
+
+  it("keeps the role when it is back before anyone took over", async () => {
+    const { network, host } = await hostedRoom();
+    crash(network, host.uid);
+    await rejoin(network);
+    await advance(20_000);
+    assert.deepEqual(hostsSeen(network), [host.uid, host.uid]);
+    assert.equal(network.valueAt(PATHS.host), host.uid);
+  });
+});
+
+describe("handovers that arrive late", () => {
+  const assertOneHost = (network: Network): void => {
+    const [hosting, ...others] = new Set(hostsSeen(network));
+    assert.deepEqual(others, []);
+    assert.equal(network.valueAt(PATHS.host), hosting);
+  };
+
+  for (const [host, guest] of [
+    ["host", "guest"],
+    ["guest", "host"],
+  ] as const)
+    it(`ends on one host when ${host} came back and hosted on before its handover arrived`, async () => {
+      const network = new Network(BUILD);
+      const giver = await join(network, { uid: host, name: host }, BUILD);
+      await advance(6000);
+      const taker = await join(network, { uid: guest, name: guest }, BUILD);
+      await advance(6000);
+      // an earlier round trip between the two must not be taken for the handover that is late
+      await handsOver(giver);
+      await advance(6000);
+      await handsOver(taker);
+      await advance(60_000);
+      hang(taker, 25_000);
+      await leaveBeforeTheKeyIsWritten({ network, host: giver });
+      await advance(1000);
+      const back = await join(network, { uid: host, name: host }, BUILD);
+      await advance(24_500);
+      assert.deepEqual([taker.game.isHost(), back.game.isHost()], [true, true], "the late handover makes a second host");
+      await advance(25_000);
+      assertOneHost(network);
+    });
+
+  it("ends on one host when two cross on a hung connection", async () => {
+    const { network, host, guest } = await hostedRoom();
+    hang(host, 12_000);
+    await handsOver(host);
+    await untilHosting(guest);
+    await handsOver(guest);
+    await advance(25_000);
+    assertOneHost(network);
+  });
+});
+
+describe("a player who handed the game over", () => {
+  it("does not get it back by beats alone", async () => {
+    const { network, host, guest } = await hostedRoom();
+    await handsOver(host);
+    await advance(6000);
+    await handsOver(guest);
+    await advance(6000);
+    await handsOver(host);
+    await advance(6000);
+    await handsOver(guest);
+    await advance(60_000);
+    for (let second = 0; second < 20; second++) {
+      await runAs(guest, () => guest.link.beat({ id: "break", elapsedSeconds: 1 }));
+      await advance(1000);
+      assert.equal(host.game.isHost(), true);
+    }
+    assert.equal(network.valueAt(PATHS.host), host.uid);
+  });
+
+  it("keeps it when handed straight back while the other's own write is still on its way", async () => {
+    const { network, host, guest } = await hostedRoom();
+    const writeMs = new Map([
+      [host, 1500],
+      [guest, 300],
+    ]);
+    network.writeDelay = (page, path) => (path === PATHS.host ? (writeMs.get(page) ?? 0) : 0);
+    await handsOver(host);
+    await advance(200);
+    await handsOver(guest);
+    for (let step = 0; step < 100; step++) {
+      await advance(100);
+      assert.equal(host.game.isHost(), true, `at step ${step}`);
+    }
+    assert.deepEqual(hostsSeen(network), [host.uid, host.uid]);
+  });
+});
+
+describe("a handover whose message fails to send", () => {
+  it("leaves the host refusing a later claim in that player's name", async () => {
+    const { network, host, guest } = await hostedRoom();
+    const watcher = await join(network, { uid: "watcher", name: "Watcher" }, BUILD);
+    await advance(6000);
+    const { OneShot } = host.scene;
+    host.scene.OneShot = () => Promise.reject({ code: "rate_limited" });
+    await handsOver(host);
+    host.scene.OneShot = OneShot;
+    await advance(60_000);
+    await runAs(watcher, () => watcher.scene.SpaceStateSet(PATHS.host, guest.uid));
+    await advance(3000);
+    assert.deepEqual(hostsSeen(network), Array(3).fill(host.uid));
+    assert.equal(network.valueAt(PATHS.host), host.uid);
+  });
+});
+
+describe("a handover whose message is slow to count as sent", () => {
+  it("lets the successor's own write stand and calls nobody a cheat", async () => {
+    const { network, host, guest } = await hostedRoom();
+    const from = elapsed();
+    slowToCountAsSent(host, 1000);
+    await handsOver(host);
+    await advance(5000);
+    assert.deepEqual(hostsSeen(network), [guest.uid, guest.uid]);
+    const written = network.writes.filter((write) => write.at >= from && write.path === PATHS.host);
+    assert.deepEqual([...new Set(written.map((write) => write.value))], [guest.uid]);
+    assert.deepEqual(linesSince(from, "was refused"), []);
   });
 });
 

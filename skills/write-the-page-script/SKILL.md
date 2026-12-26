@@ -176,14 +176,14 @@ metadata:
   instance and keeps the loading cage shut, so the player can't walk and lands low. So a page never reloads itself: one
   that sees a newer upload tells its player to rejoin (after the game, when the newer build can share it) and plays on.
 - A host can also stay in the room and stop: a stalled page or a headset taken off keeps the player listed while their
-  page stops running. Have the host send a heartbeat (its snapshot, below, or a tiny one-shot between rounds) and let the
-  others take over after about 5 s without one, the next uid in order first and each after it a few seconds later in
-  case it's stalled too. A page counts that silence only while it was running itself (checks far apart mean it was the
-  one stalled), or a player waking from a stall takes the game from a host who was fine; a host waking from a long stall
-  reads the host key before acting again. A returning host finds the role taken and follows.
-- A host whose connection hangs runs its game on while the room follows a new one, and both host once it clears. The
-  kit's `wireRoom` has the cut-off page follow the other within seconds, showing the room's values. What it did alone is
-  lost, but its late writes outside `guardOwned` stand over the new host's, so guard every record the host keeps.
+  page stops running. Have the host send a heartbeat (its snapshot, below, or a tiny one-shot between rounds) and let
+  the others take over after about 5 s without one, the next uid first and each after it a few seconds later. A page
+  counts that silence only while it was running itself (checks far apart mean it was the one stalled), or a player
+  waking from a stall takes the game from a healthy host; a host waking from a long stall rereads the host key first.
+- A leaving host's page can close before it writes the key, then come back to its own name and host too. So its
+  successor writes it as well, and a page loading to its own name follows the host it hears (`wireRoom` does both).
+- A host whose connection hangs runs on beside the one the room chose. `wireRoom` has it follow that one within seconds,
+  showing its values, but late writes outside `guardOwned` stand, so guard every record the host keeps.
 - A host election of your own numbers every host: a claim writes the claimer's uid and an epoch one higher than any
   seen, the host stamps it on every message, and pages ignore an older one, or the current one from another uid than the
   key names ([fencing tokens](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html)).

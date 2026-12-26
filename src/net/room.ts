@@ -212,15 +212,19 @@ export async function wireRoom(
     }, CLAIM_MS);
   };
   let handingOver = false;
+  // whom the game goes to while the message saying so is on its way; undefined once this page has followed or got the game back
+  let handingTo: string | null | undefined;
   const passHost = async (host: string | null, contested = false): Promise<void> => {
     if (!game.isHost() || handingOver) return;
     handingOver = true;
+    handingTo = host;
     try {
       await scene.OneShot({ tag: handoverTag, host });
-      takeHost(host, true);
+      if (handingTo !== undefined) takeHost(host, true);
       if (contested) store.catchUp();
       await store.write(hostPath, host, "Host", () => game.host === host);
     } catch (error) {
+      handingTo = undefined;
       console.warn(TEXT.room.handoverMissed(errorCode(error)));
     } finally {
       handingOver = false;
@@ -286,13 +290,24 @@ export async function wireRoom(
     else if (!handedOver) console.warn(TEXT.room.claimLost(game.nameOf(host), host));
   };
   const refused = new Set<string | null>();
+  const nextInLine = (): string | null =>
+    chooseHost(null, new Set([...game.room()].filter((uid) => uid !== game.host)), builds.hostLine());
+  // the app can name this page's player only after the page has read who hosts
+  let namedBeforeKnown = false;
+  const noticeReturn = (): void => {
+    if (!namedBeforeKnown || !game.me()) return;
+    namedBeforeKnown = false;
+    if (game.isHost()) split.cameBack();
+  };
   const takeHost = (host: string | null, handedOver = false, resuming = false): void => {
     if (handedOver) {
       abandon();
       delete game.claimEpisode;
+      handingTo = undefined;
     }
     if (host === game.host) return;
     const me = game.me();
+    const namedOnArrival = game.host === null && host !== null && !handedOver && !pending();
     if (host === me && game.host !== null && !handedOver && !pending()) return;
     const now = Date.now();
     observePause(now);
@@ -301,8 +316,7 @@ export async function wireRoom(
     // a host hears no echoes of its own one-shots, so its silence needs a resync or a measured page stall
     const missing = hostMissing(game.host, game.room());
     // with the host gone or silent every honest page expects the same successor, so a console claim can't jump the line
-    const successor = chooseHost(null, new Set([...game.room()].filter((uid) => uid !== game.host)), builds.hostLine());
-    const expected = host === null || host === successor || !settled();
+    const expected = host === null || host === nextInLine() || !settled();
     const refusedClaim = host !== null && host === challenged() && game.room().has(host);
     const mayFollow =
       handedOver || refusedClaim || (game.isHost() ? missing || woke || (resuming && silent) : (missing || silent) && expected);
@@ -318,6 +332,8 @@ export async function wireRoom(
     follow(host);
     if (host !== me) delete game.claimEpisode;
     if (host === me && me) hostedHere = true;
+    if (namedOnArrival && host === me) split.cameBack();
+    namedBeforeKnown = namedOnArrival && !me;
     const contested = game.isHost() && !handedOver;
     if (game.isHost() && host !== null) lostRole(host, handedOver);
     if (host !== null) console.log(TEXT.room.hostRuns(host === me ? TEXT.room.thisPlayer : game.nameOf(host), host));
@@ -335,11 +351,17 @@ export async function wireRoom(
     return sameBuild(candidate, live) && newerBuild(candidate, builds.mine);
   };
   const gaveWay = (rival: string): boolean => {
+    noticeReturn();
     split.heard(rival);
-    const successor = game.isHost() ? split.giveWayTo(replaced()) : null;
+    const successor = game.isHost() ? split.giveWayTo(replaced(), nextInLine()) : null;
     if (successor === null || !game.room().has(successor) || !builds.hostLine().includes(successor)) return false;
-    if (!handingOver) console.warn(TEXT.room.splitEnded(game.nameOf(successor), successor));
-    void passHost(successor, true);
+    if (handingOver) return true;
+    console.warn(TEXT.room.splitEnded(game.nameOf(successor), successor));
+    const onlyCameBack = split.returningTo(successor);
+    void passHost(successor, true).then(() => {
+      // a page that only came back to its old name never carried the game on, so its newer build may still take the role
+      if (onlyCameBack && !game.isHost()) hostedHere = false;
+    });
     return true;
   };
   link.onHeartbeat((uid) => {
@@ -368,9 +390,15 @@ export async function wireRoom(
       if (game.isHost() && message.host === game.host && mayPassTo(sender.uid)) void passHost(sender.uid);
       return;
     }
-    if (sender.uid !== game.host && sender.uid !== challenged()) return;
+    // a host this page replaced confirms that by handing over to it, and may name nobody else
+    const confirms = sender.uid === replaced() && message.host === game.me();
+    if (sender.uid !== game.host && sender.uid !== challenged() && !confirms) return;
     if (message.host !== null && typeof message.host !== "string") return;
     takeHost(message.host, true);
+    // a leaving host's page can close before its own write goes out, and it would then come back to its own name
+    if (!game.isHost() || message.host === null) return;
+    void store.write(hostPath, message.host, "Host", () => game.isHost());
+    split.handedOver(sender.uid, sender.uid < message.host);
   });
   takeHost(readHost(await store.read(hostPath, "Host")));
   scene.On("space-state", (event) => {
@@ -381,7 +409,9 @@ export async function wireRoom(
     if (game.isHost() && silenceOf(link.heardAt(), awakeSince, now) >= HOST_SILENT_MS) resumingUntil = now + CLAIM_MS;
   });
   store.watch(hostPath, (value, live) => {
-    takeHost(readHost(value), false, !live);
+    const host = readHost(value);
+    // the successor can write its own name before this page's handover message counts as sent
+    takeHost(host, handingTo !== undefined && host === handingTo, !live);
     elect();
   });
   scene.On("user-joined", elect);
@@ -410,6 +440,7 @@ export async function wireRoom(
   setInterval(() => {
     const now = Date.now();
     observePause(now);
+    noticeReturn();
     split.check();
     if (now - checkedAt > STALLED_MS) {
       if (game.isHost() && now - checkedAt > HOST_SILENT_MS) {

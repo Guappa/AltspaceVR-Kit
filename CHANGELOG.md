@@ -20,6 +20,16 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   add a Ride Zone, or other riders lag behind on the platform. It also says how a platform carries its riders by friction
   and when a lift still needs `TeleportTo`.
 
+### Fixed
+
+- A host who leaves and comes straight back no longer runs the room beside the player who took over, for good. The new
+  host now writes its own name as host, as the leaving page can close before its write goes out, and a page that comes
+  back to its own name follows the next in line at that host's first beat or snapshot, and anyone else after 6
+  seconds. Every version with `wireRoom`'s handover has the fault, 0.76.0 and 0.77.0 included. Nothing changes in a
+  world's own code.
+- A handover that a hung connection delivers late, or two that cross, no longer leave two hosts: one of the two pages
+  gives way within about 18 seconds after they hear each other.
+
 ## [0.77.0] - 2026-12-25
 
 A world with a score server updates both: redeploy the server first, then publish the page. The page alone fixes

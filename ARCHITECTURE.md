@@ -77,16 +77,21 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   from its seed and inputs (as a score server does), `timeline.ts` one copy of a run with its checkpoints, hashes and
   rollback, `messages.ts` and `chunks.ts` what travels and a snapshot in parts, `sessions.ts` the playing page and the
   watching pages on one one-shot tag.
-  `RoomWiring.handoverTag` is optional and defaults to `${hostPath}:handover`.
+  `RoomWiring.handoverTag` is optional and defaults to `${hostPath}:handover`. The page a handover names writes the host
+  key too, as the leaving page may close before its own write goes out.
   A silence claim remembers the host it challenged: that host's refusal or authenticated beat withdraws the claim
   while the host remains present, up to a silence window after the claim lands. Pending store writes and long local
   frames restart the silence grace. After applying a map change, a world calls the returned
   `RoomHandover.deferSilence()` to give delayed messages the same grace.
-  `hostSplit.ts` ends two pages hosting at once after a hung connection. A page whose own alive stamps went unanswered
-  for 3 seconds gives way to another host it has heard for 6; a page that took the role from a silent host hands it back
-  after 12 if that host still runs, which settles a room where the other page is on a kit without this. Neither reads a
-  claim from the other page. A page that loses the role to a second host calls `Store.catchUp()`, which hands every
-  watcher the room's current value again.
+  `hostSplit.ts` ends two pages hosting at once. A page whose own alive stamps went unanswered for 3 seconds gives way
+  to another host it has heard for 6; a page that took the role from a silent host hands it back after 12 if that host
+  still runs, which settles a room where the other page is on a kit without this. A page that loads to find itself named
+  as host gives way to the next in line at its first beat, or to another after 6 seconds of beats, if it first hears it
+  within 10 seconds of a live alive stamp reaching it. A page whose handover arrived late, so that its giver hosts again
+  and is heard within 10 seconds, gives the game back after 12 to a giver with the lower player id and after 18 to one
+  with the higher, so two that handed it to each other don't both let go. None of them reads a claim from the other
+  page. A page that loses the role to a second host calls `Store.catchUp()`, which hands every watcher the room's
+  current value again.
   `HostedRoom.claimEpisode` belongs to the election and owned-key guards: during a dispute each stranger's write to an
   owned key is put back at most once a second, the last one included, and the dispute ends after a claim window without
   a conflicting claim or beat, or 30 seconds after it began. Following another host also ends it.
