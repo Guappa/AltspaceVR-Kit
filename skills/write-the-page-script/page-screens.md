@@ -43,13 +43,9 @@ For a layout the SDK's [UI Kit](https://github.com/SideQuestVR/BanterSDK/blob/ma
     for placement and verification on every map; a failure names the board, map, blocker and a fix to try.
   - After any hook-up that builds screens, run the world's Play-mode screen check: it draws each screen head-on and
     compares it with the sheet region its UVs name, catching a stale mesh or a wrong region that every number misses.
-  - A shader looked up by name (a [BS Material](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md#material)'s
-    shader name, or `Shader.Find` at run time) resolves only the SDK's built-in shaders, so a world's own shader named
-    there falls back in the app. Use the SDK's shipped unlit shader reading `_MainTex` by name, or a world's own unlit
-    shader on a normal material referencing the shader asset, so it ships in the bundle. The crop lives in the mesh's UVs, as [PageScreens.cs](../../unity/Editor/PageScreens.cs) builds it from the layout. Run `BSMaterialShaderCheck.Report()`. A frame never shares the screen material: the app replaces its texture with the page, turning a shared frame page-coloured.
-  - `index.html` needs `<html world-asset hide-space-info>`: keep `world-asset`, bare or an absolute HTTPS URL, so the built scene loads; without it players can fall. `hide-space-info` hides the SDK's "Loading..." details. The kit's checks and build guard enforce it; see [page attributes](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/publishing.md#page-attributes) and [publish-a-world](../publish-a-world/SKILL.md).
-  - SDK Play mode keeps the space browser's page between Play runs; a rebuilt `script.js` loads only on the run after
-    (its log shows a new page id), so check a screen change after a Play restart.
+  - The crop lives in the mesh's UVs, as [PageScreens.cs](../../unity/Editor/PageScreens.cs) builds it from the layout.
+    The screen's shader follows [build-for-each-device](../build-for-each-device/SKILL.md), On every device. A frame
+    never shares the screen material: the app replaces its texture with the page, turning a shared frame page-coloured.
   - Clicks: each screen's quad has a collider and the page keeps its world corners (bottom-left, bottom-right,
     top-left). A click's world point projects onto the two edges for how far across and up, scales into the screen's
     rectangle as a page pixel, then through the sheet turn-back to client coordinates; `document.elementFromPoint`

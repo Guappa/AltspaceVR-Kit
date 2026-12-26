@@ -45,6 +45,10 @@ version is an extra the creator chooses, made from the same scene:
     ([switch-the-world-look](../switch-the-world-look/SKILL.md)). Before moving a lightmapped material across, compare
     the two on a Quest after a bake ([measure-performance](../measure-performance/SKILL.md)); the cheapest URP shader
     for a material is [optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md), Cheaper shaders.
+  - A shader looked up by name (a [BS Material](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md#material)'s
+    shader name, or `Shader.Find` at run time) resolves only the SDK's built-in shaders, so a world's own shader named
+    there falls back in the app. Name a built-in one, or put the world's own on a normal material that references the
+    shader asset, so it ships in the bundle. Run `BSMaterialShaderCheck.Report()`.
   - A stereo (3D) photo or video screen takes the Stereo shader, set by hand since no porting picks it
     ([Stereo](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/stereo.md)); shape the screen like one
     eye's picture.

@@ -1,8 +1,8 @@
 {
   "wireTables": {
-    "app": "Seat sits players down, and a world played in Matches gets a roster and a host per match",
+    "app": "Seat sits players down, and a world set up on altvr.app as a matchmade game gets a roster and a host per match",
     "doc": "javascript-api/matches.md",
-    "adds": "turn order, turn deadlines and a host for each table, several tables to a room"
+    "adds": "turn order, turn deadlines and a host for each table, one table or several, in any world"
   },
   "serverDeals": null,
   "wireStations": null,
@@ -13,7 +13,11 @@
     "doc": "browser/bs-browser.md#interaction",
     "adds": "clicks on scene screens that each show a part of the world's own page"
   },
-  "comfortSettings": null,
+  "comfortSettings": {
+    "app": "each player picks snap or smooth turning in the app's own Controls settings",
+    "doc": "reference/mcp-tools.md",
+    "adds": "each player's choices for what the world itself turns, flashes or shakes"
+  },
   "runShow": {
     "app": "Sync Loop and Spline Clock Rider keep anything that repeats in step",
     "doc": "multiplayer/overview.md#shared-time",
@@ -50,7 +54,7 @@
     "adds": "one area for the whole room, which the host changes and late joiners and respawns land in"
   },
   "musicPlayer": {
-    "app": "Audio Stream plays an address, a station or a hosted playlist",
+    "app": "a jukebox snippet drops in ready-made, and Audio Stream plays an address, a station or a hosted playlist",
     "doc": "components/audio.md#audio-stream",
     "adds": "track lists the page picks from, shuffling, skipping and crossfades"
   },
@@ -71,7 +75,7 @@
   "watchForUpdates": null,
   "releaseStatusDisplay": null,
   "wireVisibility": {
-    "app": "GetRoomInfo and isSpaceAdmin say who a player is in this room",
+    "app": "GetRoomInfo's world.isOwner says who owns the world, and isSpaceAdmin who is an admin of this room",
     "doc": "javascript-api/private-instances.md",
     "adds": "one list of what the owner, room admins or granted players see, hidden until the app has answered"
   },
@@ -81,7 +85,7 @@
     "adds": "lists the world's own server keeps, with roles and end dates"
   },
   "scoreServer": {
-    "app": "world files keep what the owner saves for everyone",
+    "app": "a leaderboard snippet drops in ready-made, and world files keep what the owner saves for everyone",
     "doc": "javascript-api/saving-data.md#world-files",
     "adds": "saves and scores for each player, checked by the world's own server"
   },
