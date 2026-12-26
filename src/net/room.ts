@@ -74,6 +74,8 @@ export const STALLED_MS = 3 * SILENCE_CHECK_MS;
 // the app may announce a leave before the world's own list of players drops them; past this, silence takes over
 export const LEAVE_SETTLE_MS = 2000;
 const LEAVE_POLL_MS = 100;
+// everyone but the chosen player claims this much later, as two claims that land together elect nobody
+const CHOSEN_FIRST_MS = 500;
 
 // Runs `then` once the leaver is out of the room as the world sees it, so an election never counts them as present.
 export function waitUntilGone(leaver: string | null, room: () => Set<string>, then: () => void, waited = 0): void {
@@ -212,7 +214,7 @@ export async function wireRoom(
     return Promise.resolve();
   };
   let claiming = false;
-  const claimIfStillMissing = (after = CLAIM_MS): void => {
+  const claimIfStillMissing = (after: number): void => {
     if (claiming) return;
     claiming = true;
     setTimeout(() => {
@@ -274,12 +276,11 @@ export async function wireRoom(
     const me = game.me();
     if (chosen === me) {
       const wait = claim();
-      // the others claim after a full window, so a chosen player held up for less still comes first
       if (wait > 0 && wait <= CLAIM_MS) claimIfStillMissing(wait);
     }
     // a host on a build the room can't follow passes the game on at once, as it must not write what newer code reads
     else if (game.isHost() && me && !builds.hostLine().includes(me)) void handOver();
-    else if (!game.isHost()) claimIfStillMissing();
+    else if (!game.isHost()) claimIfStillMissing(CLAIM_MS + CHOSEN_FIRST_MS);
   };
   // a newer build takes the role from an older one it can follow, once it has heard the game it would carry on
   let handoverAskedAt = Number.NEGATIVE_INFINITY;
@@ -367,6 +368,8 @@ export async function wireRoom(
   // two hosts that refused each other both act at the next beat, and the one on the older build passes the game on then
   const mayPassToMe = (uid: string | null): boolean => {
     const theirs = uid === null ? undefined : builds.buildOf(uid);
+    const live = builds.liveBuild();
+    if (live && !sameBuild(builds.mine, live)) return false;
     return !!theirs && refused.has(uid) && builds.hostLine()[0] === game.me() && newerBuild(builds.mine, theirs);
   };
   const gaveWay = (rival: string): boolean => {
