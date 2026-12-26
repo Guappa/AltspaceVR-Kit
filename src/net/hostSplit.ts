@@ -22,6 +22,8 @@ export interface HostSplit {
   handedOver(giver: string, giverHasLowerId: boolean): void;
   stampSent(): void;
   stampAnswered(): void;
+  // when this host sent the latest stamp the room is known to have answered
+  reachedRoomAt(): number;
   check(): void;
   heard(uid: string): void;
   // the host this page leaves the game to, given the one it took the game from when that one went silent and the next in line
@@ -33,6 +35,7 @@ export function watchHostSplit(isHost: () => boolean): HostSplit {
   const rivals = new Map<string, { since: number; heardAt: number }>();
   let unansweredSince: number | null = null;
   let cutOffAt = Number.NEGATIVE_INFINITY;
+  let reachedRoomAt = Number.NEGATIVE_INFINITY;
   let returningUntil = Number.NEGATIVE_INFINITY;
   let givenBy: string | null = null;
   let handedOverAt = Number.NEGATIVE_INFINITY;
@@ -64,9 +67,11 @@ export function watchHostSplit(isHost: () => boolean): HostSplit {
     },
     stampAnswered() {
       check();
+      reachedRoomAt = unansweredSince ?? reachedRoomAt;
       unansweredSince = null;
       if (returningUntil === Number.POSITIVE_INFINITY) returningUntil = Date.now() + RETURN_SETTLE_MS;
     },
+    reachedRoomAt: () => reachedRoomAt,
     heard(uid) {
       check();
       if (!isHost()) return;

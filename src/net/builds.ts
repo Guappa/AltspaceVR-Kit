@@ -148,7 +148,8 @@ export interface RoomBuilds {
   storedCompatibility(): number | null;
   buildOf(uid: string): AnnouncedBuild | undefined;
   newestInRoom(): BuildStamp | null;
-  prune(): Promise<void>;
+  // drops the entries of players gone since before `reachedRoomAt`, when this page last knew its writes reached the room
+  prune(reachedRoomAt: number): Promise<void>;
   onChange(listener: () => void): void;
 }
 
@@ -166,6 +167,7 @@ export async function wireBuilds(
   let live: BuildStamp | null = null;
   let mine: AnnouncedBuild | null = null;
   const listeners: (() => void)[] = [];
+  const goneSince = new Map<string, number>();
   const take = (value: unknown): void => {
     entries = isRecord(value) ? { ...value } : {};
     builds = roomBuilds(entries);
@@ -210,10 +212,15 @@ export async function wireBuilds(
     storedCompatibility,
     buildOf: (uid) => builds.get(uid),
     newestInRoom: () => newestOf(builds, game.room()),
-    async prune() {
+    async prune(reachedRoomAt) {
       const room = game.room();
-      if (Object.keys(entries).every((uid) => room.has(uid))) return;
-      await store.write(buildsPath, Object.fromEntries(Object.entries(entries).filter(([uid]) => room.has(uid))), FEATURE);
+      const gone = Object.keys(entries).filter((uid) => !room.has(uid));
+      for (const uid of goneSince.keys()) if (!gone.includes(uid)) goneSince.delete(uid);
+      for (const uid of gone) if (!goneSince.has(uid)) goneSince.set(uid, Date.now());
+      // a page cut off sees everyone else leave, and its write would drop the room's host once the connection is back
+      const left = new Set(gone.filter((uid) => goneSince.get(uid)! <= reachedRoomAt));
+      if (left.size === 0) return;
+      await store.write(buildsPath, Object.fromEntries(Object.entries(entries).filter(([uid]) => !left.has(uid))), FEATURE);
     },
     onChange(listener) {
       listeners.push(listener);

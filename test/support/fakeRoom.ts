@@ -572,6 +572,28 @@ export function reconnect(network: Network, page: FakePage): void {
   network.fullSnapshot(page);
 }
 
+// a player who drops out of the room and comes back on the same page, which sees everyone else leave meanwhile
+export async function dropOut(network: Network, page: FakePage): Promise<void> {
+  const member = network.members.find((entry) => entry.uid === page.uid)!;
+  cutOff(page);
+  network.members = network.members.filter((entry) => entry !== member);
+  network.announce("user-left", member);
+  const others = [...page.view.values()].filter((entry) => entry !== member);
+  page.view = new Map([[member.uid, member]]);
+  for (const { uid, sessionId, name } of others)
+    await runAs(page, () => page.scene.emit("user-left", { uid, id: sessionId, name }));
+}
+
+export async function comeBack(network: Network, page: FakePage): Promise<void> {
+  const others = [...network.members];
+  const member: Member = { uid: page.uid, name: page.label, sessionId: page.sessionId, skew: page.skew };
+  network.members.push(member);
+  network.announce("user-joined", member);
+  reconnect(network, page);
+  for (const { uid, sessionId, name } of others)
+    await runAs(page, () => page.scene.emit("user-joined", { uid, id: sessionId, name }));
+}
+
 export const hostsSeen = (network: Network): (string | null)[] => network.livePages().map((page) => page.game.host);
 
 export const linesSince = (from: number, ...parts: string[]): LogLine[] =>
