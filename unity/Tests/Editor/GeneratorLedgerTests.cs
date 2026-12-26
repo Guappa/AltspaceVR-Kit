@@ -60,6 +60,25 @@ namespace AltspaceVRKit.SceneChecks.Tests
         }
 
         [Test]
+        public void ARunGoesOnOverHandEditsWithTheSwitchOff()
+        {
+            var pageFile = File.Exists(KitSwitches.PageFile) ? File.ReadAllText(KitSwitches.PageFile) : null;
+            Directory.CreateDirectory(Path.GetDirectoryName(KitSwitches.PageFile));
+            try
+            {
+                File.WriteAllText(KitSwitches.PageFile, "{ \"altspacevr-kit\": { \"handEditGuard\": false } }");
+                bench.localPosition = Vector3.right;
+                LogAssert.Expect(LogType.Warning, new Regex("GENERATOR REBUILDS OVER HAND EDITS(.|\n)*edited Kit ledger room/Bench"));
+                Assert.IsTrue(GeneratorLedger.Guard(Generator, root));
+            }
+            finally
+            {
+                if (pageFile == null) File.Delete(KitSwitches.PageFile);
+                else File.WriteAllText(KitSwitches.PageFile, pageFile);
+            }
+        }
+
+        [Test]
         public void AChoiceClearsItsObjectAndHoldsThroughAnInterruptedRun()
         {
             bench.localPosition = Vector3.right;

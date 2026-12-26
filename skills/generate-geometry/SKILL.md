@@ -155,6 +155,9 @@ with two owners. Give each object one, once:
   Generators may skip excluded paths with `GeneratorLedger.IsExcluded(name, path)`, children included.
   **Any Record error goes back to the human**, even though
   Record still saves the scene's current fingerprints as the baseline; never report that rerun as successful.
+  A creator who doesn't want the stop turns `handEditGuard` off (the kit's `docs/page-package.md`, Switches): the run
+  goes on and logs `GENERATOR REBUILDS OVER HAND EDITS` with the list. Save and commit the scene before each run, since
+  that commit is then the only copy of the edits, and name the listed objects in the report. Exclusions still hold.
 - **A generator that keeps running beside hand work** takes the hand intent as input: exclusion volumes it reads, a
   layout or overrides file it applies again, painted masks. Running it changes only its own subtree.
 - **Checks run on the scene as committed**, so they catch a bad hand edit as well as a bad run, and never run a

@@ -18,6 +18,7 @@ namespace AltspaceVRKit.SceneChecks
         public const string WorldAssetGuard = "worldAssetGuard";
         public const string SpawnFloorGuard = "spawnFloorGuard";
         public const string UnbakedLightGuard = "unbakedLightGuard";
+        public const string HandEditGuard = "handEditGuard";
 
         public static bool On(string name)
         {
