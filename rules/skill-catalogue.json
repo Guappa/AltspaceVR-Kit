@@ -106,7 +106,7 @@
     },
     {
       "name": "make-scene-transitions",
-      "description": "Use when players travel between areas or worlds: fades to black, loading covers and indicators, travel effects and walk-through portals. Asked as: fade to black when players teleport, a portal to another area."
+      "description": "Use when players travel between areas or worlds: fades to black, loading covers and indicators, travel effects and walk-through portals. Also when a teleport leaves a held object behind, or it flies after the player and drags them into a wall. Asked as: fade to black when players teleport, a portal to another area."
     },
     {
       "name": "make-sounds",
@@ -605,6 +605,10 @@
       "skill": "make-scene-transitions",
       "feature": "wireAreaTravel",
       "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "a held object flies after me when I teleport",
+      "skill": "make-scene-transitions"
     },
     {
       "ask": "an equaliser that moves to the music",

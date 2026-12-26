@@ -146,7 +146,8 @@
   ],
   "make-scene-transitions": [
     { "ask": "fade to black when players teleport", "feature": "travelVeil" },
-    { "ask": "a portal to another area", "feature": "wireAreaTravel" }
+    { "ask": "a portal to another area", "feature": "wireAreaTravel" },
+    { "ask": "a held object flies after me when I teleport" }
   ],
   "make-sounds": [
     { "ask": "an equaliser that moves to the music" },
