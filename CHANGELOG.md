@@ -42,6 +42,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   world's own code.
 - A handover that a hung connection delivers late, or two that cross, no longer leave two hosts: one of the two pages
   gives way within about 18 seconds after they hear each other.
+- A host whose connection drops long enough to be taken over from no longer gets the game back the moment they return.
+  Their page saw everyone else leave meanwhile and dropped their builds from the room's list, the new host's with them, so
+  the new host passed the game on. A page now drops a player's build only once it knows its writes reach the room. A world
+  that calls `builds.prune()` itself passes the time its last answered write was sent.
 
 ## [0.77.0] - 2026-12-25
 

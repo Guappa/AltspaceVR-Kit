@@ -3,7 +3,9 @@ import { afterEach, describe, it } from "node:test";
 import {
   advance,
   closeRooms,
+  comeBack,
   crash,
+  dropOut,
   elapsed,
   type FakePage,
   hang,
@@ -680,6 +682,29 @@ describe("a reset during a slow connection", () => {
     await advance(500);
     assert.equal(guest.game.isHost(), true);
     assert.equal(network.valueAt(PATHS.host), guest.uid);
+  });
+
+  for (const secondsAway of [3, 15, 40])
+    it(`leaves the game with the player who took over when the old host's page is back after ${secondsAway} s`, async () => {
+      const { network, host, guest } = await hostedRoom();
+      await dropOut(network, host);
+      await advance(secondsAway * 1000);
+      assert.equal(guest.game.isHost(), true);
+      const back = elapsed();
+      await comeBack(network, host);
+      await advance(1000);
+      assert.deepEqual(hostsSeen(network), [guest.uid, guest.uid]);
+      await advance(20_000);
+      assert.deepEqual(hostsSeen(network), [guest.uid, guest.uid]);
+      assert.equal(network.valueAt(PATHS.host), guest.uid);
+      assert.deepEqual(linesSince(back, "this player"), []);
+    });
+
+  it("still drops the build of a player who left for good", async () => {
+    const { network, guest } = await hostedRoom();
+    crash(network, guest.uid);
+    await advance(6000);
+    assert.equal(network.valueAt(`${PATHS.builds}.${guest.uid}`), undefined);
   });
 
   it("never admits an unsent superseded value as an owned echo", async () => {
