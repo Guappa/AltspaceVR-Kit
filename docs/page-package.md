@@ -50,6 +50,20 @@ hears the new host for 6 s, and its store's watchers get the room's values again
 least every 3 s, and records written through `owned.write`: a plain `store.write` the cut-off page made late stands
 over the new host's value.
 
+Who hosts is the world's choice. Everything that takes a `HostedRoom` reads its `host` and `isHost()`, whoever sets it:
+
+| Who runs the room | Fits | What it leaves to the world |
+| --- | --- | --- |
+| Nobody | A value anyone may write (a lamp, a door, a muted sound), or motion a synced object's owner carries | Two presses at once: the last write stands |
+| The match's host, `wireMatchHost(scene, store, game)` | A world set up as a matchmade game ([Matches](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/matches.md)). While the host is away, the lowest player id present stands in | A page that freezes keeps the role. Outside a match nobody hosts, so an open world or a Play test calls `wireRoom` where `scene.GetMatch()` finds no match |
+| The owner of a hidden synced object, `wireObjectHost(scene, store, game, { objectId })` | Any world. The app passes the object on when its owner leaves ([who owns it](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md#who-owns-it)), and the next in line asks for it once the owner's page has been silent for about 5 s | A game left behind in space state (`wireAliveStamp` and `roomWasEmpty` tell), and which build hosts |
+| The kit's election, `wireRoom` | Any world | Nothing: it hands over before leaving, lets the newest build host and resets a game left behind |
+
+Call one of the three, once. `wireTables` runs the election for each of its tables whichever the world picks. Two players
+in the SDK's local multiplayer saw one owner throughout: it passed on within 1.2 s of a leave or a rejoin and didn't come
+back, and a page frozen for 30 s kept the object. **Needs an app test:** asking for the object of a frozen page, both
+native hosts across a lost connection, on a headset and with lag.
+
 `sharedStateAvailable` asks again for up to 20 s while the page is still joining, and answers no at once where nothing
 holds shared state, as in Play mode alone. A page that goes on without shared state runs its own game for the visit.
 

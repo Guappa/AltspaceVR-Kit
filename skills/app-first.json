@@ -110,6 +110,16 @@
     "doc": "multiplayer/overview.md#who-owns-it",
     "adds": "one player who runs a shared game in any world, replaced when their page stalls or a newer build arrives"
   },
+  "wireObjectHost": {
+    "app": "a synced object always has one owner, passed on when they leave",
+    "doc": "multiplayer/overview.md#who-owns-it",
+    "adds": "every page knowing who the owner is, and the next in line asking for the object when the owner's page stalls"
+  },
+  "wireMatchHost": {
+    "app": "a match names its host and who is present",
+    "doc": "javascript-api/matches.md#reading-the-match",
+    "adds": "a stand-in every page agrees on while the host is away"
+  },
   "waitForLocalSession": {
     "app": "user-joined tells when the player has joined",
     "doc": "javascript-api/scene-events.md#user-events",

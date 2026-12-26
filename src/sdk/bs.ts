@@ -224,6 +224,21 @@ declare global {
       world: WorldInfo | null;
     }
 
+    interface MatchSeat {
+      uid: string;
+      name: string;
+      isHost: boolean;
+      // a player who drops out keeps their seat for a while
+      isPresent: boolean;
+      isLocal: boolean;
+    }
+
+    interface Match {
+      key: string;
+      status: "lobby" | "inProgress" | "ended";
+      seats: MatchSeat[];
+    }
+
     type RoomInfoReply = ({ ok: true } & RoomInfo) | { ok: false; error: string; message?: string };
 
     interface RoleToken {
@@ -239,6 +254,9 @@ declare global {
       objects?: Record<string, GameObject | undefined>;
       localUser?: UserData;
       users: Record<string, UserData | undefined>;
+      // null outside a matchmade game's match, in SDK Play mode too
+      match?: Match | null;
+      On(event: "match-changed", handler: (event: CustomEvent<Match | null>) => void): void;
       SetSettings(settings: SceneSettings): Promise<void>;
       On(event: "space-state" | "world-state", handler: (event: CustomEvent<SpaceStateDetail>) => void): void;
       // once Unity destroyed an object the page knew; the page has already dropped it from `objects`
@@ -324,6 +342,8 @@ declare global {
       unityId?: number | string;
       // the parent's unityId as a string, "0" at the top of the scene
       parent?: string;
+      // the same on every player's copy, set before the SyncedObject is added
+      SetNetworkId(id: string): Promise<void>;
       SetActive(active: boolean): Promise<void>;
       Destroy(): Promise<void>;
       SetPosition(position: Vector3): Promise<void>;

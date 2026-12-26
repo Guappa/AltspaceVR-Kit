@@ -19,6 +19,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- Who runs the room is a choice. `wireObjectHost` lets the owner of a hidden synced object host, `wireMatchHost` the
+  host of the app's own match, and `wireRoom`'s election stays as it is. Mounts, stations, looks, sound groups and area
+  travel take any of them. The page package's docs compare them. The owner's behaviour was seen with two players in the
+  SDK's local multiplayer; both are untested in the app.
 - Skill `light-a-wall-from-a-video`: a glow behind a video screen that follows the colours of the video, as one even
   strip that doesn't flicker with subtitles or credits. It holds the shader code and the settings to start from. It is
   tested in the editor's Play mode; the averaged map in the released app and all of it on a headset are not.

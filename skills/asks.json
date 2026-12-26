@@ -8,6 +8,7 @@
     { "ask": "a port is missing from a graph node" }
   ],
   "build-a-board-game": [
+    { "ask": "the match's host runs the game", "feature": "wireMatchHost" },
     { "ask": "a chess table", "feature": "wireTables" },
     { "ask": "a card game where the server deals hidden hands", "feature": "serverDeals" },
     { "ask": "arcade machines players claim and play", "feature": "wireStations" },
@@ -220,6 +221,7 @@
     { "ask": "players can overwrite keys only the host should write", "feature": "guardOwned" },
     { "ask": "a player presses a button and the host decides", "feature": "wireRequests" },
     { "ask": "who runs the game when the host leaves", "feature": "wireRoom" },
+    { "ask": "let the app decide which player hosts", "feature": "wireObjectHost" },
     { "ask": "cancellable multiplayer session readiness", "feature": "waitForLocalSession" },
     { "ask": "reject stale session records", "feature": "sessionPresent" }
   ],

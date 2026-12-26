@@ -196,6 +196,9 @@ export class FakeScene {
   get localUser(): BS.UserData | undefined {
     return this.users[this.page.sessionId];
   }
+  get match(): BS.Match | null {
+    return this.network.match;
+  }
   On(event: string, handler: Handler): void {
     this.handlers[event] = [...(this.handlers[event] ?? []), handler];
   }
@@ -249,7 +252,7 @@ export class FakeScene {
 
 const hungFor = (page: FakePage): number => Math.max(0, page.hungUntil - clock.now);
 
-const asScene = (scene: FakeScene): BS.Scene => scene as unknown as BS.Scene;
+export const asScene = (scene: FakeScene): BS.Scene => scene as unknown as BS.Scene;
 
 export interface Delivery {
   from: FakePage;
@@ -262,6 +265,7 @@ export class Network {
   members: Member[] = [];
   pages: FakePage[] = [];
   latency = 40;
+  match: BS.Match | null = null;
   liveBuild: BuildStamp;
   handoverTag?: string;
   // a one-shot it turns down never arrives, and the extra wait it gives one arrives that much later
@@ -282,6 +286,8 @@ export class Network {
   roundOn = false;
   // the world's owner, whose one-shots the app marks fromAdmin
   owner: string | null = null;
+  // sets who runs the room in place of the kit's election
+  wireHost: ((page: FakePage) => Promise<void>) | null = null;
   constructor(liveBuild: BuildStamp) {
     this.liveBuild = liveBuild;
     globalThis.fetch = (async () => new Response(`${buildBanner(this.liveBuild)}\n(function () {})();\n`)) as typeof fetch;
@@ -464,13 +470,15 @@ async function boot(network: Network, page: FakePage): Promise<void> {
     network.resets += 1;
     await store.write(PATHS.slots, {}, "Slots");
   };
-  page.handover = await wireRoom(scene, store, page.game, page.link, {
-    hostPath: PATHS.host,
-    handoverTag: network.handoverTag,
-    alivePath: PATHS.alive,
-    builds: page.builds,
-    resetGame,
-  });
+  if (network.wireHost) await network.wireHost(page);
+  else
+    page.handover = await wireRoom(scene, store, page.game, page.link, {
+      hostPath: PATHS.host,
+      handoverTag: network.handoverTag,
+      alivePath: PATHS.alive,
+      builds: page.builds,
+      resetGame,
+    });
   watchForUpdates(page.game, page.builds, {
     scriptUrl: "https://example.test/game/script.js",
     onUpdate: (notice) => page.notices.push(notice),
@@ -571,6 +579,8 @@ export function reconnect(network: Network, page: FakePage): void {
   page.view = new Map(network.members.map((entry) => [entry.uid, entry]));
   network.fullSnapshot(page);
 }
+
+export const pageRunning = (): FakePage => clock.current!;
 
 export const hostsSeen = (network: Network): (string | null)[] => network.livePages().map((page) => page.game.host);
 

@@ -165,7 +165,10 @@ metadata:
 - Most shared things need nobody in charge: a door, a switch or a lamp is a value anyone writes, and a prop's owner moves
   it. A game played in [Matches](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/matches.md) gets its host from the app.
   A shared game anyone can walk into needs one client to run it, the host: it simulates, keeps the books everyone reads, and
-  serves every player's actions. The kit's `wireRoom` keeps the host in a space-state key. A host still in the room stays; otherwise every client
+  serves every player's actions. Who that is stays the creator's choice: the match's host (`wireMatchHost`), the owner of a hidden
+  synced object (`wireObjectHost`), which the app passes on when they leave, or the kit's election (`wireRoom`). The election adds a
+  handover before leaving, hosting by the newest build and a reset of a game left behind; the kit's `docs/page-package.md` compares
+  them and says what is untested in the app. The kit's `wireRoom` keeps the host in a space-state key. A host still in the room stays; otherwise every client
   names the first uid in sort order and only that client writes it. The room's player list fills in over the first
   seconds after loading, so a client doesn't replace a recorded host until about 5 s have passed, or a newcomer takes over
   mid-game. A leaving host hands over in `user-leaving`, and the last player out resets the game there; a crash fires

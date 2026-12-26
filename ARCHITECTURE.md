@@ -77,6 +77,9 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   from its seed and inputs (as a score server does), `timeline.ts` one copy of a run with its checkpoints, hashes and
   rollback, `messages.ts` and `chunks.ts` what travels and a snapshot in parts, `sessions.ts` the playing page and the
   watching pages on one one-shot tag.
+  `objectHost.ts` and `matchHost.ts` set `HostedRoom.host` from the app instead of the election: the owner of a hidden synced
+  object, who names itself by one-shot each second as the app tells a page only whether it owns the object, or a match's
+  host. Neither uses `builds.ts`' line, the alive stamp or a handover. A page that loses the role calls `Store.catchUp()`.
   `RoomWiring.handoverTag` is optional and defaults to `${hostPath}:handover`. The page a handover names writes the host
   key too, as the leaving page may close before its own write goes out.
   A silence claim remembers the host it challenged: that host's refusal or authenticated beat withdraws the claim

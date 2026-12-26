@@ -203,6 +203,12 @@
       "skill": "author-creator-graphs"
     },
     {
+      "ask": "the match's host runs the game",
+      "skill": "build-a-board-game",
+      "feature": "wireMatchHost",
+      "entry": "altspacevr-kit/net"
+    },
+    {
       "ask": "a chess table",
       "skill": "build-a-board-game",
       "feature": "wireTables",
@@ -865,6 +871,12 @@
       "entry": "altspacevr-kit/net"
     },
     {
+      "ask": "let the app decide which player hosts",
+      "skill": "share-state-and-sessions",
+      "feature": "wireObjectHost",
+      "entry": "altspacevr-kit/net"
+    },
+    {
       "ask": "cancellable multiplayer session readiness",
       "skill": "share-state-and-sessions",
       "feature": "waitForLocalSession",
@@ -1262,6 +1274,14 @@
     "wireRoom": {
       "app": "a synced object always has one owner, and Matches name a host",
       "adds": "one player who runs a shared game in any world, replaced when their page stalls or a newer build arrives"
+    },
+    "wireObjectHost": {
+      "app": "a synced object always has one owner, passed on when they leave",
+      "adds": "every page knowing who the owner is, and the next in line asking for the object when the owner's page stalls"
+    },
+    "wireMatchHost": {
+      "app": "a match names its host and who is present",
+      "adds": "a stand-in every page agrees on while the host is away"
     },
     "waitForLocalSession": {
       "app": "user-joined tells when the player has joined",

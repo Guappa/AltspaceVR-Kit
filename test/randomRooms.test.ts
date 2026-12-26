@@ -15,6 +15,7 @@ import {
   reconnect,
   runAs,
 } from "./support/fakeRoom.ts";
+import { hostByObject } from "./support/ownedObject.ts";
 
 const BUILD = { id: "first", builtAt: 1, compatibility: 1, version: "1.0.0" };
 const PLAYERS = ["first", "second", "third", "fourth"];
@@ -77,11 +78,18 @@ async function handsOver(_network: Network, page: FakePage): Promise<void> {
 }
 
 const TROUBLES = [rejoins, rejoins, dropsOut, freezes, hangs, handsOver];
+// how the app treats an owner whose connection hangs isn't known, and it hands the object over by itself
+const OBJECT_TROUBLES = [rejoins, rejoins, dropsOut, freezes];
 
-async function playRoom(seed: number): Promise<{ network: Network; story: string[] }> {
+async function playRoom(
+  seed: number,
+  troubles: readonly (typeof TROUBLES)[number][],
+  hostBy: (network: Network) => void = () => {},
+): Promise<{ network: Network; story: string[] }> {
   const random = randomFrom(seed);
   const pick = <Item>(items: readonly Item[]): Item => items[Math.floor(random() * items.length)]!;
   const network = new Network(BUILD);
+  hostBy(network);
   const story: string[] = [];
   for (const uid of PLAYERS) {
     await enter(network, uid);
@@ -91,7 +99,7 @@ async function playRoom(seed: number): Promise<{ network: Network; story: string
   for (let step = 0; step < STEPS; step++) {
     const host = network.livePages().find((page) => page.game.isHost());
     const page = host && random() < 0.6 ? host : pick(network.livePages());
-    const trouble = pick(TROUBLES);
+    const trouble = pick(troubles);
     story.push(`${Math.round(elapsed())} ms: ${page.uid} ${trouble.name}`);
     await trouble(network, page, random);
     await advance(random() * 10_000);
@@ -105,8 +113,18 @@ afterEach(closeRooms);
 describe("players who rejoin, drop out, freeze, hang and hand over in random order", () => {
   for (let seed = FIRST_SEED; seed < FIRST_SEED + ROOMS; seed++)
     it(`never leaves two hosts in room ${seed}`, async () => {
-      const { network, story } = await playRoom(seed);
+      const { network, story } = await playRoom(seed, TROUBLES);
       const hosts = network.livePages().filter((page) => page.game.isHost());
       assert.ok(hosts.length <= 1, `hosts seen: ${hostsSeen(network)}\n${story.join("\n")}`);
+    });
+});
+
+describe("the same rooms with a hidden object's owner as host", () => {
+  for (let seed = FIRST_SEED; seed < FIRST_SEED + ROOMS; seed++)
+    it(`ends with one host every page follows in room ${seed}`, async () => {
+      const { network, story } = await playRoom(seed, OBJECT_TROUBLES, hostByObject);
+      const hosts = network.livePages().filter((page) => page.game.isHost());
+      assert.equal(hosts.length, 1, `hosts seen: ${hostsSeen(network)}\n${story.join("\n")}`);
+      assert.equal(new Set(hostsSeen(network)).size, 1, `hosts seen: ${hostsSeen(network)}\n${story.join("\n")}`);
     });
 });

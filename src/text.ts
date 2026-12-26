@@ -205,6 +205,8 @@ export const TEXT = {
     splitEnded: (name: string, uid: string): string =>
       `Host: this player and ${name} (${uid}) have both been running the game (a connection that hung long enough to be taken over from), so this player stops and follows theirs. What this page's game did meanwhile may be lost.`,
     noHost: "no host",
+    objectUnowned: (name: string, seconds: number): string =>
+      `Host: nothing heard from ${name} for ${seconds} s (a stalled page or a headset taken off), so this player asks for the host object.`,
     claimRefused: (name: string, uid: string | null): string =>
       `Host: a claim naming ${name} (${uid}) was refused while this player runs the game; a cheat or a broken page is the likely cause. This player writes its own uid back; rejoin if the page keeps claiming.`,
     handoverMissed: (reason: string): string =>

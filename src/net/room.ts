@@ -64,12 +64,12 @@ export const CLAIM_MS = 3000;
 // two pages that see the room differently would claim against each other at network speed, so each lost claim waits longer
 const LONGEST_CLAIM_BACKOFF_MS = 60_000;
 // a stalled page or a headset taken off keeps its player in the room while their game stops, so a silent host is taken over from
-const HOST_SILENT_MS = 5000;
+export const HOST_SILENT_MS = 5000;
 // anyone can keep a dispute going by writing the host key, so one ends this long after it began and a new one starts over
 const LONGEST_DISPUTE_MS = 30_000;
-const SILENCE_CHECK_MS = 1000;
+export const SILENCE_CHECK_MS = 1000;
 // checks this far apart mean this page was the one stalled, not the host
-const STALLED_MS = 3 * SILENCE_CHECK_MS;
+export const STALLED_MS = 3 * SILENCE_CHECK_MS;
 // the app may announce a leave before the world's own list of players drops them; past this, silence takes over
 export const LEAVE_SETTLE_MS = 2000;
 const LEAVE_POLL_MS = 100;
