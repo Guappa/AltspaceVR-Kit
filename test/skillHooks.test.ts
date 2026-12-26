@@ -119,6 +119,7 @@ const ASKS: { prompt: string; feature: string | null; skill: string }[] = [
   { prompt: "a timed event everyone sees at once", feature: "runSharedEvent", skill: "write-the-page-script" },
   { prompt: "let them steer with a steering wheel", feature: "wireSteeringWheels", skill: "make-grabbables-and-seats" },
   { prompt: "add a door to the kitchen", feature: null, skill: "make-doors-and-lifts" },
+  { prompt: "other riders lag behind on my moving platform", feature: null, skill: "make-doors-and-lifts" },
   { prompt: "show big numbers like a billion coins", feature: "formatBigNumber", skill: "write-the-page-script" },
   { prompt: "make the floor icy so players slide", feature: null, skill: "configure-world-settings" },
   { prompt: "add seats players can sit on", feature: null, skill: "make-grabbables-and-seats" },

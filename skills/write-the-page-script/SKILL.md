@@ -33,8 +33,8 @@ metadata:
   set an Animator parameter for a blended transition, fade a panel in a handful of opacity steps. Anything drawn (renderers,
   particle systems, clips, sounds) is built into the scene, where it gets batching, lightmaps, culling and Quest
   compression, and the page shows, hides, places and recolours it from pools the scene sizes. The one per-frame call is
-  carrying a lift's rider with `TeleportTo`, which has no native way yet
-  ([make-doors-and-lifts](../make-doors-and-lifts/SKILL.md)). The page costs worlds paid on Quest, each with its fix:
+  carrying a lift's rider with `TeleportTo`, where the car can't carry them by friction
+  ([make-doors-and-lifts](../make-doors-and-lifts/SKILL.md), Lifts). The page costs worlds paid on Quest, each with its fix:
   [measure-performance](../measure-performance/SKILL.md), Page costs seen in worlds.
 - A body carried by velocity walks on until the page's next step brings its stop, and the simulation may hold it short
   of where it reached (behind a queue, at a blocker's face). On a stop, slide it from where its last leg has carried it

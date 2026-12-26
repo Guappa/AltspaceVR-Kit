@@ -1,13 +1,13 @@
 ---
 name: make-doors-and-lifts
-description: "Use when adding doors players open, lifts and elevators that carry them between floors, or rides and shows everyone sees at the same moment (a tour past scenery, a sky show), including a ride that stays comfortable (constant speed, a cage, a fade for long drops, the world moving past a rider who stands still)."
+description: "Use when adding doors players open, lifts and elevators that carry them between floors, moving platforms they stand on (a deck, a moving floor, a turntable), or rides and shows everyone sees at the same moment (a tour past scenery, a sky show), including a ride that stays comfortable (constant speed, a cage, a fade for long drops, the world moving past a rider who stands still). Also when other riders lag behind on a moving platform, or trail it on other players' screens."
 metadata:
   category: "interaction"
   sdk-checked: "4.0.50"
   sdk-checked-on: "2026-12-25"
 ---
 
-# Make doors, lifts and rides
+# Make doors, moving platforms, lifts and rides
 
 ## Doors
 
@@ -31,8 +31,29 @@ what draws (see [cull-what-cannot-be-seen](../cull-what-cannot-be-seen/SKILL.md)
 - A door's zone counts presence as [write-the-page-script](../write-the-page-script/SKILL.md) does: by the avatar
   part's tag, hands left out, so reaching into the doorway doesn't count as standing in it.
 
+## Moving platforms
+
+For anything players stand on while it moves: a deck, a moving floor, a turntable, a lift's car.
+
+- **Always give it a Ride Zone.** Without one, other riders lag behind on a moving platform: your own ride looks right,
+  but everyone else is drawn where the network last had them, trailing the deck. With one, each player's copy draws the
+  riders where they stand on its own deck. Add a BS Attached Object with Avatar Attachment Type set to Ride Zone, on the
+  platform or a child that moves with it, with a stable BS Object Id and a trigger over all the standing room, tall
+  enough to hold a jumping player
+  ([Ride zones](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/vr-interaction.md#ride-zones)). It
+  only changes how riders are drawn and carries nobody.
+- **Let the platform carry its riders by friction.** Make it a kinematic Rigidbody with interpolation on, moved by a
+  graph with Move Position or Move Rotation in On Fixed Update. Level decks have carried players this way in the app; a
+  deck that rises or turns has only done so in the editor (*needs an app test*).
+- **Move it the same way for every player.** The graph works out its place from the shared clock
+  ([write-the-page-script](../write-the-page-script/SKILL.md), Shared time), so nothing is sent while it moves and a
+  late joiner finds it where it is. If it is a synced object instead, turn `takeOwnershipOnCollision` and
+  `takeOwnershipOnProximity` off, or stepping on claims it and it falls.
+- **Test it with two players in the app:** one rides, the other watches. A lone rider never sees the lag.
+
 ## Lifts
 
+- The car is a moving platform: it needs everything under Moving platforms, its Ride Zone included.
 - A ride is shared as where it left from, where it goes and when it started, never as a position: every player computes
   the car's height from that shared event ([write-the-page-script](../write-the-page-script/SKILL.md), Shared time), so
   all copies agree and a late joiner finds it where it really is. A call while a ride
@@ -45,15 +66,10 @@ what draws (see [cull-what-cannot-be-seen](../cull-what-cannot-be-seen/SKILL.md)
   drop (several decks, a mine shaft) fades to black, carries the rider in one teleport and fades back
   ([make-scene-transitions](../make-scene-transitions/SKILL.md)) rather than riding the whole way. The comfort pass:
   [design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md).
-- A rider is whoever stands in a trigger that is a child of the car, so it moves with it. While the car moves, the rider is carried with `TeleportTo` to the car's floor every frame (it needs the world's
-  "Scripts may move players" setting on altvr.app, and it is the one per-frame call the kit accepts, for lack of a
-  native way): a
-  moving collider alone leaves the player behind on a vertical ride (each call fires `player-teleported` and moves their
-  return point). A BS Attached Object set to Avatar Attachment Type Ride Zone moves nobody, whatever the docs suggest; it
-  only makes other players draw the rider relative to the car, so add it as well (with a trigger over the floor tall
-  enough to hold a jumping player, a stable BS Object Id, and the car moving the same way for every player). If the car
-  is a synced object, turn `takeOwnershipOnCollision` and `takeOwnershipOnProximity` off, or stepping in claims it and it
-  falls.
+- A car the page moves leaves the player behind on a vertical ride, so the page carries the riders:
+  whoever stands in a trigger that is a child of the car goes to the car's floor with `TeleportTo` every frame. It needs
+  the world's "Scripts may move players" setting on altvr.app, and each call fires `player-teleported` and moves the
+  rider's return point. It is the one per-frame call the kit accepts; use it only where friction doesn't carry them.
 - With room views, the shaft below the top deck lies in no zone, so a rider standing in the car counts as nowhere or
   still in the zone they left, and the room behind a lower deck's gates doesn't draw (the sky shows through). While the
   car carries a rider, the views drawn are those of the landing zone the car is nearest, a zone the lift table names for
