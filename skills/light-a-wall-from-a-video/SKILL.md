@@ -14,10 +14,11 @@ set. No light is added: the wall's own shader adds the glow to its baked light. 
 none of this; bake it ([light-a-world](../light-a-world/SKILL.md), Lights).
 
 **What is tested.** In the editor's Play mode, with real videos: films with black bars, subtitles, scrolling credits and
-an upright phone video. A creator has seen a glow of this kind in the app on a computer. **Needs an app test:** the
-averaged map (a Custom Render Texture) in the released app, and everything on a headset: whether the map steps there,
-how the glow looks in both eyes, and what it costs. Tell the creator so, and measure on the lowest headset the world is
-for before keeping it ([measure-performance](../measure-performance/SKILL.md)).
+an upright phone video. In the app on a computer, a first version that read single points of the picture, where its
+flicker showed. **Needs an app test:** the averaged map below (a Custom Render Texture), whose calm is measured in Play
+mode only. Nothing here has been seen or measured on a headset: not whether the map steps there, how the glow looks in
+both eyes, or what it costs. Tell the creator so, and measure on the lowest headset the world is for before keeping it
+([measure-performance](../measure-performance/SKILL.md)).
 
 ## How it fits together
 
