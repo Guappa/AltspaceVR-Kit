@@ -48,7 +48,8 @@ teleporting: a teleporter pad, a walk-through portal, a graph, the page's `Telep
 fall safety net.
 
 *Needs an app test:* measured only in the editor's Play mode on a PC, with the right hand, where 66 of 66 trips kept their
-hold with the graph below and 7 of 62 without it. Untried: the app, a headset, the left hand, one object held in both
+hold with the graph below and 7 of 62 without it. It then held in a full scene too, 10 of 10 teleports and 37 of 37
+walks through a portal. Untried: the app, a headset, the left hand, one object held in both
 hands, and how a second player sees it.
 
 One graph on one object, in the scene from the start, covers them all, since it needs no knowledge of what moved the player:
@@ -66,9 +67,9 @@ One graph on one object, in the scene from the start, covers them all, since it 
 - Read and write `Rigidbody.position` and `rotation`, never the Transform's: a hand's Transform stays behind until the next
   physics step.
 - Skip a kinematic body, a body taken since the last step (nothing is remembered for it yet) and a body already moved for
-  the other hand.
-- The player's own teleport hop doesn't fire the event, so the graph doesn't cover it. It is short: in the same test a
-  heavy crate trailed for one step and a light prop didn't.
+  the other hand. Skip a body that hangs on a joint of its own too (a wrecking ball on a beam): the move tears it off.
+- Two short moves fire no event, so the graph doesn't cover them: the player's own teleport hop, where in the same test a
+  heavy crate trailed for one step, and sitting down, where a held prop trailed the player for a moment and settled.
 - **A walk-through portal needs one thing more.** Hands and held objects trail the head, so they can arrive inside the
   wall behind the exit. While the player is in the doorway, add that wall's layer to `excludeLayers` on the local hands and on
   the bodies their joints hold, and take it off once they are clear. Never do it for everything near the player, or
