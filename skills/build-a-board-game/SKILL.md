@@ -65,7 +65,10 @@ of the largest vanish for its score, and a landed piece above the line for the w
 ## Seats, turns and tables
 
 A table game where seated players take turns (a dice race, a word game, a card game) stands on `wireTables` in
-`altspacevr-kit/features`; the kit's `docs/page-package.md`, Seats, turns and tables, has the code. The world gives
+`altspacevr-kit/features`, one table or several, in any world. Where players should be matched and each match gets a room
+of its own, set the world up on altvr.app as a matchmade game: the app's
+[Matches](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/matches.md) then give the roster and the
+host, but no turns, and nothing in an open world or in Play mode. The kit's `docs/page-package.md`, Seats, turns and tables, has the code. The world gives
 the game as a `TableGame`: `fresh`, `readState`, `readAction`, a pure `act` that says whether the turn ends, and
 `timeUp`, what the table does for a player out of time. The rules stay the world's own.
 

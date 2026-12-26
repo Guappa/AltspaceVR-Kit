@@ -27,6 +27,8 @@ metadata:
   ([Triggering Things](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/triggers.md)).
 - Play mode serves `Assets/WebRoot` at `http://localhost:42068/`; page `console.log` shows in the Unity Console prefixed
   `[Ora JS]`.
+- Play mode keeps the space browser's page between Play runs: a rebuilt `script.js` loads only on the run after (its log
+  shows a new page id), so check a page change after a Play restart.
 - Every Play pass ends by reading the console's errors (`read_console`, types `error`) and accounting for each. A graph's
   `Missing target object` exception is a broken scene, never noise: the graph stops at it and skips the rest of its work.
 - A world's CI reads the saved scene for what only shows in play: a graph variable holding a deleted object saves as

@@ -12,8 +12,8 @@ metadata:
 ## Page script patterns
 
 - The kit (`altspacevr-kit`, pinned by tag in each `page/package.json`) is what every page stands on: read its
-  `docs/page-package.md` and `ARCHITECTURE.md` before page work, and use what it has (storage, fades, cycles, scene paths,
-  sheets, pacers, boards, the room and its sync) before writing a page's own.
+  `docs/page-package.md` and `ARCHITECTURE.md` before page work. For each feature start from the app's own, then the kit's
+  where it adds something the world needs (the skill index says what), and only then a page's own.
 - A page that does more than one job is TypeScript: modules by job in the world's `page/src`, bundled by esbuild
   (`npm run build` in `page/`) into the one `Assets/WebRoot/script.js`.
   The bundle is generated but committed, as it is what ships. The SDK ships no type definitions, so the kit's
@@ -91,7 +91,9 @@ metadata:
 - A page-hosted game holds against casual console cheats (the host checks every request and writes forged values back)
   but not against a cheater who is the host; a world where that matters hosts on a server
   ([share-state-and-sessions](../share-state-and-sessions/SKILL.md)).
-- Everything shared goes through space state: one key per feature (`music.on`, `door.<name>.open`, `chess.game`,
+- Pick what shares a thing by what it is ([multiplayer overview](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md)):
+  a synced object for what moves, Sync Loop for what repeats, user state for one player's own values, a one-shot for a
+  moment nobody needs later, and space state for what the room must remember: one key per feature (`music.on`, `door.<name>.open`, `chess.game`,
   `santa.startsAt`), read on load so a late joiner picks it up as it stands. Store a start time rather than a running
   state where everyone must agree on when something ends.
 - Every dotted part of a key, and every member name of an object written to one, has a length limit, tighter for
@@ -160,8 +162,10 @@ metadata:
   so every panel shows blank until a restart: add a per-visit query (`?visit=<load time>`) to each address.
 - The app's log (`Player.log`, see [test-in-the-app](../test-in-the-app/SKILL.md)), carries the page's `console.log`
   lines (`[Ora JS]`) and the UI bridge's warnings: read it first when something works in Play mode and not in the app.
-- A shared game anyone can join needs one client to run it, the host: it simulates, keeps the books everyone reads, and
-  serves every player's actions. The host is a space-state key. A host still in the room stays; otherwise every client
+- Most shared things need nobody in charge: a door, a switch or a lamp is a value anyone writes, and a prop's owner moves
+  it. A game played in [Matches](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/matches.md) gets its host from the app.
+  A shared game anyone can walk into needs one client to run it, the host: it simulates, keeps the books everyone reads, and
+  serves every player's actions. The kit's `wireRoom` keeps the host in a space-state key. A host still in the room stays; otherwise every client
   names the first uid in sort order and only that client writes it. The room's player list fills in over the first
   seconds after loading, so a client doesn't replace a recorded host until about 5 s have passed, or a newcomer takes over
   mid-game. A leaving host hands over in `user-leaving`, and the last player out resets the game there; a crash fires
@@ -385,66 +389,12 @@ Read [words.md](words.md) for language catalogs, plural forms, large-number form
 - Its pixels show on any material whose texture is `asset_browser_world` (1024x768, resized only from Visual
   Scripting): a canvas map or stat screen drawn from state the page already has costs one texture. `BS.Browser`
   puts any URL on a clickable panel with its sound and messages both ways; each is a whole browser, so a few at most.
-- Every screen of a world can be one HTML page on that texture (the kit's `pageScreens`): the page is
-  a fixed-size sheet (2048 x 1536 in that reference, set from Visual Scripting), each screen is a `div` at its own rectangle of the
-  sheet, and each screen in the scene is a quad whose UVs show that rectangle, often inset in a modelled frame (sign,
-  bulbs, bezel in geometry; only the flat panel is the page). One layout table, read by the scene build and the page,
-  names each screen's rectangle and its quad, so the two never drift. HTML and CSS draw it, so tabs, cards and text
-  fitting cost nothing new; the cost is one texture's pixels shared by every screen, and a repaint of any screen
-  repaints the sheet. Each player's page paints its own sheet, so a screen can differ per viewer for free (their tab,
-  their achievements, their rank) beside what room state shares (who plays where), and a tab switch never leaves the
-  page: no round trip, no panel rebuilt.
-  - The page sends a named scene message once its sheet exists. An OnJsReturnValue graph sets the browser size
-    from the shared layout; a Start graph loses to the SDK's size reset while loading the space.
-  - Pin the viewport to the sheet width/height and `1 / devicePixelRatio`. Turn back retained web-view zoom with a
-    transform on `body`, using `visualViewport.width`, `height`, `pageLeft` and `pageTop`, never its `scale` or a
-    transform on `html`. Recheck on resize, visual viewport resize/scroll and once per second. Every press maps
-    sheet pixels through the current body transform to client coordinates before `elementFromPoint`.
-  - Draw each screen at its design dimensions and scale it with CSS into its sheet region. One layout scale adjusts
-    texture allocation; the scene uses those same effective dimensions and UV regions. Keep bounds/overlap tests.
-  - Aiming at a screen (a crosshair, a drawing cursor) follows the laser's `pointer-move` on the quad, which shakes with
-    the hand; the kit's `wireScreenAim` maps it to sheet pixels and smooths it, hard while it creeps and lightly while it
-    sweeps, so a resting aim holds still without lagging a fast one. A press still comes from `click`, as players on
-    older apps get no pointer events
-    ([GameObject API](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/gameobject-api.md), Events).
-  - Share a refresh pacer: a 250 ms beat, a refresh requested after 100 ms, at most three changed screens per frame,
-    all changed screens immediately on a press. State keys skip unchanged screens; changed fields update in place.
-    Canvas `measureText` widths in the actual font are cached; shrink to the minimum then ellipsise, without layout
-    reads. Titles, prices and button labels use that fitter. Every text-bearing part has an opaque background.
-  - No text under 18 design px (the kit's `PAGE_TEXT_FLOOR`; its fitter never goes lower): at a 0.8 region scale that
-    is about 14 texels, the least a headset reads from a board at arm's length. A 0.8 m board designed at 960 x 480
-    and drawn at 768 x 384 is about one texel per display pixel at 1.2 m on Quest 3. A browser sweep over every
-    content state checks that each text element, card and panel holds its content (a card clips what overflows it).
-  - A screen's frame stays off any material that moves vertices (a seasonal snow shader lifting upward faces): the
-    screen sits millimetres in front of its backing, and a lift that varies by position pushes part of the backing
-    through the screen as a hard-edged triangle that the head-on screen check does not see.
-  - A board's reader needs reachable ground and a clear view: find a spot 1.0-1.4 m in front of the face along its
-    facing, on walkable ground connected to a road or walkway and outside solid collider footprints, including
-    fully upgraded traps, pads and placed buildings. From 1.6 m eyes, rays to the centre and all four corners must cross
-    no collider or visible mesh, including collider-free dressing and the frame itself. Trap boards stand inside
-    their road's fenced corridor or at a gap; frames stay off roads, walkways and firing lines. Use the same check
-    for placement and verification on every map; a failure names the board, map, blocker and a fix to try.
-  - After any hook-up that builds screens, run the world's Play-mode screen check: it draws each screen head-on and
-    compares it with the sheet region its UVs name, catching a stale mesh or a wrong region that every number misses.
-  - A shader looked up by name (a [BS Material](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md#material)'s
-    shader name, or `Shader.Find` at run time) resolves only the SDK's built-in shaders, so a world's own shader named
-    there falls back in the app. Use the SDK's shipped unlit shader reading `_MainTex` by name, or a world's own unlit
-    shader on a normal material referencing the shader asset, so it ships in the bundle. The crop lives in the mesh's UVs, as [PageScreens.cs](../../unity/Editor/PageScreens.cs) builds it from the layout. Run `BSMaterialShaderCheck.Report()`. A frame never shares the screen material: the app replaces its texture with the page, turning a shared frame page-coloured.
-  - `index.html` needs `<html world-asset hide-space-info>`: keep `world-asset`, bare or an absolute HTTPS URL, so the built scene loads; without it players can fall. `hide-space-info` hides the SDK's "Loading..." details. The kit's checks and build guard enforce it; see [page attributes](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/publishing.md#page-attributes) and [publish-a-world](../publish-a-world/SKILL.md).
-  - SDK Play mode keeps the space browser's page between Play runs; a rebuilt `script.js` loads only on the run after
-    (its log shows a new page id), so check a screen change after a Play restart.
-  - Clicks: each screen's quad has a collider and the page keeps its world corners (bottom-left, bottom-right,
-    top-left). A click's world point projects onto the two edges for how far across and up, scales into the screen's
-    rectangle as a page pixel, then through the sheet turn-back to client coordinates; `document.elementFromPoint`
-    finds the element there; its nearest ancestor with a `data-act` attribute names the action. Any element is a
-    button by carrying `data-act`, with no collider of its own.
-  - A world-wide leaderboard there lives on the creator's own server: the host posts each finished game, every page
-    fetches the board about once a minute and adds the room's unconfirmed games itself, so scores outlast the room and
-    rank everyone who ever played. The board's name follows the address the page loaded from, so the test world never
-    writes to the live one's board. Per-viewer extras (achievements, a chosen skin) stay in local storage.
-  - Live scores there need no server and almost no room state: the player's page sends its inputs and every other page
-    replays the same game from the same seed, with room state holding only who plays where. The kit's deterministic
-    sessions and stations do this ([build-a-board-game](../build-a-board-game/SKILL.md), Arcade machines).
+- Menus and boards are the SDK's [UI Kit](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/ui-kit.md) on UI Panels. Draw them in HTML only
+  for a layout the UI Kit can't make: the app copies the page's whole picture every frame, so enlarging it for screens costs
+  every player ([performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md), Browsers). Measure both on a headset where the frame is tight.
+- Screens drawn in HTML can share one page on that texture (the kit's `pageScreens`), each a `div` at its own rectangle
+  shown on its own quad. Read [page-screens.md](page-screens.md) before building one: sizes, text, clicks, aiming, frames
+  and the Play-mode check.
 - A link to a web page outside the world (a support page, the world's own altvr.app page) is a scene object, not a
   page panel, so it shows as the world loads: a picture on an unlit cut-out quad over a collider on the UI layer,
   with a graph of On Click into Menu Browser Open URL (`BSScene.OpenPage`). The app shows the player a dialog first

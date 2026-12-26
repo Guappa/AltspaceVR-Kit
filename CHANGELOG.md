@@ -6,6 +6,17 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Changed
+
+- The app's own features come first. The world rules, the agent hooks, the template and the skills now tell an agent to
+  start from what the SDK has, and to offer the kit's version only where it adds something the world needs, naming what.
+  The creator chooses. The skill index says for each kit feature what the app has and what the kit adds.
+- Menus and boards start from the SDK's UI Panel and UI Kit. `constructsUi`, which fails a world's direct use of them, is
+  now an optional rule for worlds that want every panel in one theme. A world whose style test runs it can drop it.
+- What `write-the-page-script` said about screens drawn in HTML is in its own file, `page-screens.md`.
+- A world's `AGENTS.md` made from an older template still says to use the kit's solution first. Replace that paragraph
+  with the one in `template/AGENTS.md`.
+
 ### Added
 
 - Skill `light-a-wall-from-a-video`: a glow behind a video screen that follows the colours of the video, as one even

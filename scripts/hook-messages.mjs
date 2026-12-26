@@ -41,11 +41,16 @@ export const hookMessages = {
     `through the skill list in ${inKit ? "rules/SKILL-INDEX.md" : RULES_FILE} and open every skill that fits.`,
 
   promptFeatures: (offers, inKit) =>
-    `${PREFIX}: use the kit's solution by default, following the core rule in ${inKit ? "rules/WORLD.md" : RULES_FILE}. Tell the creator ` +
-    "which feature and skill you are using and how it works, then use it. Where it falls short, build on it or around it " +
-    "in the world, and offer a GitHub issue naming the missing capability and generic use case, with no personal or " +
-    "world-specific details. Bypass a fitting kit solution only when the creator explicitly asks. " +
-    `\n${offers.map(({ feature, entry, skill, ask }) => `- \`${feature}\` (\`${entry}\`), skill ${skill}: for "${ask}"`).join("\n")}`,
+    `${PREFIX}: the app's own feature comes first, following the core rule in ${inKit ? "rules/WORLD.md" : RULES_FILE}. ` +
+    "Offer the kit's feature where the world needs what it adds or the app has nothing for it, say what you are using and " +
+    "how it works, and let the creator choose. Where neither is enough, build on it or around it in the world, and offer " +
+    "a GitHub issue naming the missing capability and generic use case, with no personal or world-specific details." +
+    `\n${offers
+      .map(
+        ({ feature, entry, skill, ask, own }) =>
+          `- for "${ask}", skill ${skill}. ${own ? `The app: ${own.app}. The kit's \`${feature}\` (\`${entry}\`) adds ${own.adds}.` : `The SDK's docs name nothing in the app; the kit has \`${feature}\` (\`${entry}\`).`}`,
+      )
+      .join("\n")}`,
 
   wrongBaker: (expected, used) =>
     `${PREFIX} lighting guard: this world bakes with ${expected} (ProjectSettings/AltspaceVRKitLighting.json, or Bakery ` +

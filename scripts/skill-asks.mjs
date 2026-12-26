@@ -1,10 +1,11 @@
-// Reads skills/asks.json, the creator asks each skill owns and the kit feature that does each.
+// Reads skills/asks.json, the creator asks each skill owns and the kit feature that does each, and skills/app-first.json, what the app itself has for the same.
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { kitRoot } from "./skill-files.mjs";
+import { kitRoot, SDK_DOCS_BASE } from "./skill-files.mjs";
 import { wordsOf } from "./skill-words.mjs";
 
 const ASKS_FILE = "skills/asks.json";
+const APP_FIRST_FILE = "skills/app-first.json";
 // a skill needs this many asks so an agent finds it from more than one wording
 export const ASKS_PER_SKILL = 2;
 // the page package entries whose exports are features a world's page wires; the maths are named only where an ask needs one
@@ -65,6 +66,33 @@ export function asksProblems(registry, skills, features) {
     if (count < ASKS_PER_SKILL) problems.push(`${name} has ${count} ask(s); give it at least ${ASKS_PER_SKILL}.`);
   }
   return problems;
+}
+
+// Every feature an ask names says what the app has for it and what the kit adds, or null where the SDK's docs name nothing.
+export function appFirstProblems(appFirst, asked) {
+  const missing = [...asked]
+    .filter((feature) => !(feature in appFirst))
+    .map((feature) => `${feature} has no entry; say what the app has for it and what the kit adds, or null for nothing.`);
+  const unasked = Object.keys(appFirst)
+    .filter((feature) => !asked.has(feature))
+    .map((feature) => `${feature} is named by no ask in ${ASKS_FILE}; remove it or give it an ask.`);
+  const incomplete = Object.entries(appFirst)
+    .filter(([, entry]) => entry !== null && !(entry.app && entry.adds && /^[\w/-]+\.md(#[\w-]+)?$/.test(entry.doc ?? "")))
+    .map(([feature]) => `${feature} needs "app", "adds" and "doc", a page under the SDK's Docs folder.`);
+  return [...missing, ...unasked, ...incomplete];
+}
+
+// What the app has for each kit feature, with the SDK page that documents it.
+export function readAppFirst(asks, root = kitRoot) {
+  const appFirst = JSON.parse(readFileSync(path.join(root, APP_FIRST_FILE), "utf8"));
+  const problems = appFirstProblems(appFirst, new Set(asks.flatMap(({ feature }) => feature ?? [])));
+  if (problems.length > 0) throw new Error(`${APP_FIRST_FILE} needs fixing:\n${problems.map((line) => `  ${line}`).join("\n")}`);
+  return Object.fromEntries(
+    Object.entries(appFirst).map(([feature, entry]) => [
+      feature,
+      entry && { app: entry.app, adds: entry.adds, page: `${SDK_DOCS_BASE}${entry.doc}` },
+    ]),
+  );
 }
 
 // The asks as one list, each with its skill and, where one does it, the feature's export and entry.

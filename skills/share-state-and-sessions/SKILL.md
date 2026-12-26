@@ -16,8 +16,8 @@ for content).
 
 - **Protected keys:** space state the world's owner and moderators alone may write (scores, settings, bans). The kit's
   host election still guards keys any hosting player writes.
-- **Matches:** a server-chosen host and roster for a round; a world that runs rounds can use them instead of electing
-  its own host from space state.
+- **Matches:** a server-chosen host and roster for a round. A world set up to be played in matches runs its rounds on
+  that host and needs no election of its own.
 - **Private instances and `GetRoomInfo`:** a separate room for a party, and which room this is, whether this player
   owns the world (`world.isOwner`) and how many it holds. The kit's `ownsWorld` reads `GetRoomInfo` first; who sees
   an admin panel in which room is under Owner-only and room-admin tools, below.

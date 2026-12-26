@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ASKS_PER_SKILL, asksProblems, kitFeatures, readAsks } from "../scripts/skill-asks.mjs";
+import { appFirstProblems, ASKS_PER_SKILL, asksProblems, kitFeatures, readAppFirst, readAsks } from "../scripts/skill-asks.mjs";
 import { readSkills } from "../scripts/skill-files.mjs";
 import { skillsFor, wordsOf } from "../scripts/skill-words.mjs";
 
@@ -53,6 +53,22 @@ describe("creator asks reach their skill", () => {
     assert.match(problems[0] ?? "", /claimed by one and two/);
     assert.match(problems[1] ?? "", /liftEverything/);
     assert.match(problems[2] ?? "", /three has 0 ask/);
+  });
+
+  it("says for every feature an ask names what the app has for it", () => {
+    const named = new Set(asks.flatMap((ask) => ask.feature ?? []));
+    assert.deepEqual(new Set(Object.keys(readAppFirst(asks))), named);
+  });
+
+  it("refuses a feature with no app entry, an entry no ask names and one without its SDK page", () => {
+    const problems = appFirstProblems(
+      { menu: { app: "UI Kit", adds: "a note", doc: "https://example.test" }, lift: null },
+      new Set(["menu", "wireRoom"]),
+    );
+    assert.equal(problems.length, 3);
+    assert.match(problems[0] ?? "", /wireRoom has no entry/);
+    assert.match(problems[1] ?? "", /lift is named by no ask/);
+    assert.match(problems[2] ?? "", /menu needs/);
   });
 
   it("matches the words a creator types to a description's own forms", () => {

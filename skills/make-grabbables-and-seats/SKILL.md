@@ -138,7 +138,9 @@ click counts as sitting and with Use Exit Position on, the teleport to its exit 
 
 A mount is a body one player rides and steers: a horse, a cart, a boat. Unity carries the whole ride: the body is a
 scene-built synced physics object, an SDK seat on it holds the rider, and a drive graph on it turns the rider's intent
-into forces, reading the rider's VR controller itself. The page holds who rides (`wireMounts`) and passes on what the
+into forces, reading the rider's VR controller itself. Whoever sits first drives, with no page at all
+([Vehicles](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/seats.md#vehicles)). Add the kit's page side when a
+mount needs a lock, a say in who may ride, or desktop keys: the page then holds who rides (`wireMounts`) and passes on what the
 desktop keys (and any control the world builds, such as a wheel) want, on change only. It never drives the body:
 rotation and velocity reach a page frames late, so a drive loop there pushes against where the body was, overshoots and
 wobbles, and pays a bridge round trip for every force.

@@ -129,7 +129,7 @@ export const moduleScopeMutables: StyleRule = (root, files) =>
 export const singleLetterNames: StyleRule = (root, files) =>
   offendingLines(root, files, code, (line) => declaredNames(line).some((name) => /^[A-Za-z_$]$/.test(name)));
 
-// Panels and radial buttons come from the kit's ui primitives so worlds share one look; `kit-ui-exception: <why>` allows one.
+// Optional: for a world that wants one theme over every panel, so all of them come from the kit's ui; `kit-ui-exception: <why>` allows one.
 const UI_EXCEPTION = /kit-ui-exception:\s*\S/;
 export const constructsUi: StyleRule = (root, files) =>
   files.flatMap((file) => {

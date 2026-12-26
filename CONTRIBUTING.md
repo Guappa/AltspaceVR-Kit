@@ -57,6 +57,8 @@ A skill is `skills/<name>/SKILL.md` in the [Agent Skills](https://agentskills.io
   `altspacevr-kit/features`, `net` or `ui`) that does it where one does; every area of those entries has one. The
   next ask is one line there. An ask has one owner, and `test/skillAsks.test.ts` fails unless its words, matched
   against every description, rank its own skill first.
+- `skills/app-first.json` says for each of those kit features what the app itself has, the SDK page that documents it and what
+  the kit adds, or `null` where the SDK's docs name nothing. A feature that adds nothing over the app's does not belong here.
 - After adding a skill or changing a `name`, `description` or ask, run `npm run skills` to rewrite the index in
   `AGENTS.md`, `llms.txt` and `rules/SKILL-INDEX.md` (with its Asked for table), and the agent steps `AGENTS.md` keeps
   for `README.md` and `llms.txt`; `npm run check` fails when they disagree.

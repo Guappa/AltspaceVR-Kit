@@ -78,280 +78,288 @@ others where they meet. Each link is the skill's file, relative to this one.
 
 ## Kit features
 
-Each line: an ask it answers, the features, their entry, and the skill that explains them.
+Each line: an ask, the kit's feature with its entry and skill, what the app itself has for it, and what the kit adds.
+The app's own comes first. Offer the kit's where the world needs what it adds, and let the creator choose.
 
-- let players choose snap or smooth turning: `comfortSettings` (`altspacevr-kit/features`), [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md)
-- switch between day and night: `wireEnvironment` (`altspacevr-kit/features`), [switch-the-world-look](../skills/switch-the-world-look/SKILL.md)
-- a music player with a shuffled playlist and crossfades: `musicPlayer` (`altspacevr-kit/features`), [make-sounds](../skills/make-sounds/SKILL.md)
-- mute named sound groups for everyone: `wireSoundGroups` (`altspacevr-kit/features`), [make-sounds](../skills/make-sounds/SKILL.md)
-- sound cues with minimum gaps and cooldowns: `cueScheduler` (`altspacevr-kit/features`), [make-sounds](../skills/make-sounds/SKILL.md)
-- sound variation with a shuffle bag: `shuffleBag` (`altspacevr-kit/math`), [make-sounds](../skills/make-sounds/SKILL.md)
-- ambience placed around areas or objects: `wireAmbience` (`altspacevr-kit/features`), [make-sounds](../skills/make-sounds/SKILL.md)
-- place ambience emitters along a path: `pointsAlongPath` (`altspacevr-kit/math`), [make-sounds](../skills/make-sounds/SKILL.md)
-- a chess table: `wireTables`, `serverDeals` (`altspacevr-kit/features`), [build-a-board-game](../skills/build-a-board-game/SKILL.md)
-- arcade machines players claim and play: `wireStations` (`altspacevr-kit/features`), [build-a-board-game](../skills/build-a-board-game/SKILL.md)
-- a drop and merge arcade game: `dropAndMergeGame` (`altspacevr-kit/features`), [build-a-board-game](../skills/build-a-board-game/SKILL.md)
-- players click on an arcade machine's screen: `wireScreenClicks` (`altspacevr-kit/features`), [build-a-board-game](../skills/build-a-board-game/SKILL.md)
-- a match everyone watches that the score server replays: `wireSessions` (`altspacevr-kit/net`), [build-a-board-game](../skills/build-a-board-game/SKILL.md)
-- a sky show everyone watches at the same moment: `runShow` (`altspacevr-kit/features`), [make-doors-and-lifts](../skills/make-doors-and-lifts/SKILL.md)
-- a horse players can ride: `wireMounts`, `wireSteeringWheels` (`altspacevr-kit/features`), [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md)
-- custom buttons to steer a cart: `rebindControls` (`altspacevr-kit/features`), [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md)
-- grabbables assigned to one player with release and respawn: `wireAssignedGrabbable` (`altspacevr-kit/features`), [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md)
-- fade to black when players teleport: `travelVeil` (`altspacevr-kit/features`), [make-scene-transitions](../skills/make-scene-transitions/SKILL.md)
-- a portal to another area: `wireAreaTravel` (`altspacevr-kit/features`), [make-scene-transitions](../skills/make-scene-transitions/SKILL.md)
-- show a menu only to the owner: `wireVisibility` (`altspacevr-kit/features`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
-- save progress: `scoreServer` (`altspacevr-kit/features`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
-- a VIP area only supporters can enter: `wireAccess` (`altspacevr-kit/features`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
-- coins players stake and win: `creditLedger` (`altspacevr-kit/features`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
-- give players XP: `wireXpRewards` (`altspacevr-kit/features`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
-- players can overwrite keys only the host should write: `guardOwned` (`altspacevr-kit/net`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
-- a player presses a button and the host decides: `wireRequests` (`altspacevr-kit/net`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
-- who runs the game when the host leaves: `wireRoom` (`altspacevr-kit/net`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
-- cancellable multiplayer session readiness: `waitForLocalSession`, `sessionPresent` (`altspacevr-kit/sdk`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md)
-- a timed event everyone sees: `runSharedEvent` (`altspacevr-kit/features`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- a countdown that starts at the same time for everyone: `timesSharedEvent` (`altspacevr-kit/net`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- show huge numbers like 12.5M or a billion: `formatBigNumber` (`altspacevr-kit/math`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- say hello when someone joins: `watchJoins` (`altspacevr-kit/features`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- a menu with buttons: `menu` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- a button that does something when pressed: `button` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- a settings panel with a slider: `slider` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- an on and off switch in a panel: `toggle` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- a panel that floats beside the player: `floatingPanel` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- a menu that turns to face players around a spot: `spotMenu` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- buttons in the radial menu: `radialMenu` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- a scoreboard that shows live numbers: `readout` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- a heading on a card that counts something: `title` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- a card of choices that opens and closes: `card` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- a shop with items to buy: `offerCard` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- show what the player is holding: `heldItemPanel` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- an info board with text that fits: `board` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- long player names overflow the board: `fitBoard` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- the words run into the board's painted frame: `boardCanvas` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- a web page board with rows of cards: `pageCardRow`, `pageSlider`, `pageTransport` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- menus in my world's own colours: `themeWith` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- text in the player's language: `pageWords` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- the game resets when the room was empty: `wireAliveStamp` (`altspacevr-kit/net`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- players on different versions of the page in one room: `wireBuilds` (`altspacevr-kit/net`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- pack shared state into a small record: `packRecord` (`altspacevr-kit/net`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- late joiners see the game as it is now: `wireSnapshots` (`altspacevr-kit/net`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- summon a panel in front that follows you and can be pinned: `wireFollowingPanel` (`altspacevr-kit/features`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- buffer trigger-zone reports until the page listens: `zoneReports` (`altspacevr-kit/sdk`), [write-the-page-script](../skills/write-the-page-script/SKILL.md)
-- a board showing what's new in this version: `versionBoard`, `releaseStatusDisplay` (`altspacevr-kit/features`), [publish-a-world](../skills/publish-a-world/SKILL.md)
-- tell players in the room a new version is up: `watchForUpdates` (`altspacevr-kit/net`), [publish-a-world](../skills/publish-a-world/SKILL.md)
+- let players choose snap or smooth turning: `comfortSettings` (`altspacevr-kit/features`), [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md). The app: [each player picks snap or smooth turning in the app's own Controls settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/mcp-tools.md). The kit adds: each player's choices for what the world itself turns, flashes or shakes.
+- switch between day and night: `wireEnvironment` (`altspacevr-kit/features`), [switch-the-world-look](../skills/switch-the-world-look/SKILL.md). The app: [graphs change lights, materials and particles, and a space state value says which look is on](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md). The kit adds: named looks with fades that late joiners enter partway, schedules and who may switch.
+- a music player with a shuffled playlist and crossfades: `musicPlayer` (`altspacevr-kit/features`), [make-sounds](../skills/make-sounds/SKILL.md). The app: [a jukebox snippet drops in ready-made, and Audio Stream plays an address, a station or a hosted playlist](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/audio.md#audio-stream). The kit adds: track lists the page picks from, shuffling, skipping and crossfades.
+- mute named sound groups for everyone: `wireSoundGroups` (`altspacevr-kit/features`), [make-sounds](../skills/make-sounds/SKILL.md). The app: [protected space state keeps settings only the owner and moderators change](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-api.md#what-protected-means). The kit adds: a world's own rule for who may mute a group for everyone.
+- sound cues with minimum gaps and cooldowns: `cueScheduler` (`altspacevr-kit/features`), [make-sounds](../skills/make-sounds/SKILL.md). The SDK's docs name nothing in the app for this.
+- sound variation with a shuffle bag: `shuffleBag` (`altspacevr-kit/math`), [make-sounds](../skills/make-sounds/SKILL.md). The SDK's docs name nothing in the app for this.
+- ambience placed around areas or objects: `wireAmbience` (`altspacevr-kit/features`), [make-sounds](../skills/make-sounds/SKILL.md). The app: [looping spatial Audio Sources fade with distance by themselves](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/audio.md). The kit adds: levels the page sets while areas and copies of one sound overlap.
+- place ambience emitters along a path: `pointsAlongPath` (`altspacevr-kit/math`), [make-sounds](../skills/make-sounds/SKILL.md). The SDK's docs name nothing in the app for this.
+- a chess table: `wireTables` (`altspacevr-kit/features`), [build-a-board-game](../skills/build-a-board-game/SKILL.md). The app: [Seat sits players down, and a world set up on altvr.app as a matchmade game gets a roster and a host per match](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/matches.md). The kit adds: turn order, turn deadlines and a host for each table, one table or several, in any world.
+- a card game where the server deals hidden hands: `serverDeals` (`altspacevr-kit/features`), [build-a-board-game](../skills/build-a-board-game/SKILL.md). The SDK's docs name nothing in the app for this.
+- arcade machines players claim and play: `wireStations` (`altspacevr-kit/features`), [build-a-board-game](../skills/build-a-board-game/SKILL.md). The SDK's docs name nothing in the app for this.
+- a drop and merge arcade game: `dropAndMergeGame` (`altspacevr-kit/features`), [build-a-board-game](../skills/build-a-board-game/SKILL.md). The SDK's docs name nothing in the app for this.
+- players click on an arcade machine's screen: `wireScreenClicks` (`altspacevr-kit/features`), [build-a-board-game](../skills/build-a-board-game/SKILL.md). The app: [BS Browser and UI Panel take a player's clicks themselves](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/browser/bs-browser.md#interaction). The kit adds: clicks on scene screens that each show a part of the world's own page.
+- a match everyone watches that the score server replays: `wireSessions` (`altspacevr-kit/net`), [build-a-board-game](../skills/build-a-board-game/SKILL.md). The SDK's docs name nothing in the app for this.
+- a sky show everyone watches at the same moment: `runShow` (`altspacevr-kit/features`), [make-doors-and-lifts](../skills/make-doors-and-lifts/SKILL.md). The app: [Sync Loop and Spline Clock Rider keep anything that repeats in step](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md#shared-time). The kit adds: a show a player starts, and late arrivals joining it at the right second.
+- custom buttons to steer a cart: `rebindControls` (`altspacevr-kit/features`), [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md). The app: [key events, controller blocking and Held Events](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-events.md#keyboard-events). The kit adds: one table of named actions for controller and keyboard that a world can change.
+- steer a cart with a wheel: `wireSteeringWheels` (`altspacevr-kit/features`), [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md). The app: [Hinge Joint and grab handles make a wheel players turn](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/joints.md). The kit adds: the wheel's turn sent to a mount's drive graph as steering.
+- a horse players can ride: `wireMounts` (`altspacevr-kit/features`), [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md). The app: [a Seat on a synced object gives the vehicle to whoever sits first](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/seats.md#vehicles). The kit adds: a lock that lets only the rider the host accepted ride, who may ride which, and keyboard driving for the graph.
+- grabbables assigned to one player with release and respawn: `wireAssignedGrabbable` (`altspacevr-kit/features`), [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md). The app: [a synced object decides who holds it and puts back what falls out of the world](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md#synced-objects). The kit adds: a grab only the player the game chose can make.
+- fade to black when players teleport: `travelVeil` (`altspacevr-kit/features`), [make-scene-transitions](../skills/make-scene-transitions/SKILL.md). The app: [Portal Pair is walked through with no jump to hide](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/easy-prefabs.md#walk-through-portals). The kit adds: a cover round the player's head while a teleport moves them.
+- a portal to another area: `wireAreaTravel` (`altspacevr-kit/features`), [make-scene-transitions](../skills/make-scene-transitions/SKILL.md). The app: [Teleporter and Portal Pair move each player who walks in](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/easy-prefabs.md). The kit adds: one area for the whole room, which the host changes and late joiners and respawns land in.
+- show a menu only to the owner: `wireVisibility` (`altspacevr-kit/features`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md). The app: [GetRoomInfo's world.isOwner says who owns the world, and isSpaceAdmin who is an admin of this room](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/private-instances.md). The kit adds: one list of what the owner, room admins or granted players see, hidden until the app has answered.
+- a VIP area only supporters can enter: `wireAccess` (`altspacevr-kit/features`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md). The app: [Verify Group checks membership of a SideQuest group](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/special.md#verifygroup). The kit adds: lists the world's own server keeps, with roles and end dates.
+- save progress: `scoreServer` (`altspacevr-kit/features`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md). The app: [a leaderboard snippet drops in ready-made, and world files keep what the owner saves for everyone](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/saving-data.md#world-files). The kit adds: saves and scores for each player, checked by the world's own server.
+- coins players stake and win: `creditLedger` (`altspacevr-kit/features`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md). The SDK's docs name nothing in the app for this.
+- give players XP: `wireXpRewards` (`altspacevr-kit/features`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md). The app: [Grant XP pays a key and tells what a player can still earn](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/xp.md). The kit adds: one status for every key, a gap for each key and no payout from a page that only watches.
+- players can overwrite keys only the host should write: `guardOwned` (`altspacevr-kit/net`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md). The app: [protected space state takes writes from the owner and moderators only](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-api.md#what-protected-means). The kit adds: keys any hosting player may keep, put back when someone else writes them.
+- a player presses a button and the host decides: `wireRequests` (`altspacevr-kit/net`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md). The app: [one-shots carry a message and name its sender](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md#one-shots). The kit adds: presses that are sent again until the host answers, and a limit for each sender.
+- who runs the game when the host leaves: `wireRoom` (`altspacevr-kit/net`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md). The app: [a synced object always has one owner, and Matches name a host](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md#who-owns-it). The kit adds: one player who runs a shared game in any world, replaced when their page stalls or a newer build arrives.
+- cancellable multiplayer session readiness: `waitForLocalSession` (`altspacevr-kit/sdk`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md). The app: [user-joined tells when the player has joined](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-events.md#user-events). The kit adds: a wait that can be cancelled or time out.
+- reject stale session records: `sessionPresent` (`altspacevr-kit/sdk`), [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md). The app: [scene.users lists who is in the room](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md#players). The kit adds: a check that a stored record's player is still that visit.
+- a timed event everyone sees: `runSharedEvent` (`altspacevr-kit/features`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The app: [Sync Loop fires at the same moment for everyone, over and over](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md#sync-loop). The kit adds: an event a player sets off once, with a choice of what late arrivals see.
+- a countdown that starts at the same time for everyone: `timesSharedEvent` (`altspacevr-kit/net`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The app: [Sync Loop fires at the same moment for everyone, over and over](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md#sync-loop). The kit adds: who times a countdown someone started, also after they leave.
+- show huge numbers like 12.5M or a billion: `formatBigNumber` (`altspacevr-kit/math`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The SDK's docs name nothing in the app for this.
+- say hello when someone joins: `watchJoins` (`altspacevr-kit/features`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The app: [user-joined and ShowToast](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-api.md#showing-a-toast). The kit adds: no notices for players already there or for quick reconnects, and a chime.
+- a menu with buttons: `menu` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The app: [UI Kit controls on a UI Panel](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/ui-kit.md). The kit adds: a card of offers that updates in place, with a note and actions.
+- a button that does something when pressed: `button` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The app: [UI Kit's KitButton](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/ui-kit.md#kitbutton). The kit adds: a label that can switch the press off, and fades.
+- a settings panel with a slider: `slider` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The app: [UI Kit's KitSlider](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/ui-kit.md#kitslider). The kit adds: a value kept on the player's device.
+- an on and off switch in a panel: `toggle` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The app: [UI Kit's KitToggle](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/ui-kit.md#kittoggle). The kit adds: only a shorter call that skips a value already set.
+- a panel that floats beside the player: `floatingPanel` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The app: [UI Panel on an object the page makes](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/ui-system.md#uipanel). The kit adds: the object and panel opened in one call.
+- a menu that turns to face players around a spot: `spotMenu` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The app: [Billboard turns a UI Panel to each player](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md#billboard). The kit adds: a menu that circles its spot, so the thing it serves never blocks it.
+- buttons in the radial menu: `radialMenu` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The app: [World Option puts a button on the radial menu](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/special.md#worldoption). The kit adds: slots handed out so two options never clash, and options only the owner sees.
+- a scoreboard that shows live numbers: `readout` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The app: [UI Kit's KitText](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/ui-kit.md#kittext). The kit adds: text sent to the app only when it changes.
+- a heading on a card that counts something: `title` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The app: [UI Kit's KitText and KitSectionHeader](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/ui-kit.md#kitsectionheader). The kit adds: a heading that changes in place.
+- a card of choices that opens and closes: `card` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The app: [UI Kit's KitSurface and KitCard](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/ui-kit.md#kitcard). The kit adds: opening and closing without rebuilding the panel, fitted to its content.
+- a shop with items to buy: `offerCard` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The app: [UI Kit's KitCard](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/ui-kit.md#kitcard). The kit adds: a price and state, and a check that the words fit.
+- show what the player is holding: `heldItemPanel` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The app: [UI Kit's KitCard and KitText](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/ui-kit.md). The kit adds: a ready layout for the item in hand and a check that its words fit.
+- an info board with text that fits: `board` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The app: [UI Kit's KitText and KitSurface on a UI Panel](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/ui-kit.md). The kit adds: text that shrinks to fit a painted face.
+- long player names overflow the board: `fitBoard` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The SDK's docs name nothing in the app for this.
+- the words run into the board's painted frame: `boardCanvas` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The SDK's docs name nothing in the app for this.
+- a web page board with rows of cards: `pageCardRow` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The app: [UI Kit's KitCard in a grid on a UI Panel, without enlarging the page picture the app copies every frame](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/ui-kit.md#layout-classes-on-plain-elements). The kit adds: HTML cards for a world whose boards are already drawn on its page.
+- menus in my world's own colours: `themeWith` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The app: [UI Kit's tokens and theming](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/ui-kit.md#tokens-and-theming). The kit adds: one theme for the kit's own menus and boards.
+- text in the player's language: `pageWords` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The SDK's docs name nothing in the app for this.
+- the game resets when the room was empty: `wireAliveStamp` (`altspacevr-kit/net`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The SDK's docs name nothing in the app for this.
+- players on different versions of the page in one room: `wireBuilds` (`altspacevr-kit/net`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The SDK's docs name nothing in the app for this.
+- pack shared state into a small record: `packRecord` (`altspacevr-kit/net`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The app: [space state takes objects and nested paths](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-api.md#json-space-state). The kit adds: small messages with every field checked on arrival, for state sent often.
+- late joiners see the game as it is now: `wireSnapshots` (`altspacevr-kit/net`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The app: [space state reaches late joiners by itself](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md#space-state). The kit adds: a running simulation corrected twice a second, too much for space state.
+- summon a panel in front that follows you and can be pinned: `wireFollowingPanel` (`altspacevr-kit/features`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The app: [Attached Object holds a panel to the player](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/vr-interaction.md). The kit adds: a panel that follows with a lag and can be pinned or dismissed.
+- accessible page sliders: `pageSlider` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The app: [UI Kit's KitSlider on a UI Panel](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/ui-kit.md#kitslider). The kit adds: a labelled HTML slider for a world whose boards are already drawn on its page.
+- playback transport controls with play pause next previous: `pageTransport` (`altspacevr-kit/ui`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The app: [UI Kit's KitIconButton on a UI Panel](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/ui-kit.md#kiticonbutton). The kit adds: HTML playback buttons for a world whose boards are already drawn on its page.
+- buffer trigger-zone reports until the page listens: `zoneReports` (`altspacevr-kit/sdk`), [write-the-page-script](../skills/write-the-page-script/SKILL.md). The app: [Collider Events report who enters and leaves](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/physics.md#colliderevents). The kit adds: reports kept until the page is ready to listen.
+- a board showing what's new in this version: `versionBoard` (`altspacevr-kit/features`), [publish-a-world](../skills/publish-a-world/SKILL.md). The SDK's docs name nothing in the app for this.
+- tell players in the room a new version is up: `watchForUpdates` (`altspacevr-kit/net`), [publish-a-world](../skills/publish-a-world/SKILL.md). The SDK's docs name nothing in the app for this.
+- release status display with update notices: `releaseStatusDisplay` (`altspacevr-kit/features`), [publish-a-world](../skills/publish-a-world/SKILL.md). The SDK's docs name nothing in the app for this.
 
 ## Asked for, look here
 
-What creators ask, the skill that owns it, and the kit feature that does it where one does. Asked for something
-close to a row, open that skill and use that feature before writing the page's own.
+What creators ask, the skill that owns it, what the app itself has for it, and the kit feature where there is one.
+Asked for something close to a row, open that skill and start from the app's own; Kit features, above, says what the
+kit's adds. Look at both before writing the page's own.
 
-| Asked for | Skill | Kit feature |
-| --- | --- | --- |
-| the Unity MCP call timed out | [drive-unity-with-mcp](../skills/drive-unity-with-mcp/SKILL.md) |  |
-| the editor freezes when the agent runs a command | [drive-unity-with-mcp](../skills/drive-unity-with-mcp/SKILL.md) |  |
-| an editor check changes model imports | [drive-unity-with-mcp](../skills/drive-unity-with-mcp/SKILL.md) |  |
-| GetComponent returns null but AddComponent never runs | [drive-unity-with-mcp](../skills/drive-unity-with-mcp/SKILL.md) |  |
-| I'm new to Unity, where do I start | [onboard-a-new-creator](../skills/onboard-a-new-creator/SKILL.md) |  |
-| set up this computer to build worlds | [onboard-a-new-creator](../skills/onboard-a-new-creator/SKILL.md) |  |
-| hook up ElevenLabs or Tripo for the agent | [set-up-creation-services](../skills/set-up-creation-services/SKILL.md) |  |
-| the agent can't reach Blender | [set-up-creation-services](../skills/set-up-creation-services/SKILL.md) |  |
-| a page file 404s once the world is published | [start-a-world](../skills/start-a-world/SKILL.md) |  |
-| make a new empty world project | [start-a-world](../skills/start-a-world/SKILL.md) |  |
-| what are the platform's hard limits | [start-a-world](../skills/start-a-world/SKILL.md) |  |
-| is there a newer SDK | [stay-current-with-the-sdk](../skills/stay-current-with-the-sdk/SKILL.md) |  |
-| the SDK changelog came out, bump it | [stay-current-with-the-sdk](../skills/stay-current-with-the-sdk/SKILL.md) |  |
-| an outdoor landscape with hills and mesas | [build-a-landscape](../skills/build-a-landscape/SKILL.md) |  |
-| a realistic landscape with trees and rocks | [build-a-landscape](../skills/build-a-landscape/SKILL.md) |  |
-| the horizon looks cut off | [build-a-landscape](../skills/build-a-landscape/SKILL.md) |  |
-| my world is several kilometres across | [build-a-large-world](../skills/build-a-large-world/SKILL.md) |  |
-| drop in a ready-made jukebox without writing script | [build-a-large-world](../skills/build-a-large-world/SKILL.md) |  |
-| change how high players jump and how fast they walk | [configure-world-settings](../skills/configure-world-settings/SKILL.md) |  |
-| stop players cheating by changing values | [configure-world-settings](../skills/configure-world-settings/SKILL.md) |  |
-| players slide on ice | [configure-world-settings](../skills/configure-world-settings/SKILL.md) |  |
-| make players tiny or giant | [configure-world-settings](../skills/configure-world-settings/SKILL.md) |  |
-| players feel sick on the ramps | [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md) |  |
-| make it work for seated and one-handed players | [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md) |  |
-| let players choose snap or smooth turning | [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md) | `comfortSettings` (`altspacevr-kit/features`) |
-| build the rooms and walls from code | [generate-geometry](../skills/generate-geometry/SKILL.md) |  |
-| players trip on the stairs | [generate-geometry](../skills/generate-geometry/SKILL.md) |  |
-| players bump their heads on the spiral stairs | [generate-geometry](../skills/generate-geometry/SKILL.md) |  |
-| blade-shaped scratches across a generated mesh | [generate-geometry](../skills/generate-geometry/SKILL.md) |  |
-| my generator overwrote my change | [generate-geometry](../skills/generate-geometry/SKILL.md) |  |
-| the generator undid my edit | [generate-geometry](../skills/generate-geometry/SKILL.md) |  |
-| stop the generator replacing hand edits | [generate-geometry](../skills/generate-geometry/SKILL.md) |  |
-| players fall off the map | [keep-players-in-bounds](../skills/keep-players-in-bounds/SKILL.md) |  |
-| stop people walking out of the play area | [keep-players-in-bounds](../skills/keep-players-in-bounds/SKILL.md) |  |
-| furnish this room | [place-furniture-and-props](../skills/place-furniture-and-props/SKILL.md) |  |
-| the chair is the wrong size | [place-furniture-and-props](../skills/place-furniture-and-props/SKILL.md) |  |
-| what players see out the windows | [show-the-outdoors-through-windows](../skills/show-the-outdoors-through-windows/SKILL.md) |  |
-| snow falling outside the window | [show-the-outdoors-through-windows](../skills/show-the-outdoors-through-windows/SKILL.md) |  |
-| a thin arcade cabinet that looks deep inside | [show-the-outdoors-through-windows](../skills/show-the-outdoors-through-windows/SKILL.md) |  |
-| a depth shader for a fake tunnel behind a flat panel | [show-the-outdoors-through-windows](../skills/show-the-outdoors-through-windows/SKILL.md) |  |
-| make a creature that walks around | [build-characters](../skills/build-characters/SKILL.md) |  |
-| rig and animate a character | [build-characters](../skills/build-characters/SKILL.md) |  |
-| an inventory item that makes a sound when pressed | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |
-| particles when my inventory item hits something | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |
-| an item players keep in their inventory | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |
-| two inventory objects that find each other | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |
-| a snow globe that snows when shaken | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |
-| a hamster ball players walk inside | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |
-| a bubble with a slow floaty bounce | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |
-| my item turns white or faint at Safe | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |
-| the Avatars tab is missing in Builder | [check-custom-avatars](../skills/check-custom-avatars/SKILL.md) |  |
-| another player can't see my custom avatar | [check-custom-avatars](../skills/check-custom-avatars/SKILL.md) |  |
-| generate an image with Codex or Antigravity | [generate-images](../skills/generate-images/SKILL.md) |  |
-| make the card and header images for my world | [generate-images](../skills/generate-images/SKILL.md) |  |
-| a thumbnail picture for my world | [generate-images](../skills/generate-images/SKILL.md) |  |
-| a logo with a transparent background | [generate-images](../skills/generate-images/SKILL.md) |  |
-| generate a 3D model from a picture | [generate-models](../skills/generate-models/SKILL.md) |  |
-| make a model from a text prompt | [generate-models](../skills/generate-models/SKILL.md) |  |
-| add this asset pack I downloaded | [import-assets](../skills/import-assets/SKILL.md) |  |
-| where do bought models and textures go | [import-assets](../skills/import-assets/SKILL.md) |  |
-| model a detailed prop in Blender | [use-the-blender-pipeline](../skills/use-the-blender-pipeline/SKILL.md) |  |
-| the FBX comes into Unity at the wrong scale | [use-the-blender-pipeline](../skills/use-the-blender-pipeline/SKILL.md) |  |
-| an ambilight that follows the colours of the video | [light-a-wall-from-a-video](../skills/light-a-wall-from-a-video/SKILL.md) |  |
-| the glow behind the TV flickers with subtitles | [light-a-wall-from-a-video](../skills/light-a-wall-from-a-video/SKILL.md) |  |
-| the room is too dark after baking | [light-a-world](../skills/light-a-world/SKILL.md) |  |
-| light leaks through the walls | [light-a-world](../skills/light-a-world/SKILL.md) |  |
-| a TV that glows on the wall behind it | [light-a-world](../skills/light-a-world/SKILL.md) |  |
-| patchy shading after taking an object out of the bake | [light-a-world](../skills/light-a-world/SKILL.md) |  |
-| a shadow that doesn't match its object | [light-a-world](../skills/light-a-world/SKILL.md) |  |
-| shadows left where something used to stand | [light-a-world](../skills/light-a-world/SKILL.md) |  |
-| a shiny floor that reflects the room around it | [light-a-world](../skills/light-a-world/SKILL.md) |  |
-| switch between day and night | [switch-the-world-look](../skills/switch-the-world-look/SKILL.md) | `wireEnvironment` (`altspacevr-kit/features`) |
-| a season and weather changer other systems subscribe to | [switch-the-world-look](../skills/switch-the-world-look/SKILL.md) | `wireEnvironment` (`altspacevr-kit/features`) |
-| season or weather changed events with current state for late joiners | [switch-the-world-look](../skills/switch-the-world-look/SKILL.md) | `wireEnvironment` (`altspacevr-kit/features`) |
-| fireworks for a party | [switch-the-world-look](../skills/switch-the-world-look/SKILL.md) |  |
-| an equaliser that moves to the music | [make-sounds](../skills/make-sounds/SKILL.md) |  |
-| an audio visualiser with bars | [make-sounds](../skills/make-sounds/SKILL.md) |  |
-| add footstep and door sounds | [make-sounds](../skills/make-sounds/SKILL.md) |  |
-| the background music is too loud | [make-sounds](../skills/make-sounds/SKILL.md) |  |
-| set comfortable volumes for ambience and effects | [make-sounds](../skills/make-sounds/SKILL.md) |  |
-| a sound settings panel to turn sounds up or down | [make-sounds](../skills/make-sounds/SKILL.md) |  |
-| players hear different random sounds for the same event | [make-sounds](../skills/make-sounds/SKILL.md) |  |
-| a music player with a shuffled playlist and crossfades | [make-sounds](../skills/make-sounds/SKILL.md) | `musicPlayer` (`altspacevr-kit/features`) |
-| mute named sound groups for everyone | [make-sounds](../skills/make-sounds/SKILL.md) | `wireSoundGroups` (`altspacevr-kit/features`) |
-| sound cues with minimum gaps and cooldowns | [make-sounds](../skills/make-sounds/SKILL.md) | `cueScheduler` (`altspacevr-kit/features`) |
-| sound variation with a shuffle bag | [make-sounds](../skills/make-sounds/SKILL.md) | `shuffleBag` (`altspacevr-kit/math`) |
-| ambience placed around areas or objects | [make-sounds](../skills/make-sounds/SKILL.md) | `wireAmbience` (`altspacevr-kit/features`) |
-| place ambience emitters along a path | [make-sounds](../skills/make-sounds/SKILL.md) | `pointsAlongPath` (`altspacevr-kit/math`) |
-| it looks different on Quest and PC | [build-for-each-device](../skills/build-for-each-device/SKILL.md) |  |
-| the bundle is too big to upload | [build-for-each-device](../skills/build-for-each-device/SKILL.md) |  |
-| don't draw rooms the player can't see | [cull-what-cannot-be-seen](../skills/cull-what-cannot-be-seen/SKILL.md) |  |
-| set up occlusion culling | [cull-what-cannot-be-seen](../skills/cull-what-cannot-be-seen/SKILL.md) |  |
-| surfaces flicker where they overlap | [find-visual-glitches](../skills/find-visual-glitches/SKILL.md) |  |
-| I can see through the ground | [find-visual-glitches](../skills/find-visual-glitches/SKILL.md) |  |
-| the world stutters on Quest | [measure-performance](../skills/measure-performance/SKILL.md) |  |
-| what is making the frame rate drop | [measure-performance](../skills/measure-performance/SKILL.md) |  |
-| too many draw calls | [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md) |  |
-| too many batches | [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md) |  |
-| SetPass calls are high | [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md) |  |
-| textures are too big | [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md) |  |
-| sunlit colours look washed out and pale | [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md) |  |
-| a YouTube player everyone watches together | [add-fire-v-player](../skills/add-fire-v-player/SKILL.md) |  |
-| karaoke night with a playlist players vote on | [add-fire-v-player](../skills/add-fire-v-player/SKILL.md) |  |
-| my Visual Scripting button affects the wrong object | [author-creator-graphs](../skills/author-creator-graphs/SKILL.md) |  |
-| a port is missing from a graph node | [author-creator-graphs](../skills/author-creator-graphs/SKILL.md) |  |
-| a chess table | [build-a-board-game](../skills/build-a-board-game/SKILL.md) | `wireTables` (`altspacevr-kit/features`) |
-| a card game where the server deals hidden hands | [build-a-board-game](../skills/build-a-board-game/SKILL.md) | `serverDeals` (`altspacevr-kit/features`) |
-| arcade machines players claim and play | [build-a-board-game](../skills/build-a-board-game/SKILL.md) | `wireStations` (`altspacevr-kit/features`) |
-| a drop and merge arcade game | [build-a-board-game](../skills/build-a-board-game/SKILL.md) | `dropAndMergeGame` (`altspacevr-kit/features`) |
-| players click on an arcade machine's screen | [build-a-board-game](../skills/build-a-board-game/SKILL.md) | `wireScreenClicks` (`altspacevr-kit/features`) |
-| a match everyone watches that the score server replays | [build-a-board-game](../skills/build-a-board-game/SKILL.md) | `wireSessions` (`altspacevr-kit/net`) |
-| a blaster that shoots with hit effects | [build-game-props-and-effects](../skills/build-game-props-and-effects/SKILL.md) |  |
-| waves of enemies without the frame rate dropping | [build-game-props-and-effects](../skills/build-game-props-and-effects/SKILL.md) |  |
-| a photo booth | [capture-photos-and-recordings](../skills/capture-photos-and-recordings/SKILL.md) |  |
-| a wall that shows players' photos | [capture-photos-and-recordings](../skills/capture-photos-and-recordings/SKILL.md) |  |
-| a door that opens | [make-doors-and-lifts](../skills/make-doors-and-lifts/SKILL.md) |  |
-| an elevator between floors | [make-doors-and-lifts](../skills/make-doors-and-lifts/SKILL.md) |  |
-| a moving platform players stand on | [make-doors-and-lifts](../skills/make-doors-and-lifts/SKILL.md) |  |
-| other riders lag behind on a moving platform | [make-doors-and-lifts](../skills/make-doors-and-lifts/SKILL.md) |  |
-| a sky show everyone watches at the same moment | [make-doors-and-lifts](../skills/make-doors-and-lifts/SKILL.md) | `runShow` (`altspacevr-kit/features`) |
-| force a custom seat pose over the player's own preset pose | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) |  |
-| a wall that stops thrown objects but lets players walk through | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) |  |
-| things players can pick up and throw | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) |  |
-| seats players sit on | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) |  |
-| a mount rises every step | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) |  |
-| hidden mount Animators spam warnings | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) |  |
-| vehicles slide on low-grip surfaces | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) |  |
-| a horse players can ride | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireMounts` (`altspacevr-kit/features`) |
-| custom buttons to steer a cart | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `rebindControls` (`altspacevr-kit/features`) |
-| a rider stuck after jumping off a horse | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireMounts` (`altspacevr-kit/features`) |
-| players can't get out of a cart or its seat by jumping | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `rebindControls` (`altspacevr-kit/features`) |
-| steer a cart with a wheel | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireSteeringWheels` (`altspacevr-kit/features`) |
-| grab the wheel to drive | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireSteeringWheels` (`altspacevr-kit/features`) |
-| only the player who spawned a horse may ride it | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireMounts` (`altspacevr-kit/features`) |
-| grabbables assigned to one player with release and respawn | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | `wireAssignedGrabbable` (`altspacevr-kit/features`) |
-| fade to black when players teleport | [make-scene-transitions](../skills/make-scene-transitions/SKILL.md) | `travelVeil` (`altspacevr-kit/features`) |
-| a portal to another area | [make-scene-transitions](../skills/make-scene-transitions/SKILL.md) | `wireAreaTravel` (`altspacevr-kit/features`) |
-| a held object flies after me when I teleport | [make-scene-transitions](../skills/make-scene-transitions/SKILL.md) |  |
-| port my VRChat world | [port-udon-behaviour](../skills/port-udon-behaviour/SKILL.md) |  |
-| convert UdonSharp scripts | [port-udon-behaviour](../skills/port-udon-behaviour/SKILL.md) |  |
-| a snippet other creators drop into their own worlds by its slug | [build-a-snippet](../skills/build-a-snippet/SKILL.md) |  |
-| the buttons on my snippet's panel ignore the laser | [build-a-snippet](../skills/build-a-snippet/SKILL.md) |  |
-| publish my snippet's tag and README on altvr.app | [build-a-snippet](../skills/build-a-snippet/SKILL.md) |  |
-| players lose progress after a balance change | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) |  |
-| the leaderboard views show different numbers | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) |  |
-| show a menu only to the owner | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `wireVisibility` (`altspacevr-kit/features`) |
-| an admin-only menu | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `wireVisibility` (`altspacevr-kit/features`) |
-| my admin panel shows to everyone | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `wireVisibility` (`altspacevr-kit/features`) |
-| save progress | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `scoreServer` (`altspacevr-kit/features`) |
-| a VIP area only supporters can enter | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `wireAccess` (`altspacevr-kit/features`) |
-| only paying members can use this | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `wireAccess` (`altspacevr-kit/features`) |
-| a leaderboard players can't cheat | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `scoreServer` (`altspacevr-kit/features`) |
-| coins players stake and win | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `creditLedger` (`altspacevr-kit/features`) |
-| give players XP | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `wireXpRewards` (`altspacevr-kit/features`) |
-| players can overwrite keys only the host should write | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `guardOwned` (`altspacevr-kit/net`) |
-| a player presses a button and the host decides | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `wireRequests` (`altspacevr-kit/net`) |
-| who runs the game when the host leaves | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `wireRoom` (`altspacevr-kit/net`) |
-| cancellable multiplayer session readiness | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `waitForLocalSession` (`altspacevr-kit/sdk`) |
-| reject stale session records | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | `sessionPresent` (`altspacevr-kit/sdk`) |
-| the page can't change an object attached to a player | [write-the-page-script](../skills/write-the-page-script/SKILL.md) |  |
-| a nameplate that resizes to its text | [write-the-page-script](../skills/write-the-page-script/SKILL.md) |  |
-| a timed event everyone sees | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `runSharedEvent` (`altspacevr-kit/features`) |
-| a countdown that starts at the same time for everyone | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `timesSharedEvent` (`altspacevr-kit/net`) |
-| show huge numbers like 12.5M or a billion | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `formatBigNumber` (`altspacevr-kit/math`) |
-| say hello when someone joins | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `watchJoins` (`altspacevr-kit/features`) |
-| a menu with buttons | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `menu` (`altspacevr-kit/ui`) |
-| a button that does something when pressed | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `button` (`altspacevr-kit/ui`) |
-| a settings panel with a slider | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `slider` (`altspacevr-kit/ui`) |
-| an on and off switch in a panel | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `toggle` (`altspacevr-kit/ui`) |
-| a panel that floats beside the player | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `floatingPanel` (`altspacevr-kit/ui`) |
-| a menu that turns to face players around a spot | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `spotMenu` (`altspacevr-kit/ui`) |
-| buttons in the radial menu | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `radialMenu` (`altspacevr-kit/ui`) |
-| a scoreboard that shows live numbers | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `readout` (`altspacevr-kit/ui`) |
-| a heading on a card that counts something | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `title` (`altspacevr-kit/ui`) |
-| a card of choices that opens and closes | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `card` (`altspacevr-kit/ui`) |
-| a shop with items to buy | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `offerCard` (`altspacevr-kit/ui`) |
-| show what the player is holding | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `heldItemPanel` (`altspacevr-kit/ui`) |
-| an info board with text that fits | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `board` (`altspacevr-kit/ui`) |
-| long player names overflow the board | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `fitBoard` (`altspacevr-kit/ui`) |
-| the words run into the board's painted frame | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `boardCanvas` (`altspacevr-kit/ui`) |
-| a web page board with rows of cards | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `pageCardRow` (`altspacevr-kit/ui`) |
-| menus in my world's own colours | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `themeWith` (`altspacevr-kit/ui`) |
-| text in the player's language | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `pageWords` (`altspacevr-kit/ui`) |
-| the game resets when the room was empty | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `wireAliveStamp` (`altspacevr-kit/net`) |
-| players on different versions of the page in one room | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `wireBuilds` (`altspacevr-kit/net`) |
-| pack shared state into a small record | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `packRecord` (`altspacevr-kit/net`) |
-| late joiners see the game as it is now | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `wireSnapshots` (`altspacevr-kit/net`) |
-| summon a panel in front that follows you and can be pinned | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `wireFollowingPanel` (`altspacevr-kit/features`) |
-| accessible page sliders | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `pageSlider` (`altspacevr-kit/ui`) |
-| playback transport controls with play pause next previous | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `pageTransport` (`altspacevr-kit/ui`) |
-| buffer trigger-zone reports until the page listens | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | `zoneReports` (`altspacevr-kit/sdk`) |
-| a landing page when someone opens the world link in a browser | [make-a-landing-page](../skills/make-a-landing-page/SKILL.md) |  |
-| a link preview card for the world on Discord | [make-a-landing-page](../skills/make-a-landing-page/SKILL.md) |  |
-| players fall forever | [publish-a-world](../skills/publish-a-world/SKILL.md) |  |
-| the world loads empty | [publish-a-world](../skills/publish-a-world/SKILL.md) |  |
-| the scene doesn't load | [publish-a-world](../skills/publish-a-world/SKILL.md) |  |
-| is the world ready to upload | [publish-a-world](../skills/publish-a-world/SKILL.md) |  |
-| wrap it up so I can upload | [publish-a-world](../skills/publish-a-world/SKILL.md) |  |
-| a board showing what's new in this version | [publish-a-world](../skills/publish-a-world/SKILL.md) | `versionBoard` (`altspacevr-kit/features`) |
-| tell players in the room a new version is up | [publish-a-world](../skills/publish-a-world/SKILL.md) | `watchForUpdates` (`altspacevr-kit/net`) |
-| release status display with update notices | [publish-a-world](../skills/publish-a-world/SKILL.md) | `releaseStatusDisplay` (`altspacevr-kit/features`) |
-| try it in the editor's Play mode | [test-in-play-mode](../skills/test-in-play-mode/SKILL.md) |  |
-| check this scene against the kit's rules | [test-in-play-mode](../skills/test-in-play-mode/SKILL.md) |  |
-| a one-click Play-mode playground to tune movement feel | [test-in-play-mode](../skills/test-in-play-mode/SKILL.md) |  |
-| test it on my Quest | [test-in-the-app](../skills/test-in-the-app/SKILL.md) |  |
-| the agent should click around in the real app | [test-in-the-app](../skills/test-in-the-app/SKILL.md) |  |
-| where is the app's log | [test-in-the-app](../skills/test-in-the-app/SKILL.md) |  |
-| players see different things | [test-multiplayer-locally](../skills/test-multiplayer-locally/SKILL.md) |  |
-| test with several players on one computer | [test-multiplayer-locally](../skills/test-multiplayer-locally/SKILL.md) |  |
+| Asked for | Skill | The app's own | Kit feature |
+| --- | --- | --- | --- |
+| the Unity MCP call timed out | [drive-unity-with-mcp](../skills/drive-unity-with-mcp/SKILL.md) |  |  |
+| the editor freezes when the agent runs a command | [drive-unity-with-mcp](../skills/drive-unity-with-mcp/SKILL.md) |  |  |
+| an editor check changes model imports | [drive-unity-with-mcp](../skills/drive-unity-with-mcp/SKILL.md) |  |  |
+| GetComponent returns null but AddComponent never runs | [drive-unity-with-mcp](../skills/drive-unity-with-mcp/SKILL.md) |  |  |
+| I'm new to Unity, where do I start | [onboard-a-new-creator](../skills/onboard-a-new-creator/SKILL.md) |  |  |
+| set up this computer to build worlds | [onboard-a-new-creator](../skills/onboard-a-new-creator/SKILL.md) |  |  |
+| hook up ElevenLabs or Tripo for the agent | [set-up-creation-services](../skills/set-up-creation-services/SKILL.md) |  |  |
+| the agent can't reach Blender | [set-up-creation-services](../skills/set-up-creation-services/SKILL.md) |  |  |
+| a page file 404s once the world is published | [start-a-world](../skills/start-a-world/SKILL.md) |  |  |
+| make a new empty world project | [start-a-world](../skills/start-a-world/SKILL.md) |  |  |
+| what are the platform's hard limits | [start-a-world](../skills/start-a-world/SKILL.md) |  |  |
+| is there a newer SDK | [stay-current-with-the-sdk](../skills/stay-current-with-the-sdk/SKILL.md) |  |  |
+| the SDK changelog came out, bump it | [stay-current-with-the-sdk](../skills/stay-current-with-the-sdk/SKILL.md) |  |  |
+| an outdoor landscape with hills and mesas | [build-a-landscape](../skills/build-a-landscape/SKILL.md) |  |  |
+| a realistic landscape with trees and rocks | [build-a-landscape](../skills/build-a-landscape/SKILL.md) |  |  |
+| the horizon looks cut off | [build-a-landscape](../skills/build-a-landscape/SKILL.md) |  |  |
+| my world is several kilometres across | [build-a-large-world](../skills/build-a-large-world/SKILL.md) |  |  |
+| drop in a ready-made jukebox without writing script | [build-a-large-world](../skills/build-a-large-world/SKILL.md) |  |  |
+| change how high players jump and how fast they walk | [configure-world-settings](../skills/configure-world-settings/SKILL.md) |  |  |
+| stop players cheating by changing values | [configure-world-settings](../skills/configure-world-settings/SKILL.md) |  |  |
+| players slide on ice | [configure-world-settings](../skills/configure-world-settings/SKILL.md) |  |  |
+| make players tiny or giant | [configure-world-settings](../skills/configure-world-settings/SKILL.md) |  |  |
+| players feel sick on the ramps | [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md) |  |  |
+| make it work for seated and one-handed players | [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md) |  |  |
+| let players choose snap or smooth turning | [design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md) | each player picks snap or smooth turning in the app's own Controls settings | `comfortSettings` (`altspacevr-kit/features`) |
+| build the rooms and walls from code | [generate-geometry](../skills/generate-geometry/SKILL.md) |  |  |
+| players trip on the stairs | [generate-geometry](../skills/generate-geometry/SKILL.md) |  |  |
+| players bump their heads on the spiral stairs | [generate-geometry](../skills/generate-geometry/SKILL.md) |  |  |
+| blade-shaped scratches across a generated mesh | [generate-geometry](../skills/generate-geometry/SKILL.md) |  |  |
+| my generator overwrote my change | [generate-geometry](../skills/generate-geometry/SKILL.md) |  |  |
+| the generator undid my edit | [generate-geometry](../skills/generate-geometry/SKILL.md) |  |  |
+| stop the generator replacing hand edits | [generate-geometry](../skills/generate-geometry/SKILL.md) |  |  |
+| players fall off the map | [keep-players-in-bounds](../skills/keep-players-in-bounds/SKILL.md) |  |  |
+| stop people walking out of the play area | [keep-players-in-bounds](../skills/keep-players-in-bounds/SKILL.md) |  |  |
+| furnish this room | [place-furniture-and-props](../skills/place-furniture-and-props/SKILL.md) |  |  |
+| the chair is the wrong size | [place-furniture-and-props](../skills/place-furniture-and-props/SKILL.md) |  |  |
+| what players see out the windows | [show-the-outdoors-through-windows](../skills/show-the-outdoors-through-windows/SKILL.md) |  |  |
+| snow falling outside the window | [show-the-outdoors-through-windows](../skills/show-the-outdoors-through-windows/SKILL.md) |  |  |
+| a thin arcade cabinet that looks deep inside | [show-the-outdoors-through-windows](../skills/show-the-outdoors-through-windows/SKILL.md) |  |  |
+| a depth shader for a fake tunnel behind a flat panel | [show-the-outdoors-through-windows](../skills/show-the-outdoors-through-windows/SKILL.md) |  |  |
+| make a creature that walks around | [build-characters](../skills/build-characters/SKILL.md) |  |  |
+| rig and animate a character | [build-characters](../skills/build-characters/SKILL.md) |  |  |
+| an inventory item that makes a sound when pressed | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |  |
+| particles when my inventory item hits something | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |  |
+| an item players keep in their inventory | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |  |
+| two inventory objects that find each other | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |  |
+| a snow globe that snows when shaken | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |  |
+| a hamster ball players walk inside | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |  |
+| a bubble with a slow floaty bounce | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |  |
+| my item turns white or faint at Safe | [build-inventory-objects](../skills/build-inventory-objects/SKILL.md) |  |  |
+| the Avatars tab is missing in Builder | [check-custom-avatars](../skills/check-custom-avatars/SKILL.md) |  |  |
+| another player can't see my custom avatar | [check-custom-avatars](../skills/check-custom-avatars/SKILL.md) |  |  |
+| generate an image with Codex or Antigravity | [generate-images](../skills/generate-images/SKILL.md) |  |  |
+| make the card and header images for my world | [generate-images](../skills/generate-images/SKILL.md) |  |  |
+| a thumbnail picture for my world | [generate-images](../skills/generate-images/SKILL.md) |  |  |
+| a logo with a transparent background | [generate-images](../skills/generate-images/SKILL.md) |  |  |
+| generate a 3D model from a picture | [generate-models](../skills/generate-models/SKILL.md) |  |  |
+| make a model from a text prompt | [generate-models](../skills/generate-models/SKILL.md) |  |  |
+| add this asset pack I downloaded | [import-assets](../skills/import-assets/SKILL.md) |  |  |
+| where do bought models and textures go | [import-assets](../skills/import-assets/SKILL.md) |  |  |
+| model a detailed prop in Blender | [use-the-blender-pipeline](../skills/use-the-blender-pipeline/SKILL.md) |  |  |
+| the FBX comes into Unity at the wrong scale | [use-the-blender-pipeline](../skills/use-the-blender-pipeline/SKILL.md) |  |  |
+| an ambilight that follows the colours of the video | [light-a-wall-from-a-video](../skills/light-a-wall-from-a-video/SKILL.md) |  |  |
+| the glow behind the TV flickers with subtitles | [light-a-wall-from-a-video](../skills/light-a-wall-from-a-video/SKILL.md) |  |  |
+| the room is too dark after baking | [light-a-world](../skills/light-a-world/SKILL.md) |  |  |
+| light leaks through the walls | [light-a-world](../skills/light-a-world/SKILL.md) |  |  |
+| a TV that glows on the wall behind it | [light-a-world](../skills/light-a-world/SKILL.md) |  |  |
+| patchy shading after taking an object out of the bake | [light-a-world](../skills/light-a-world/SKILL.md) |  |  |
+| a shadow that doesn't match its object | [light-a-world](../skills/light-a-world/SKILL.md) |  |  |
+| shadows left where something used to stand | [light-a-world](../skills/light-a-world/SKILL.md) |  |  |
+| a shiny floor that reflects the room around it | [light-a-world](../skills/light-a-world/SKILL.md) |  |  |
+| switch between day and night | [switch-the-world-look](../skills/switch-the-world-look/SKILL.md) | graphs change lights, materials and particles, and a space state value says which look is on | `wireEnvironment` (`altspacevr-kit/features`) |
+| a season and weather changer other systems subscribe to | [switch-the-world-look](../skills/switch-the-world-look/SKILL.md) | graphs change lights, materials and particles, and a space state value says which look is on | `wireEnvironment` (`altspacevr-kit/features`) |
+| season or weather changed events with current state for late joiners | [switch-the-world-look](../skills/switch-the-world-look/SKILL.md) | graphs change lights, materials and particles, and a space state value says which look is on | `wireEnvironment` (`altspacevr-kit/features`) |
+| fireworks for a party | [switch-the-world-look](../skills/switch-the-world-look/SKILL.md) |  |  |
+| an equaliser that moves to the music | [make-sounds](../skills/make-sounds/SKILL.md) |  |  |
+| an audio visualiser with bars | [make-sounds](../skills/make-sounds/SKILL.md) |  |  |
+| add footstep and door sounds | [make-sounds](../skills/make-sounds/SKILL.md) |  |  |
+| the background music is too loud | [make-sounds](../skills/make-sounds/SKILL.md) |  |  |
+| set comfortable volumes for ambience and effects | [make-sounds](../skills/make-sounds/SKILL.md) |  |  |
+| a sound settings panel to turn sounds up or down | [make-sounds](../skills/make-sounds/SKILL.md) |  |  |
+| players hear different random sounds for the same event | [make-sounds](../skills/make-sounds/SKILL.md) |  |  |
+| a music player with a shuffled playlist and crossfades | [make-sounds](../skills/make-sounds/SKILL.md) | a jukebox snippet drops in ready-made, and Audio Stream plays an address, a station or a hosted playlist | `musicPlayer` (`altspacevr-kit/features`) |
+| mute named sound groups for everyone | [make-sounds](../skills/make-sounds/SKILL.md) | protected space state keeps settings only the owner and moderators change | `wireSoundGroups` (`altspacevr-kit/features`) |
+| sound cues with minimum gaps and cooldowns | [make-sounds](../skills/make-sounds/SKILL.md) |  | `cueScheduler` (`altspacevr-kit/features`) |
+| sound variation with a shuffle bag | [make-sounds](../skills/make-sounds/SKILL.md) |  | `shuffleBag` (`altspacevr-kit/math`) |
+| ambience placed around areas or objects | [make-sounds](../skills/make-sounds/SKILL.md) | looping spatial Audio Sources fade with distance by themselves | `wireAmbience` (`altspacevr-kit/features`) |
+| place ambience emitters along a path | [make-sounds](../skills/make-sounds/SKILL.md) |  | `pointsAlongPath` (`altspacevr-kit/math`) |
+| it looks different on Quest and PC | [build-for-each-device](../skills/build-for-each-device/SKILL.md) |  |  |
+| the bundle is too big to upload | [build-for-each-device](../skills/build-for-each-device/SKILL.md) |  |  |
+| don't draw rooms the player can't see | [cull-what-cannot-be-seen](../skills/cull-what-cannot-be-seen/SKILL.md) |  |  |
+| set up occlusion culling | [cull-what-cannot-be-seen](../skills/cull-what-cannot-be-seen/SKILL.md) |  |  |
+| surfaces flicker where they overlap | [find-visual-glitches](../skills/find-visual-glitches/SKILL.md) |  |  |
+| I can see through the ground | [find-visual-glitches](../skills/find-visual-glitches/SKILL.md) |  |  |
+| the world stutters on Quest | [measure-performance](../skills/measure-performance/SKILL.md) |  |  |
+| what is making the frame rate drop | [measure-performance](../skills/measure-performance/SKILL.md) |  |  |
+| too many draw calls | [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md) |  |  |
+| too many batches | [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md) |  |  |
+| SetPass calls are high | [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md) |  |  |
+| textures are too big | [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md) |  |  |
+| sunlit colours look washed out and pale | [optimize-meshes-and-materials](../skills/optimize-meshes-and-materials/SKILL.md) |  |  |
+| a YouTube player everyone watches together | [add-fire-v-player](../skills/add-fire-v-player/SKILL.md) |  |  |
+| karaoke night with a playlist players vote on | [add-fire-v-player](../skills/add-fire-v-player/SKILL.md) |  |  |
+| my Visual Scripting button affects the wrong object | [author-creator-graphs](../skills/author-creator-graphs/SKILL.md) |  |  |
+| a port is missing from a graph node | [author-creator-graphs](../skills/author-creator-graphs/SKILL.md) |  |  |
+| a chess table | [build-a-board-game](../skills/build-a-board-game/SKILL.md) | Seat sits players down, and a world set up on altvr.app as a matchmade game gets a roster and a host per match | `wireTables` (`altspacevr-kit/features`) |
+| a card game where the server deals hidden hands | [build-a-board-game](../skills/build-a-board-game/SKILL.md) |  | `serverDeals` (`altspacevr-kit/features`) |
+| arcade machines players claim and play | [build-a-board-game](../skills/build-a-board-game/SKILL.md) |  | `wireStations` (`altspacevr-kit/features`) |
+| a drop and merge arcade game | [build-a-board-game](../skills/build-a-board-game/SKILL.md) |  | `dropAndMergeGame` (`altspacevr-kit/features`) |
+| players click on an arcade machine's screen | [build-a-board-game](../skills/build-a-board-game/SKILL.md) | BS Browser and UI Panel take a player's clicks themselves | `wireScreenClicks` (`altspacevr-kit/features`) |
+| a match everyone watches that the score server replays | [build-a-board-game](../skills/build-a-board-game/SKILL.md) |  | `wireSessions` (`altspacevr-kit/net`) |
+| a blaster that shoots with hit effects | [build-game-props-and-effects](../skills/build-game-props-and-effects/SKILL.md) |  |  |
+| waves of enemies without the frame rate dropping | [build-game-props-and-effects](../skills/build-game-props-and-effects/SKILL.md) |  |  |
+| a photo booth | [capture-photos-and-recordings](../skills/capture-photos-and-recordings/SKILL.md) |  |  |
+| a wall that shows players' photos | [capture-photos-and-recordings](../skills/capture-photos-and-recordings/SKILL.md) |  |  |
+| a door that opens | [make-doors-and-lifts](../skills/make-doors-and-lifts/SKILL.md) |  |  |
+| an elevator between floors | [make-doors-and-lifts](../skills/make-doors-and-lifts/SKILL.md) |  |  |
+| a moving platform players stand on | [make-doors-and-lifts](../skills/make-doors-and-lifts/SKILL.md) |  |  |
+| other riders lag behind on a moving platform | [make-doors-and-lifts](../skills/make-doors-and-lifts/SKILL.md) |  |  |
+| a sky show everyone watches at the same moment | [make-doors-and-lifts](../skills/make-doors-and-lifts/SKILL.md) | Sync Loop and Spline Clock Rider keep anything that repeats in step | `runShow` (`altspacevr-kit/features`) |
+| force a custom seat pose over the player's own preset pose | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) |  |  |
+| a wall that stops thrown objects but lets players walk through | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) |  |  |
+| things players can pick up and throw | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) |  |  |
+| seats players sit on | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) |  |  |
+| a mount rises every step | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) |  |  |
+| hidden mount Animators spam warnings | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) |  |  |
+| vehicles slide on low-grip surfaces | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) |  |  |
+| a horse players can ride | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | a Seat on a synced object gives the vehicle to whoever sits first | `wireMounts` (`altspacevr-kit/features`) |
+| custom buttons to steer a cart | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | key events, controller blocking and Held Events | `rebindControls` (`altspacevr-kit/features`) |
+| a rider stuck after jumping off a horse | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | a Seat on a synced object gives the vehicle to whoever sits first | `wireMounts` (`altspacevr-kit/features`) |
+| players can't get out of a cart or its seat by jumping | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | key events, controller blocking and Held Events | `rebindControls` (`altspacevr-kit/features`) |
+| steer a cart with a wheel | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | Hinge Joint and grab handles make a wheel players turn | `wireSteeringWheels` (`altspacevr-kit/features`) |
+| grab the wheel to drive | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | Hinge Joint and grab handles make a wheel players turn | `wireSteeringWheels` (`altspacevr-kit/features`) |
+| only the player who spawned a horse may ride it | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | a Seat on a synced object gives the vehicle to whoever sits first | `wireMounts` (`altspacevr-kit/features`) |
+| grabbables assigned to one player with release and respawn | [make-grabbables-and-seats](../skills/make-grabbables-and-seats/SKILL.md) | a synced object decides who holds it and puts back what falls out of the world | `wireAssignedGrabbable` (`altspacevr-kit/features`) |
+| fade to black when players teleport | [make-scene-transitions](../skills/make-scene-transitions/SKILL.md) | Portal Pair is walked through with no jump to hide | `travelVeil` (`altspacevr-kit/features`) |
+| a portal to another area | [make-scene-transitions](../skills/make-scene-transitions/SKILL.md) | Teleporter and Portal Pair move each player who walks in | `wireAreaTravel` (`altspacevr-kit/features`) |
+| a held object flies after me when I teleport | [make-scene-transitions](../skills/make-scene-transitions/SKILL.md) |  |  |
+| port my VRChat world | [port-udon-behaviour](../skills/port-udon-behaviour/SKILL.md) |  |  |
+| convert UdonSharp scripts | [port-udon-behaviour](../skills/port-udon-behaviour/SKILL.md) |  |  |
+| a snippet other creators drop into their own worlds by its slug | [build-a-snippet](../skills/build-a-snippet/SKILL.md) |  |  |
+| the buttons on my snippet's panel ignore the laser | [build-a-snippet](../skills/build-a-snippet/SKILL.md) |  |  |
+| publish my snippet's tag and README on altvr.app | [build-a-snippet](../skills/build-a-snippet/SKILL.md) |  |  |
+| players lose progress after a balance change | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) |  |  |
+| the leaderboard views show different numbers | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) |  |  |
+| show a menu only to the owner | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | GetRoomInfo's world.isOwner says who owns the world, and isSpaceAdmin who is an admin of this room | `wireVisibility` (`altspacevr-kit/features`) |
+| an admin-only menu | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | GetRoomInfo's world.isOwner says who owns the world, and isSpaceAdmin who is an admin of this room | `wireVisibility` (`altspacevr-kit/features`) |
+| my admin panel shows to everyone | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | GetRoomInfo's world.isOwner says who owns the world, and isSpaceAdmin who is an admin of this room | `wireVisibility` (`altspacevr-kit/features`) |
+| save progress | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | a leaderboard snippet drops in ready-made, and world files keep what the owner saves for everyone | `scoreServer` (`altspacevr-kit/features`) |
+| a VIP area only supporters can enter | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | Verify Group checks membership of a SideQuest group | `wireAccess` (`altspacevr-kit/features`) |
+| only paying members can use this | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | Verify Group checks membership of a SideQuest group | `wireAccess` (`altspacevr-kit/features`) |
+| a leaderboard players can't cheat | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | a leaderboard snippet drops in ready-made, and world files keep what the owner saves for everyone | `scoreServer` (`altspacevr-kit/features`) |
+| coins players stake and win | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) |  | `creditLedger` (`altspacevr-kit/features`) |
+| give players XP | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | Grant XP pays a key and tells what a player can still earn | `wireXpRewards` (`altspacevr-kit/features`) |
+| players can overwrite keys only the host should write | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | protected space state takes writes from the owner and moderators only | `guardOwned` (`altspacevr-kit/net`) |
+| a player presses a button and the host decides | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | one-shots carry a message and name its sender | `wireRequests` (`altspacevr-kit/net`) |
+| who runs the game when the host leaves | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | a synced object always has one owner, and Matches name a host | `wireRoom` (`altspacevr-kit/net`) |
+| cancellable multiplayer session readiness | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | user-joined tells when the player has joined | `waitForLocalSession` (`altspacevr-kit/sdk`) |
+| reject stale session records | [share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md) | scene.users lists who is in the room | `sessionPresent` (`altspacevr-kit/sdk`) |
+| the page can't change an object attached to a player | [write-the-page-script](../skills/write-the-page-script/SKILL.md) |  |  |
+| a nameplate that resizes to its text | [write-the-page-script](../skills/write-the-page-script/SKILL.md) |  |  |
+| a timed event everyone sees | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | Sync Loop fires at the same moment for everyone, over and over | `runSharedEvent` (`altspacevr-kit/features`) |
+| a countdown that starts at the same time for everyone | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | Sync Loop fires at the same moment for everyone, over and over | `timesSharedEvent` (`altspacevr-kit/net`) |
+| show huge numbers like 12.5M or a billion | [write-the-page-script](../skills/write-the-page-script/SKILL.md) |  | `formatBigNumber` (`altspacevr-kit/math`) |
+| say hello when someone joins | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | user-joined and ShowToast | `watchJoins` (`altspacevr-kit/features`) |
+| a menu with buttons | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | UI Kit controls on a UI Panel | `menu` (`altspacevr-kit/ui`) |
+| a button that does something when pressed | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | UI Kit's KitButton | `button` (`altspacevr-kit/ui`) |
+| a settings panel with a slider | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | UI Kit's KitSlider | `slider` (`altspacevr-kit/ui`) |
+| an on and off switch in a panel | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | UI Kit's KitToggle | `toggle` (`altspacevr-kit/ui`) |
+| a panel that floats beside the player | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | UI Panel on an object the page makes | `floatingPanel` (`altspacevr-kit/ui`) |
+| a menu that turns to face players around a spot | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | Billboard turns a UI Panel to each player | `spotMenu` (`altspacevr-kit/ui`) |
+| buttons in the radial menu | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | World Option puts a button on the radial menu | `radialMenu` (`altspacevr-kit/ui`) |
+| a scoreboard that shows live numbers | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | UI Kit's KitText | `readout` (`altspacevr-kit/ui`) |
+| a heading on a card that counts something | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | UI Kit's KitText and KitSectionHeader | `title` (`altspacevr-kit/ui`) |
+| a card of choices that opens and closes | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | UI Kit's KitSurface and KitCard | `card` (`altspacevr-kit/ui`) |
+| a shop with items to buy | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | UI Kit's KitCard | `offerCard` (`altspacevr-kit/ui`) |
+| show what the player is holding | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | UI Kit's KitCard and KitText | `heldItemPanel` (`altspacevr-kit/ui`) |
+| an info board with text that fits | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | UI Kit's KitText and KitSurface on a UI Panel | `board` (`altspacevr-kit/ui`) |
+| long player names overflow the board | [write-the-page-script](../skills/write-the-page-script/SKILL.md) |  | `fitBoard` (`altspacevr-kit/ui`) |
+| the words run into the board's painted frame | [write-the-page-script](../skills/write-the-page-script/SKILL.md) |  | `boardCanvas` (`altspacevr-kit/ui`) |
+| a web page board with rows of cards | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | UI Kit's KitCard in a grid on a UI Panel, without enlarging the page picture the app copies every frame | `pageCardRow` (`altspacevr-kit/ui`) |
+| menus in my world's own colours | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | UI Kit's tokens and theming | `themeWith` (`altspacevr-kit/ui`) |
+| text in the player's language | [write-the-page-script](../skills/write-the-page-script/SKILL.md) |  | `pageWords` (`altspacevr-kit/ui`) |
+| the game resets when the room was empty | [write-the-page-script](../skills/write-the-page-script/SKILL.md) |  | `wireAliveStamp` (`altspacevr-kit/net`) |
+| players on different versions of the page in one room | [write-the-page-script](../skills/write-the-page-script/SKILL.md) |  | `wireBuilds` (`altspacevr-kit/net`) |
+| pack shared state into a small record | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | space state takes objects and nested paths | `packRecord` (`altspacevr-kit/net`) |
+| late joiners see the game as it is now | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | space state reaches late joiners by itself | `wireSnapshots` (`altspacevr-kit/net`) |
+| summon a panel in front that follows you and can be pinned | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | Attached Object holds a panel to the player | `wireFollowingPanel` (`altspacevr-kit/features`) |
+| accessible page sliders | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | UI Kit's KitSlider on a UI Panel | `pageSlider` (`altspacevr-kit/ui`) |
+| playback transport controls with play pause next previous | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | UI Kit's KitIconButton on a UI Panel | `pageTransport` (`altspacevr-kit/ui`) |
+| buffer trigger-zone reports until the page listens | [write-the-page-script](../skills/write-the-page-script/SKILL.md) | Collider Events report who enters and leaves | `zoneReports` (`altspacevr-kit/sdk`) |
+| a landing page when someone opens the world link in a browser | [make-a-landing-page](../skills/make-a-landing-page/SKILL.md) |  |  |
+| a link preview card for the world on Discord | [make-a-landing-page](../skills/make-a-landing-page/SKILL.md) |  |  |
+| players fall forever | [publish-a-world](../skills/publish-a-world/SKILL.md) |  |  |
+| the world loads empty | [publish-a-world](../skills/publish-a-world/SKILL.md) |  |  |
+| the scene doesn't load | [publish-a-world](../skills/publish-a-world/SKILL.md) |  |  |
+| is the world ready to upload | [publish-a-world](../skills/publish-a-world/SKILL.md) |  |  |
+| wrap it up so I can upload | [publish-a-world](../skills/publish-a-world/SKILL.md) |  |  |
+| a board showing what's new in this version | [publish-a-world](../skills/publish-a-world/SKILL.md) |  | `versionBoard` (`altspacevr-kit/features`) |
+| tell players in the room a new version is up | [publish-a-world](../skills/publish-a-world/SKILL.md) |  | `watchForUpdates` (`altspacevr-kit/net`) |
+| release status display with update notices | [publish-a-world](../skills/publish-a-world/SKILL.md) |  | `releaseStatusDisplay` (`altspacevr-kit/features`) |
+| try it in the editor's Play mode | [test-in-play-mode](../skills/test-in-play-mode/SKILL.md) |  |  |
+| check this scene against the kit's rules | [test-in-play-mode](../skills/test-in-play-mode/SKILL.md) |  |  |
+| a one-click Play-mode playground to tune movement feel | [test-in-play-mode](../skills/test-in-play-mode/SKILL.md) |  |  |
+| test it on my Quest | [test-in-the-app](../skills/test-in-the-app/SKILL.md) |  |  |
+| the agent should click around in the real app | [test-in-the-app](../skills/test-in-the-app/SKILL.md) |  |  |
+| where is the app's log | [test-in-the-app](../skills/test-in-the-app/SKILL.md) |  |  |
+| players see different things | [test-multiplayer-locally](../skills/test-multiplayer-locally/SKILL.md) |  |  |
+| test with several players on one computer | [test-multiplayer-locally](../skills/test-multiplayer-locally/SKILL.md) |  |  |

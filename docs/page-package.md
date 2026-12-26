@@ -70,8 +70,12 @@ import { keyPart } from "altspacevr-kit/sdk";
 await store.write(`game.progress.${keyPart(uid)}`, { uid, progress }, "Progress");
 ```
 
-Every panel and radial button comes from `altspacevr-kit/ui`, and the style rule `constructsUi` fails a world's test on a
-`new BS.UI...` or `new BS.WorldOption` of its own, so each world looks alike and a fix to one control reaches them all.
+A world's menus and boards are the SDK's own [UI Panel](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/ui-system.md)
+and [UI Kit](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/ui-kit.md), used directly.
+`altspacevr-kit/ui` draws with those same controls and adds what they leave to the world: words fitted to a painted face,
+values kept on the device, menus that circle a spot, radial slots that never clash. Use it for those, beside controls of
+the world's own. A world that wants every panel to come from `altspacevr-kit/ui`, so one theme covers them all, can add
+the optional style rule `constructsUi` to its test: it names each `new BS.UI...` and `new BS.WorldOption` outside it.
 Each primitive takes a `Theme` (colours, the type step per role, card padding and radii, spacing, sizes, fades):
 `DEFAULT_THEME`, or `themeWith({ colours: { ink: "rgb(20, 40, 60)" } })` for a world that asks for its own look, and
 `styles` on a single call for one control. Panels take no CSS transitions, so a card, a button or a row fades by a
@@ -1124,7 +1128,7 @@ The same command wires the kit's skill hooks into the world's `.claude/settings.
 `.codex/hooks.json` (Codex), merged with the world's own hooks and settings. At the start of a session they add the
 kit's status line, its core rule and, at most once a day, news of a newer kit release. With each request they add a
 skill check: the skills that may match, each for the agent to answer yes or no and open before acting, and, where a kit
-feature fits, the core rule to explain and use it by default. The status line also counts new console warning/error
+feature fits, what the app has for it and what the kit's adds. The status line also counts new console warning/error
 groups from Editor.log with the Unity audit's shared rules. The guard hooks read what the kit's Unity tools write to
 `Library/AltspaceVRKit/guard-status.json`: before a shell or MCP call they refuse a bake with a baker other than the
 world's, and a build while the lighting guards report a fault or the scene was saved after its last
@@ -1173,12 +1177,12 @@ The world's checks build on the kit's:
 - `biome.jsonc`: `"extends": ["altspacevr-kit/checks/biome-base.jsonc"]`, then the world's own `files` and one `overrides`
   entry per area with `noRestrictedImports`.
 - The style test imports `altspacevr-kit/checks/style-rules` (`stackedComments`, `jsDocBlocks`, `moduleScopeMutables`,
-  `singleLetterNames`, `constructsUi`, each taking the root and the files to read) and adds the world's own rules.
+  `singleLetterNames`, each taking the root and the files to read) and adds the world's own rules.
   It may also log the optional reports, which never fail it: `deviceClockReport` (Shared events, above) and
   `kitFeatureReport`, one block naming each line of page code that hand-rolls a kit feature (an owner check beside
   `SetActive` instead of `wireVisibility`, a one-shot request loop that writes shared state instead of `wireRequests`),
   as a suggestion ("the kit has `wireVisibility` for this; see skill share-state-and-sessions") that the agent passes
-  under WORLD.md's core rule: explain and use it unless the creator explicitly asks otherwise; `kit-feature-exception: <why>` records an intentional exception.
+  under WORLD.md's core rule, for the creator to choose; `kit-feature-exception: <why>` records an intentional exception.
   `reimplementsKitFeature` is the rule under it. `npm run check` runs the test, so both show before every upload.
 - `node node_modules/altspacevr-kit/checks/check-boot.mjs src --entry src/main.ts --bundle <built script>` loads every module
   without `BS` under Node's type stripper, then evaluates the bundle against a stub window.

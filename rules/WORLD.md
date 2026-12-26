@@ -15,21 +15,24 @@ kit's status line at the start of your first reply (the hooks give it; without t
 ## Skills
 
 Skills sit in `.agents/skills/<name>/SKILL.md` (a copy in `.claude/skills/`), synced from the pinned kit; the world's
-own sit beside them. <!-- core-rule -->Before any task, open every skill that matches it, by reading its file. Use the
-kit's build, features, checks and skills by default. Tell the creator which kit solution you are using and how it works,
-then use it. Where it falls short, build on it or around it in the world, and offer to open a GitHub issue on the kit
-naming the missing capability and generic use case, with no personal or world-specific details. Bypass a fitting kit
-solution only when the creator explicitly asks.<!-- /core-rule -->
+own sit beside them. <!-- core-rule -->Before any task, open every skill that matches it, by reading its file. The
+app's own feature comes first: where an SDK component, graph node, UI control or page call does the job, recommend that.
+Offer the kit's feature where the app has none, or where it adds something this world needs, and name what it adds. Tell
+the creator what you are using and how it works; the choice is theirs. The kit's build, checks and skills apply either
+way, unless the creator asks otherwise. Where neither is enough, build on it or around it in the world, and offer to open
+a GitHub issue on the kit naming the missing capability and generic use case, with no personal or world-specific details.<!-- /core-rule -->
 
 - With each request the hooks name the skills that may match: answer yes or no for each, open every yes before acting,
   and name the skills you used in your reply. A skill's method wins over a brief or plan that says otherwise, unless the
   creator asked for that. Briefs for another agent name the skills to open; they never replace a skill's method.
-- Before writing any page feature, look for the kit's feature in `SKILL-INDEX.md` (Kit features, Asked for) and offer
-  it: what it does, how it is wired, what it handles that a hand-written one would miss. When none fits, say so and why.
+- Before writing any page feature, look in `SKILL-INDEX.md` (Kit features, Asked for): it says what the app has for it
+  and what the kit's adds. Write the page's own only when neither fits, and say why.
+- Menus and boards are the SDK's UI Panel and UI Kit. The kit's `ui` builds on those same controls; offer it for what it
+  adds, such as text fitted to a painted face or a menu that circles its spot.
 - Graphs for the scene, the page for content: motion, physics, timing and visuals (what the scene does by itself, on
   arrival or every frame) are Visual Scripting graphs or SDK components; content that changes after upload, menus,
-  servers, game rules and who may do what are the page. Where the SDK does it natively, use that. A native route a
-  skill marks *needs an app test* is tried once in the app before relying on it.
+  servers, game rules and who may do what are the page. An app feature a skill marks *needs an app test* is tried once
+  in the app before relying on it.
 - The SDK's docs own every SDK fact (versions, limits, layers, menus, APIs); read the page a skill links under
   `## SDK docs` before relying on one. A skill whose `sdk-checked` is older than the installed SDK may be behind.
 
