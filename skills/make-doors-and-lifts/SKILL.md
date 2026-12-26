@@ -43,8 +43,8 @@ For anything players stand on while it moves: a deck, a moving floor, a turntabl
   ([Ride zones](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/vr-interaction.md#ride-zones)). It
   only changes how riders are drawn and carries nobody.
 - **Let the platform carry its riders by friction.** Make it a kinematic Rigidbody with interpolation on, moved by a
-  graph with Move Position or Move Rotation in On Fixed Update. Level decks have carried players this way in the app; a
-  deck that rises or turns has only done so in the editor (*needs an app test*).
+  graph with Move Position or Move Rotation in On Fixed Update. Decks with a Ride Zone that slide,
+  rise or turn have carried players smoothly this way in the app.
 - **Move it the same way for every player.** The graph works out its place from the shared clock
   ([write-the-page-script](../write-the-page-script/SKILL.md), Shared time), so nothing is sent while it moves and a
   late joiner finds it where it is. If it is a synced object instead, turn `takeOwnershipOnCollision` and
