@@ -256,8 +256,8 @@ declare global {
       users: Record<string, UserData | undefined>;
       // null outside a matchmade game's match, in SDK Play mode too
       match?: Match | null;
-      On(event: "match-changed", handler: (event: CustomEvent<Match | null>) => void): void;
       SetSettings(settings: SceneSettings): Promise<void>;
+      On(event: "match-changed", handler: (event: CustomEvent<Match | null>) => void): void;
       On(event: "space-state" | "world-state", handler: (event: CustomEvent<SpaceStateDetail>) => void): void;
       // once Unity destroyed an object the page knew; the page has already dropped it from `objects`
       On(event: "object-removed", handler: (event: CustomEvent<{ unityId: number | string; object: GameObject }>) => void): void;

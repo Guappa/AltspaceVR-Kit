@@ -203,7 +203,7 @@
       "skill": "author-creator-graphs"
     },
     {
-      "ask": "the match's host runs the game",
+      "ask": "the match's host runs a board game",
       "skill": "build-a-board-game",
       "feature": "wireMatchHost",
       "entry": "altspacevr-kit/net"

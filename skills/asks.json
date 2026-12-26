@@ -8,7 +8,7 @@
     { "ask": "a port is missing from a graph node" }
   ],
   "build-a-board-game": [
-    { "ask": "the match's host runs the game", "feature": "wireMatchHost" },
+    { "ask": "the match's host runs a board game", "feature": "wireMatchHost" },
     { "ask": "a chess table", "feature": "wireTables" },
     { "ask": "a card game where the server deals hidden hands", "feature": "serverDeals" },
     { "ask": "arcade machines players claim and play", "feature": "wireStations" },
