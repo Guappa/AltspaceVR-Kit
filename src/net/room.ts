@@ -73,6 +73,8 @@ export const STALLED_MS = 3 * SILENCE_CHECK_MS;
 // the app may announce a leave before the world's own list of players drops them; past this, silence takes over
 export const LEAVE_SETTLE_MS = 2000;
 const LEAVE_POLL_MS = 100;
+// the others are back in the room moments before the state that a reconnect brings
+const ALONE_RECENTLY_MS = 10_000;
 
 // Runs `then` once the leaver is out of the room as the world sees it, so an election never counts them as present.
 export function waitUntilGone(leaver: string | null, room: () => Set<string>, then: () => void, waited = 0): void {
@@ -298,6 +300,10 @@ export async function wireRoom(
     else if (!handedOver) console.warn(TEXT.room.claimLost(game.nameOf(host), host));
   };
   const refused = new Set<string | null>();
+  let lastAloneAt = Number.NEGATIVE_INFINITY;
+  const noticeAlone = (): void => {
+    if (game.room().size <= 1) lastAloneAt = Date.now();
+  };
   const nextInLine = (): string | null =>
     chooseHost(null, new Set([...game.room()].filter((uid) => uid !== game.host)), builds.hostLine());
   // the app can name this page's player only after the page has read who hosts
@@ -358,18 +364,16 @@ export async function wireRoom(
     if (!candidate || !live || builds.hostLine()[0] !== uid) return false;
     return sameBuild(candidate, live) && newerBuild(candidate, builds.mine);
   };
-  // a host on an older build passes the game to this page as soon as it hears it, so giving way to it would cross that
-  const wouldPassToMe = (uid: string | null): boolean => {
+  // two hosts that refused each other both act at the next beat, and the one on the older build passes the game on then
+  const mayPassToMe = (uid: string | null): boolean => {
     const theirs = uid === null ? undefined : builds.buildOf(uid);
-    const live = builds.liveBuild();
-    const mine = builds.mine;
-    return !!theirs && !!live && builds.hostLine()[0] === game.me() && sameBuild(mine, live) && newerBuild(mine, theirs);
+    return !!theirs && refused.has(uid) && builds.hostLine()[0] === game.me() && newerBuild(builds.mine, theirs);
   };
   const gaveWay = (rival: string): boolean => {
     noticeReturn();
     split.heard(rival);
     const next = nextInLine();
-    const successor = game.isHost() ? split.giveWayTo(replaced(), wouldPassToMe(next) ? null : next) : null;
+    const successor = game.isHost() ? split.giveWayTo(replaced(), mayPassToMe(next) ? null : next) : null;
     if (successor === null || !game.room().has(successor) || !builds.hostLine().includes(successor)) return false;
     if (handingOver) return true;
     console.warn(TEXT.room.splitEnded(game.nameOf(successor), successor));
@@ -421,9 +425,9 @@ export async function wireRoom(
     if (!event.detail.full || game.host === null) return;
     // a reconnect flushes old claims after the room may already have elected someone else
     abandon();
-    // the app sends the whole state again when this page was away, and the room may have a new host by now
-    if (game.isHost()) split.cameBack();
     const now = Date.now();
+    // a page that lost the room sees everyone leave, while a short hiccup is no reason to give the game away
+    if (game.isHost() && now - lastAloneAt < ALONE_RECENTLY_MS) split.cameBack();
     if (game.isHost() && silenceOf(link.heardAt(), awakeSince, now) >= HOST_SILENT_MS) resumingUntil = now + CLAIM_MS;
   });
   store.watch(hostPath, (value, live) => {
@@ -441,6 +445,7 @@ export async function wireRoom(
   };
   scene.On("user-left", (event) => {
     const leaver = (event.detail as { uid?: unknown } | undefined)?.uid;
+    noticeAlone();
     waitUntilGone(typeof leaver === "string" ? leaver : null, () => game.room(), afterLeaving);
   });
   scene.On("user-leaving", (event) => {
@@ -458,6 +463,7 @@ export async function wireRoom(
   setInterval(() => {
     const now = Date.now();
     observePause(now);
+    noticeAlone();
     noticeReturn();
     split.check();
     if (now - checkedAt > STALLED_MS) {

@@ -5,6 +5,7 @@ import {
   closeRooms,
   comeBack,
   crash,
+  cutOff,
   dropOut,
   elapsed,
   type FakePage,
@@ -14,6 +15,7 @@ import {
   linesSince,
   Network,
   PATHS,
+  reconnect,
   runAs,
   SNAPSHOT_TAG,
 } from "./support/fakeRoom.ts";
@@ -715,6 +717,18 @@ describe("a reset during a slow connection", () => {
     assert.deepEqual(hostsSeen(network), ["host", "host"]);
     await advance(20_000);
     assertNoHostClaims(network, settledAt);
+  });
+
+  it("keeps the game after a short hiccup, whatever the next in line sends", async () => {
+    const { network, host, guest } = await hostedRoom();
+    cutOff(host);
+    await advance(300);
+    reconnect(network, host);
+    for (let beat = 0; beat < 15; beat++) {
+      await runAs(guest, () => guest.scene.OneShot({ tag: SNAPSHOT_TAG, beat: 1 }));
+      await advance(1000);
+    }
+    assert.deepEqual(hostsSeen(network), [host.uid, host.uid]);
   });
 
   it("takes over from a host who leaves as fast after many handovers as after none", async () => {
