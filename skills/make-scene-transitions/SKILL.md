@@ -47,10 +47,10 @@ pins them there. Every world with something to hold and a way to be teleported c
 teleporting: a teleporter pad, a walk-through portal, a graph, the page's `TeleportTo`, a spawn, a seat's exit or the
 fall safety net.
 
-*Needs an app test:* measured only in the editor's Play mode on a PC, with the right hand, where 66 of 66 trips kept their
-hold with the graph below and 7 of 62 without it. It then held in a full scene too, 10 of 10 teleports and 37 of 37
-walks through a portal. Untried: the app, a headset, the left hand, one object held in both
-hands, and how a second player sees it.
+Walking through a portal with a prop in the hand works in the app. *Needs an app test:* every other way of being
+teleported, the left hand, one object held in both hands, and how a second player sees it. In the editor's Play mode on a
+PC, with the right hand, 66 of 66 trips kept their hold with the graph below and 7 of 62 without it, and in a full scene
+10 of 10 teleports and 37 of 37 walks through a portal did.
 
 One graph on one object, in the scene from the start, covers them all, since it needs no knowledge of what moved the player:
 
