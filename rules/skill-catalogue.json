@@ -89,8 +89,12 @@
       "description": "Use when players must not leave an area, walk out of the play area, fall off the map or teleport where they shouldn't: guards that send them back to the spawn."
     },
     {
+      "name": "light-a-wall-from-a-video",
+      "description": "Use when the glow round a TV or video screen should follow the colours of the video that is playing (a live ambilight, bias lighting that changes with the picture): the browser's live texture handed to the scene, a small averaged map of the picture, and a shader that draws the light as one even strip. Also when such a glow flickers with subtitles or credits, shows separate blobs instead of an even strip, is too strong, stays dark beside black bars or ends in a hard line. A backlight of one fixed colour is baked instead: light-a-world."
+    },
+    {
       "name": "light-a-world",
-      "description": "Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes (a box probe fitted to each room, outdoors with or without box projection; a shiny floor that reflects the sky indoors), light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects or an object that glows itself (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also shadows that don't match their objects or stay where something used to stand, probe layout, light leaks, checking a bake, albedo ranges, flicker or strobe limits for comfort, and patchy shading after taking an object out of the bake."
+      "description": "Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes (a box probe fitted to each room, outdoors with or without box projection; a shiny floor that reflects the sky indoors), light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects or an object that glows itself (a TV that glows behind it, a fixed backlight, backlit signs and panels, LED strips and coves, glowing frames). Also shadows that don't match their objects or stay where something used to stand, probe layout, light leaks, checking a bake, albedo ranges, flicker or strobe limits for comfort, and patchy shading after taking an object out of the bake."
     },
     {
       "name": "make-a-landing-page",
@@ -467,6 +471,14 @@
     {
       "ask": "stop people walking out of the play area",
       "skill": "keep-players-in-bounds"
+    },
+    {
+      "ask": "an ambilight that follows the colours of the video",
+      "skill": "light-a-wall-from-a-video"
+    },
+    {
+      "ask": "the glow behind the TV flickers with subtitles",
+      "skill": "light-a-wall-from-a-video"
     },
     {
       "ask": "the room is too dark after baking",

@@ -1,6 +1,6 @@
 ---
 name: light-a-world
-description: "Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes (a box probe fitted to each room, outdoors with or without box projection; a shiny floor that reflects the sky indoors), light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects or an object that glows itself (TV ambilight or backlight, screen glow, backlit signs and panels, LED strips and coves, glowing frames). Also shadows that don't match their objects or stay where something used to stand, probe layout, light leaks, checking a bake, albedo ranges, flicker or strobe limits for comfort, and patchy shading after taking an object out of the bake."
+description: "Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes (a box probe fitted to each room, outdoors with or without box projection; a shiny floor that reflects the sky indoors), light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects or an object that glows itself (a TV that glows behind it, a fixed backlight, backlit signs and panels, LED strips and coves, glowing frames). Also shadows that don't match their objects or stay where something used to stand, probe layout, light leaks, checking a bake, albedo ranges, flicker or strobe limits for comfort, and patchy shading after taking an object out of the bake."
 metadata:
   category: "lighting"
   sdk-checked: "4.0.46"
@@ -203,13 +203,14 @@ Look at the result before judging it, in this order:
   ([shaders](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md)). An additive shell (a scaled
   copy of the mesh) reads as a ghost outline, a ring on the floor reads as a ring, and an additive material left
   culling front faces draws nothing on a quad.
-- **A soft glow from a lit or backlit object onto the surfaces around it** (a TV ambilight, a screen's glow, a backlit
-  sign or panel, an LED strip or cove, a glowing frame, a picture light) is baked from real lights, not drawn: a
-  see-through glow sheet or card over the surface shows streaks and a hard edge. Place small baked lights along the
-  object's edge, give the object an emissive edge, and scale the lights' offset and spacing to the object's size so the
-  falloff stays even. Behind a TV-sized panel, lights about 15 to 20 cm in from its edge fall off evenly over about 30
-  to 50 cm from the frame, at no runtime cost. Distance from the lit surface decides the look: a light strip about 3 cm
-  from a wall burns a white line into it, about 20 cm out it washes the wall softly.
+- **A soft glow from a lit or backlit object onto the surfaces around it** (a TV's backlight, a screen's glow, a backlit
+  sign or panel, an LED strip or cove, a glowing frame, a picture light) is baked from real lights, not drawn (a glow that
+  follows a video's colours: [light-a-wall-from-a-video](../light-a-wall-from-a-video/SKILL.md)): a see-through glow
+  sheet or card over the surface shows streaks and a hard edge. Place small baked lights along the object's edge, give
+  the object an emissive edge, and scale the lights' offset and spacing to the object's size so the falloff stays
+  even. Behind a TV-sized panel, lights about 15 to 20 cm in from its edge fall off evenly over about 30 to 50 cm from
+  the frame, at no runtime cost. Distance from the lit surface decides the look: a light strip about 3 cm from a wall
+  burns a white line into it, about 20 cm out it washes the wall softly.
   Alternative: a Bakery Light Mesh on the emissive edge, which bakes the edge's own shape as the light source
   ([Bakery manual](https://geom.io/bakery/wiki/index.php?title=Manual)); we recommend trying it on one object beside the
   hand-spaced lights, because it removes the spacing work but its falloff close to the surface differs, and keeping

@@ -37,7 +37,7 @@ solution only when the creator explicitly asks.<!-- /core-rule -->
 - Getting started: drive-unity-with-mcp, onboard-a-new-creator, set-up-creation-services, start-a-world, stay-current-with-the-sdk
 - Building the world: build-a-landscape, build-a-large-world, configure-world-settings, design-for-comfort-and-access, generate-geometry, keep-players-in-bounds, place-furniture-and-props, show-the-outdoors-through-windows
 - Models and assets: build-characters, build-inventory-objects, check-custom-avatars, generate-images, generate-models, import-assets, use-the-blender-pipeline
-- Lighting: light-a-world, switch-the-world-look
+- Lighting: light-a-wall-from-a-video, light-a-world, switch-the-world-look
 - Sound: make-sounds
 - Performance: build-for-each-device, cull-what-cannot-be-seen, find-visual-glitches, measure-performance, optimize-meshes-and-materials
 - Interaction and games: add-fire-v-player, author-creator-graphs, build-a-board-game, build-game-props-and-effects, capture-photos-and-recordings, make-doors-and-lifts, make-grabbables-and-seats, make-scene-transitions, port-udon-behaviour
