@@ -720,12 +720,19 @@ describe("a reset during a slow connection", () => {
   });
 
   it("keeps the game after a short hiccup, whatever the next in line sends", async () => {
-    const { network, host, guest } = await hostedRoom();
+    const network = new Network(BUILD);
+    const host = await join(network, { uid: "host", name: "Host" }, BUILD);
+    await join(network, { uid: "visitor", name: "Visitor" }, BUILD);
+    await advance(6000);
+    crash(network, "visitor");
+    await advance(20_000);
+    const guest = await join(network, { uid: "guest", name: "Guest" }, BUILD);
+    await advance(3000);
     cutOff(host);
     await advance(300);
     reconnect(network, host);
     for (let beat = 0; beat < 15; beat++) {
-      await runAs(guest, () => guest.scene.OneShot({ tag: SNAPSHOT_TAG, beat: 1 }));
+      await runAs(guest, () => guest.scene.OneShot({ tag: SNAPSHOT_TAG, beat: 1, phase: "break", elapsed: 0 }));
       await advance(1000);
     }
     assert.deepEqual(hostsSeen(network), [host.uid, host.uid]);
@@ -754,6 +761,37 @@ describe("a reset during a slow connection", () => {
     crash(network, host.uid);
     await advance(3500);
     assert.equal(guest.game.isHost(), true);
+  });
+
+  it("finds a host when three play and the new host leaves right after a handover", async () => {
+    const { network, host, guest } = await hostedRoom();
+    const zed = await join(network, { uid: "zed", name: "Zed" }, BUILD);
+    await advance(6000);
+    await handsOver(host);
+    await advance(700);
+    crash(network, guest.uid);
+    await advance(4000);
+    assert.deepEqual(hostsSeen(network), [host.uid, host.uid]);
+    assert.equal(zed.game.isHost(), false);
+  });
+
+  it("notices it was away when the app lists a player for a moment after they left", async () => {
+    // the page checks who is here once a second, so only some moments show the fault
+    for (let offset = 0; offset < 2000; offset += 100) {
+      const { network, host, guest } = await hostedRoom();
+      await advance(offset);
+      const stillListed = host.view;
+      await dropOut(network, host, { writesWait: true });
+      const alone = host.view;
+      host.view = stillListed;
+      await advance(150);
+      host.view = alone;
+      await advance(450);
+      await comeBack(network, host);
+      await advance(3000);
+      assert.deepEqual(hostsSeen(network), [guest.uid, guest.uid], `left ${offset} ms later`);
+      closeRooms();
+    }
   });
 
   it("still drops the build of a player who left for good", async () => {

@@ -2,6 +2,7 @@ import { errorCode } from "../sdk/errors.ts";
 import { readTagged, senderOf } from "../sdk/oneShots.ts";
 import type { Store } from "../sdk/store.ts";
 import { TEXT } from "../text.ts";
+import { watchAbsence } from "./absence.ts";
 import { roomWasEmpty, wireAliveStamp } from "./alive.ts";
 import { newerBuild, type RoomBuilds, sameBuild } from "./builds.ts";
 import { watchHostSplit } from "./hostSplit.ts";
@@ -73,8 +74,6 @@ export const STALLED_MS = 3 * SILENCE_CHECK_MS;
 // the app may announce a leave before the world's own list of players drops them; past this, silence takes over
 export const LEAVE_SETTLE_MS = 2000;
 const LEAVE_POLL_MS = 100;
-// the others are back in the room moments before the state that a reconnect brings
-const ALONE_RECENTLY_MS = 10_000;
 
 // Runs `then` once the leaver is out of the room as the world sees it, so an election never counts them as present.
 export function waitUntilGone(leaver: string | null, room: () => Set<string>, then: () => void, waited = 0): void {
@@ -103,8 +102,8 @@ function claimsOn(
   game: HostedRoom,
   hostPath: string,
 ): {
-  // whether the claim goes out now; one too soon after the last waits its turn
-  claim(): boolean;
+  // the ms until this page may claim; 0 when the claim went out, Infinity while it may not host
+  claim(): number;
   follow(host: string | null): void;
   abandon(): void;
   pending(): boolean;
@@ -123,7 +122,9 @@ function claimsOn(
     claim() {
       const me = game.me();
       const now = Date.now();
-      if (!me || game.watchOnly || now < backOffUntil || now - waitFrom < CLAIM_MS) return false;
+      if (!me || game.watchOnly) return Number.POSITIVE_INFINITY;
+      const wait = Math.max(backOffUntil, waitFrom + CLAIM_MS) - now;
+      if (wait > 0) return wait;
       claimedAt = now;
       waitFrom = now;
       pending = true;
@@ -131,7 +132,7 @@ function claimsOn(
       if (challenged) noteDispute(game);
       const attempt = ++revision;
       void store.write(hostPath, me, "Host", () => revision === attempt && !game.watchOnly);
-      return true;
+      return 0;
     },
     abandon() {
       pending = false;
@@ -191,6 +192,7 @@ export async function wireRoom(
   const settled = (): boolean => Date.now() - loadedAt >= ROOM_SETTLE_MS;
   const { claim, follow, abandon, pending, challenged, replaced } = claimsOn(store, game, hostPath);
   const split = watchHostSplit(() => game.isHost());
+  const absence = watchAbsence(() => game.room(), split.reachedRoomAt);
   let awakeSince = loadedAt;
   let checkedAt = loadedAt;
   let resumingUntil = 0;
@@ -210,14 +212,14 @@ export async function wireRoom(
     return Promise.resolve();
   };
   let claiming = false;
-  const claimIfStillMissing = (): void => {
+  const claimIfStillMissing = (after = CLAIM_MS): void => {
     if (claiming) return;
     claiming = true;
     setTimeout(() => {
       claiming = false;
       const me = game.me();
       if (me && hostMissing(game.host, game.room()) && builds.hostLine().includes(me)) claim();
-    }, CLAIM_MS);
+    }, after);
   };
   let handingOver = false;
   // whom the game goes to while the message saying so is on its way; undefined once this page has followed or got the game back
@@ -271,7 +273,9 @@ export async function wireRoom(
     }
     const me = game.me();
     if (chosen === me) {
-      if (!claim()) claimIfStillMissing();
+      const wait = claim();
+      // the others claim after a full window, so a chosen player held up for less still comes first
+      if (wait > 0 && wait <= CLAIM_MS) claimIfStillMissing(wait);
     }
     // a host on a build the room can't follow passes the game on at once, as it must not write what newer code reads
     else if (game.isHost() && me && !builds.hostLine().includes(me)) void handOver();
@@ -300,10 +304,6 @@ export async function wireRoom(
     else if (!handedOver) console.warn(TEXT.room.claimLost(game.nameOf(host), host));
   };
   const refused = new Set<string | null>();
-  let lastAloneAt = Number.NEGATIVE_INFINITY;
-  const noticeAlone = (): void => {
-    if (game.room().size <= 1) lastAloneAt = Date.now();
-  };
   const nextInLine = (): string | null =>
     chooseHost(null, new Set([...game.room()].filter((uid) => uid !== game.host)), builds.hostLine());
   // the app can name this page's player only after the page has read who hosts
@@ -427,7 +427,7 @@ export async function wireRoom(
     abandon();
     const now = Date.now();
     // a page that lost the room sees everyone leave, while a short hiccup is no reason to give the game away
-    if (game.isHost() && now - lastAloneAt < ALONE_RECENTLY_MS) split.cameBack();
+    if (game.isHost() && absence.justBack()) split.cameBack();
     if (game.isHost() && silenceOf(link.heardAt(), awakeSince, now) >= HOST_SILENT_MS) resumingUntil = now + CLAIM_MS;
   });
   store.watch(hostPath, (value, live) => {
@@ -436,8 +436,12 @@ export async function wireRoom(
     takeHost(host, handingTo !== undefined && host === handingTo, !live);
     elect();
   });
-  scene.On("user-joined", elect);
+  scene.On("user-joined", () => {
+    absence.notice();
+    elect();
+  });
   const afterLeaving = (): void => {
+    absence.notice();
     if (challenged() !== null && !game.room().has(challenged()!)) abandon();
     for (const host of refused) if (host === null || !game.room().has(host)) refused.delete(host);
     if (refused.size === 0) delete game.claimEpisode;
@@ -445,7 +449,6 @@ export async function wireRoom(
   };
   scene.On("user-left", (event) => {
     const leaver = (event.detail as { uid?: unknown } | undefined)?.uid;
-    noticeAlone();
     waitUntilGone(typeof leaver === "string" ? leaver : null, () => game.room(), afterLeaving);
   });
   scene.On("user-leaving", (event) => {
@@ -463,7 +466,7 @@ export async function wireRoom(
   setInterval(() => {
     const now = Date.now();
     observePause(now);
-    noticeAlone();
+    absence.notice();
     noticeReturn();
     split.check();
     if (now - checkedAt > STALLED_MS) {
@@ -492,7 +495,7 @@ export async function wireRoom(
       // a missed handover one-shot leaves the new host's key waiting for the old host's silence
       takeHost(readHost(value));
       if (game.host !== silentHost) return;
-      if (claim()) console.warn(TEXT.room.hostSilent(game.nameOf(silentHost!), Math.round(silent / 1000)));
+      if (claim() === 0) console.warn(TEXT.room.hostSilent(game.nameOf(silentHost!), Math.round(silent / 1000)));
     });
   }, SILENCE_CHECK_MS);
   void builds.announce();
