@@ -8,6 +8,9 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- Skill `light-a-wall-from-a-video`: a glow behind a video screen that follows the colours of the video, as one even
+  strip that doesn't flicker with subtitles or credits. It holds the shader code and the settings to start from. It is
+  tested in the editor's Play mode; the averaged map in the released app and all of it on a headset are not.
 - `make-scene-transitions`: one graph for the whole world that keeps a held object in the player's hand through any
   teleport. Without it the object stays behind, flies after them and can drag them into a wall. Walk-through
   portals work in the app; the other teleports are tested in the editor only.

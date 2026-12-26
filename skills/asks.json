@@ -111,6 +111,10 @@
     { "ask": "players fall off the map" },
     { "ask": "stop people walking out of the play area" }
   ],
+  "light-a-wall-from-a-video": [
+    { "ask": "an ambilight that follows the colours of the video" },
+    { "ask": "the glow behind the TV flickers with subtitles" }
+  ],
   "light-a-world": [
     { "ask": "the room is too dark after baking" },
     { "ask": "light leaks through the walls" },
