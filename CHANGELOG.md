@@ -6,6 +6,11 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- A `handEditGuard` switch, on by default, lets a creator turn off the stop before a generator rebuilds over hand edits,
+  per world or for every world on a computer. With it off the run goes on and logs which objects it may replace.
+
 ## [0.77.0] - 2026-12-25
 
 A world with a score server updates both: redeploy the server first, then publish the page. The page alone fixes

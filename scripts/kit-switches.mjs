@@ -15,6 +15,7 @@ export const SWITCHES = {
   spawnFloorGuard: "a build whose spawn has no floor",
   unbakedLightGuard: "a build shipping a Baked light without its bake (it ships switched off)",
   askBeforeBake: "an agent's bake before the creator says yes",
+  handEditGuard: "a generator's rebuild over objects edited by hand since its last run",
 };
 
 export const COMPUTER_SWITCHES_FILE = ".altspacevr-kit.json";

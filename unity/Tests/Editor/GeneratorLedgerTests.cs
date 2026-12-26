@@ -19,6 +19,7 @@ namespace AltspaceVRKit.SceneChecks.Tests
         Scene fixture;
         Scene previous;
         bool agentRun;
+        string pageFile;
         Transform root;
         Transform bench;
 
@@ -27,6 +28,8 @@ namespace AltspaceVRKit.SceneChecks.Tests
         {
             agentRun = EditorPrefs.GetBool(GeneratorLedger.AgentRunPreference, false);
             EditorPrefs.SetBool(GeneratorLedger.AgentRunPreference, true);
+            pageFile = File.Exists(KitSwitches.PageFile) ? File.ReadAllText(KitSwitches.PageFile) : null;
+            SetHandEditGuard(true);
             previous = SceneManager.GetActiveScene();
             fixture = FixtureScene.Open();
             SceneManager.SetActiveScene(fixture);
@@ -44,6 +47,15 @@ namespace AltspaceVRKit.SceneChecks.Tests
             AssetDatabase.DeleteAsset(SceneFile);
             File.Delete(LedgerFile);
             EditorPrefs.SetBool(GeneratorLedger.AgentRunPreference, agentRun);
+            if (pageFile == null) File.Delete(KitSwitches.PageFile);
+            else File.WriteAllText(KitSwitches.PageFile, pageFile);
+        }
+
+        // the world's own setting wins, so the tests hold on a computer whose switches file turns the guard off
+        static void SetHandEditGuard(bool on)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(KitSwitches.PageFile));
+            File.WriteAllText(KitSwitches.PageFile, "{ \"altspacevr-kit\": { \"handEditGuard\": " + (on ? "true" : "false") + " } }");
         }
 
         [TestCase(true)]
@@ -57,6 +69,15 @@ namespace AltspaceVRKit.SceneChecks.Tests
             LogAssert.Expect(LogType.Error, new Regex("GENERATOR STOPPED(.|\n)*edited Kit ledger room/Bench"));
             Assert.IsFalse(GeneratorLedger.Guard(Generator, root));
             Assert.AreEqual(2 * Vector3.right, root.Find("Bench").localPosition);
+        }
+
+        [Test]
+        public void ARunGoesOnOverHandEditsWithTheSwitchOff()
+        {
+            SetHandEditGuard(false);
+            bench.localPosition = Vector3.right;
+            LogAssert.Expect(LogType.Warning, new Regex("GENERATOR REBUILDS OVER HAND EDITS(.|\n)*edited Kit ledger room/Bench"));
+            Assert.IsTrue(GeneratorLedger.Guard(Generator, root));
         }
 
         [Test]
