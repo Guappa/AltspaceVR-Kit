@@ -6,13 +6,6 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
-### Added
-
-- Who runs the room is a choice. `wireObjectHost` lets the owner of a hidden synced object host, `wireMatchHost` the
-  host of the app's own match, and `wireRoom`'s election stays as it is. Mounts, stations, looks, sound groups and area
-  travel take any of them. The page package's docs compare them. The owner's behaviour was seen with two players in the
-  SDK's local multiplayer; both are untested in the app.
-
 ## [0.78.0] - 2026-12-26
 
 ### Changed
@@ -28,6 +21,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- Who runs the room is a choice. `wireObjectHost` lets the owner of a hidden synced object host, `wireMatchHost` the
+  host of the app's own match, and `wireRoom`'s election stays as it is. Mounts, stations, looks, sound groups and area
+  travel take any of them. The page package's docs compare them. The owner's behaviour was seen with two players in the
+  SDK's local multiplayer; both are untested in the app.
 - Skill `light-a-wall-from-a-video`: a glow behind a video screen that follows the colours of the video, as one even
   strip that doesn't flicker with subtitles or credits. It holds the shader code and the settings to start from. It is
   tested in the editor's Play mode; the averaged map in the released app and all of it on a headset are not.
@@ -53,6 +50,11 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   Their page saw everyone else leave meanwhile and dropped their builds from the room's list, the new host's with them, so
   the new host passed the game on. A page now drops a player's build only once it knows its writes reach the room. A world
   that calls `builds.prune()` itself passes the time its last answered write was sent.
+- A host who leaves and is back within about 3 seconds no longer runs the room beside the player who took over. Any
+  host whose page reconnects now follows the next in line at that host's first beat, as one that reloads does.
+- A new host no longer waits up to a minute to take over in a room where the game changed hands often. Every handover
+  counted as a lost claim and made the next wait longer; now only a claim that was overwritten does. The console says
+  that this page takes over only when it does.
 
 ## [0.77.0] - 2026-12-25
 

@@ -101,7 +101,8 @@ function claimsOn(
   game: HostedRoom,
   hostPath: string,
 ): {
-  claim(): void;
+  // whether the claim goes out now; one too soon after the last waits its turn
+  claim(): boolean;
   follow(host: string | null): void;
   abandon(): void;
   pending(): boolean;
@@ -109,6 +110,7 @@ function claimsOn(
   replaced(): string | null;
 } {
   let claimedAt = Number.NEGATIVE_INFINITY;
+  let waitFrom = Number.NEGATIVE_INFINITY;
   let pending = false;
   let lostClaims = 0;
   let backOffUntil = 0;
@@ -119,19 +121,23 @@ function claimsOn(
     claim() {
       const me = game.me();
       const now = Date.now();
-      if (!me || game.watchOnly || now < backOffUntil || now - claimedAt < CLAIM_MS) return;
+      if (!me || game.watchOnly || now < backOffUntil || now - waitFrom < CLAIM_MS) return false;
       claimedAt = now;
+      waitFrom = now;
       pending = true;
       if (game.host !== me) challenged = game.host !== null && game.room().has(game.host) ? game.host : null;
       if (challenged) noteDispute(game);
       const attempt = ++revision;
       void store.write(hostPath, me, "Host", () => revision === attempt && !game.watchOnly);
+      return true;
     },
     abandon() {
       pending = false;
       challenged = null;
       revision += 1;
-      claimedAt = Date.now();
+      waitFrom = Date.now();
+      // a claim given up was not overwritten, so what follows it makes no later claim wait longer
+      claimedAt = Number.NEGATIVE_INFINITY;
     },
     pending: () => pending,
     // a challenged host that answers no sooner than a silence after the claim landed was silent indeed
@@ -262,7 +268,9 @@ export async function wireRoom(
       return;
     }
     const me = game.me();
-    if (chosen === me) claim();
+    if (chosen === me) {
+      if (!claim()) claimIfStillMissing();
+    }
     // a host on a build the room can't follow passes the game on at once, as it must not write what newer code reads
     else if (game.isHost() && me && !builds.hostLine().includes(me)) void handOver();
     else if (!game.isHost()) claimIfStillMissing();
@@ -405,6 +413,8 @@ export async function wireRoom(
     if (!event.detail.full || game.host === null) return;
     // a reconnect flushes old claims after the room may already have elected someone else
     abandon();
+    // the app sends the whole state again when this page was away, and the room may have a new host by now
+    if (game.isHost()) split.cameBack();
     const now = Date.now();
     if (game.isHost() && silenceOf(link.heardAt(), awakeSince, now) >= HOST_SILENT_MS) resumingUntil = now + CLAIM_MS;
   });
@@ -468,8 +478,7 @@ export async function wireRoom(
       // a missed handover one-shot leaves the new host's key waiting for the old host's silence
       takeHost(readHost(value));
       if (game.host !== silentHost) return;
-      console.warn(TEXT.room.hostSilent(game.nameOf(silentHost!), Math.round(silent / 1000)));
-      claim();
+      if (claim()) console.warn(TEXT.room.hostSilent(game.nameOf(silentHost!), Math.round(silent / 1000)));
     });
   }, SILENCE_CHECK_MS);
   void builds.announce();

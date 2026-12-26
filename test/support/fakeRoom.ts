@@ -153,6 +153,8 @@ export interface FakePage {
   hungUntil: number;
   group: string;
   queued: [string, unknown][];
+  // set while the app keeps a cut-off page's writes unanswered until it is back; null when it answers them at once
+  unanswered: (() => void)[] | null;
   view: Map<string, Member>;
   scene: FakeScene;
   game: HostedRoom;
@@ -232,7 +234,8 @@ export class FakeScene {
     if (!delay) {
       try {
         send();
-        return Promise.resolve();
+        const { unanswered } = page;
+        return unanswered ? new Promise((resolve) => unanswered.push(resolve)) : Promise.resolve();
       } catch (error) {
         return Promise.reject(error);
       }
@@ -528,6 +531,7 @@ export async function join(network: Network, player: Player, build: BuildStamp):
     hungUntil: 0,
     group: "main",
     queued: [],
+    unanswered: null,
     view,
     board: { coins: START_COINS, slots: {}, round: 0, turnedDown: 0, snapshotsHeard: 0 },
     notices: [],
@@ -576,6 +580,8 @@ export function reconnect(network: Network, page: FakePage): void {
   page.group = "main";
   for (const [path, value] of page.queued) network.apply(path, value, page);
   page.queued = [];
+  for (const answer of page.unanswered ?? []) network.deliver(page, network.latency, answer);
+  page.unanswered = null;
   page.view = new Map(network.members.map((entry) => [entry.uid, entry]));
   network.fullSnapshot(page);
 }
@@ -583,9 +589,10 @@ export function reconnect(network: Network, page: FakePage): void {
 export const pageRunning = (): FakePage => clock.current!;
 
 // a player who drops out of the room and comes back on the same page, which sees everyone else leave meanwhile
-export async function dropOut(network: Network, page: FakePage): Promise<void> {
+export async function dropOut(network: Network, page: FakePage, { writesWait = false } = {}): Promise<void> {
   const member = network.members.find((entry) => entry.uid === page.uid)!;
   cutOff(page);
+  if (writesWait) page.unanswered = [];
   network.members = network.members.filter((entry) => entry !== member);
   network.announce("user-left", member);
   const others = [...page.view.values()].filter((entry) => entry !== member);

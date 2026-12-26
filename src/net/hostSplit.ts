@@ -14,7 +14,7 @@ const CUT_OFF_RECENT_MS = 10_000;
 const RETURN_SETTLE_MS = 10_000;
 
 export interface HostSplit {
-  // the page loaded and found itself named as host, which may be left over from before it went away
+  // the page loaded or reconnected and found itself named as host, which may be left over from before it went away
   cameBack(): void;
   // whether giving way to this host comes from having come back
   returningTo(uid: string): boolean;

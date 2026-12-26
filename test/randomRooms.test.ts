@@ -64,8 +64,9 @@ async function dropsOut(network: Network, page: FakePage, random: Random): Promi
 }
 
 async function leavesAndComesBack(network: Network, page: FakePage, random: Random): Promise<void> {
-  await dropOut(network, page);
-  await advance(random() * LONGEST_TROUBLE_MS);
+  await dropOut(network, page, { writesWait: random() < 0.5 });
+  // a page back within seconds may not notice that it was away
+  await advance(200 + random() ** 2 * LONGEST_TROUBLE_MS);
   await comeBack(network, page);
 }
 

@@ -684,10 +684,10 @@ describe("a reset during a slow connection", () => {
     assert.equal(network.valueAt(PATHS.host), guest.uid);
   });
 
-  for (const secondsAway of [3, 15, 40])
+  for (const secondsAway of [2, 3, 15, 40])
     it(`leaves the game with the player who took over when the old host's page is back after ${secondsAway} s`, async () => {
       const { network, host, guest } = await hostedRoom();
-      await dropOut(network, host);
+      await dropOut(network, host, { writesWait: secondsAway === 2 });
       await advance(secondsAway * 1000);
       assert.equal(guest.game.isHost(), true);
       const back = elapsed();
@@ -697,8 +697,33 @@ describe("a reset during a slow connection", () => {
       await advance(20_000);
       assert.deepEqual(hostsSeen(network), [guest.uid, guest.uid]);
       assert.equal(network.valueAt(PATHS.host), guest.uid);
-      assert.deepEqual(linesSince(back, "this player"), []);
+      assert.deepEqual(linesSince(back, "Host: this player ("), []);
     });
+
+  it("takes over from a host who leaves as fast after many handovers as after none", async () => {
+    const { network, host, guest } = await hostedRoom();
+    for (let round = 0; round < 6; round++)
+      for (const giver of [host, guest]) {
+        await handsOver(giver);
+        await advance(1000);
+      }
+    assert.equal(host.game.isHost(), true);
+    await advance(5000);
+    crash(network, host.uid);
+    await advance(1000);
+    assert.equal(guest.game.isHost(), true);
+  });
+
+  it("takes over within a claim window when the host leaves just after this page reconnected", async () => {
+    const { network, host, guest } = await hostedRoom();
+    await dropOut(network, guest);
+    await advance(1000);
+    await comeBack(network, guest);
+    await advance(500);
+    crash(network, host.uid);
+    await advance(3500);
+    assert.equal(guest.game.isHost(), true);
+  });
 
   it("still drops the build of a player who left for good", async () => {
     const { network, guest } = await hostedRoom();
