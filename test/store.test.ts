@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it, type TestContext } from "node:test";
-import { createStore, sameStoredValue, type StateScene } from "../src/sdk/index.ts";
+import { createStore, roomJoined, sameStoredValue, type StateScene } from "../src/sdk/index.ts";
 
 type Change = { path: string; value?: unknown; deleted: boolean };
 
@@ -95,6 +95,97 @@ describe("the space-state store", () => {
     store.shared = true;
     assert.equal(await store.read("game.gold", "Gold"), 5);
     assert.equal(await store.read("game.remote", "Remote"), 7);
+  });
+});
+
+describe("a store made after the app handed the room over", () => {
+  const lateStore = (context: TestContext) => {
+    context.mock.timers.enable({ apis: ["setTimeout"] });
+    const { scene, leaves } = stateScene();
+    scene.spaceStateJson = { public: { "game.slots.a1": 2, "game.slots.b2": 1 }, protected: { "game.owner": "anna" } };
+    const store = createStore(scene);
+    store.shared = true;
+    return { store, leaves, settle: () => context.mock.timers.tick(100) };
+  };
+
+  it("reads what the room holds, objects and protected values included", async (context) => {
+    const { store } = lateStore(context);
+    assert.deepEqual(await store.read("game.slots", "Slots"), { a1: 2, b2: 1 });
+    assert.equal(await store.read("game.owner", "Owner"), "anna");
+  });
+
+  it("hands each watcher the held value as not live, and none where the room holds nothing", (context) => {
+    const { store, settle } = lateStore(context);
+    const seen: unknown[] = [];
+    store.watch("game.slots", (value, live) => seen.push([value, live]));
+    store.watch("game.round", (value, live) => seen.push([value, live]));
+    settle();
+    assert.deepEqual(seen, [[{ a1: 2, b2: 1 }, false]]);
+  });
+
+  it("drops what a later snapshot no longer holds", async (context) => {
+    const { store, leaves } = lateStore(context);
+    leaves([leaf("game.slots.a1", 3)], true);
+    assert.deepEqual(await store.read("game.slots", "Slots"), { a1: 3 });
+  });
+});
+
+describe("waiting for the room", () => {
+  const ANNA = { uid: "uid-anna", id: "session-anna", name: "Anna", isLocal: true };
+
+  function joiningScene(context: TestContext) {
+    context.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+    const { scene: state, leaves } = stateScene();
+    let loaded: () => void = () => {};
+    const scene = Object.assign(state, {
+      users: {} as Record<string, unknown>,
+      spaceStateJson: { public: {} as Record<string, unknown>, protected: {} },
+      WaitForUnityLoaded: () =>
+        new Promise<void>((resolve) => {
+          loaded = resolve;
+        }),
+    });
+    let joined = false;
+    const wait = (): void => void roomJoined(scene as unknown as BS.Scene).then(() => (joined = true));
+    const flushed = async (): Promise<boolean> => {
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      return joined;
+    };
+    return { scene, leaves, wait, flushed, load: () => loaded() };
+  }
+
+  it("ends when the app hands the room over, though it holds nothing", async (context) => {
+    const { leaves, wait, flushed } = joiningScene(context);
+    wait();
+    leaves([leaf("game.round", 1)]);
+    assert.equal(await flushed(), false);
+    leaves([], true);
+    assert.equal(await flushed(), true);
+  });
+
+  it("ends at once for a page that finds the room's values already there", async (context) => {
+    const { scene, wait, flushed } = joiningScene(context);
+    scene.spaceStateJson.public["game.round"] = 1;
+    wait();
+    assert.equal(await flushed(), true);
+  });
+
+  it("ends once the world has loaded and the player is named, when an empty room was handed over unheard", async (context) => {
+    const { scene, wait, flushed, load } = joiningScene(context);
+    wait();
+    scene.users.anna = ANNA;
+    assert.equal(await flushed(), false);
+    load();
+    assert.equal(await flushed(), true);
+  });
+
+  it("gives up a few seconds after the world has loaded where no player is ever named", async (context) => {
+    const { wait, flushed, load } = joiningScene(context);
+    wait();
+    load();
+    assert.equal(await flushed(), false);
+    for (let tick = 0; tick < 31; tick++) context.mock.timers.tick(100);
+    assert.equal(await flushed(), true);
   });
 });
 

@@ -5,6 +5,7 @@ import { ONE_SHOT_BYTES, oneShotBytes } from "../src/sdk/index.ts";
 import {
   advance,
   closeRooms,
+  crash,
   elapsed,
   type FakePage,
   join,
@@ -212,5 +213,20 @@ describe("the snapshot link", () => {
     network.drops = () => true;
     await advance(3000);
     assert.equal(guest.link.caughtUp(), false);
+  });
+});
+
+describe("a page that starts after the app handed the room over", () => {
+  it("keeps the game of a player who was alone and comes straight back", async () => {
+    const network = new Network(BUILD);
+    network.pagesStartLate = true;
+    await join(network, HOST, BUILD);
+    await advance(8000);
+    const resets = network.resets;
+    crash(network, HOST.uid);
+    await advance(2000);
+    await join(network, HOST, BUILD);
+    await advance(8000);
+    assert.equal(network.resets, resets);
   });
 });

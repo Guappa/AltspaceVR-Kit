@@ -26,7 +26,7 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   tick (growth, substeps, sleep, the merge hook over touching pairs in sweep order). A world's game rules (a battle, a
   shop) are the world's own code, built on these.
 - `src/sdk/` is the only kit code besides `src/ui/` that touches `BS.*`. `bs.ts` declares the part of the app's API the
-  kit and its worlds use, as the SDK ships no typings. `store.ts` is the space-state store; `stateWrites.ts` serializes
+  kit and its worlds use, as the SDK ships no typings. `store.ts` is the space-state store, which starts from the app's mirror when made after the room was handed over, and `roomJoined`, the wait before a page reads the room; `stateWrites.ts` serializes
   writes per key and retries rate limits with the latest queued value while its ownership predicate holds. `objects.ts` finds scene
   objects by name in the table the SDK hands the page at load (Unity is asked only for a name missing or shared there),
   says what a missing one is for, names an object by its full path from that table (`objectPath`, and `objectsUnder` for

@@ -223,8 +223,10 @@ describe("a host that leaves and comes back", () => {
   it("gives way when the old key only arrives after a failed first read", async () => {
     const { network, guest } = await leaveAnOldKey();
     network.readError = (path) => (path === PATHS.host ? "timeout" : null);
+    network.joining = true;
     const back = await rejoin(network);
     network.readError = () => null;
+    network.joining = false;
     assert.equal(back.game.host, null);
     await advance(20_000);
     assert.deepEqual(hostsSeen(network), [guest.uid, guest.uid]);

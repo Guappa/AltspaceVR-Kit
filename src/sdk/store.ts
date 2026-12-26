@@ -1,5 +1,6 @@
 import { TEXT } from "../text.ts";
 import { errorCode } from "./errors.ts";
+import { localPlayer } from "./localPlayer.ts";
 import { type Branch, isPlainObject, reachesPrototype, stateWriteProblem } from "./stateKeys.ts";
 import { NO_VALUE, queueStateWrites, RETRIED, valueWorkedOut } from "./stateWrites.ts";
 
@@ -13,6 +14,7 @@ interface StateChange {
 }
 
 export interface StateScene {
+  spaceStateJson?: BS.SpaceStateMirror;
   On(event: "space-state", handler: (event: { detail: { full: boolean; changes: StateChange[] } }) => void): void;
   SpaceStateGet(path: string): Promise<unknown>;
   SpaceStateSet(path: string, value: unknown): Promise<void>;
@@ -64,6 +66,9 @@ export function sameStoredValue(left: unknown, right: unknown): boolean {
 }
 
 const under = (path: string, parent: string): boolean => path === parent || path.startsWith(`${parent}.`);
+
+const mirroredValues = ({ spaceStateJson }: Pick<StateScene, "spaceStateJson">): [string, unknown][] =>
+  Object.entries({ ...spaceStateJson?.public, ...spaceStateJson?.protected });
 
 export function createStore(scene: StateScene): Store {
   const leaves = new Map<string, unknown>();
@@ -130,6 +135,10 @@ export function createStore(scene: StateScene): Store {
 
   scene.On("space-state", (event) => apply(event.detail.changes, event.detail.full));
 
+  // the app hands a room over once, as the player joins, and a page that starts after that finds it only in the mirror
+  const handedOver = mirroredValues(scene);
+  for (const [path, value] of handedOver) setLeaves(path, value);
+
   const keepLocally = (path: string, value: unknown): void => apply([{ path, value, deleted: value === undefined }], false);
   const refuses = (path: string, value: unknown, feature: string): boolean => {
     const problem = stateWriteProblem(path, value);
@@ -145,6 +154,7 @@ export function createStore(scene: StateScene): Store {
     writing: writes.pending,
     watch(path, onChange) {
       watchers.set(path, [...(watchers.get(path) ?? []), onChange]);
+      if (handedOver.length > 0 && valueAt(path) !== undefined) settle(path, false);
     },
     screen(path, admits) {
       screens.set(path, [...(screens.get(path) ?? []), admits]);
@@ -199,4 +209,29 @@ export async function sharedStateAvailable(scene: StateScene, probePath: string,
     }
     await new Promise<void>((resolve) => setTimeout(resolve, PROBE_EVERY_MS));
   }
+}
+
+const JOIN_CHECK_MS = 100;
+// in Play mode alone no player may ever be named
+const JOIN_LIMIT_MS = 3000;
+
+type JoiningScene = Pick<BS.Scene, "On" | "WaitForUnityLoaded" | "localUser" | "users" | "spaceStateJson">;
+
+// Until the room is joined it answers as an empty one does, so a page started in the loading screen waits here before it reads.
+export function roomJoined(scene: JoiningScene): Promise<void> {
+  if (mirroredValues(scene).length > 0) return Promise.resolve();
+  return new Promise((resolve) => {
+    scene.On("space-state", ({ detail }) => {
+      if (detail.full) resolve();
+    });
+    // an empty room handed over before this page listened leaves no trace, but the player is named by then
+    void scene.WaitForUnityLoaded().then(() => {
+      const loadedAt = Date.now();
+      const check = (): void => {
+        if (localPlayer(scene) || Date.now() - loadedAt >= JOIN_LIMIT_MS) resolve();
+        else setTimeout(check, JOIN_CHECK_MS);
+      };
+      check();
+    });
+  });
 }

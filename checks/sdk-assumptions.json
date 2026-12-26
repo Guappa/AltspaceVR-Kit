@@ -36,6 +36,12 @@
     "where": "kit src/sdk/store.ts, src/net/room.ts (a snapshot is not live)"
   },
   {
+    "id": "space-state-mirror",
+    "page": "Docs/javascript-api/scene-events.md",
+    "text": "Values are mirrored on `scene.spaceStateJson.public` / `.protected`",
+    "where": "kit src/sdk/store.ts (a store made after the room was handed over starts from the mirror)"
+  },
+  {
     "id": "graph-data-is-json",
     "page": "Docs/visual-scripting/javascript.md",
     "text": "The page sends `JSON.stringify(data)`",

@@ -93,12 +93,12 @@ const OBJECT_TROUBLES = [rejoins, rejoins, dropsOut, leavesAndComesBack, freezes
 async function playRoom(
   seed: number,
   troubles: readonly (typeof TROUBLES)[number][],
-  hostBy: (network: Network) => void = () => {},
+  setUp: (network: Network) => void = () => {},
 ): Promise<{ network: Network; story: string[] }> {
   const random = randomFrom(seed);
   const pick = <Item>(items: readonly Item[]): Item => items[Math.floor(random() * items.length)]!;
   const network = new Network(BUILD);
-  hostBy(network);
+  setUp(network);
   const story: string[] = [];
   for (const uid of PLAYERS) {
     await enter(network, uid);
@@ -125,6 +125,19 @@ describe("players who rejoin, drop out, freeze, hang and hand over in random ord
       const { network, story } = await playRoom(seed, TROUBLES);
       const hosts = network.livePages().filter((page) => page.game.isHost());
       assert.ok(hosts.length <= 1, `hosts seen: ${hostsSeen(network)}\n${story.join("\n")}`);
+    });
+});
+
+describe("the same rooms with pages that start after the app handed the room over", () => {
+  const startLate = (network: Network): void => {
+    network.pagesStartLate = true;
+  };
+  for (let seed = FIRST_SEED; seed < FIRST_SEED + ROOMS; seed++)
+    it(`ends with one host every page follows in room ${seed}`, async () => {
+      const { network, story } = await playRoom(seed, TROUBLES, startLate);
+      const hosts = network.livePages().filter((page) => page.game.isHost());
+      assert.equal(hosts.length, 1, `hosts seen: ${hostsSeen(network)}\n${story.join("\n")}`);
+      assert.equal(new Set(hostsSeen(network)).size, 1, `hosts seen: ${hostsSeen(network)}\n${story.join("\n")}`);
     });
 });
 

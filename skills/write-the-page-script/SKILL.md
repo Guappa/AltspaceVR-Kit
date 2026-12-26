@@ -96,6 +96,11 @@ metadata:
   moment nobody needs later, and space state for what the room must remember: one key per feature (`music.on`, `door.<name>.open`, `chess.game`,
   `santa.startsAt`), read on load so a late joiner picks it up as it stands. Store a start time rather than a running
   state where everyone must agree on when something ends.
+- A page starts in the loading screen, so begin there what needs no scene: make the kit's store, fetch saves, start web sound or
+  video, and read the room after the kit's `roomJoined`, as a room not joined yet looks empty. Objects, graphs and `wireRoom` wait for
+  the app's `WaitForUnityLoaded` ([scene API](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-api.md),
+  Waiting for Load; docs/page-package.md has the two steps). A listener for `space-state` added late misses the one
+  snapshot a joiner gets, and `SpaceStateGet` on an object's path finds nothing: the kit's store covers both.
 - Every dotted part of a key, and every member name of an object written to one, has a length limit, tighter for
   characters the app encodes, and the app refuses a key past it ([scene API](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-api.md), Limits). A part
   built from a player's id or a name can pass it (an id spelled out character by character did), so build such a part

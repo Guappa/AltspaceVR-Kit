@@ -78,6 +78,12 @@ declare global {
       changes: SpaceStateChange[];
     }
 
+    // every value by its full dotted path
+    interface SpaceStateMirror {
+      public: Record<string, unknown>;
+      protected: Record<string, unknown>;
+    }
+
     interface LeavingDetail {
       isLastUser: boolean;
       waitUntil(work: Promise<unknown>): void;
@@ -253,6 +259,8 @@ declare global {
       // every scene object carrying an id, sent once as the scene loads, plus objects the page makes
       objects?: Record<string, GameObject | undefined>;
       localUser?: UserData;
+      // the room's values as last heard, empty until the player has joined it
+      spaceStateJson?: SpaceStateMirror;
       users: Record<string, UserData | undefined>;
       // null outside a matchmade game's match, in SDK Play mode too
       match?: Match | null;

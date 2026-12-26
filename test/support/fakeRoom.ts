@@ -198,6 +198,9 @@ export class FakeScene {
   get localUser(): BS.UserData | undefined {
     return this.users[this.page.sessionId];
   }
+  get spaceStateJson(): BS.SpaceStateMirror {
+    return { public: this.network.joining ? {} : Object.fromEntries(this.network.leaves), protected: {} };
+  }
   get match(): BS.Match | null {
     return this.network.match;
   }
@@ -221,7 +224,8 @@ export class FakeScene {
   SpaceStateGet(path: string): Promise<unknown> {
     const error = this.network.readError(path);
     if (error) return Promise.reject({ code: error });
-    return Promise.resolve(this.network.valueAt(path));
+    // a path that only has values under it holds none itself
+    return Promise.resolve(this.network.leaves.get(path));
   }
   SpaceStateSet(path: string, value: unknown): Promise<void> {
     const page = this.page as FakePage;
@@ -280,6 +284,10 @@ export class Network {
   readError: (path: string) => string | null = () => null;
   // the app can take a while to say which player a page belongs to
   namesPlayersAfterMs = 0;
+  // the app's one snapshot on joining came before the page listened, so only the app's mirror holds the room
+  pagesStartLate = false;
+  // a page that starts before the room is joined finds the mirror empty, and hears the room with the snapshot
+  joining = false;
   writes: { at: number; by: string | undefined; path: string; value: unknown }[] = [];
   oneShots: { from: string; tag: unknown; at: number }[] = [];
   served: string[] = [];
@@ -539,7 +547,7 @@ export async function join(network: Network, player: Player, build: BuildStamp):
   page.scene = new FakeScene(network, page);
   page.game = gameOf(network, page);
   network.pages.push(page);
-  network.fullSnapshot(page);
+  if (!network.pagesStartLate) network.fullSnapshot(page);
   await runAs(page, () => boot(network, page));
   return page;
 }

@@ -24,9 +24,10 @@ Nothing in the kit names a world or a world's things; the world passes in what i
 
 ```ts
 import { guardOwned, watchForUpdates, wireBuilds, wireRequests, wireRoom, wireSnapshots } from "altspacevr-kit/net";
-import { createStore, sharedStateAvailable } from "altspacevr-kit/sdk";
+import { createStore, roomJoined, sharedStateAvailable } from "altspacevr-kit/sdk";
 
 const store = createStore(scene);
+await roomJoined(scene);
 const link = wireSnapshots(scene, game, { tag: "game-snapshot", read: readGameSnapshot });
 const channel = { tag: "game", read: readGameRequest, answered: requestServed };
 const requests = wireRequests(scene, game, channel, { heartbeat: link });
@@ -64,6 +65,31 @@ in the SDK's local multiplayer saw one owner throughout: it passed on within 1.2
 back, and a page frozen for 30 s kept the object. A host whose page stalled or lost its connection waits 3 s before
 it runs the game again, so it takes on what the room shared meanwhile. **Needs an app test:** asking for the object of a
 frozen page, both native hosts across a lost connection, on a headset and with lag.
+
+A page runs from the loading screen on, and the app hands it the room's values once, before the world has loaded. A store
+made after that starts from the app's own copy of them, so a page that starts late, or on a slow device, misses nothing.
+A world can therefore start in two steps:
+
+1. From `bs-loaded`: make the store, ask the world's server for saves, start a web page's sound or video, and after
+   `await roomJoined(scene)` read what the room holds. Until then the room answers as an empty one does, and
+   `wireRoom` could take it for one and reset the game.
+2. After the app's own `await scene.WaitForUnityLoaded()`: whatever touches the scene's objects or graphs, or runs the
+   game (`wireRoom`, the features), filled in with what the first step already holds.
+
+```ts
+window.addEventListener("bs-loaded", async () => {
+  const scene = BS.Scene.GetInstance();
+  const store = createStore(scene);
+  const saves = loadSaves();
+  await roomJoined(scene);
+  const board = await store.read("game.board", "Board");
+  await scene.WaitForUnityLoaded();
+  await startWorld(scene, store, board, await saves);
+});
+```
+
+The world's own download takes as long as before; what the page fetches no longer waits for it. **Needs an app test:**
+sound started in the loading screen, and the order of the two steps on a headset.
 
 `sharedStateAvailable` asks again for up to 20 s while the page is still joining, and answers no at once where nothing
 holds shared state, as in Play mode alone. A page that goes on without shared state runs its own game for the visit.
