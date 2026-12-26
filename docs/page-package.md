@@ -24,10 +24,9 @@ Nothing in the kit names a world or a world's things; the world passes in what i
 
 ```ts
 import { guardOwned, watchForUpdates, wireBuilds, wireRequests, wireRoom, wireSnapshots } from "altspacevr-kit/net";
-import { createStore, roomJoined, sharedStateAvailable } from "altspacevr-kit/sdk";
+import { createStore, sharedStateAvailable } from "altspacevr-kit/sdk";
 
 const store = createStore(scene);
-await roomJoined(scene);
 const link = wireSnapshots(scene, game, { tag: "game-snapshot", read: readGameSnapshot });
 const channel = { tag: "game", read: readGameRequest, answered: requestServed };
 const requests = wireRequests(scene, game, channel, { heartbeat: link });
@@ -71,23 +70,26 @@ made after that starts from the app's own copy of them, so a page that starts la
 A world can therefore start in two steps:
 
 1. From `bs-loaded`: make the store, ask the world's server for saves, start a web page's sound or video, and after
-   `await roomJoined(scene)` read what the room holds. Until then the room answers as an empty one does, and
-   `wireRoom` could take it for one and reset the game.
+   `roomJoined(scene)` read what the room holds. Until then the room answers as an empty one does, and `wireRoom` could take
+   it for one and reset the game. It resolves to false, with a console line, when the room can't be joined within 20 s
+   of the world loading: the page then plays on without sharing.
 2. After the app's own `await scene.WaitForUnityLoaded()`: whatever touches the scene's objects or graphs, or runs the
-   game (`wireRoom`, the features), filled in with what the first step already holds.
+   game (`wireRoom`, the features). Read a shared value again here, as others may have changed it meanwhile; the store has
+   it, so that costs no wait.
 
 ```ts
 window.addEventListener("bs-loaded", async () => {
   const scene = BS.Scene.GetInstance();
   const store = createStore(scene);
   const saves = loadSaves();
-  await roomJoined(scene);
-  const board = await store.read("game.board", "Board");
+  store.shared = (await roomJoined(scene)) && (await sharedStateAvailable(scene, "game.host", "the board and the score"));
+  startMusic(await store.read("game.track", "Music"));
   await scene.WaitForUnityLoaded();
-  await startWorld(scene, store, board, await saves);
+  await startWorld(scene, store, await saves);
 });
 ```
 
+A watcher added after the room was handed over is still told once, as not live, what its key holds.
 The world's own download takes as long as before; what the page fetches no longer waits for it. **Needs an app test:**
 sound started in the loading screen, and the order of the two steps on a headset.
 

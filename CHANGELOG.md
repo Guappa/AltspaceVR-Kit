@@ -45,7 +45,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - A page that starts after the app handed over the room no longer misses what the room holds. It found single values but no
   objects, so a mount's rider, a machine's or table's state, the players' builds and the alive stamp stayed unknown until they next changed. That
   could leave two hosts, or reset the game of a player who was alone and came straight back. `createStore` now starts
-  from the app's own copy of the values. Nothing changes in a world's own code.
+  from the app's own copy of the values, and a watcher added later is told once, as not live, what its key holds. Nothing changes in a world's own code.
 - A host who leaves and comes straight back no longer runs the room beside the player who took over, for good. The new
   host now writes its own name as host, as the leaving page can close before its write goes out, and a page that comes
   back to its own name follows the next in line at that host's first beat or snapshot, and anyone else after 6
