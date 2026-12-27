@@ -6,11 +6,12 @@ import { toVector3 } from "../../sdk/bsValues.ts";
 import { type Capability, readCapabilities } from "../../sdk/capabilities.ts";
 import { errorCode } from "../../sdk/errors.ts";
 import { localPlayer } from "../../sdk/localPlayer.ts";
-import { type LocalPresence, watchLocalPresence } from "../../sdk/presence.ts";
+import { watchLocalPresence } from "../../sdk/presence.ts";
 import { spawnPoint } from "../../sdk/spawnPoint.ts";
 import type { Store } from "../../sdk/store.ts";
 import { TEXT } from "../../text.ts";
 import type { TravelVeil, VeilLook } from "../travelVeil.ts";
+import { type SceneryArea, wireAreaScenery } from "./areaScenery.ts";
 import { carries, type Decided, decidedTravel, doorwayTravel, sameDecision, stateOnly, type TravelDecision } from "./host.ts";
 import {
   outranks,
@@ -24,10 +25,8 @@ import {
 
 export type { TravelDecision } from "./host.ts";
 
-export interface TravelArea {
+export interface TravelArea extends SceneryArea {
   arrival: { point: Vec3; yaw: number };
-  // the trigger zone covering the area, where this page's player counts as standing in it
-  zone: BS.GameObject;
   // the veil's colours on the way into this area; a carry here plays behind `veil` only when both are given
   veil?: VeilLook;
 }
@@ -59,6 +58,8 @@ export interface AreaTravel<Area extends string> {
   decide(area: Area, decision?: TravelDecision): boolean;
   openDoorway(open: boolean): boolean;
   view(): AreaTravelView<Area>;
+  // await it before the world itself moves this page's player to an area, whatever area the room is in
+  ready(area: Area): Promise<void>;
   dispose(): void;
 }
 
@@ -130,10 +131,10 @@ export async function wireAreaTravel<Area extends string>(
   let joined = false;
   const tenure = hostTenure(room);
   let disposed = false;
-  const occupied = new Set<Area>();
-  let standing: Area | null = null;
+  const scenery = wireAreaScenery(scene, options.areas);
 
   const placeSpawn = (area: Area): void => {
+    scenery.setRespawnArea(area);
     if (!canMove) return;
     const { point, yaw } = options.areas[area].arrival;
     void spawn.set(point, yaw).catch((error: unknown) => console.warn(TEXT.areaTravel.spawnFailed(area, errorCode(error))));
@@ -143,8 +144,12 @@ export async function wireAreaTravel<Area extends string>(
     const { arrival, veil: look } = options.areas[area];
     const decided = current();
     // the veil can hold a move a while, so it runs only if the decision it serves is still the latest
-    const due = (): boolean => mayMove() && standing !== null && sameDecision(current(), decided) && record.area === area;
-    const move = (): Promise<void> => (due() ? scene.TeleportTo(toVector3(arrival.point), arrival.yaw, true) : Promise.resolve());
+    const due = (): boolean =>
+      mayMove() && scenery.standing() !== null && sameDecision(current(), decided) && record.area === area;
+    const move = async (): Promise<void> => {
+      if (due()) await scenery.ready(area);
+      if (due()) await scene.TeleportTo(toVector3(arrival.point), arrival.yaw, true);
+    };
     const carried = options.veil && look ? options.veil.carry(look, move) : move();
     void carried.catch((error: unknown) => console.warn(TEXT.areaTravel.moveFailed(area, errorCode(error))));
   };
@@ -170,7 +175,7 @@ export async function wireAreaTravel<Area extends string>(
     const joining = !joined;
     joined = true;
     const already = weighed !== null && sameDecision(weighed, current());
-    const carry = carries(record, { standing, weighed: already, joining, resetNewer: resetNewer(joining) });
+    const carry = carries(record, { standing: scenery.standing(), weighed: already, joining, resetNewer: resetNewer(joining) });
     weighed = current();
     if (carry) carryTo(record.area);
   };
@@ -306,22 +311,10 @@ export async function wireAreaTravel<Area extends string>(
   };
   scene.On("one-shot", hear);
 
-  const zones: LocalPresence[] = [];
-  for (const area of names) {
-    const presence = watchLocalPresence(options.areas[area].zone, (inside) => {
-      if (inside) {
-        occupied.delete(area);
-        occupied.add(area);
-        for (const other of zones) if (other !== presence) other.forget();
-      } else occupied.delete(area);
-      standing = [...occupied].at(-1) ?? null;
-    });
-    zones.push(presence);
-  }
   // the doorway carries on every entry while open, whatever decision is current, unless the player already stands there
   const doorway = options.doorway
     ? watchLocalPresence(options.doorway, (inside) => {
-        if (inside && record.doorwayOpen && standing !== record.area && mayMove()) carryTo(record.area);
+        if (inside && record.doorwayOpen && scenery.standing() !== record.area && mayMove()) carryTo(record.area);
       })
     : null;
 
@@ -362,12 +355,13 @@ export async function wireAreaTravel<Area extends string>(
       return true;
     },
     view() {
-      return { area: record.area, standing, doorwayOpen: record.doorwayOpen, decision: record.decision };
+      return { area: record.area, standing: scenery.standing(), doorwayOpen: record.doorwayOpen, decision: record.decision };
     },
+    ready: scenery.ready,
     dispose() {
       disposed = true;
       scene.Off("one-shot", hear);
-      for (const zone of zones) zone.stop();
+      scenery.dispose();
       doorway?.stop();
       clearTimeout(settleTimer);
       clearInterval(checkTimer);

@@ -572,6 +572,14 @@ export const TEXT = {
     newsMissed: (area: string, reason: string): string =>
       `Area travel: the other players didn't hear the move to ${area} (${reason}), so players standing elsewhere aren't carried there; their spawn point still follows the record. Decide again to resend it.`,
   },
+  areaScenery: {
+    badAreas: (problems: readonly string[]): string =>
+      `Area scenery: the areas have ${problems.length === 1 ? "a problem" : `${problems.length} problems`}, so nothing was wired: ${problems.join(" ")}`,
+    zoneInside: (area: string): string =>
+      `${area}'s zone sits inside scenery that gets switched off, so it could never report a player arriving; move the zone out of it in the scene.`,
+    switchFailed: (area: string, on: boolean, reason: string): string =>
+      `Area scenery: ${area} didn't switch ${on ? "on, so players who go there may see nothing" : "off, so it still costs frame time"} (${reason}). Check the BS Object Id on its scenery object; the next move between areas tries again.`,
+  },
   visibility: {
     badOptions: (problems: readonly string[]): string =>
       `Visibility: the rules have ${problems.length === 1 ? "a problem" : `${problems.length} problems`}, so nothing was wired: ${problems.join(" ")}`,

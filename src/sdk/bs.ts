@@ -308,6 +308,7 @@ declare global {
       Find(name: string): Promise<GameObject | null>;
       // resolves once Unity reports the scene loaded, its objects carrying an id sent into `objects` before it
       WaitForUnityLoaded(): Promise<void>;
+      WaitForEndOfFrame(): Promise<void>;
       // a hierarchy path, each object on it carrying a BS Object Id; a top-level object's path is its plain name
       FindByPath(path: string): Promise<GameObject | undefined>;
       SpaceStateGet(path: string): Promise<unknown>;
