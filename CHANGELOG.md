@@ -17,6 +17,9 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- Claude outside Claude Code (a normal chat, Cowork or a cloud session) now tells the creator, before any setup, to use
+  Claude Code in the world's folder, and how to get there. Other agents skip this. It is in the steps for an agent given
+  the kit's link, the skill `onboard-a-new-creator` and the README's quick start.
 - Skill `write-the-page-script`, `taken-buttons.md`: how to check in the app whether a key or controller button is
   already taken, where the known ones are listed, and which of them a page can block.
 - `roomJoined(scene)` tells a page started in the loading screen when the room's values are there to read. The page

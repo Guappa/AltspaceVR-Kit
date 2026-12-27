@@ -21,30 +21,38 @@ something to build rather than a change to the kit:
 
 Do these in order, whichever agent you are. Every step is reading files, plus commands where you can run them.
 
-1. Find the world. If the folder you work in already holds one (a Unity project with a `page/` folder), use it and
+1. Only if you are Claude; any other agent goes to step 2. Check that you are Claude Code, working in a folder on the
+   creator's computer. You are when your own instructions say you are Claude Code, `CLAUDECODE` is `1` in your shell, and
+   that folder is the creator's own. A chat or Cowork is not Claude Code, even when it can run code or open files. If any
+   of the three is missing or you can't tell, say this to the creator before anything else, in your own plain words: this
+   conversation can give advice, but the kit works properly only in Claude Code, opened in the world's folder, where its
+   skills, rules and hooks load and Claude can reach Unity. Then give them the way there
+   ([onboard-a-new-creator](skills/onboard-a-new-creator/SKILL.md), Claude: use Claude Code). If they would rather stay,
+   go to step 7.
+2. Find the world. If the folder you work in already holds one (a Unity project with a `page/` folder), use it and
    merge the kit into its own agent instructions rather than replacing them
    ([onboard-a-new-creator](skills/onboard-a-new-creator/SKILL.md), Already have a world?). Otherwise start one by
    following [onboard-a-new-creator](skills/onboard-a-new-creator/SKILL.md) from the top.
-2. Install the kit in the world's `page/` at the newest release tag of this repository, and use the same tag for the
+3. Install the kit in the world's `page/` at the newest release tag of this repository, and use the same tag for the
    Unity tools: `npm install altspacevr-kit@git+https://github.com/<account>/AltspaceVR-Kit.git#vX.Y.Z`, with the
    account and tag from the link you were given.
-3. In `page/`, run `npx --no altspacevr-kit-skills` (again after every pin move). It copies the skills into
+4. In `page/`, run `npx --no altspacevr-kit-skills` (again after every pin move). It copies the skills into
    `.agents/skills/` and `.claude/skills/`, the world rules and skill index into `.agents/altspacevr-kit/RULES.md`,
    adds an `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` that point at those rules where the world has none, and wires the
    kit's hooks for Claude Code (`.claude/settings.json`) and Codex (`.codex/hooks.json`), merged with the world's own.
-4. Tell the creator to start a fresh session in the world root before building anything: `cd <world> && claude` or
+5. Tell the creator to start a fresh session in the world root before building anything: `cd <world> && claude` or
    `cd <world> && codex`. Agents read skills, rules files and hooks from the folder a session starts in, when it
    starts, so this session, which synced the kit partway through, and any session started in a parent folder, run
    without some of them.
-5. In that session, read `.agents/altspacevr-kit/RULES.md` whole. The hooks open each session with a status line to
+6. In that session, read `.agents/altspacevr-kit/RULES.md` whole. The hooks open each session with a status line to
    show the creator; without hooks, run `npx --no altspacevr-kit-skills status` in `page/` and show its line instead.
    Before every task, open each skill whose index line or Asked for row matches it (the index links each skill's
    file). Follow the core rule in `rules/WORLD.md`: the app's own feature first, the kit's where it adds something the
    world needs, saying what you use and how it works; the creator chooses. Build on it or around it where it falls
    short, and offer a generic GitHub issue with no personal or world-specific details.
-6. No shell, only this link (a chat, a project that reads the repository)? Read [rules/WORLD.md](rules/WORLD.md) and
+7. No shell, only this link (a chat, a project that reads the repository)? Read [rules/WORLD.md](rules/WORLD.md) and
    [rules/SKILL-INDEX.md](rules/SKILL-INDEX.md) here, open each matching `skills/<name>/SKILL.md` straight from this
-   repository, and give the creator steps 2 and 3 to run.
+   repository, and give the creator steps 3 and 4 to run.
 <!-- /agent-steps -->
 
 ## Start here

@@ -14,6 +14,22 @@ the words of the SDK's [glossary](https://github.com/SideQuestVR/BanterSDK/blob/
 they match the docs the creator will read. Look up
 current install steps for the creator's system yourself; this skill holds only what the kit requires.
 
+## Claude: use Claude Code
+
+Other agents skip this. A Claude chat or Cowork doesn't load a world's hooks and rules the way Claude Code does, so set
+up in Claude Code from the start. If you are Claude and your instructions don't say you are Claude Code, `CLAUDECODE` isn't
+`1` in your shell, or the folder you work in isn't on the creator's computer (a cloud session), tell the creator so
+before any setup and give them these steps:
+
+1. Open Claude Code: the Code tab of the Claude desktop app, which needs no terminal
+   ([Anthropic's guide](https://code.claude.com/docs/en/desktop-quickstart), with the plans it needs), or `claude` in a
+   terminal ([install guide](https://code.claude.com/docs/en/quickstart)).
+2. Choose a local session, not a cloud one, and open the world's folder: the one holding `page/` and `Assets/`. With no
+   world yet, open a new empty folder.
+3. Paste the kit's link there and ask again. Once the kit is installed in the world, start a fresh session in that folder.
+
+If they would rather stay in the chat, help with advice and written steps, and say what only Claude Code can do.
+
 ## Ask first
 
 - Their system, and which devices the world is for (assume Quest unless told otherwise).

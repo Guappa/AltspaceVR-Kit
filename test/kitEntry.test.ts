@@ -40,3 +40,14 @@ it("names the matching skill in the kit's own folder without the kit's build out
   assert.equal(run.status, 0, run.stderr);
   assert.match(run.stdout, /build-inventory-objects/);
 });
+
+it("sends Claude outside Claude Code there before the setup steps, from every entry point", () => {
+  for (const file of ["AGENTS.md", "README.md", "llms.txt"]) {
+    const steps = read(file).split("## If you are an agent given this link")[1] ?? "";
+    const claudeCheck = steps.indexOf("`CLAUDECODE`");
+    assert.ok(claudeCheck !== -1 && claudeCheck < steps.indexOf("Find the world."), file);
+  }
+  const onboarding = read("skills/onboard-a-new-creator/SKILL.md");
+  const claudeSection = onboarding.indexOf("## Claude: use Claude Code");
+  assert.ok(claudeSection !== -1 && claudeSection < onboarding.indexOf("## Ask first"));
+});
