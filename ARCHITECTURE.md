@@ -26,7 +26,7 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   tick (growth, substeps, sleep, the merge hook over touching pairs in sweep order). A world's game rules (a battle, a
   shop) are the world's own code, built on these.
 - `src/sdk/` is the only kit code besides `src/ui/` that touches `BS.*`. `bs.ts` declares the part of the app's API the
-  kit and its worlds use, as the SDK ships no typings. `store.ts` is the space-state store, which starts from the app's mirror when made after the room was handed over, and `roomJoined`, the wait before a page reads the room; `stateWrites.ts` serializes
+  kit and its worlds use, as the SDK ships no typings. `store.ts` is the space-state store, which starts from the app's mirror when made after the room was handed over, and `roomJoined`, the wait before a page reads the room, which every host makes first (`src/net/arrival.ts`); `stateWrites.ts` serializes
   writes per key and retries rate limits with the latest queued value while its ownership predicate holds. `objects.ts` finds scene
   objects by name in the table the SDK hands the page at load (Unity is asked only for a name missing or shared there),
   says what a missing one is for, names an object by its full path from that table (`objectPath`, and `objectsUnder` for
@@ -81,6 +81,8 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   object, who names itself by one-shot each second as the app tells a page only whether it owns the object, or a match's
   host. Both announce and prune builds (`roomBuildsUpkeep.ts`) and pass over watch-only pages; neither uses the alive stamp or
   a handover. A page that loses the role calls `Store.catchUp()`.
+  `sharedProgress.ts` is shared state with no host: each value carries its round and merges by one rule, and a page that
+  hears one behind its own writes its own back after a random wait, so most find it done.
   `RoomWiring.handoverTag` is optional and defaults to `${hostPath}:handover`. The page a handover names writes the host
   key too, as the leaving page may close before its own write goes out.
   A silence claim remembers the host it challenged: that host's refusal or authenticated beat withdraws the claim
@@ -212,7 +214,8 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   compression. The page shows, hides, places and recolours what the scene holds, from pools the scene sizes.
 - The app defines `BS` only once the page has loaded, after the bundle's modules run, so no module touches `BS` as it
   loads; `check-boot.mjs` loads every module without it and fails the one that does.
-- The host decides and every page computes alike, so a page that takes over hosting holds the game as it stands.
+- A shared game has no host where its values can merge in any order. Where one is needed, the host decides and every page
+  computes alike, so a page that takes over hosting holds the game as it stands.
 - A request names the state it asks for, so a repeat is turned down as stale and a resend to a new host buys nothing
   twice.
 

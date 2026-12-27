@@ -115,6 +115,11 @@
     "doc": "multiplayer/overview.md#one-shots",
     "adds": "presses that are sent again until the host answers, and a limit for each sender"
   },
+  "wireSharedProgress": {
+    "app": "space state keeps values for the room and hands them to late joiners",
+    "doc": "multiplayer/overview.md#space-state",
+    "adds": "values that end the same on every page whoever wrote last, and a new round no late write can undo"
+  },
   "wireRoom": {
     "app": "a synced object always has one owner, and Matches name a host",
     "doc": "multiplayer/overview.md#who-owns-it",

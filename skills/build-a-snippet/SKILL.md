@@ -100,7 +100,8 @@ The rules for any page's shared state are in [share-state-and-sessions](../share
   long list into parts (`key`, `key_p1`…, plus a count key) and remove spare parts when it shrinks. A prefix delete is
   refused: delete keys one by one. Keep fast-changing status in a small key apart from long text.
 - **One key per writer:** each player's vote goes to its own key (`abc.vote.<pollId>.<userId>`) and every client
-  counts them; two players writing one tally lose votes. Give every question or round a fresh id, so old answers never
+  counts them; two players writing one tally lose votes. Progress players add to together merges the same way
+  ([shared-progress.md](../share-state-and-sessions/shared-progress.md)). Give every question or round a fresh id, so old answers never
   leak into a re-asked one.
 - Writes in the first seconds after joining fail as not connected (measured on SDK 4.0.45): retry for about 20
   seconds, return whether the write saved, and undo any optimistic UI when it didn't.

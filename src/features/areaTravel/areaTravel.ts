@@ -1,5 +1,6 @@
 import type { Vec3 } from "../../math/geometry.ts";
 import { isNumber } from "../../math/readers.ts";
+import { untilInRoom } from "../../net/arrival.ts";
 import { fromRoomHost, guardOwned, hostTenure, type OwnedKey } from "../../net/owned.ts";
 import { type HostedRoom, ROOM_SETTLE_MS } from "../../net/room.ts";
 import { toVector3 } from "../../sdk/bsValues.ts";
@@ -108,6 +109,7 @@ export async function wireAreaTravel<Area extends string>(
 ): Promise<AreaTravel<Area>> {
   const problems = travelOptionsProblems(options);
   if (problems.length > 0) throw new Error(TEXT.areaTravel.badOptions(problems));
+  await untilInRoom(scene, store);
   const names = new Set(Object.keys(options.areas) as Area[]);
   const hostTag = `${options.tag}:host`;
   const joinedAt = Date.now();
