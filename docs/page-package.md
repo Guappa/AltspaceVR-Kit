@@ -1057,7 +1057,7 @@ nobody and decides nothing. Bad options throw with every problem named; the line
 
 An area given its `scenery`, the object holding all that needs to run only there, is switched on and off with
 `SetActive` on this page alone; `skills/make-scene-transitions/switched-areas.md` says what may go under it. On are the area this
-player stands in (or stood in last, between zones) and the room's current area, where a respawn lands; everything is on until a
+player stands in (or stood in last, between zones) and the area a respawn lands in: the room's current one, once its spawn point has moved; everything is on until a
 zone reports the player, and again after `dispose()`. A carry switches the far area on, waits for the app's answer, then
 moves the player; the area left goes off once the new zone reports them. A failed switch warns, moves nobody and is tried again at
 the next change. A world that moves a player itself awaits `travel.ready(area)` first.
@@ -1076,7 +1076,8 @@ await areas.ready("cave"); // before the world's own teleport there
 areas.standing(); // "town", or null between areas
 ```
 
-It throws for a zone inside scenery, which could never report a player arriving.
+An area made ready stays on until the player next changes area. Wiring throws for a zone inside scenery, which could never report
+a player arriving, and for scenery inside another area's; it sees only as far as every object between them has a BS Object Id.
 
 ## Mounts and controls
 

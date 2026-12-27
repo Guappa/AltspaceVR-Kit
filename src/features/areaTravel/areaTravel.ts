@@ -132,22 +132,27 @@ export async function wireAreaTravel<Area extends string>(
   const tenure = hostTenure(room);
   let disposed = false;
   const scenery = wireAreaScenery(scene, options.areas);
+  scenery.setRespawnArea(options.initial);
 
   const placeSpawn = (area: Area): void => {
-    scenery.setRespawnArea(area);
     if (!canMove) return;
     const { point, yaw } = options.areas[area].arrival;
-    void spawn.set(point, yaw).catch((error: unknown) => console.warn(TEXT.areaTravel.spawnFailed(area, errorCode(error))));
+    void spawn
+      .set(point, yaw)
+      .then(() => {
+        if (record.area === area) scenery.setRespawnArea(area);
+      })
+      .catch((error: unknown) => console.warn(TEXT.areaTravel.spawnFailed(area, errorCode(error))));
   };
 
   const carryTo = (area: Area): void => {
     const { arrival, veil: look } = options.areas[area];
     const decided = current();
     // the veil can hold a move a while, so it runs only if the decision it serves is still the latest
-    const due = (): boolean =>
-      mayMove() && scenery.standing() !== null && sameDecision(current(), decided) && record.area === area;
+    const due = (): boolean => mayMove() && sameDecision(current(), decided) && record.area === area;
     const move = async (): Promise<void> => {
-      if (due()) await scenery.ready(area);
+      if (!due() || scenery.standing() === null) return;
+      await scenery.ready(area);
       if (due()) await scene.TeleportTo(toVector3(arrival.point), arrival.yaw, true);
     };
     const carried = options.veil && look ? options.veil.carry(look, move) : move();

@@ -95,7 +95,7 @@ describe("area scenery", () => {
     assert.deepEqual(on(), { lodge: true, lake: false });
   });
 
-  it("is ready only once the area is on, stays on through the jump, and goes off if the player never arrives", async () => {
+  it("is ready only once the area is on, stays on through the jump, and goes off once the player is somewhere else", async () => {
     const { scene, zones, roots, areas, on } = lodgeAndLake();
     const scenery = wireAreaScenery(scene, areas);
     zones.lodge.enter();
@@ -113,6 +113,9 @@ describe("area scenery", () => {
     zones.lodge.leave();
     assert.deepEqual(on(), { lodge: true, lake: true });
     zones.lodge.enter();
+    scenery.setRespawnArea("lodge");
+    assert.deepEqual(on(), { lodge: true, lake: true });
+    zones.path.enter();
     assert.deepEqual(on(), { lodge: true, lake: false });
     await scenery.ready("path");
   });
@@ -148,8 +151,29 @@ describe("area scenery", () => {
     const scenery = wireAreaScenery(scene, areas);
     zones.lodge.enter();
     scenery.dispose();
+    scenery.setRespawnArea("lodge");
     zones.lake.enter();
     assert.deepEqual(on(), { lodge: true, lake: true });
+  });
+
+  it("switches an area back on for a player who steps back out of an overlapping zone", () => {
+    const { scene, zones, areas, on } = lodgeAndLake();
+    const scenery = wireAreaScenery(scene, areas);
+    zones.lodge.enter();
+    zones.lake.enter();
+    assert.deepEqual(on(), { lodge: false, lake: true });
+    zones.lake.leave();
+    assert.equal(scenery.standing(), "lodge");
+    assert.deepEqual(on(), { lodge: true, lake: false });
+  });
+
+  it("refuses scenery inside another area's", () => {
+    const { scene, roots, areas } = lodgeAndLake();
+    Object.assign(roots.lake, { parent: "7" });
+    assert.throws(
+      () => wireAreaScenery({ ...scene, objects: { 7: asObject(roots.lodge) } }, areas),
+      /lake's scenery sits inside another area's/,
+    );
   });
 
   it("refuses a zone inside scenery that gets switched off", () => {

@@ -1,5 +1,5 @@
 import { errorCode } from "../../sdk/errors.ts";
-import { objectPath } from "../../sdk/objects.ts";
+import { isUnder } from "../../sdk/objects.ts";
 import { type LocalPresence, watchLocalPresence } from "../../sdk/presence.ts";
 import { TEXT } from "../../text.ts";
 
@@ -13,7 +13,7 @@ export interface SceneryArea {
 export interface AreaScenery<Area extends string> {
   // where this page's own player stands, null between areas
   standing(): Area | null;
-  // switches the area's scenery on; resolves once the app has done it, so await it before moving the player there
+  // switches the area's scenery on; resolves once the app has done it, so await it before moving the player there; it stays on until they next change area
   ready(area: Area): Promise<void>;
   // the one area kept on wherever the player stands, as a respawn lands there without warning
   setRespawnArea(area: Area): void;
@@ -29,15 +29,13 @@ interface SceneryRoot {
 }
 
 function sceneryProblems<Area extends string>(scene: SceneryScene, areas: Readonly<Record<Area, SceneryArea>>): string[] {
-  const roots = Object.values<SceneryArea>(areas).flatMap(({ scenery }) =>
-    scenery ? [objectPath(scene as BS.Scene, scenery)] : [],
-  );
-  return Object.entries<SceneryArea>(areas)
-    .filter(([, { zone }]) => {
-      const path = objectPath(scene as BS.Scene, zone);
-      return roots.some((root) => path === root || path.startsWith(`${root}/`));
-    })
-    .map(([area]) => TEXT.areaScenery.zoneInside(area));
+  const entries = Object.entries<SceneryArea>(areas);
+  const roots = entries.flatMap(([, { scenery }]) => (scenery ? [scenery] : []));
+  const isSwitched = (object: BS.GameObject): boolean => roots.some((root) => isUnder(scene, object, root));
+  return entries.flatMap(([area, { zone, scenery }]) => [
+    ...(roots.includes(zone) || isSwitched(zone) ? [TEXT.areaScenery.zoneInside(area)] : []),
+    ...(scenery && isSwitched(scenery) ? [TEXT.areaScenery.sceneryInside(area)] : []),
+  ]);
 }
 
 // Follows the one area this page's player stands in: the zone entered last, as a far-off zone may never report being left.
@@ -46,15 +44,25 @@ function watchStanding<Area extends string>(
   onChange: (standing: Area | null) => void,
 ): () => void {
   const occupied = new Set<Area>();
+  const forgotten = new Set<Area>();
   const zones = new Map<Area, LocalPresence>();
   for (const area of Object.keys(areas) as Area[]) {
     const presence = watchLocalPresence(areas[area].zone, (inside) => {
       occupied.delete(area);
       if (inside) {
         occupied.add(area);
-        for (const [other, presence] of zones) if (other !== area) presence.forget();
+        for (const other of [...occupied]) {
+          if (other === area) continue;
+          forgotten.add(other);
+          zones.get(other)?.forget();
+        }
       }
       onChange([...occupied].at(-1) ?? null);
+      // zones can overlap, so a player stepping back out of the second may never have left the first
+      if (occupied.size > 0) return;
+      const doubtful = [...forgotten];
+      forgotten.clear();
+      for (const other of doubtful) zones.get(other)?.recheck();
     });
     zones.set(area, presence);
   }
@@ -75,6 +83,8 @@ export function wireAreaScenery<Area extends string>(
   let standing: Area | null = null;
   let lastStood: Area | null = null;
   let respawnArea: Area | null = null;
+  const prepared = new Set<Area>();
+  let isDisposed = false;
 
   const turn = (area: Area, on: boolean): void => {
     const root = areas[area].scenery;
@@ -92,8 +102,8 @@ export function wireAreaScenery<Area extends string>(
   };
   const refresh = (): void => {
     // until a zone reports the player, any area could be the one underfoot
-    if (lastStood === null) return;
-    const wanted = names.filter((area) => area === lastStood || area === respawnArea);
+    if (lastStood === null || isDisposed) return;
+    const wanted = names.filter((area) => area === lastStood || area === respawnArea || prepared.has(area));
     const wantedRoots = new Set(wanted.map((area) => areas[area].scenery));
     for (const area of wanted) turn(area, true);
     for (const area of names) if (!wantedRoots.has(areas[area].scenery)) turn(area, false);
@@ -102,14 +112,15 @@ export function wireAreaScenery<Area extends string>(
   showAll();
   const stopWatching = watchStanding(areas, (area) => {
     standing = area;
-    // a jump reports leaving before arriving, and the far area made ready for it must stay on in between
     if (area === null) return;
+    if (area !== lastStood) prepared.clear();
     lastStood = area;
     refresh();
   });
   return {
     standing: () => standing,
     async ready(area) {
+      prepared.add(area);
       turn(area, true);
       const root = areas[area].scenery;
       if (root) await roots.get(root)?.ready;
@@ -119,6 +130,7 @@ export function wireAreaScenery<Area extends string>(
       refresh();
     },
     dispose() {
+      isDisposed = true;
       stopWatching();
       showAll();
     },

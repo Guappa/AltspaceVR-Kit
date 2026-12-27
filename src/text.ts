@@ -577,6 +577,8 @@ export const TEXT = {
       `Area scenery: the areas have ${problems.length === 1 ? "a problem" : `${problems.length} problems`}, so nothing was wired: ${problems.join(" ")}`,
     zoneInside: (area: string): string =>
       `${area}'s zone sits inside scenery that gets switched off, so it could never report a player arriving; move the zone out of it in the scene.`,
+    sceneryInside: (area: string): string =>
+      `${area}'s scenery sits inside another area's, so it would go off with that one; move them side by side in the scene.`,
     switchFailed: (area: string, on: boolean, reason: string): string =>
       `Area scenery: ${area} didn't switch ${on ? "on, so players who go there may see nothing" : "off, so it still costs frame time"} (${reason}). Check the BS Object Id on its scenery object; the next move between areas tries again.`,
   },

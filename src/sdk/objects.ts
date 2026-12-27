@@ -39,14 +39,29 @@ export function childrenOf(scene: BS.Scene, parent: BS.GameObject): BS.GameObjec
   );
 }
 
-// The table holds each object's parent by id, so a full path comes from walking up it with no bridge call.
-export function objectPath(scene: BS.Scene, object: BS.GameObject): string {
-  const names = [object.name ?? ""];
+// The table holds each object's parent by id, so what holds an object, nearest first, is read by walking up it with no bridge call.
+function holdersOf(scene: Pick<BS.Scene, "objects">, object: BS.GameObject): BS.GameObject[] {
+  const holders: BS.GameObject[] = [];
   for (let parent = object.parent ? scene.objects?.[object.parent] : undefined; parent; ) {
-    names.unshift(parent.name ?? "");
+    holders.push(parent);
     parent = parent.parent ? scene.objects?.[parent.parent] : undefined;
   }
-  return names.join("/");
+  return holders;
+}
+
+export function objectPath(scene: BS.Scene, object: BS.GameObject): string {
+  return [object, ...holdersOf(scene, object)]
+    .map((each) => each.name ?? "")
+    .reverse()
+    .join("/");
+}
+
+const isSameObject = (one: BS.GameObject, other: BS.GameObject): boolean =>
+  one === other || (one.unityId !== undefined && one.unityId === other.unityId);
+
+// Whether `object` sits anywhere below `holder`, as far as the objects between them have a BS Object Id.
+export function isUnder(scene: Pick<BS.Scene, "objects">, object: BS.GameObject, holder: BS.GameObject): boolean {
+  return holdersOf(scene, object).some((each) => isSameObject(each, holder));
 }
 
 // Every object in the table at `path` or below it, with its full path, for a family a world addresses by its holder.

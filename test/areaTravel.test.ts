@@ -676,12 +676,32 @@ describe("area travel", () => {
     await decide(host, "yard", { carry: true });
     await advance(500);
     assert.deepEqual(guest.moves, []);
+    guest.stand(null);
     await advance(1000);
     assert.deepEqual(guest.moves, ["yard"]);
     assert.deepEqual(isOn, { hall: true, yard: true, roof: false });
     guest.stand("yard");
     await advance(1000);
     assert.deepEqual(isOn, { hall: false, yard: true, roof: false });
+  });
+
+  it("keeps the area a respawn still lands in on when the spawn point won't move", async () => {
+    const { network, travellers } = await plaza(1);
+    const page = await join(network, playerOf(1), BUILD);
+    const isOn: Record<string, boolean> = {};
+    const guest = await board(page, {}, (area) => ({
+      name: `${area}-scenery`,
+      SetActive: async (on: boolean): Promise<void> => {
+        isOn[area] = on;
+      },
+    }));
+    Object.assign(page.scene, { SetSpawnPoint: () => Promise.reject({ code: "REFUSED" }) });
+    guest.stand("roof");
+    await advance(ROOM_SETTLE_MS + 1000);
+    await decide(travellers[0]!, "yard");
+    await advance(500);
+    assert.equal(guest.travel.view().area, "yard");
+    assert.deepEqual(isOn, { hall: true, yard: false, roof: true });
   });
 
   it("names every problem in its options at once", async () => {
