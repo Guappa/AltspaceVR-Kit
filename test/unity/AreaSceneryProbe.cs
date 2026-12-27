@@ -45,9 +45,11 @@ public static class AreaSceneryProbe
         Named(new GameObject("Marker"), "Marker").transform.position = new Vector3(0, -50, 0);
         new GameObject("Watch").AddComponent<AreaSceneryWatch>();
         var starter = (GameObject)PrefabUtility.InstantiatePrefab(Resources.Load<GameObject>("Prefabs/BSStarterUpper"));
-        var ora = starter.GetComponent<OraManager>();
-        if (!ora) ora = starter.AddComponent<OraManager>();
-        ora.staticPort = 42168;
+        // a port of its own, so an editor already in Play mode keeps the page server's usual one
+        var serverType = TypeCache.GetTypesDerivedFrom<MonoBehaviour>().First(type => type.Name == "OraManager");
+        var server = starter.GetComponent(serverType);
+        if (!server) server = starter.AddComponent(serverType);
+        serverType.GetField("staticPort").SetValue(server, 42168);
         EditorSceneManager.SaveScene(scene, "Assets/Probe/Probe.unity");
         EditorApplication.EnterPlaymode();
     }

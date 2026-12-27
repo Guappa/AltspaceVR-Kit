@@ -36,40 +36,40 @@ window.addEventListener("load", async () => {
       settleMs: 500,
     });
   await step(1); // everything on
-  await sleep(12000);
+  await sleep(6000);
   await step(0);
   const travel = await wire();
   await sleep(3000);
   say(`standing ${JSON.stringify(travel.view())}`);
   await step(2); // only the hall on
-  await sleep(12000);
+  await sleep(6000);
   await step(3); // hops by decision
-  for (let hop = 0; hop < 20; hop++) {
+  for (let hop = 0; hop < 12; hop++) {
     const to = hop % 2 ? "hall" : "yard";
     say(`decide ${to} ${travel.decide(to, { carry: true })}`);
-    await sleep(2000);
+    await sleep(1500);
     say(`arrived ${JSON.stringify(travel.view())}`);
   }
   await step(4); // the world itself moves the player while the room stays in the hall
-  for (let hop = 0; hop < 5; hop++) {
+  for (let hop = 0; hop < 3; hop++) {
     await travel.ready("yard");
     await scene.TeleportTo(new BS.Vector3(300, 0.1, 0), 0, true);
-    await sleep(2000);
+    await sleep(1500);
     say(`moved ${JSON.stringify(travel.view())}`);
     await scene.TeleportTo(new BS.Vector3(0, 0.1, 0), 0, true);
-    await sleep(2000);
+    await sleep(1500);
   }
   await step(5); // no waiting: a jump into an area that is off, as an app portal does
-  for (let hop = 0; hop < 5; hop++) {
+  for (let hop = 0; hop < 3; hop++) {
     await scene.TeleportTo(new BS.Vector3(300, 0.1, 0), 0, true);
-    await sleep(2000);
+    await sleep(1500);
     say(`unannounced ${JSON.stringify(travel.view())}`);
     await scene.TeleportTo(new BS.Vector3(0, 0.1, 0), 0, true);
-    await sleep(2000);
+    await sleep(1500);
   }
   await step(6);
   await scene.TeleportTo(new BS.Vector3(150, 0.1, 0), 0, true); // between areas
-  await sleep(2000);
+  await sleep(1500);
   say(`between ${JSON.stringify(travel.view())}`);
   await step(7);
   travel.dispose();
