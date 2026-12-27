@@ -23,6 +23,12 @@ namespace AltspaceVRKit.SceneChecks.Tests
         [TestCase(typeof(Update))]
         [TestCase(typeof(LateUpdate))]
         [TestCase(typeof(FixedUpdate))]
+        [TestCase(typeof(OnKeyboardInput))]
+        [TestCase(typeof(OnMouseInput))]
+        [TestCase(typeof(OnButtonInput))]
+        [TestCase(typeof(OnTimerElapsed))]
+        [TestCase(typeof(Timer))]
+        [TestCase(typeof(Cooldown))]
         public void AGraphWithAPerFrameEventRunsEveryFrame(Type unit) =>
             Assert.IsTrue(GraphCostMeasurements.RunsEveryFrame(Graph((IUnit)Activator.CreateInstance(unit))));
 
@@ -34,6 +40,13 @@ namespace AltspaceVRKit.SceneChecks.Tests
         {
             Assert.IsTrue(GraphCostMeasurements.RunsEveryFrame(Graph(Holding(Graph(new Update())))));
             Assert.IsFalse(GraphCostMeasurements.RunsEveryFrame(Graph(Holding(Graph(new Start())))));
+        }
+
+        [Test]
+        public void OnlyWaitsThatBeginAtOnStartKeepAGraphFromBeingSwitched()
+        {
+            Assert.IsTrue(GraphCostMeasurements.WaitsFromStart(Graph(Holding(Graph(new Start { coroutine = true })))));
+            Assert.IsFalse(GraphCostMeasurements.WaitsFromStart(Graph(new Start(), new OnEnable { coroutine = true })));
         }
 
         [Test]

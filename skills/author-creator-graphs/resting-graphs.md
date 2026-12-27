@@ -36,7 +36,8 @@ Keep three numbers in object variables: `nextLook`, `runsFrom` and `awakeUntil`,
 | This player holds, rides or owns something of it | A vehicle being driven |
 | Something goes on whoever is near | A round, a thing on its way home, a sound fading out |
 
-Something that can't wait for the next look (a hit, a press) sets `runsFrom` to 0 from its own event.
+Something that can't wait for the next look (a hit, a press) sets `runsFrom` to 0 and `awakeUntil` to
+6 s from now, from its own event. With `runsFrom` alone it would run one frame and rest again.
 
 ## What stays right
 

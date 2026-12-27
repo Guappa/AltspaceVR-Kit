@@ -26,7 +26,8 @@ No one can seat another player: only a player's own copy can. So whoever hits te
 [one-shot](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md#one-shots), and the graph on the struck
 player's copy does the rest. It never comes back to its sender, so the hitter's copy plays its own effects. Anyone can send a one-shot, so drop one that is short or odd.
 
-1. Do nothing if this player is already held or still safe.
+1. Do nothing if this player is already held, still safe or waiting for a seat. Mark them as waiting before asking for one, and clear it on
+   every way out, or a second hit during the wait claims a second seat.
 2. Pick a free seat at random, not the first: two players struck at once then seldom want the same one. Take its ownership.
 3. **Wait until the seat is this player's** before moving it, or its old owner pulls it back. Ask again each second, give up after about 4,
    and draw another seat if someone else got this one. Under lag this takes a second or two.

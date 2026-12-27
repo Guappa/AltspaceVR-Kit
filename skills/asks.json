@@ -5,7 +5,6 @@
   ],
   "author-creator-graphs": [
     { "ask": "let graphs rest while no player is near" },
-    { "ask": "find out which script graph costs the most" },
     { "ask": "my Visual Scripting button affects the wrong object" },
     { "ask": "a port is missing from a graph node" }
   ],

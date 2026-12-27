@@ -14,7 +14,7 @@ using UnityEngine;
 public static class GraphCostProbe
 {
     const string Running = "GraphCostProbe.running", Folder = "Assets/GraphCostProbe";
-    const int BusyGraphs = 40, BusyUnits = 60, QuietGraphs = 5;
+    const int BusyGraphs = 40, BusyUnits = 60, QuietGraphs = 5, WaitingGraphs = 20;
     // the frames a scene takes to settle after entering Play mode
     const int FirstFrame = 30;
 
@@ -32,17 +32,30 @@ public static class GraphCostProbe
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         Fill("busy", BusyGraphs, new Update());
         Fill("quiet", QuietGraphs, new Start());
+        Fill("waiting", WaitingGraphs, new OnEnable { coroutine = true }, true);
+        Fill("started", 1, new Start { coroutine = true });
         EditorSceneManager.SaveScene(scene, $"{Folder}/GraphCostProbe.unity");
         SessionState.SetBool(Running, true);
         EditorApplication.EnterPlaymode();
     }
 
-    static void Fill(string name, int copies, Unit first)
+    static void Fill(string name, int copies, Unit first, bool loops = false)
     {
         var asset = ScriptableObject.CreateInstance<ScriptGraphAsset>();
         asset.graph = new FlowGraph();
         asset.graph.units.Add(first);
         var from = first.controlOutputs.First();
+        if (loops)
+        {
+            var loop = new While();
+            var isOn = new Literal(typeof(bool), true);
+            var wait = new WaitForNextFrameUnit();
+            foreach (var unit in new Unit[] { loop, isOn, wait }) asset.graph.units.Add(unit);
+            asset.graph.valueConnections.Add(new ValueConnection(isOn.output, loop.condition));
+            asset.graph.controlConnections.Add(new ControlConnection(from, loop.enter));
+            asset.graph.controlConnections.Add(new ControlConnection(loop.body, wait.enter));
+            from = wait.exit;
+        }
         for (var index = 0; index < BusyUnits; index++)
         {
             var set = new SetVariable { kind = VariableKind.Object };
@@ -80,12 +93,14 @@ public static class GraphCostProbe
     {
         Debug.Log(report);
         var lines = report.Split('\n');
-        var busy = Array.FindIndex(lines, line => line.Contains($"busy x{BusyGraphs}"));
+        var busy = Array.FindIndex(lines, line => line.Contains($"busy.asset x{BusyGraphs}"));
         var quiet = Array.FindIndex(lines, line => line.Contains($"x{QuietGraphs} "));
+        var waiting = Array.FindIndex(lines, line => line.Contains($"waiting.asset x{WaitingGraphs}"));
         var machines = UnityEngine.Object.FindObjectsByType<ScriptMachine>(FindObjectsSortMode.None);
         if (busy < 0 || quiet < busy) Leave("the graphs that run every frame are not listed above the ones that only hear events");
-        else if (lines[busy].StartsWith("0.00") || lines[busy].StartsWith("-")) Leave("the busy graphs cost nothing");
-        else if (machines.Length != BusyGraphs + QuietGraphs || machines.Any(machine => !machine.enabled)) Leave("a graph was left switched off");
+        else if (waiting < 0 || new[] { lines[busy], lines[waiting] }.Any(line => line.StartsWith("0.00") || line.StartsWith("-"))) Leave("the busy or the waiting graphs cost nothing");
+        else if (!report.Contains("Not measured") || !report.Contains("started.asset x1")) Leave("the graph whose waits begin at On Start is not named as left out");
+        else if (machines.Length != BusyGraphs + QuietGraphs + WaitingGraphs + 1 || machines.Any(machine => !machine.enabled)) Leave("a graph was left switched off");
         else Leave(null);
     }
 

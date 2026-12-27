@@ -265,7 +265,6 @@ kit's adds. Look at both before writing the page's own.
 | a YouTube player everyone watches together | [add-fire-v-player](../skills/add-fire-v-player/SKILL.md) |  |  |
 | karaoke night with a playlist players vote on | [add-fire-v-player](../skills/add-fire-v-player/SKILL.md) |  |  |
 | let graphs rest while no player is near | [author-creator-graphs](../skills/author-creator-graphs/SKILL.md) |  |  |
-| find out which script graph costs the most | [author-creator-graphs](../skills/author-creator-graphs/SKILL.md) |  |  |
 | my Visual Scripting button affects the wrong object | [author-creator-graphs](../skills/author-creator-graphs/SKILL.md) |  |  |
 | a port is missing from a graph node | [author-creator-graphs](../skills/author-creator-graphs/SKILL.md) |  |  |
 | the match's host runs a board game | [build-a-board-game](../skills/build-a-board-game/SKILL.md) | a match names its host and who is present | `wireMatchHost` (`altspacevr-kit/net`) |
