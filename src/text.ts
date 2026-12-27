@@ -112,6 +112,10 @@ export const TEXT = {
     keyRefused: (feature: string, path: string, problem: string): string =>
       `${feature}: "${path}" is not a key the app accepts (${problem}), so this write is dropped here and on every page, and further writes to it are dropped without another line. Build the part from keyPart(text), which turns text too long for a part into the same short hash on every page, and keep the original in the value.`,
   },
+  sharedProgress: {
+    unusable: (feature: string, path: string, round: number, value: number): string =>
+      `${feature}: "${path}" can't take ${value} in round ${round}, so nothing changed. The value must be a finite number: look for a division by zero or a missing number where it is worked out. A round past ${Number.MAX_SAFE_INTEGER} means a page wrote a false round, and only a fresh room clears that.`,
+  },
   stateKeys: {
     emptyPart: "a dotted part is empty, from a doubled or trailing dot or an empty name",
     prototypePart: (part: string): string =>

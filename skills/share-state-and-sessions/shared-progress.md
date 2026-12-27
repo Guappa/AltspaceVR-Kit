@@ -36,12 +36,13 @@ draw();
   from an older round loses and is written over. No clock is involved. Deleting the keys doesn't reset: a page that
   remembers them puts them back. Offer it once the job is done or behind a confirm, as it clears everyone's work.
 - **An empty room keeps its progress** until the app lets it lapse, so the next player may walk into a finished game: they
-  need a way to start over, or the page does it once when it joins a room with nobody else in it.
+  need a way to start over. Don't have the page do it for them: the room's player list fills in over the first seconds,
+  so a newcomer can look alone in a full room.
 - **A page never starts the game.** Nothing shared yet simply means round 0 with nothing done, so a page that starts
   early has no fresh game to write over the room's.
 - **What a new round lays out** (where things are hidden) comes from `round()` through a seeded draw, so every page
   lays out the same without sharing it.
-- **It waits for the room itself**, so call it once and await it. `onChange` runs for this page's changes and the
+- **It waits for the room itself**, and for the player's name in it, so call it once and await it. `onChange` runs for this page's changes and the
   room's; draw once after the wait as well.
 - **Share steps, not strokes.** A value going up every frame is sent as fast as the app answers, newest only. Keep it to
   a few dozen items by grouping small ones, and send whole steps (every 5 %).
@@ -56,7 +57,8 @@ draw();
   overspent by two players at once is fine.
 - Anything that moves by itself, such as enemies, or that must stay secret, such as roles.
 - One player on two devices at once: both add to the same total, and only the higher one stands.
-- Play against cheats. Anyone can write space state, and here a false high value stays until the next round. Scores that
+- Play against cheats. Anyone can write space state, and here a false value
+  stays until the next round, a false round number until the room is empty and its values have lapsed. Scores that
   matter go through the world's server.
 - Progress between visits. Space state lasts only as long as the SDK's
   [Saving Data](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/saving-data.md) page says.

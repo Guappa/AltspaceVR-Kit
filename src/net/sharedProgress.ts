@@ -2,6 +2,7 @@ import { isCount, isNumber } from "../math/readers.ts";
 import { localPlayer } from "../sdk/localPlayer.ts";
 import { keyPart } from "../sdk/stateKeys.ts";
 import { roomJoined, type Store } from "../sdk/store.ts";
+import { TEXT } from "../text.ts";
 
 // what a value does when two pages disagree: only its highest or lowest stands, or each player keeps a total of their own
 export type ProgressRule = "highest" | "lowest" | "total";
@@ -48,6 +49,7 @@ interface StateChange {
 const NAMELESS = "alone";
 // every page that knows better may put a value back, so each waits its own moment and most find it done
 const PUT_BACK_WITHIN_MS = 1000;
+const LOOK_AGAIN_MS = 500;
 
 const isBranch = (value: unknown): value is object => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -69,6 +71,13 @@ const isAhead = (entry: Entry, other: Entry | undefined, rule: ProgressRule): bo
   return rule === "lowest" ? entry.value < other.value : entry.value > other.value;
 };
 
+// a total counted before the player is named, or before the room's values are here, would be lost to the one already there
+async function namedInTheRoom(scene: BS.Scene): Promise<void> {
+  while (!(await roomJoined(scene)) || !localPlayer(scene)?.uid) {
+    await new Promise<void>((resolve) => setTimeout(resolve, LOOK_AGAIN_MS));
+  }
+}
+
 // Shared values nobody runs: every page merges them by the same rule, so it doesn't matter who writes, in what order or how late.
 export async function wireSharedProgress<const Rules extends ProgressRules>(
   scene: BS.Scene,
@@ -77,16 +86,18 @@ export async function wireSharedProgress<const Rules extends ProgressRules>(
 ): Promise<SharedProgress<Rules>> {
   const roundPath = `${path}.round`;
   const valuesUnder = `${path}.values.`;
+  const ruleOf = new Map(Object.entries(rules).map(([name, rule]) => [keyPart(name), rule]));
   const known = new Map<string, Entry>();
   const inRoom = new Map<string, Entry | undefined>();
   const puttingBack = new Set<string>();
   let isReady = false;
 
-  const pathOf = (name: string, item: string): string => `${valuesUnder}${name}.${keyPart(item)}`;
+  const itemsUnder = (name: string): string => `${valuesUnder}${keyPart(name)}.`;
+  const pathOf = (name: string, item: string): string => `${itemsUnder(name)}${keyPart(item)}`;
   const ruleAt = (key: string): ProgressRule | undefined => {
     if (key === roundPath) return "highest";
     const [name = "", item, ...deeper] = key.startsWith(valuesUnder) ? key.slice(valuesUnder.length).split(".") : [];
-    return item !== undefined && deeper.length === 0 && Object.hasOwn(rules, name) ? rules[name] : undefined;
+    return item !== undefined && deeper.length === 0 ? ruleOf.get(name) : undefined;
   };
   const round = (): number => known.get(roundPath)?.round ?? 0;
   const current = (key: string): number | undefined => {
@@ -141,29 +152,32 @@ export async function wireSharedProgress<const Rules extends ProgressRules>(
     if (changed && isReady) onChange();
   };
   const change = (key: string, entry: Entry, rule: ProgressRule): void => {
+    if (!isCount(entry.round) || !isNumber(entry.value)) {
+      console.warn(TEXT.sharedProgress.unusable(feature, key, entry.round, entry.value));
+      return;
+    }
     if (!learn(key, entry, rule)) return;
     share(key);
     onChange();
   };
 
   scene.On("space-state", ({ detail }) => hear(detail.changes, detail.full));
-  // a room not joined yet answers as an empty one does
-  if (store.shared) await roomJoined(scene);
+  if (store.shared) await namedInTheRoom(scene);
+  const me = localPlayer(scene)?.uid ?? NAMELESS;
   hear(leavesOf(path, await store.read(path, feature)), false);
   isReady = true;
 
-  const own = (): string => localPlayer(scene)?.uid ?? NAMELESS;
   return {
     round,
     at: (name, item) => current(pathOf(name, item)),
     reach: (name, item, value) => change(pathOf(name, item), { round: round(), value }, rules[name]!),
     add(name, amount) {
-      const key = pathOf(name, own());
+      const key = pathOf(name, me);
       change(key, { round: round(), value: (current(key) ?? 0) + amount }, "total");
     },
     total(name) {
       let sum = 0;
-      for (const key of known.keys()) if (key.startsWith(`${valuesUnder}${name}.`)) sum += current(key) ?? 0;
+      for (const key of known.keys()) if (key.startsWith(itemsUnder(name))) sum += current(key) ?? 0;
       return sum;
     },
     startOver: () => change(roundPath, { round: round() + 1, value: 0 }, "highest"),

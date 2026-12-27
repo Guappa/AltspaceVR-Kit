@@ -184,6 +184,23 @@ describe("who joins or drops out changes nothing", () => {
     );
   });
 
+  it("a page whose player isn't named yet waits, so two newcomers never share one total", async () => {
+    const { network, ada } = await twoDiggers();
+    await does(ada, (beach) => beach.add("shells", 1));
+    await advance(500);
+    const page = await join(network, { uid: "cy", name: "cy" }, BUILD);
+    const { view } = page;
+    page.view = new Map();
+    const cy = await wire(page);
+    await advance(3000);
+    assert.equal(cy.beach, undefined);
+    page.view = view;
+    await advance(1000);
+    await does(cy, (beach) => beach.add("shells", 3));
+    await advance(1000);
+    assert.equal(ada.beach.at("shells", "cy"), 3);
+  });
+
   it("what a cut-off page did meanwhile counts once it is back, and it takes on what the room did", async () => {
     for (const writesWait of [false, true]) {
       const { network, ada, bo } = await twoDiggers();
@@ -268,6 +285,48 @@ describe("starting over", () => {
     await advance(1500);
     for (const digger of [ada, bo]) assert.deepEqual(seenBy(digger), [2, undefined, 7, 0]);
   });
+});
+
+describe("what a page can't take", () => {
+  it("a value that is no number changes nothing and is never sent", async () => {
+    const { network, ada } = await twoDiggers();
+    const writes = network.writes.length;
+    await does(ada, (beach) => {
+      beach.reach("cleaned", "pier", Number.NaN);
+      beach.add("shells", Number.POSITIVE_INFINITY);
+    });
+    await advance(3000);
+    assert.deepEqual(seenBy(ada), [0, undefined, undefined, 0]);
+    assert.equal(network.writes.slice(writes).filter(({ path }) => path.startsWith("beach")).length, 0);
+    await does(ada, (beach) => beach.reach("cleaned", "pier", 60));
+    assert.equal(ada.beach.at("cleaned", "pier"), 60);
+  });
+
+  it("a false round at the last countable number leaves every page in that round, none alone past it", async () => {
+    const { network, ada, bo } = await twoDiggers();
+    network.apply("beach.round", [Number.MAX_SAFE_INTEGER, 0], null);
+    await advance(500);
+    await does(ada, (beach) => {
+      beach.startOver();
+      beach.add("shells", 2);
+    });
+    await advance(1500);
+    for (const digger of [ada, bo]) assert.deepEqual(seenBy(digger), [Number.MAX_SAFE_INTEGER, undefined, undefined, 2]);
+  });
+});
+
+it("a name with a dot in it reaches the others", async () => {
+  const network = new Network(BUILD);
+  const pages = [await join(network, { uid: "ada", name: "ada" }, BUILD), await join(network, { uid: "bo", name: "bo" }, BUILD)];
+  const wired: SharedProgress<{ "sand.wet": "lowest" }>[] = [];
+  for (const page of pages) {
+    const options = { path: "beach", feature: "The beach", rules: { "sand.wet": "lowest" }, onChange: () => {} } as const;
+    await runAs(page, () => void wireSharedProgress(asScene(page.scene), page.store, options).then((made) => wired.push(made)));
+  }
+  await advance(1500);
+  await runAs(pages[0]!, () => wired[0]!.reach("sand.wet", "a1", 4));
+  await advance(500);
+  assert.equal(wired[1]!.at("sand.wet", "a1"), 4);
 });
 
 it("runs on this page alone where nothing is shared", async () => {
