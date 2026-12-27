@@ -3,6 +3,7 @@ export * from "./bigNumbers.ts";
 export * from "./circles/body.ts";
 export * from "./circles/step.ts";
 export * from "./cycle.ts";
+export * from "./draws.ts";
 export * from "./fade.ts";
 export * from "./geometry.ts";
 export * from "./hash.ts";

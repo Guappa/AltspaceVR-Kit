@@ -1055,6 +1055,67 @@ A new host that heard no host word since joining takes a record landing just aft
 Without the app's `teleport` or `spawnPoint` capability nothing moves, said once at wiring. A watch-only page carries
 nobody and decides nothing. Bad options throw with every problem named; the lines read from `TEXT.areaTravel`.
 
+## Rounds, draws and player groups
+
+A game in rounds, as `skills/run-game-rounds` lays out.
+
+```ts
+import { wirePlayerGroups, wireRounds } from "altspacevr-kit/features";
+import { drawn } from "altspacevr-kit/math";
+
+const rounds = await wireRounds(scene, store, game, {
+  path: "game.round", tag: "game-round",
+  roles: { red: { knownTo: "everyone" }, blue: { knownTo: "everyone" } },
+  minPlayers: 4, roundSeconds: 300,
+});
+const groups = wirePlayerGroups(scene, {
+  groups: { lobby: { spots: lobbySpots }, field: { spots: fieldSpots } }, arrivesIn: "lobby", earshotMetres: 60,
+});
+rounds.subscribe(({ standing, seed, phase }) => {
+  void groups.put(standing === "playing" ? "field" : "lobby");
+  if (phase === "playing") showCrates(drawn(seed, "crates", crateSpots, 6));
+});
+joinButton.onPress(() => rounds.join());
+```
+
+The host keeps one record at `path` through `wireHostedRecord`. `start()` answers at once with a refusal and its
+explanation when the round is under way or too few have joined; the owner may start with `ownerMinPlayers`. `gatherSeconds`
+null waits for a press. `putOut` and `finish` work on the host only and return false elsewhere. A player gone from the room
+for `absentSeconds` is out; a round none of its players are present for is dropped. After `resultSeconds` the next round opens with an
+empty list of players, and those who joined meanwhile are in its queue. `view()` hides the roles this page's player isn't to
+know; `roleOf` doesn't. Roles that can't be dealt for every count from `minPlayers` to `maxPlayers` throw at wiring.
+
+`put` moves only this page's player. The last of several quick calls wins, and a step the app refuses warns and lets the
+others go on.
+
+### One value the host decides
+
+`wireHostedRecord(scene, store, game, { path, tag, feature, initial, read, readRequest, answered, serve, step })`
+(`altspacevr-kit/net`) is what the rounds stand on. The value travels as one text, so it arrives whole and keeps its nulls. `serve` and
+`step` return the same object to change nothing. `now()` is the room's clock, learnt from the host's live writes, so times compare across
+pages whose devices disagree.
+
+## Hold actions
+
+A timed hold on a thing, as `skills/make-hold-actions` lays out.
+
+```ts
+import { wireHoldActions } from "altspacevr-kit/features";
+
+const holds = wireHoldActions(scene, game, {
+  tag: "game-hold", graph: "hold", holder: bar,
+  actions: { pump: { zone: pumpZone, seconds: 4 }, flag: { zone: flagZone, seconds: 6 } },
+  offered: (name, uid) => (name === "pump" ? pumpIsBroken() : ownerOfFlag() !== teamOf(uid)),
+  onDone: (name, uid) => (name === "pump" ? repairPump() : giveFlag(teamOf(uid))),
+  onOffer: (name) => placeBar(name),
+});
+```
+
+The graph is `unity/Editor/HoldGraph.cs`'s, on the `holder`; `HOLD_MESSAGES` holds the words the two share, and a test holds
+them together. The page says who works on what under `${tag}:work` once a second, and asks the host under `${tag}:done` until it
+answers. The host allows 1.5 s for the way over, checks `offered` again and calls `onDone` once for each hold. Between a
+finished hold and the host's answer nothing is offered.
+
 ## Mounts and controls
 
 A mount (a horse, a cart, a boat) is scene-built: a synced physics body with an SDK seat on it and a drive graph that

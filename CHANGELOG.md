@@ -26,6 +26,16 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   the kit's link, the skill `onboard-a-new-creator` and the README's quick start.
 - Skill `write-the-page-script`, `taken-buttons.md`: how to check in the app whether a key or controller button is
   already taken, where the known ones are listed, and which of them a page can block.
+- Games in rounds, with the new skill `run-game-rounds`. `wireRounds` runs them for any world: players join, roles or teams
+  are dealt in any number, secret or open, players go out, and the world's own rule or the last side left decides.
+  `drawn(seed, name, items, count, fits)` picks the same things on every page, with limits such as one per area.
+  `wirePlayerGroups` keeps a lobby, teams or players who are out in separate places, with their respawn point and settings,
+  and names groups close enough to hear each other. Untested in the app.
+- Hold to complete an action (revive, repair, capture, open, disarm), with the new skill `make-hold-actions`:
+  `wireHoldActions` on the page, and a graph and progress bar the Unity package builds from Tools > AltspaceVR-Kit > Build
+  hold graph on selection. It works with either hand, on a keyboard and by press-to-start. Untested in the app.
+- `wireHostedRecord` keeps one shared value the host decides on: players ask, the host answers, and the next host carries
+  it on, its times on one clock for the room. Untested in the app.
 - `roomJoined(scene)` tells a page started in the loading screen when the room's values are there to read. The page
   package's docs show how a world starts in two steps, so saves, shared values and web sound no longer wait for the
   world to load. Untested in the app.

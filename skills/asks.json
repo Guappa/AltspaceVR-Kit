@@ -7,6 +7,17 @@
     { "ask": "my Visual Scripting button affects the wrong object" },
     { "ask": "a port is missing from a graph node" }
   ],
+  "run-game-rounds": [
+    { "ask": "a game with rounds and secret roles", "feature": "wireRounds" },
+    { "ask": "deal two random teams each round" },
+    { "ask": "loot spots picked at random, the same for everyone", "feature": "drawn" },
+    { "ask": "eliminated players wait in a lobby where they can't talk to the living", "feature": "wirePlayerGroups" }
+  ],
+  "make-hold-actions": [
+    { "ask": "hold a button to revive a teammate", "feature": "wireHoldActions" },
+    { "ask": "a progress bar fills while a player repairs a generator" },
+    { "ask": "capture a flag by standing there and holding grab" }
+  ],
   "build-a-board-game": [
     { "ask": "the match's host runs a board game", "feature": "wireMatchHost" },
     { "ask": "a chess table", "feature": "wireTables" },
@@ -211,6 +222,7 @@
   "share-state-and-sessions": [
     { "ask": "players lose progress after a balance change" },
     { "ask": "the leaderboard views show different numbers" },
+    { "ask": "a player press the host decides on, with the result shared", "feature": "wireHostedRecord" },
     { "ask": "show a menu only to the owner", "feature": "wireVisibility" },
     { "ask": "an admin-only menu", "feature": "wireVisibility" },
     { "ask": "my admin panel shows to everyone", "feature": "wireVisibility" },

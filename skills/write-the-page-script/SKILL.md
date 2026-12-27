@@ -49,7 +49,8 @@ metadata:
 - A draw every player shares for a day (a daily puzzle, the day's route) seeds from the UTC date (the kit's
   `dailySeed`), so a device clock off by minutes disagrees only round midnight. A draw only the host makes and then shares (a raffle, dealing a deck) comes from the platform's crypto
   source without bias (`fairRandomInt`, `shuffled`): `Math.random()` is no crypto source, and a crypto word taken
-  `% n` favours the low numbers.
+  `% n` favours the low numbers. A draw every page works out from one shared seed is in
+  [run-game-rounds](../run-game-rounds/SKILL.md), Draws.
 - The app defines `BS` only after the page's modules have run, so a module that touches `BS` as it loads throws and
   stops the whole bundle. Reach `BS` inside functions, and check it by loading every module with no `BS` defined.
 - Chain scene updates as `work = work.catch(() => undefined).then(update)`: after `work.then(update)` one failed

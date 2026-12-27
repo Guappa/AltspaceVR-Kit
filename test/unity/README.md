@@ -18,3 +18,11 @@ The checks cover complete, bounded detail pages and a machine overview that itse
 then removes a machine. Next and Previous must restart at the current overview after each change and
 advance to the correct remaining wiring on the next click.
 Run `GraphInspectionProbe.CheckDenseConnections` to verify every endpoint when both the control and value connection lists span pages.
+
+# Hold graph check
+
+In the same kind of disposable project, copy `HoldGraphProbe.cs` to `Assets/` and create an empty `.kit-hold-test` file at the
+project root. Run Unity with `-batchmode -nographics -projectPath <fixture> -executeMethod HoldGraphProbe.Run`, without `-quit`:
+the probe builds the hold graph, enters Play mode, plays the events the app sends and leaves with exit code zero and
+`HOLD_GRAPH_CHECK_PASSED` in the log, or one with `HOLD_GRAPH_CHECK_FAILED` and the step that failed. It checks the graph's own
+timing and bar, not a headset, the app or the page.

@@ -109,6 +109,10 @@
       "description": "Use when adding objects players pick up and throw, a wall that stops thrown objects but not avatars, grabbables locked or assigned to one player with grab, release and respawn, seats they sit in (a seat pose forced on everyone over the player's own sitting pose), or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph, a steering wheel the rider grabs and turns, and the page rider lock and controls. Also a mount that rises every step, hidden Animators spamming warnings, and vehicles sliding on low-grip surfaces. Asked as: a horse to ride, custom buttons to steer a cart, steer with a wheel."
     },
     {
+      "name": "make-hold-actions",
+      "description": "Use when players hold a button near a thing for a few seconds to complete an action while a progress bar fills: revive a teammate, repair a generator, capture a flag, open a crate, disarm or plant a device, charge something up. Also when a hold must stop as the player walks away or is hit, or a player can't keep a button held."
+    },
+    {
       "name": "make-scene-transitions",
       "description": "Use when players travel between areas or worlds: fades to black, loading covers and indicators, travel effects and walk-through portals. Also when a teleport leaves a held object behind, or it flies after the player and drags them into a wall. Asked as: fade to black when players teleport, a portal to another area."
     },
@@ -139,6 +143,10 @@
     {
       "name": "publish-a-world",
       "description": "Use before building or uploading a world (is it ready to upload, wrap it up so I can upload): Builder checklist, baked-light checks, asset uploads on altvr.app, caching, choosing the target world and the pre-release gate. Also when players fall forever, the world loads empty or the scene does not load: world-asset and spawn-floor checks. Also a board showing what is new in this version (patch notes), release status display, update notices and telling players in the room a new version is up."
+    },
+    {
+      "name": "run-game-rounds",
+      "description": "Use when a world plays in rounds: players join, teams or roles are dealt (secret roles or open teams), players are put out, a side wins and the next round opens. Also random picks that come out the same for everyone (loot spots, spawn points, a map or event each round), and separate places for the lobby, teams and eliminated players so they can't talk to each other. Asked as: deal teams at random, a hidden role only its player sees, move eliminated players to a lobby."
     },
     {
       "name": "set-up-creation-services",
@@ -201,6 +209,42 @@
     {
       "ask": "a port is missing from a graph node",
       "skill": "author-creator-graphs"
+    },
+    {
+      "ask": "a game with rounds and secret roles",
+      "skill": "run-game-rounds",
+      "feature": "wireRounds",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "deal two random teams each round",
+      "skill": "run-game-rounds"
+    },
+    {
+      "ask": "loot spots picked at random, the same for everyone",
+      "skill": "run-game-rounds",
+      "feature": "drawn",
+      "entry": "altspacevr-kit/math"
+    },
+    {
+      "ask": "eliminated players wait in a lobby where they can't talk to the living",
+      "skill": "run-game-rounds",
+      "feature": "wirePlayerGroups",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "hold a button to revive a teammate",
+      "skill": "make-hold-actions",
+      "feature": "wireHoldActions",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "a progress bar fills while a player repairs a generator",
+      "skill": "make-hold-actions"
+    },
+    {
+      "ask": "capture a flag by standing there and holding grab",
+      "skill": "make-hold-actions"
     },
     {
       "ask": "the match's host runs a board game",
@@ -807,6 +851,12 @@
       "skill": "share-state-and-sessions"
     },
     {
+      "ask": "a player press the host decides on, with the result shared",
+      "skill": "share-state-and-sessions",
+      "feature": "wireHostedRecord",
+      "entry": "altspacevr-kit/net"
+    },
+    {
       "ask": "show a menu only to the owner",
       "skill": "share-state-and-sessions",
       "feature": "wireVisibility",
@@ -1202,6 +1252,23 @@
     }
   ],
   "appFirst": {
+    "wireRounds": {
+      "app": "a world set up on altvr.app as a matchmade game gets a roster, a start and a host per match",
+      "adds": "rounds in any world, roles or teams dealt and shown only to who may know, players put out and the world's own win rule"
+    },
+    "wirePlayerGroups": {
+      "app": "voices fade with distance, and Teleporter moves a player who walks in",
+      "adds": "each player's place, respawn point and settings by the group they are in, and a warning when two groups can hear each other"
+    },
+    "drawn": null,
+    "wireHoldActions": {
+      "app": "graphs hear the hand's grab and release, and a trigger zone who stands in it",
+      "adds": "one timed hold for everything in the world, seen by everyone and carried out once by the host"
+    },
+    "wireHostedRecord": {
+      "app": "space state holds the value and gives it to late joiners",
+      "adds": "one decider: players ask, the host changes it, and the next host carries on, times included"
+    },
     "wireTables": {
       "app": "Seat sits players down, and a world set up on altvr.app as a matchmade game gets a roster and a host per match",
       "adds": "turn order, turn deadlines and a host for each table, one table or several, in any world"

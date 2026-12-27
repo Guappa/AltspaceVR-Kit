@@ -18,6 +18,10 @@ for content).
   host election still guards keys any hosting player writes.
 - **Matches:** a server-chosen host and roster for a round. A world set up to be played in matches runs its rounds on
   that host and needs no election of its own.
+- **One value the host decides:** a lift's floor, a vote's tally, a stage's booking. `wireHostedRecord`
+  (`altspacevr-kit/net`) keeps it: players `ask`, the host's `serve` answers with the next value or the same one to turn
+  the press down, `step` changes it with time, and a new host carries it on. Times in it are on the room's clock, its
+  `now()`. A game in rounds builds on it ([run-game-rounds](../run-game-rounds/SKILL.md)). *Needs an app test.*
 - **Private instances and `GetRoomInfo`:** a separate room for a party, and which room this is, whether this player
   owns the world (`world.isOwner`) and how many it holds. The kit's `ownsWorld` reads `GetRoomInfo` first; who sees
   an admin panel in which room is under Owner-only and room-admin tools, below.

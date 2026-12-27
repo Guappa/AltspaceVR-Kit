@@ -32,7 +32,8 @@ metadata:
   `carry` only when the moment needs everyone there; a decision without it just moves where a respawn lands. Its
   optional doorway is a walk-through zone that carries a player into the current area while the host holds it open.
   Carrying needs the world setting in [configure-world-settings](../configure-world-settings/SKILL.md) (Scripts may
-  move players).
+  move players). Players who belong in different places at once (a lobby, two teams, those who are out) are in
+  [run-game-rounds](../run-game-rounds/SKILL.md), Player groups.
 - Back at spawn unexpectedly? Compare a normal join, [fall recovery](../keep-players-in-bounds/SKILL.md) and
   deliberate travel. For each, note the last input or trigger, whether the room or session changed, and any host
   decision to carry the player. Compare the player's world position, facing and remaining motion just before and

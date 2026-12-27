@@ -1,4 +1,25 @@
 {
+  "wireRounds": {
+    "app": "a world set up on altvr.app as a matchmade game gets a roster, a start and a host per match",
+    "doc": "javascript-api/matches.md",
+    "adds": "rounds in any world, roles or teams dealt and shown only to who may know, players put out and the world's own win rule"
+  },
+  "wirePlayerGroups": {
+    "app": "voices fade with distance, and Teleporter moves a player who walks in",
+    "doc": "javascript-api/scene-settings.md",
+    "adds": "each player's place, respawn point and settings by the group they are in, and a warning when two groups can hear each other"
+  },
+  "drawn": null,
+  "wireHoldActions": {
+    "app": "graphs hear the hand's grab and release, and a trigger zone who stands in it",
+    "doc": "visual-scripting/triggers.md",
+    "adds": "one timed hold for everything in the world, seen by everyone and carried out once by the host"
+  },
+  "wireHostedRecord": {
+    "app": "space state holds the value and gives it to late joiners",
+    "doc": "multiplayer/overview.md",
+    "adds": "one decider: players ask, the host changes it, and the next host carries on, times included"
+  },
   "wireTables": {
     "app": "Seat sits players down, and a world set up on altvr.app as a matchmade game gets a roster and a host per match",
     "doc": "javascript-api/matches.md",

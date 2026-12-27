@@ -158,6 +158,11 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   decision or doorway change leads to and the pure rule for when a page carries its player, `areaTravel.ts` the wiring
   (the record as a key the host owns, carries only on the host's one-shot, once per decision and once for a joiner
   after the room settles, the spawn point following the area, the doorway, `travelVeil` round each carry).
+  `rounds/` is a game in rounds: `record.ts` the round and the requests for it, `rules.ts` the pure rules (dealing roles
+  to players and parties, who is out, when it ends, what time changes), `rounds.ts` the wiring on `net/hostedRecord.ts`
+  and what each player may see. `playerGroups.ts` moves the page's player to their group's place with its respawn point
+  and settings. `holdActions.ts` is the page's half of a timed hold: which action is within reach, who works on it and
+  the host's check; `unity/Editor/HoldGraph.cs` builds the graph that times it and fills the bar.
 - `src/text.ts` holds every sentence the kit writes, to a player or the console, but the maths', which
   `src/math/messages.ts` holds so math imports nothing outside math. Words a player reads that belong to a world come
   in as parameters.
