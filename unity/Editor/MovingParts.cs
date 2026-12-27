@@ -128,7 +128,7 @@ namespace AltspaceVRKit.Moving
                 // hidden in play, it would still cull what is behind it
                 ClearStatic(found, found.transform.IsChildOf(part.transform) ? FixedInPlace : StaticEditorFlags.OccluderStatic);
                 var other = found.transform.parent == null ? null : found.transform.parent.GetComponentsInChildren<Variables>(true)
-                    .FirstOrDefault(others => others != variables && IsFilled(others, name) && (GameObject)others.declarations.Get(name) == found);
+                    .FirstOrDefault(others => others != variables && IsFilled(others, name) && others.declarations.Get(name) as GameObject == found);
                 if (other != null)
                     Debug.LogWarning($"Moving parts: {part.name} and {other.name} both use {found.name}, so whichever moved last decides whether it shows. Give parts that move together the same {KeyVariable}. For parts that move apart, put a {name} of its own under each and set it in their variables.", part);
                 variables.declarations.Set(name, found);
