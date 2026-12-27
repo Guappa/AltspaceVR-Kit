@@ -706,7 +706,7 @@ describe("area travel", () => {
     await advance(1100);
     assert.deepEqual(guest.moves, ["yard"]);
     assert.deepEqual(isOn, { hall: true, yard: true, roof: false });
-    guest.stand("yard");
+    await runAs(guestPage, () => guest.stand("yard"));
     await advance(1100);
     assert.deepEqual(isOn, { hall: false, yard: true, roof: false });
   });

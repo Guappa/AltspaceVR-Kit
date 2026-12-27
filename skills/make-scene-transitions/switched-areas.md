@@ -4,9 +4,9 @@ Areas that can't be seen from one another (a town and a cave, a harbour and an i
 everything an area needs only while its player is there under one object, and switch that object off on each player's own
 copy while they are elsewhere. Unlike hiding, this stops its graphs, animations, physics, sounds and lights too, which is
 often where the time goes. In a trial with two areas 300 m apart (500 objects and 200 graphs running every frame in each),
-one area switched off took the editor's frame from 13 to 16 ms down to 7 to 8 ms (measured on SDK 4.0.50, Play mode on a PC).
+one area switched off took the editor's frame from 13 to 17 ms down to 7 to 9 ms (measured on SDK 4.0.50, Play mode on a PC).
 
-It frees no memory: both areas stay loaded, 822 MB before and after in the same trial. A world short of memory needs smaller
+It frees no memory: both areas stay loaded, the memory in use was the same before and after in that trial. A world short of memory needs smaller
 textures and meshes, not this. *Needs an app test:* the travel itself, several real players in different areas, and what it
 saves on Quest.
 
@@ -51,7 +51,7 @@ their own way (`altspacevr-kit/features`; [page package](../../docs/page-package
   trial), so it may pop into view: move them from the page where that matters.
 - What players hold needs [Bring held objects along](SKILL.md#bring-held-objects-along), as in any jump. *Needs an app test:* arriving in a
   vehicle.
-- Coming on costs one longer frame: all its objects start at once. In the trial it stayed under 30 ms on a PC; a heavy area on a headset
+- Coming on costs one longer frame: all its objects start at once. In the trial it stayed under 45 ms on a PC; a heavy area on a headset
   can take far longer, which the closed view hides.
 
 ## Check it

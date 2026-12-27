@@ -10,7 +10,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 - Areas far apart can switch off whole, graphs included, on each player's copy while they are elsewhere: give an area in
   `wireAreaTravel` its `scenery`, or use `wireAreaScenery` alone. The far area is on before the player moves, and the old one goes
-  off only once they have arrived. In a trial with two areas the editor's frame went from about 14 to 8 ms; memory stays the
+  off only once they have arrived. In a trial with two areas the editor's frame went from about 15 to 8 ms; memory stays the
   same. Untested in the app and on a headset. Skill `make-scene-transitions`, `switched-areas.md`.
 
 ## [0.79.0] - 2026-12-27
