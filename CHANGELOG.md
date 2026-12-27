@@ -6,6 +6,20 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- `roomJoined(scene)` tells a page started in the loading screen when the room's values are there to read. The page
+  package's docs show how a world starts in two steps, so saves, shared values and web sound no longer wait for the
+  world to load. Untested in the app.
+
+### Fixed
+
+- A page that starts after the app handed over the room no longer misses what the room holds. It found single values but
+  no objects, so a mount's rider, a machine's or table's state, the players' builds and the alive stamp stayed unknown
+  until they next changed. That could leave two hosts, or reset the game of a player who was alone and came straight
+  back. `createStore` now starts from the app's own copy of the values, and a watcher added later is told once, as not
+  live, what its key holds. Nothing changes in a world's own code.
+
 ## [0.78.0] - 2026-12-26
 
 ### Changed
@@ -21,9 +35,6 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
-- `roomJoined(scene)` tells a page started in the loading screen when the room's values are there to read. The page package's docs show
-  how a world starts in two steps, so saves, shared values and web sound no longer wait for the world to load. Untested
-  in the app.
 - Who runs the room is a choice. `wireObjectHost` lets the owner of a hidden synced object host, `wireMatchHost` the
   host of the app's own match, and `wireRoom`'s election stays as it is. Mounts, stations, looks, sound groups and area
   travel take any of them. The page package's docs compare them. The owner's behaviour was seen with two players in the
@@ -42,10 +53,6 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Fixed
 
-- A page that starts after the app handed over the room no longer misses what the room holds. It found single values but no
-  objects, so a mount's rider, a machine's or table's state, the players' builds and the alive stamp stayed unknown until they next changed. That
-  could leave two hosts, or reset the game of a player who was alone and came straight back. `createStore` now starts
-  from the app's own copy of the values, and a watcher added later is told once, as not live, what its key holds. Nothing changes in a world's own code.
 - A host who leaves and comes straight back no longer runs the room beside the player who took over, for good. The new
   host now writes its own name as host, as the leaving page can close before its write goes out, and a page that comes
   back to its own name follows the next in line at that host's first beat or snapshot, and anyone else after 6
