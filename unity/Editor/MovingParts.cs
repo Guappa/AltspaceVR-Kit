@@ -29,6 +29,8 @@ namespace AltspaceVRKit.Moving
         // a half turn can go either way round, so it needs a position on the way
         const float WidestTurn = 170f;
         const int ClickLayer = 5;
+        // batched or occluding geometry stays drawn where it was built
+        const StaticEditorFlags FixedInPlace = StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic;
 
         [MenuItem(MenuRoot + "Save this pose as the next position")]
         static void SaveSelected()
@@ -71,6 +73,7 @@ namespace AltspaceVRKit.Moving
                     throw new InvalidOperationException($"{part.name} is turned {angle:0}° from its last position, which could go either way round. Save a position on the way there first.");
             }
             else SetUp(part, variables);
+            FindParts(part, variables);
             positions.Add(part.transform.localPosition);
             rotations.Add(turn);
             variables.declarations.Set(PositionsVariable, positions);
@@ -86,6 +89,9 @@ namespace AltspaceVRKit.Moving
             if (positions.Count == 0) throw new InvalidOperationException($"{part.name} has no saved positions. Run Save this pose as the next position on it first.");
             var rotations = Saved(variables, RotationsVariable);
             float Off(int index) => Vector3.Distance((Vector3)positions[index], part.transform.localPosition) + Quaternion.Angle((Quaternion)rotations[index], part.transform.localRotation);
+            Undo.RecordObject(variables, "Show position");
+            FindParts(part, variables);
+            GraphHolder.Changed(variables);
             var next = (Enumerable.Range(0, positions.Count).OrderBy(Off).First() + 1) % positions.Count;
             Undo.RecordObject(part.transform, "Show position");
             part.transform.SetLocalPositionAndRotation((Vector3)positions[next], (Quaternion)rotations[next]);
@@ -97,24 +103,45 @@ namespace AltspaceVRKit.Moving
         static void SetUp(GameObject part, Variables variables)
         {
             GraphHolder.NeedStableId(part);
-            foreach (var piece in part.GetComponentsInChildren<Transform>(true))
-            {
-                var flags = GameObjectUtility.GetStaticEditorFlags(piece.gameObject);
-                // batched or occluding geometry stays drawn where it was built
-                GameObjectUtility.SetStaticEditorFlags(piece.gameObject, flags & ~(StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic));
-            }
-            var shownAtTimes = new[] { ContentsName, RestName }.ToDictionary(name => name, name => UnderOrBeside(part.transform, name));
+            ClearStatic(part, FixedInPlace);
             // left empty, the part's own id is its key, so a copy of it moves by itself; parts given one key move together
             GraphHolder.SetIfNew(variables, KeyVariable, "");
             GraphHolder.SetIfNew(variables, SecondsVariable, SecondsPerPosition);
             GraphHolder.SetIfNew(variables, ClickableVariable, true);
-            GraphHolder.SetIfNew(variables, PressName, Press(part, shownAtTimes.Values));
-            foreach (var (name, found) in shownAtTimes) GraphHolder.SetIfNew(variables, name, found);
-            GraphHolder.SetIfNew(variables, SoundVariable, part.GetComponent<AudioSource>());
+            GraphHolder.SetIfNew(variables, PressName, Press(part));
             GraphHolder.SetIfNew(variables, SoundsVariable, new AotList());
             foreach (var running in new[] { AtVariable, GoalVariable, BeganVariable }) variables.declarations.Set(running, 0f);
             variables.declarations.Set(RunVariable, 0);
             GraphHolder.Attach(GraphPath, Write, part);
+        }
+
+        // looked for again at each save and showing, as a creator often adds them once the part moves
+        static void FindParts(GameObject part, Variables variables)
+        {
+            if (!IsFilled(variables, SoundVariable)) variables.declarations.Set(SoundVariable, part.GetComponent<AudioSource>());
+            foreach (var name in new[] { ContentsName, RestName })
+            {
+                GraphHolder.SetIfNew(variables, name, null);
+                if (IsFilled(variables, name)) continue;
+                var found = UnderOrBeside(part.transform, name);
+                if (found == null) continue;
+                // hidden in play, it would still cull what is behind it
+                ClearStatic(found, found.transform.IsChildOf(part.transform) ? FixedInPlace : StaticEditorFlags.OccluderStatic);
+                var other = found.transform.parent == null ? null : found.transform.parent.GetComponentsInChildren<Variables>(true)
+                    .FirstOrDefault(others => others != variables && IsFilled(others, name) && (GameObject)others.declarations.Get(name) == found);
+                if (other != null)
+                    Debug.LogWarning($"Moving parts: {part.name} and {other.name} both use {found.name}, so whichever moved last decides whether it shows. Give parts that move together the same {KeyVariable}. For parts that move apart, put a {name} of its own under each and set it in their variables.", part);
+                variables.declarations.Set(name, found);
+            }
+        }
+
+        static bool IsFilled(Variables variables, string name) =>
+            variables.declarations.IsDefined(name) && variables.declarations.Get(name) is UnityEngine.Object chosen && chosen != null;
+
+        static void ClearStatic(GameObject holder, StaticEditorFlags cleared)
+        {
+            foreach (var piece in holder.GetComponentsInChildren<Transform>(true))
+                GameObjectUtility.SetStaticEditorFlags(piece.gameObject, GameObjectUtility.GetStaticEditorFlags(piece.gameObject) & ~cleared);
         }
 
         static GameObject UnderOrBeside(Transform part, string name)
@@ -125,12 +152,13 @@ namespace AltspaceVRKit.Moving
         }
 
         // a click needs a collider on the UI layer, which players walk through, so it is apart from what blocks the way
-        static GameObject Press(GameObject part, IEnumerable<GameObject> shownAtTimes)
+        static GameObject Press(GameObject part)
         {
             var existing = part.transform.Find(PressName);
             if (existing != null) return existing.gameObject;
+            var shownAtTimes = new[] { ContentsName, RestName }.Select(name => part.transform.Find(name)).Where(shown => shown != null).ToArray();
             var corners = part.GetComponentsInChildren<MeshFilter>(true)
-                .Where(shape => shape.sharedMesh != null && !shownAtTimes.Any(shown => shown != null && shape.transform.IsChildOf(shown.transform)))
+                .Where(shape => shape.sharedMesh != null && !shownAtTimes.Any(shape.transform.IsChildOf))
                 .SelectMany(shape => Corners(shape.sharedMesh.bounds).Select(corner => part.transform.InverseTransformPoint(shape.transform.TransformPoint(corner))))
                 .ToArray();
             if (corners.Length == 0)

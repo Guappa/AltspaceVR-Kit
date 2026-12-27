@@ -35,6 +35,8 @@ saved positions, and a click asks for the next. It needs no page.
   soon as it sets off. Use it for a collider that blocks a doorway only while the door is shut, a seal or steam over a
   closed lid, or a cheap one-piece front in place of a shut cabinet. A collider comes back as the part comes to rest, so
   keep it thin and look at what happens to a player standing there.
+- Saving or showing a position finds both by name, also when they were added later: after adding one, run `Show the next
+  position` until the part rests again. Parts that move apart each need their own, as the last one moved decides for both.
 - **Moving together.** Parts given the same `Key` move together, so one click opens both leaves of a cupboard and a lever
   lowers its bridge; give them equal numbers of positions. A `Key` left empty is the part's own, also after it is copied.
 - **Who decides.** Clear `Moves on click` and the page moves the part instead, by writing its number as text under a `Key`

@@ -38,19 +38,30 @@ public sealed class MovingPartsProbe : GraphProbe
         RequireWhole(tray.GetComponent<ScriptMachine>().nest.macro.graph);
         var hidden = new GameObject("Held");
         Variables.Object(tray).Set("Contents", hidden);
-        Variables.Object(tray).Set("At rest", new GameObject("Blocker"));
+        var late = new GameObject("At rest");
+        late.transform.SetParent(tray.transform, false);
+        GameObjectUtility.SetStaticEditorFlags(late, StaticEditorFlags.OccluderStatic);
+        for (var shown = 0; shown < 2; shown++) Call(Kit("Moving.MovingParts"), "ShowNext", tray);
+        Require(Variables.Object(tray).Get<GameObject>("At rest") == late, "one added after the positions is found");
+        Require(GameObjectUtility.GetStaticEditorFlags(late) == 0, "and hides nothing behind it once it is gone");
+        Require(Variables.Object(tray).Get<GameObject>("Contents") == hidden, "what the creator chose stays");
         var speaker = tray.AddComponent<AudioSource>();
         speaker.playOnAwake = false;
         Variables.Object(tray).Set("Sound", speaker);
-        // told apart by length: the way out is still heard once the way back has ended
-        Variables.Object(tray).Set("Sounds", new AotList { Tone("Back", 0.1f), Tone("Out", 10f) });
+        // told apart by length: the way out would still be heard once the way back has ended
+        Variables.Object(tray).Set("Sounds", new AotList { Tone("Back", 0.6f), Tone("Out", 10f) });
 
         foreach (var (name, turn) in new[] { ("Left leaf", -100f), ("Right leaf", 100f) })
         {
             var leaf = Part(name, (Vector3.zero, 0f), (Vector3.zero, turn));
             Variables.Object(leaf).Set("Key", Shared);
         }
-        Part("Lever", (Vector3.zero, 0f), (Vector3.zero, 60f), (Vector3.zero, 120f));
+        var lever = Part("Lever", (Vector3.zero, 0f), (Vector3.zero, 60f), (Vector3.zero, 120f));
+        var ratchet = lever.AddComponent<AudioSource>();
+        ratchet.playOnAwake = false;
+        ratchet.clip = Tone("Ratchet", 0.6f);
+        Variables.Object(lever).Set("Sound", ratchet);
+        Variables.Object(lever).Set("Sounds", new AotList { null, null });
         var copy = Instantiate(tray);
         copy.name = "Copy";
         copy.GetComponent<BSObjectId>().ForceGenerateId();
@@ -124,16 +135,23 @@ public sealed class MovingPartsProbe : GraphProbe
         yield return new WaitForSeconds(1.2f);
         Require(Vector3.Distance(tray.transform.localPosition, Out) < 0.001f, "a click on the way turns it round");
         Click(tray);
-        yield return new WaitForSeconds(1.2f);
+        yield return new WaitForSeconds(0.3f);
+        Require(speaker.isPlaying, "the way back has its sound");
+        yield return new WaitForSeconds(0.9f);
         Require(Vector3.Distance(tray.transform.localPosition, Rest) < 0.001f && !held.activeSelf, "back at rest it hides what it holds");
         Require(blocker.activeSelf, "what is there at rest comes back");
-        Require(!speaker.isPlaying, "the way back has its own sound, which cut the other");
+        Require(!speaker.isPlaying, "which is its own and cut the other");
 
+        var ratchet = lever.GetComponent<AudioSource>();
         Click(lever);
-        yield return new WaitForSeconds(1.2f);
+        yield return new WaitForSeconds(0.3f);
+        Require(ratchet.isPlaying, "an empty place in the list plays the source's own clip");
+        yield return new WaitForSeconds(0.9f);
         Require(Mathf.Abs(Turn(lever) - 60f) < 1f, "a click goes to the next position, not the last");
         Share(Variables.Object(lever).Get<string>("Key"), "2");
-        yield return new WaitForSeconds(1.2f);
+        yield return new WaitForSeconds(0.3f);
+        Require(ratchet.isPlaying, "and so does a position past the list");
+        yield return new WaitForSeconds(0.9f);
         Require(Mathf.Abs(Turn(lever) - 120f) < 1f, "a written state sends it anywhere");
         Share(Variables.Object(lever).Get<string>("Key"), "2");
         yield return new WaitForSeconds(0.1f);
