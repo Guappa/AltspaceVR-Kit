@@ -602,6 +602,23 @@ export const TEXT = {
     turnedDown: (name: string, player: string): string =>
       `Hold actions: the host turned down ${player}'s "${name}", as it was no longer there to do or the hold was shorter than it takes.`,
   },
+  givingWay: {
+    badTries: (names: readonly string[]): string =>
+      `Giving way: ${names.join(", ")} needs a whole number of tries, 1 or more. Set tries to how often it must be tried before it opens.`,
+    refusals: {
+      notAllowed: "You can't do that here.",
+      tooSoon: "Wait a moment before the next try.",
+      resting: "It can't be closed again yet. Try in a moment.",
+      alreadySo: "Someone got there first.",
+    },
+  },
+  delayedSwitches: {
+    refusals: {
+      notAllowed: "You can't use this switch.",
+      resting: "It has just changed. Try again in a moment.",
+      alreadySo: "It is already set to that.",
+    },
+  },
   playerGroups: {
     settings: "the scene settings",
     respawn: "the respawn point",
