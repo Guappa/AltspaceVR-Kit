@@ -6,6 +6,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.79.0] - 2026-12-27
+
 ### Changed
 
 - The kit now teaches an order for who runs a shared game: nobody where the values can merge, else the page of the player
@@ -15,6 +17,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   shortcut on, and J and L sway the hips. A control scheme that binds one now throws. The kit's schemes act on 4 instead
   of F, and `twin-stick` turns on U and O instead of J and L. Move a world's own bindings, and any on-screen help that
   names these keys, to others.
+- **Breaking:** `wireMatchHost` returns a promise. A world that calls it before its player is in the room must now await
+  it before reading who hosts. Called with the player already in the room, it needs no change.
 - The page package's docs say what two players in the SDK's local multiplayer saw with `wireObjectHost` when the host
   left, froze or lost the connection. The app, a headset and `wireMatchHost` in a real match are still untested.
 
@@ -48,11 +52,11 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   player is in the room, the app answers as an empty room does, so the page named itself host, and when the room's
   values came late it kept the role. The two hosts then undid each other's records: another player's arcade game went
   back to its start screen in the middle of play. `wireRoom` now waits until the player is in the room. Nothing
-  changes in a world's own code, and a page whose player is already in waits for nothing. Untested in the app.
+  changes in a world's own code, and a page whose player is already in waits for nothing. A player who gets in more than
+  20 s after the world loads can still end up beside the room's host. Untested in the app.
 - `wireObjectHost` and `wireMatchHost` wait the same way. A page calling `wireObjectHost` from the loading screen heard no
   host there, and on arrival it took the object from the one running the room. A match's host still loading ran the game
-  before it had the room's values. `wireMatchHost` now returns a promise: await it where it is called from the loading
-  screen, before reading who hosts. Untested in the app.
+  before it had the room's values. Untested in the app.
 - `wireTables` and `wireAreaTravel` start counting once the player is in the room, so a slow load can't make them act on
   what the last group left behind.
 - `roomJoined` no longer takes an empty snapshot for an empty room before the player is in it, and it resolves once the
