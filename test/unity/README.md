@@ -18,3 +18,13 @@ The checks cover complete, bounded detail pages and a machine overview that itse
 then removes a machine. Next and Previous must restart at the current overview after each change and
 advance to the correct remaining wiring on the next click.
 Run `GraphInspectionProbe.CheckDenseConnections` to verify every endpoint when both the control and value connection lists span pages.
+
+# Switched areas trial
+
+`AreaSceneryProbe` builds two heavy areas 300 m apart, and `areaSceneryPage.ts` runs the kit's area travel between them in Play
+mode. In the same kind of disposable project with an empty `.kit-graph-test` file at its root, copy the three `AreaScenery*.cs` files to
+`Assets/` and `template/WebRoot/index.html` to `Assets/WebRoot/`, then from the kit's root bundle the page:
+`npx esbuild test/unity/areaSceneryPage.ts --bundle --outfile=<fixture>/Assets/WebRoot/script.js`. Run Unity with `-batchmode -projectPath
+<fixture> -executeMethod AreaSceneryProbe.Run`, without `-quit` or `-nographics`. The log's `[AREA]` lines give the frame each area
+switched in, when the player moved, and each step's frame time and memory (1 everything on, 2 one area on). It ends with
+`[AREA] DONE`. A batch editor draws to a texture only, so the times hold the processor's work, not a headset's.

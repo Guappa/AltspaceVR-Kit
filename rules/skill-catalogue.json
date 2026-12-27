@@ -110,7 +110,7 @@
     },
     {
       "name": "make-scene-transitions",
-      "description": "Use when players travel between areas or worlds: fades to black, loading covers and indicators, travel effects and walk-through portals. Also when a teleport leaves a held object behind, or it flies after the player and drags them into a wall. Asked as: fade to black when players teleport, a portal to another area."
+      "description": "Use when players travel between areas or worlds: fades to black, loading covers and indicators, travel effects and walk-through portals. Also when a teleport leaves a held object behind, or it flies after the player and drags them into a wall, or far-apart areas should switch off while the player is elsewhere. Asked as: fade to black when players teleport, a portal to another area."
     },
     {
       "name": "make-sounds",
@@ -638,6 +638,12 @@
       "ask": "a portal to another area",
       "skill": "make-scene-transitions",
       "feature": "wireAreaTravel",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "switch off areas players aren't in",
+      "skill": "make-scene-transitions",
+      "feature": "wireAreaScenery",
       "entry": "altspacevr-kit/features"
     },
     {
@@ -1265,6 +1271,10 @@
     "wireAreaTravel": {
       "app": "Teleporter and Portal Pair move each player who walks in",
       "adds": "one area for the whole room, which the host changes and late joiners and respawns land in"
+    },
+    "wireAreaScenery": {
+      "app": "a graph or the page switches any object on and off",
+      "adds": "only the area a player stands in runs on their copy, ready before they arrive and off once they are known to have left"
     },
     "musicPlayer": {
       "app": "a jukebox snippet drops in ready-made, and Audio Stream plays an address, a station or a hosted playlist",

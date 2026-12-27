@@ -157,7 +157,8 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   `areaTravel/` follows the room's current area: `record.ts` the record and its reader, `host.ts` the records a host
   decision or doorway change leads to and the pure rule for when a page carries its player, `areaTravel.ts` the wiring
   (the record as a key the host owns, carries only on the host's one-shot, once per decision and once for a joiner
-  after the room settles, the spawn point following the area, the doorway, `travelVeil` round each carry).
+  after the room settles, the spawn point following the area, the doorway, `travelVeil` round each carry), and
+  `areaScenery.ts` which area this page's player stands in and the switching of each area's scenery by it.
 - `src/text.ts` holds every sentence the kit writes, to a player or the console, but the maths', which
   `src/math/messages.ts` holds so math imports nothing outside math. Words a player reads that belong to a world come
   in as parameters.

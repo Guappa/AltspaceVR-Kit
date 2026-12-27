@@ -58,6 +58,11 @@
     "doc": "building-in-unity/easy-prefabs.md",
     "adds": "one area for the whole room, which the host changes and late joiners and respawns land in"
   },
+  "wireAreaScenery": {
+    "app": "a graph or the page switches any object on and off",
+    "doc": "javascript-api/gameobject-api.md",
+    "adds": "only the area a player stands in runs on their copy, ready before they arrive and off once they are known to have left"
+  },
   "musicPlayer": {
     "app": "a jukebox snippet drops in ready-made, and Audio Stream plays an address, a station or a hosted playlist",
     "doc": "components/audio.md#audio-stream",

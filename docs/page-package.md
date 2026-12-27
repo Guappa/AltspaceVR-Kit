@@ -1055,6 +1055,29 @@ A new host that heard no host word since joining takes a record landing just aft
 Without the app's `teleport` or `spawnPoint` capability nothing moves, said once at wiring. A watch-only page carries
 nobody and decides nothing. Bad options throw with every problem named; the lines read from `TEXT.areaTravel`.
 
+An area given its `scenery`, the object holding all that needs to run only there, is switched on and off with
+`SetActive` on this page alone; `skills/make-scene-transitions/switched-areas.md` says what may go under it. On are the area this
+player stands in (or stood in last, between zones) and the room's current area, where a respawn lands; everything is on until a
+zone reports the player, and again after `dispose()`. A carry switches the far area on, waits for the app's answer, then
+moves the player; the area left goes off once the new zone reports them. A failed switch warns, moves nobody and is tried again at
+the next change. A world that moves a player itself awaits `travel.ready(area)` first.
+
+Where no one area is the room's, `wireAreaScenery` does the switching alone:
+
+```ts
+import { wireAreaScenery } from "altspacevr-kit/features";
+
+const areas = wireAreaScenery(scene, {
+  town: { zone: townZone, scenery: townScenery },
+  cave: { zone: caveZone, scenery: caveScenery },
+});
+areas.setRespawnArea("town");
+await areas.ready("cave"); // before the world's own teleport there
+areas.standing(); // "town", or null between areas
+```
+
+It throws for a zone inside scenery, which could never report a player arriving.
+
 ## Mounts and controls
 
 A mount (a horse, a cart, a boat) is scene-built: a synced physics body with an SDK seat on it and a drive graph that
