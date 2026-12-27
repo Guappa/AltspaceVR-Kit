@@ -39,7 +39,6 @@ public sealed class HoldGraphProbe : MonoBehaviour
         var bar = new GameObject("Bar");
         var fill = new GameObject("Fill");
         fill.transform.SetParent(bar.transform, false);
-        fill.transform.localScale = new Vector3(2f, 0.5f, 1f);
         // an editor-only assembly, which a scene script can't name
         var builder = AppDomain.CurrentDomain.GetAssemblies().Select(one => one.GetType("AltspaceVRKit.Holding.HoldGraph")).First(type => type != null);
         var settings = Activator.CreateInstance(builder.GetNestedType("Settings"));
@@ -47,6 +46,12 @@ public sealed class HoldGraphProbe : MonoBehaviour
         build.Invoke(null, new[] { settings, bar });
         var machine = (ScriptMachine)build.Invoke(null, new[] { settings, bar });
         Require(bar.GetComponents<ScriptMachine>().Length == 1, "building twice leaves one machine");
+        var second = new GameObject("Second bar");
+        new GameObject("Fill").transform.SetParent(second.transform, false);
+        var controller = bar.GetComponent<Animator>().runtimeAnimatorController;
+        build.Invoke(null, new[] { settings, second });
+        Require(controller != null && second.GetComponent<Animator>().runtimeAnimatorController == controller, "a second bar shares the first one's Animator Controller");
+        DestroyImmediate(second);
         var graph = machine.nest.macro.graph;
         Require(graph.invalidConnections.Count == 0, "no connection is invalid");
         foreach (var unit in graph.units.OfType<Unit>())
@@ -118,8 +123,8 @@ public sealed class HoldGraphProbe : MonoBehaviour
         Press(Right);
         yield return half;
         Require(IsWorking(), "a grab starts the hold");
-        Require(fill.localScale.x > 0.6f && fill.localScale.x < 1.5f, $"the bar is near half at half time, not {fill.localScale.x}");
-        Require(Mathf.Approximately(fill.localScale.y, 0.5f), "the bar keeps its height");
+        Require(fill.localScale.x > 0.3f && fill.localScale.x < 0.75f, $"the bar is near half at half time, not {fill.localScale.x}");
+        Require(Mathf.Approximately(fill.localScale.y, 1f), "the bar keeps its height");
         Release(Left);
         yield return null;
         Require(IsWorking(), "the other hand's release changes nothing");

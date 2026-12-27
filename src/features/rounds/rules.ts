@@ -79,20 +79,47 @@ export const unitsIn = (joined: readonly Joiner[]): string[] => [...new Set(join
 
 function rolesFor(roles: RoleBook, units: number, below: RandomBelow): string[] {
   const names = Object.keys(roles);
-  const counted = names.flatMap((name) => Array<string>(countOf(roles[name]!, units) ?? 0).fill(name));
+  // the owner may start with fewer than the roles were checked for, so a count can come out below zero or fill nothing
+  const counted = names.flatMap((name) => Array<string>(Math.max(0, countOf(roles[name]!, units) ?? 0)).fill(name));
   const sharing = shuffled(
     names.filter((name) => roles[name]!.count === undefined),
     below,
   );
-  return [...Array(units).keys()].map((index) => counted[index] ?? sharing[(index - counted.length) % sharing.length]!);
+  return [...Array(units).keys()].map(
+    (index) => counted[index] ?? sharing[(index - counted.length) % sharing.length] ?? names[0]!,
+  );
+}
+
+// Who a round starting now takes: parties whole, keeping a place for each player still needed so one party can't fill it.
+export function seated(
+  { joined }: RoundRecord,
+  { maxPlayers }: RoundRules,
+  present: ReadonlySet<string>,
+  least: number,
+): Joiner[] {
+  const here = joined.filter(({ uid }) => present.has(uid));
+  const taken: Joiner[] = [];
+  for (const unit of unitsIn(here)) {
+    const members = here.filter((joiner) => unitOf(joiner) === unit);
+    const stillNeeded = Math.max(0, least - unitsIn(taken).length - 1);
+    if (taken.length + members.length + stillNeeded <= maxPlayers) taken.push(...members);
+  }
+  return taken;
 }
 
 // Each rule returns the same round when it has nothing to change, which is how the host knows a request was turned down.
 
-export function begin(round: RoundRecord, rules: RoundRules, isOwner: boolean, now: number, below: RandomBelow): RoundRecord {
+export function begin(
+  round: RoundRecord,
+  rules: RoundRules,
+  present: ReadonlySet<string>,
+  least: number,
+  now: number,
+  below: RandomBelow,
+): RoundRecord {
   const isOpen = round.phase === "waiting" || round.phase === "gathering";
-  if (!isOpen || unitsIn(round.joined).length < (isOwner ? rules.ownerMinPlayers : rules.minPlayers)) return round;
-  const playing = round.joined.slice(0, rules.maxPlayers);
+  const playing = seated(round, rules, present, least);
+  if (!isOpen || unitsIn(playing).length < least) return round;
   const units = shuffled(unitsIn(playing), below);
   const roles = rolesFor(rules.roles, units.length, below);
   const numbers = shuffled(
@@ -110,7 +137,7 @@ export function begin(round: RoundRecord, rules: RoundRules, isOwner: boolean, n
     phase: "playing",
     since: now,
     seed: below(SEEDS),
-    joined: round.joined.slice(rules.maxPlayers),
+    joined: round.joined.filter((joiner) => !playing.includes(joiner)),
     // in the order of their numbers, so a player's place in the list says nothing about their role
     players: players.sort((first, second) => first.number - second.number),
   };
@@ -153,23 +180,24 @@ const nextRound = (round: RoundRecord, now: number): RoundRecord => ({
   joined: round.joined,
 });
 
-// what time alone changes; `present` is who is in the room
+// what time alone changes; `present` is who is in the room, `around` counts those gone only a moment too
 export function pass(
   round: RoundRecord,
   rules: RoundRules,
-  present: ReadonlySet<string>,
+  { present, around }: { present: ReadonlySet<string>; around: ReadonlySet<string> },
   now: number,
   below: RandomBelow,
 ): RoundRecord {
   const isUp = (seconds: number | null): boolean => seconds !== null && now - round.since >= seconds * 1000;
   if (round.phase === "waiting" || round.phase === "gathering") {
-    const isEnough = unitsIn(round.joined).length >= rules.minPlayers;
+    const ready = seated(round, rules, present, rules.minPlayers);
+    const isEnough = unitsIn(ready).length >= rules.minPlayers;
     if (isEnough !== (round.phase === "gathering")) return { ...round, phase: isEnough ? "gathering" : "waiting", since: now };
-    const isFull = rules.gatherSeconds !== null && round.joined.length >= rules.maxPlayers;
-    return isEnough && (isFull || isUp(rules.gatherSeconds)) ? begin(round, rules, false, now, below) : round;
+    const isFull = rules.gatherSeconds !== null && ready.length >= rules.maxPlayers;
+    return isEnough && (isFull || isUp(rules.gatherSeconds)) ? begin(round, rules, present, rules.minPlayers, now, below) : round;
   }
   // a round left behind by players who are all gone would keep the next visitors waiting
-  if (!round.players.some(({ uid }) => present.has(uid))) return nextRound(round, now);
+  if (!round.players.some(({ uid }) => around.has(uid))) return nextRound(round, now);
   if (round.phase === "result") return isUp(rules.resultSeconds) ? nextRound(round, now) : round;
   const decided = judged(round, rules, now);
   return decided === round && isUp(rules.roundSeconds) ? finish(round, rules.timeUp, now) : decided;

@@ -2,7 +2,7 @@ import { isCount, isNumber } from "../math/readers.ts";
 import { ownsWorld } from "../sdk/roles.ts";
 import { type Store, sameStoredValue } from "../sdk/store.ts";
 import { TEXT } from "../text.ts";
-import { guardOwned, hostTenure, type OwnedKey } from "./owned.ts";
+import { fromRoomHost, guardOwned, hostTenure, type OwnedKey } from "./owned.ts";
 import { type Requests, wireRequests } from "./requests.ts";
 import type { HostedRoom } from "./room.ts";
 
@@ -35,7 +35,7 @@ export type RecordListener<Value> = (value: Value, previous: Value | null, live:
 
 export interface HostedRecord<Value extends object, Request extends object> {
   value(): Value;
-  // milliseconds on the room's one clock, which every time in the value is on
+  // milliseconds on the room's one clock, the host's as this page last heard it, which every time in the value is on
   now(): number;
   ask(request: Request): void;
   // whether this page's player owns the world, as far as the app has said
@@ -49,18 +49,20 @@ export interface HostedRecord<Value extends object, Request extends object> {
 
 interface Envelope {
   serial: number;
-  // the room's clock when the host wrote it
-  stampedAt: number;
   value: unknown;
 }
 
 export const HOST_STEP_MS = 500;
+// how often the host says its clock, so a player who has just joined counts right within this
+const CLOCK_EVERY_MS = 3000;
+// the least of the last few is the one the network held up least
+const CLOCK_SAMPLES = 5;
 
 function readEnvelope(text: unknown): Envelope | null {
   if (typeof text !== "string") return null;
   try {
-    const { serial, stampedAt, value } = JSON.parse(text) as Record<string, unknown>;
-    return isCount(serial) && isNumber(stampedAt) ? { serial, stampedAt, value } : null;
+    const { serial, value } = JSON.parse(text) as Record<string, unknown>;
+    return isCount(serial) ? { serial, value } : null;
   } catch {
     return null;
   }
@@ -78,7 +80,7 @@ export async function wireHostedRecord<Value extends object, Request extends obj
   // how far this page's clock is ahead of the room's; clocks count as equal until the host is heard live
   let aheadMs = 0;
   // one text rather than an object, which would reach the other pages a leaf at a time and lose its nulls
-  let stored = JSON.stringify({ serial, stampedAt: 0, value });
+  let stored = JSON.stringify({ serial, value });
   let ownsHere = false;
   let disposed = false;
   const tenure = hostTenure(room);
@@ -97,8 +99,6 @@ export async function wireHostedRecord<Value extends object, Request extends obj
     if (!envelope || !next) return false;
     stored = text as string;
     serial = envelope.serial;
-    // shared-clock-exception: this device's clock is only measured against the host's
-    if (live) aheadMs = Date.now() - envelope.stampedAt;
     show(next, live);
     return true;
   };
@@ -116,7 +116,7 @@ export async function wireHostedRecord<Value extends object, Request extends obj
     const next = rule(value, now());
     if (next === value) return false;
     serial += 1;
-    stored = JSON.stringify({ serial, stampedAt: now(), value: next });
+    stored = JSON.stringify({ serial, value: next });
     void owned.write(key, stored);
     show(next, true);
     return true;
@@ -143,8 +143,25 @@ export async function wireHostedRecord<Value extends object, Request extends obj
   store.watch(options.path, (text, live) => {
     if (!disposed && !room.isHost() && !sameStoredValue(text, stored)) follow(text, live);
   });
+  const clockTag = `${options.tag}:clock`;
+  let clockSamples: number[] = [];
+  let clockSaidAt = 0;
+  const hearClock = ({ detail }: CustomEvent<BS.OneShotDetail>): void => {
+    const at = fromRoomHost(scene, room, detail, clockTag)?.message.at;
+    if (room.isHost() || !isNumber(at)) return;
+    clockSamples = [...clockSamples, Date.now() - at].slice(-CLOCK_SAMPLES);
+    aheadMs = Math.min(...clockSamples);
+  };
+  scene.On("one-shot", hearClock);
+  const sayClock = (): void => {
+    if (!decides() || Date.now() - clockSaidAt < CLOCK_EVERY_MS) return;
+    clockSaidAt = Date.now();
+    // one that is lost is made up for by the next
+    void scene.OneShot({ tag: clockTag, at: now() }).catch(() => undefined);
+  };
   const stepTimer = setInterval(() => {
     tenure.mark();
+    sayClock();
     if (options.step) change(options.step);
   }, HOST_STEP_MS);
 
@@ -166,6 +183,7 @@ export async function wireHostedRecord<Value extends object, Request extends obj
       disposed = true;
       listeners.clear();
       clearInterval(stepTimer);
+      scene.Off("one-shot", hearClock);
       requests.dispose();
       owned.dispose();
     },

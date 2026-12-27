@@ -87,6 +87,18 @@ describe("player groups", () => {
     assert.match(warnings[0]!, /red.*denied/);
   });
 
+  it("go on moving the player after a veil that failed", async () => {
+    const { scene, calls } = fakeScene();
+    const veil = { carry: () => Promise.reject({ code: "no veil" }) };
+    const look = { tint: { r: 0, g: 0, b: 0 }, glow: { r: 1, g: 1, b: 1 } };
+    const groups = wirePlayerGroups(scene, { groups: { red: { ...TEAM_ROOMS.red, veil: look }, blue: TEAM_ROOMS.blue }, veil });
+    await groups.put("red", 0);
+    assert.equal(calls.at(-1), "to 200");
+    await groups.put("blue", 0);
+    assert.equal(calls.at(-1), "to 400");
+    assert.match(warnings[0]!, /no veil/);
+  });
+
   it("name the groups whose players could hear each other", () => {
     assert.deepEqual(groupsInEarshot(TEAM_ROOMS, 100), []);
     assert.deepEqual(groupsInEarshot(TEAM_ROOMS, 199), [

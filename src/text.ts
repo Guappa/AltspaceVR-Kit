@@ -606,6 +606,7 @@ export const TEXT = {
     settings: "the scene settings",
     respawn: "the respawn point",
     place: "the player's place",
+    veil: "the veil",
     noSpots: (groups: readonly string[]): string =>
       `Player groups: ${groups.join(", ")} has no spots, so its players have nowhere to go. Give each group at least one spot with a point and a yaw.`,
     inEarshot: (first: string, second: string, gap: number, needed: number): string =>

@@ -9,6 +9,8 @@ import {
   type RoundPhase,
   type RoundRecord,
   type RoundRequest,
+  nameIn,
+  partyOf,
   readRound,
   readRoundRequest,
 } from "./record.ts";
@@ -79,6 +81,8 @@ export const ROUND_DEFAULTS = {
   timeUp: { winner: null },
 } as const;
 const ABSENT_SECONDS = 15;
+// a page that hasn't stepped for this long (another hosted, or it was frozen) no longer knows since when anyone is gone
+const FORGETS_MS = 5000;
 
 function viewOf(round: RoundRecord, rules: rule.RoundRules, uid: string | undefined, now: number): RoundView {
   const mine = rule.playerIn(round, uid);
@@ -128,23 +132,40 @@ export async function wireRounds(scene: BS.Scene, store: Store, room: HostedRoom
   let wish: RoundRequest | null = null;
   const missingSince = new Map<string, number>();
 
-  const withoutAbsent = (round: RoundRecord, now: number): RoundRecord => {
+  let steppedAt = 0;
+
+  const stillAround = (round: RoundRecord, now: number): Set<string> => {
+    if (now - steppedAt > FORGETS_MS) missingSince.clear();
+    steppedAt = now;
     const present = room.room();
-    let kept = round;
-    for (const { uid } of [...round.joined, ...round.players]) {
-      if (present.has(uid)) missingSince.delete(uid);
-      else if (!missingSince.has(uid)) missingSince.set(uid, now);
-      else if (now - missingSince.get(uid)! >= absentSeconds * 1000) kept = rule.leave(kept, uid, rules, now);
-    }
-    return kept;
+    const uids = [...round.joined, ...round.players].map(({ uid }) => uid);
+    return new Set(
+      uids.filter((uid) => {
+        if (present.has(uid)) missingSince.delete(uid);
+        else if (!missingSince.has(uid)) missingSince.set(uid, now);
+        return present.has(uid) || now - missingSince.get(uid)! < absentSeconds * 1000;
+      }),
+    );
   };
+  const step = (round: RoundRecord, now: number): RoundRecord => {
+    const around = stillAround(round, now);
+    const gone = [...round.joined, ...round.players].filter(({ uid }) => !around.has(uid));
+    const kept = gone.reduce((left, { uid }) => rule.leave(left, uid, rules, now), round);
+    return rule.pass(kept, rules, { present: room.room(), around }, now, fairRandomInt);
+  };
+  const leastFor = (isOwner: boolean): number => (isOwner ? rules.ownerMinPlayers : rules.minPlayers);
+  const isDealtIn = (round: RoundRecord, id: number, uid: string | undefined): boolean =>
+    round.id === id && rule.playerIn(round, uid) !== undefined;
   const joinedAs = (round: RoundRecord): Joiner | undefined => round.joined.find(({ uid }) => uid === room.me());
   const isInPlay = (round: RoundRecord): boolean => round.phase === "playing" && rule.playerIn(round, room.me())?.out === false;
 
   const serve = (round: RoundRecord, request: RoundRequest, { uid, owner }: Asker, now: number): RoundRecord => {
-    if (request.want === "join") return rule.join(round, { uid, name: room.nameOf(uid), party: request.party });
+    if (request.want === "join")
+      return isDealtIn(round, request.round, uid)
+        ? round
+        : rule.join(round, { uid, name: nameIn(room.nameOf(uid)), party: request.party });
     if (request.want === "leave") return rule.leave(round, uid, rules, now);
-    return request.round === round.id ? rule.begin(round, rules, owner, now, fairRandomInt) : round;
+    return request.round === round.id ? rule.begin(round, rules, room.room(), leastFor(owner), now, fairRandomInt) : round;
   };
 
   const record = await wireHostedRecord<RoundRecord, RoundRequest>(scene, store, room, {
@@ -158,10 +179,11 @@ export async function wireRounds(scene: BS.Scene, store: Store, room: HostedRoom
       if (request.want === "start") return round.id !== request.round || round.phase === "playing" || round.phase === "result";
       if (request !== wish) return true;
       const joined = joinedAs(round);
-      return request.want === "join" ? joined?.party === request.party : joined === undefined && !isInPlay(round);
+      if (request.want === "leave") return joined === undefined && !isInPlay(round);
+      return joined?.party === request.party || isDealtIn(round, request.round, room.me());
     },
     serve,
-    step: (round, now) => rule.pass(withoutAbsent(round, now), rules, room.room(), now, fairRandomInt),
+    step,
   });
 
   const shown = (round: RoundRecord): RoundView => viewOf(round, rules, room.me(), record.now());
@@ -171,13 +193,19 @@ export async function wireRounds(scene: BS.Scene, store: Store, room: HostedRoom
     record.ask(request);
   };
   return {
-    join: (party) => askTo({ want: "join", party: party ?? null }),
+    join(party) {
+      const { id, phase } = record.value();
+      // a press during a round is for the next one
+      const round = phase === "playing" || phase === "result" ? id + 1 : id;
+      askTo({ want: "join", round, party: partyOf(party) });
+    },
     leave: () => askTo({ want: "leave" }),
     start() {
-      const { id, phase, joined } = record.value();
+      const round = record.value();
+      const { id, phase } = round;
       if (phase === "playing" || phase === "result") return refuse("underWay", TEXT.rounds.underWay);
-      const needed = record.ownsHere() ? rules.ownerMinPlayers : rules.minPlayers;
-      const ready = rule.unitsIn(joined).length;
+      const needed = leastFor(record.ownsHere());
+      const ready = rule.unitsIn(rule.seated(round, rules, room.room(), needed)).length;
       if (ready < needed) return refuse("tooFew", TEXT.rounds.tooFew(ready, needed));
       record.ask({ want: "start", round: id });
       return { sent: true };

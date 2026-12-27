@@ -17,9 +17,9 @@ does the deed once for everyone. Reviving, repairing, capturing, opening and dis
   only one player ever sees can be a graph alone. The kit adds what a shared hold needs: one hold at a time, the others
   seeing it, and the host checking it.
 - **The graph does the hold.** `Tools > AltspaceVR-Kit > Build hold graph on selection` puts one graph on the bar's top
-  object, which stays active: it listens for the hand's grab, times the hold, fills the child named `Fill` through an
+  object, which stays active: it listens for the hand's grab, times the hold, stretches the child named `Fill` through an
   Animator and tells the page when it begins, stops and is done. It rests between events, and one graph and one bar serve
-  every action in the world.
+  every action in the world. `Fill` is an empty object at the end the bar grows from, scale 1, with the bar's shape under it.
 - **The page says what is there to do.** `wireHoldActions(scene, room, { tag, graph: "hold", holder, actions, offered,
   onDone, onOffer })` (`altspacevr-kit/features`) watches each action's trigger zone and tells the graph how long the one
   within reach takes. `offered(name, uid)` is the world's rule: is this teammate down, is this flag not already ours, does

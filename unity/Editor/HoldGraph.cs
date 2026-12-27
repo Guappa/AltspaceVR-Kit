@@ -22,7 +22,7 @@ namespace AltspaceVRKit.Holding
         public const string EndedMessage = "ended";
         public const string HeldMessage = "held";
 
-        // the child the Animator stretches along its own X, from nothing to the size it has in the scene
+        // the child the Animator stretches along its own X from 0 to 1, so one Animator Controller fits every bar
         public const string FillName = "Fill";
         const string SecondsVariable = "Seconds", WorkingVariable = "Working", AttemptVariable = "Attempt", HandVariable = "Hand", TapVariable = "Tap", BarVariable = "Bar";
         const string EmptyState = "Empty", FillState = "Filling";
@@ -57,7 +57,9 @@ namespace AltspaceVRKit.Holding
                 throw new ArgumentException($"Graph name \"{settings.graphName}\" can't start a Return ID. Give a plain name without a colon, the same as the page's graph option.");
             var fill = holder.transform.Find(FillName);
             if (fill == null)
-                throw new ArgumentException($"{holder.name} has no child named {FillName}, so there is nothing to show the time with. Add one, with its pivot at the end it grows from.");
+                throw new ArgumentException($"{holder.name} has no child named {FillName}, so there is nothing to show the time with. Add an empty one at the end the bar grows from, with the bar's shape as its child.");
+            if (fill.localScale != Vector3.one)
+                throw new ArgumentException($"{holder.name}'s {FillName} has a scale of its own, which the bar's animation would overwrite. Set it to 1, 1, 1 and size the shape under it instead.");
             Directory.CreateDirectory(settings.folder);
             var graphPath = $"{settings.folder}/HoldGraph.asset";
             var asset = AssetDatabase.LoadAssetAtPath<ScriptGraphAsset>(graphPath);
@@ -70,7 +72,7 @@ namespace AltspaceVRKit.Holding
             EditorUtility.SetDirty(asset);
             var bar = holder.GetComponent<Animator>();
             if (bar == null) bar = holder.AddComponent<Animator>();
-            bar.runtimeAnimatorController = Controller($"{settings.folder}/HoldBar.controller", fill.localScale);
+            bar.runtimeAnimatorController = Controller($"{settings.folder}/HoldBar.controller");
             foreach (var existing in holder.GetComponents<ScriptMachine>())
                 if (existing.nest.macro == asset) UnityEngine.Object.DestroyImmediate(existing);
             var machine = holder.AddComponent<ScriptMachine>();
@@ -89,24 +91,26 @@ namespace AltspaceVRKit.Holding
         }
 
         // the clip lasts one second, so playing it at 1 / seconds fills the bar in exactly the action's time
-        static AnimatorController Controller(string path, Vector3 full)
+        static AnimatorController Controller(string path)
         {
-            AssetDatabase.DeleteAsset(path);
-            var controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+            // other bars and scenes point at the one that is there
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
+            if (controller != null) return controller;
+            controller = AnimatorController.CreateAnimatorControllerAtPath(path);
             var states = controller.layers[0].stateMachine;
             AnimatorState State(string name, float to)
             {
                 var clip = new AnimationClip { name = name, frameRate = 60 };
                 clip.SetCurve(FillName, typeof(Transform), "localScale.x", AnimationCurve.Linear(0f, 0f, 1f, to));
-                clip.SetCurve(FillName, typeof(Transform), "localScale.y", AnimationCurve.Constant(0f, 1f, full.y));
-                clip.SetCurve(FillName, typeof(Transform), "localScale.z", AnimationCurve.Constant(0f, 1f, full.z));
+                clip.SetCurve(FillName, typeof(Transform), "localScale.y", AnimationCurve.Constant(0f, 1f, 1f));
+                clip.SetCurve(FillName, typeof(Transform), "localScale.z", AnimationCurve.Constant(0f, 1f, 1f));
                 AssetDatabase.AddObjectToAsset(clip, controller);
                 var state = states.AddState(name);
                 state.motion = clip;
                 return state;
             }
             states.defaultState = State(EmptyState, 0f);
-            State(FillState, full.x);
+            State(FillState, 1f);
             EditorUtility.SetDirty(controller);
             return controller;
         }

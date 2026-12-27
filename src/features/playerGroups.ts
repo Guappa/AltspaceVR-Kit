@@ -11,7 +11,7 @@ export interface GroupSpot {
 }
 
 export interface PlayerGroup {
-  // players take these in turn, so give as many as can arrive at once
+  // one for each player the room holds, or fewer where every put() names a spot of its own
   spots: readonly GroupSpot[];
   // the app's scene settings while in this group; name the same ones in every group, as one left out keeps its last value
   settings?: Readonly<Record<string, number | boolean>>;
@@ -29,7 +29,7 @@ export interface PlayerGroupOptions<Group extends string> {
 }
 
 export interface PlayerGroups<Group extends string> {
-  // moves this page's player; the last call wins, and the group they are in already changes nothing
+  // the last call wins; a small group's players pass a `spot` each, as it is otherwise their place among everyone in the room
   put(group: Group, spot?: number): Promise<void>;
   current(): Group | null;
 }
@@ -72,9 +72,9 @@ export function wirePlayerGroups<Group extends string>(
   let puts = 0;
   let work = Promise.resolve();
 
-  const step = async (name: Group, what: string, done: Promise<void>): Promise<void> => {
+  const step = async (name: Group, what: string, run: () => Promise<void>): Promise<void> => {
     try {
-      await done;
+      await run();
     } catch (error) {
       console.warn(TEXT.playerGroups.stepFailed(name, what, errorCode(error)));
     }
@@ -88,17 +88,21 @@ export function wirePlayerGroups<Group extends string>(
       const mine = puts;
       const { spots, settings, veil: look } = groups[name];
       const { point, yaw } = spots[spot % spots.length]!;
+      let hasMoved = false;
       const move = async (): Promise<void> => {
-        if (mine !== puts) return;
+        if (mine !== puts || hasMoved) return;
+        hasMoved = true;
         await Promise.all([
-          settings ? step(name, TEXT.playerGroups.settings, scene.SetSomeSettings(settings)) : undefined,
-          step(name, TEXT.playerGroups.respawn, spawnPoint(scene as BS.Scene).set(point, yaw)),
+          settings ? step(name, TEXT.playerGroups.settings, () => scene.SetSomeSettings(settings)) : undefined,
+          step(name, TEXT.playerGroups.respawn, () => spawnPoint(scene as BS.Scene).set(point, yaw)),
         ]);
-        if (!isAlreadyThere) await step(name, TEXT.playerGroups.place, scene.TeleportTo(toVector3(point), yaw, true));
+        if (!isAlreadyThere) await step(name, TEXT.playerGroups.place, () => scene.TeleportTo(toVector3(point), yaw, true));
       };
-      work = work.then(() => {
-        if (mine !== puts) return undefined;
-        return veil && look && !isAlreadyThere ? veil.carry(look, move) : move();
+      work = work.then(async () => {
+        if (mine !== puts) return;
+        if (veil && look && !isAlreadyThere) await step(name, TEXT.playerGroups.veil, () => veil.carry(look, move));
+        // a veil that failed before the jump still leaves the player to move
+        await move();
       });
       return work;
     },

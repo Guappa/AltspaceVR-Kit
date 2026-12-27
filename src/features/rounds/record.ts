@@ -32,9 +32,13 @@ export interface RoundRecord {
   readonly winner: string | null;
 }
 
-export type RoundRequest = { want: "join"; party: string | null } | { want: "leave" } | { want: "start"; round: number };
+export type RoundRequest =
+  { want: "join"; round: number; party: string | null } | { want: "leave" } | { want: "start"; round: number };
 
 const TEXT_LIMIT = 128;
+// what a player typed, cut to what every page's reader takes; blank is no party
+export const partyOf = (typed: string | undefined): string | null => typed?.trim().slice(0, TEXT_LIMIT) || null;
+export const nameIn = (name: string): string => name.slice(0, TEXT_LIMIT);
 
 export const EMPTY_ROUND: RoundRecord = {
   id: 1,
@@ -67,6 +71,6 @@ export function readRound(value: unknown, roles: ReadonlySet<string>): RoundReco
 
 export function readRoundRequest({ want, round, party }: Record<string, unknown>): RoundRequest | null {
   if (want === "leave") return { want };
-  if (want === "join") return party === null || isText(party) ? { want, party } : null;
+  if (want === "join") return isCount(round) && (party === null || isText(party)) ? { want, round, party } : null;
   return want === "start" && isCount(round) ? { want, round } : null;
 }

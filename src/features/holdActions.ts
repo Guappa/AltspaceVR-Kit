@@ -66,6 +66,8 @@ interface Work<Name extends string> {
   name: Name;
   startedAt: number;
   heardAt: number;
+  // it went quiet rather than being let go, so hearing it again carries it on
+  lapsed?: boolean;
 }
 
 const CHECK_MS = 250;
@@ -117,16 +119,18 @@ export function wireHoldActions<Name extends string>(
     [...working].flatMap(([uid, work]) =>
       work.name === name ? [{ uid, progress: Math.min(1, (Date.now() - work.startedAt) / (actions[name].seconds * 1000)) }] : [],
     );
-  const noteWork = (uid: string, name: Name | null): void => {
+  const noteWork = (uid: string, name: Name | null, lapsed = false): void => {
     const before = working.get(uid);
     const now = Date.now();
     if (before?.name === name && before) {
       before.heardAt = now;
       return;
     }
-    if (before) finished.set(uid, { ...before, heardAt: now });
+    const past = finished.get(uid);
+    const isBack = past?.lapsed === true && past.name === name && now - past.heardAt < REMEMBERED_MS;
+    if (before) finished.set(uid, { ...before, heardAt: lapsed ? before.heardAt : now, lapsed });
     if (name === null) working.delete(uid);
-    else working.set(uid, { name, startedAt: now, heardAt: now });
+    else working.set(uid, { name, startedAt: isBack ? past.startedAt : now, heardAt: now });
     for (const changed of [before?.name, name]) if (changed) options.onWorkers?.(changed, workersOn(changed));
   };
   const sayWork = (name: Name | null): void => {
@@ -212,7 +216,8 @@ export function wireHoldActions<Name extends string>(
     else if (isTap) send(HOLD_MESSAGES.letGo, true);
   };
   const releaseKey = ({ detail }: CustomEvent<{ key: number }>): void => {
-    if (mine !== null && !isTap && isGrabKey(detail.key)) send(HOLD_MESSAGES.letGo, true);
+    // a short press can end before the graph's word that it began is back, so an offer is enough to pass the release on
+    if ((mine ?? offered) !== null && !isTap && isGrabKey(detail.key)) send(HOLD_MESSAGES.letGo, true);
   };
   scene.On("key-press", pressKey);
   scene.On("key-release", releaseKey);
@@ -234,7 +239,7 @@ export function wireHoldActions<Name extends string>(
     }
     offer();
     if (mine !== null && now - saidAt >= REPEAT_MS) sayWork(mine);
-    for (const [uid, { heardAt }] of working) if (now - heardAt >= LAPSES_MS) noteWork(uid, null);
+    for (const [uid, { heardAt }] of working) if (now - heardAt >= LAPSES_MS) noteWork(uid, null, true);
   }, CHECK_MS);
 
   return {

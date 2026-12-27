@@ -37,7 +37,7 @@ all three have run only in the kit's own tests, with a pretend room.
   or a survival clock gives its own, with `roundSeconds` and `timeUp` for a time limit. The host calls `putOut(uid)` when
   a player is out and `finish(verdict)` for an end nothing else covers.
 - Players who join under the same party name get the same role and count as one toward the minimum, for friends who
-  want to stay together or a role shared by two.
+  want to stay together or a role shared by two. A party too large to leave room for the others needed waits.
 - **Show only what `view()` gives.** It leaves out roles this page's player isn't to know, while `roleOf(uid)` gives the
   true one for rules the page runs. The record itself reaches every page, so a changed page can read it. That is fine
   among friends; roles that must hold against a cheat are dealt by a server
@@ -68,7 +68,8 @@ all three have run only in the kit's own tests, with a pretend room.
   `put(name)`: the place, the respawn point and the settings that hold there, behind a `travelVeil` where one is given.
   Without the respawn point a fall or a respawn would put them back among the others. Call it from the round's
   `subscribe`, by the player's `standing` or side.
-- Give every group as many spots as players can arrive at once, and name the same settings in all of them, as a setting
+- Give a group a spot for each player the room holds, or fewer and pass `put` a spot of the player's own, such as
+  `me.number - 1` in a round, so no two land in one place. Name the same settings in all of them, as a setting
   left out keeps its last value.
 - Pass `earshotMetres`, how far a voice carries plus how far players walk from their spots, and the kit names any two
   groups closer than that.

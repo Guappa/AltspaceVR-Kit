@@ -184,4 +184,87 @@ describe("who is in a round", () => {
     closeRooms();
     await assert.rejects(field(1, { roles: { king: { count: 1 } }, minPlayers: 2 }));
   });
+
+  it("doesn't queue the player whose press filled the round for the next one", async () => {
+    const world = await field(3, { gatherSeconds: 10, maxPlayers: 3 });
+    for (const index of [0, 1, 2]) await act(world, index, (rounds) => rounds.join());
+    await advance(8000);
+    for (const view of views(world)) {
+      assert.equal(view.players.length, 3);
+      assert.deepEqual(view.joined, []);
+    }
+  });
+
+  it("deals only to players who are still in the room", async () => {
+    const world = await field(4);
+    for (const index of [0, 1, 2, 3]) await act(world, index, (rounds) => rounds.join());
+    await advance(1000);
+    crash(world.network, world.pages[3]!.uid);
+    await advance(1000);
+    await act(world, 0, (rounds) => rounds.start());
+    await advance(1000);
+    assert.equal(world.rounds[0]!.view().players.length, 3);
+  });
+
+  it("keeps a place for the other players a round needs, however large a party is", async () => {
+    const world = await field(6, { roles: HIDDEN, minPlayers: 3, maxPlayers: 4 });
+    for (let index = 0; index < 6; index++) await act(world, index, (rounds) => rounds.join(index < 4 ? "four" : " "));
+    await advance(1000);
+    assert.equal((await act(world, 5, (rounds) => rounds.start())).sent, false, "two alone and a party that can't fit");
+    await act(world, 3, (rounds) => rounds.join("x".repeat(500)));
+    await advance(1000);
+    assert.equal((await act(world, 5, (rounds) => rounds.start())).sent, true);
+    await advance(1000);
+    const { players, joined } = world.rounds[1]!.view();
+    assert.equal(players.length, 3);
+    assert.deepEqual(new Set(joined.map(({ party }) => party)), new Set(["four"]));
+  });
+
+  it("lets the owner start alone with roles counted for a full game", async () => {
+    const network = await arcadeRoom(1);
+    network.owner = playerOf(0).uid;
+    const page = network.page(playerOf(0).uid);
+    const roles: RoleBook = { spy: { count: (playing) => playing - 3 }, crew: { count: 3 } };
+    const rounds = await wire(page, { roles, minPlayers: 4, ownerMinPlayers: 1 });
+    await advance(1000);
+    await runAs(page, () => rounds.join());
+    await advance(1000);
+    await runAs(page, () => rounds.start());
+    await advance(1000);
+    assert.equal(rounds.view().phase, "playing");
+    assert.equal(rounds.view().me!.role, "crew");
+  });
+
+  it("survives its players dropping out for a moment under a host who only watches", async () => {
+    const world = await field(3);
+    for (const index of [1, 2]) await act(world, index, (rounds) => rounds.join());
+    await advance(1000);
+    await act(world, 1, (rounds) => rounds.start());
+    await advance(1000);
+    const { room } = world.pages[0]!.game;
+    world.pages[0]!.game.room = () => new Set([world.pages[0]!.uid]);
+    await advance(3000);
+    world.pages[0]!.game.room = room;
+    await advance(1000);
+    assert.equal(world.rounds[0]!.view().phase, "playing");
+    assert.equal(world.rounds[0]!.view().id, 1);
+  });
+
+  it("tells a player who joins partway the right time left, and stays right when the host restores its record", async () => {
+    const world = await playing(2, { roundSeconds: 300 });
+    await advance(100_000);
+    const page = await join(world.network, { ...playerOf(2), skew: 90_000 }, BUILD);
+    const late = await wire(page, { roundSeconds: 300 });
+    await advance(5000);
+    const gapTo = async (): Promise<number> => {
+      const hosts = await act(world, 0, (rounds) => rounds.view().secondsLeft!);
+      return Math.abs(hosts - (await runAs(page, () => late.view().secondsLeft!)));
+    };
+    assert.ok((await gapTo()) < 0.5);
+    const kept = world.network.valueAt(PATH) as string;
+    await runAs(page, () => page.scene.SpaceStateSet(PATH, kept.replace('"seed":', '"seed":1')));
+    await advance(3000);
+    assert.equal(world.network.valueAt(PATH), kept);
+    assert.ok((await gapTo()) < 0.5);
+  });
 });

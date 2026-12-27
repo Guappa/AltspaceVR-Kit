@@ -1071,8 +1071,9 @@ const rounds = await wireRounds(scene, store, game, {
 const groups = wirePlayerGroups(scene, {
   groups: { lobby: { spots: lobbySpots }, field: { spots: fieldSpots } }, arrivesIn: "lobby", earshotMetres: 60,
 });
-rounds.subscribe(({ standing, seed, phase }) => {
-  void groups.put(standing === "playing" ? "field" : "lobby");
+rounds.subscribe(({ standing, seed, phase, me }) => {
+  if (standing === "playing" && me) void groups.put("field", me.number - 1);
+  else void groups.put("lobby");
   if (phase === "playing") showCrates(drawn(seed, "crates", crateSpots, 6));
 });
 joinButton.onPress(() => rounds.join());
@@ -1092,7 +1093,7 @@ others go on.
 
 `wireHostedRecord(scene, store, game, { path, tag, feature, initial, read, readRequest, answered, serve, step })`
 (`altspacevr-kit/net`) is what the rounds stand on. The value travels as one text, so it arrives whole and keeps its nulls. `serve` and
-`step` return the same object to change nothing. `now()` is the room's clock, learnt from the host's live writes, so times compare across
+`step` return the same object to change nothing. `now()` is the room's clock, which the host says every 3 s under `${tag}:clock`, so times compare across
 pages whose devices disagree.
 
 ## Hold actions

@@ -179,6 +179,21 @@ describe("holding to complete an action", () => {
     assert.ok(heard.includes("flag 2"));
   });
 
+  it("carries out a long hold the network went quiet in the middle of", async () => {
+    const yard = await yardOf(2);
+    const worker = yard.workers[1]!;
+    await enter(worker, "flag");
+    await worker.graphSays(HOLD_MESSAGES.begun);
+    await advance(1000);
+    yard.network.drops = ({ message }) => message.tag === `${TAG}:work`;
+    await advance(3000);
+    yard.network.drops = () => false;
+    await advance(1000);
+    await worker.graphSays(HOLD_MESSAGES.held);
+    await advance(500);
+    assert.equal(yard.done.length, 1);
+  });
+
   it("stops the graph when the world interrupts", async () => {
     const yard = await yardOf(1);
     const [worker] = yard.workers as [Worker];
@@ -199,6 +214,15 @@ describe("holding with a keyboard", () => {
     await worker.key("key-press", KEYS.E);
     assert.equal(countSent(worker, HOLD_MESSAGES.press), 1);
     await worker.graphSays(HOLD_MESSAGES.begun);
+    await worker.key("key-release", KEYS.E);
+    assert.equal(countSent(worker, HOLD_MESSAGES.letGo), 1);
+  });
+
+  it("passes on the release of a tap too short for the graph to have answered", async () => {
+    const yard = await yardOf(1);
+    const [worker] = yard.workers as [Worker];
+    await enter(worker, "flag");
+    await worker.key("key-press", KEYS.E);
     await worker.key("key-release", KEYS.E);
     assert.equal(countSent(worker, HOLD_MESSAGES.letGo), 1);
   });
