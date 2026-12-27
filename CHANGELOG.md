@@ -6,6 +6,11 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Changed
+
+- The page package's docs say what two players in the SDK's local multiplayer saw with `wireObjectHost` when the host
+  left, froze or lost the connection. The app, a headset and `wireMatchHost` in a real match are still untested.
+
 ### Added
 
 - `roomJoined(scene)` tells a page started in the loading screen when the room's values are there to read. The page
