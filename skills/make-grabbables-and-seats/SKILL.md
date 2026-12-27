@@ -131,6 +131,8 @@ click counts as sitting and with Use Exit Position on, the teleport to its exit 
   and forced over the player's own with **Personal Pose** set to **Use Seat Pose**
   ([Seats](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/seats.md), Inspector settings and
   Pose the sitter).
+- Holding a player still in a pose for a moment (frozen, stunned, caught) uses a hidden seat:
+  [hold-a-player.md](../build-game-props-and-effects/hold-a-player.md).
 - Seats and vehicles have more depth than this skill covers (seat offsets, riders seen by other players, vehicles):
   read the SDK's Seats page before building either.
 

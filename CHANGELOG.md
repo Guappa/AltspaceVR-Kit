@@ -17,6 +17,12 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- Unity package: `Tools/AltspaceVR-Kit/Measure graph cost` lists what each kind of script graph costs a frame in Play mode, costliest
+  first. Skill `author-creator-graphs`, `resting-graphs.md`: how a graph rests while no player is near and still hears its events.
+- Skill `make-sounds`, `player-voices.md`: a place the whole room hears, with a switch, and an echo on voices that belongs to one
+  room. Both work in the app; not measured on a headset.
+- Skill `build-game-props-and-effects`, `hold-a-player.md`: hold a player still in a pose for a moment (freeze tag, a stun, knocked
+  out, caught) with a hidden seat. Works in the app with two players.
 - The rules every agent reads first now say to build for VR first with a PC way wherever it applies, and to support seated,
   one-handed, colour-blind and hard-of-hearing players where the design allows. Skill `design-for-comfort-and-access` says
   how: a plan of each action's VR, PC and one-handed way, a check for colour-blind players, and what to do when a design

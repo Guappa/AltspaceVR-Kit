@@ -106,6 +106,12 @@ A measurement that sweeps every room is too long for one editor call: split it t
   where transparent layers stack
   ([Rendering Debugger](https://docs.unity.com/en-us/engine/6000.0/manual/analysis/graphics-performance-profiling/in-urp/understand-performance/rendering-debugger)).
   Both run on the PC renderer, so they find causes; the headset gives the cost.
+- **What script graphs cost**: `Tools/AltspaceVR-Kit/Measure graph cost` in Play mode, or
+  `AltspaceVRKit.SceneChecks.GraphCostMeasurements.Measure(completed)`. It switches each kind of graph off and on three times where the
+  player stands and lists what each saves a frame, costliest first, in the Console and under `Captures/GraphCost/`. It takes several
+  minutes; keep still, with no build, bake or second editor at work. Switching restarts the graphs, so do it in a round nobody needs and leave
+  Play mode afterwards. The editor runs graphs at another speed than the app: compare and rank with the numbers, never read a
+  frame rate from them. Then let the costly ones rest: [resting-graphs.md](../author-creator-graphs/resting-graphs.md).
 - **Triangle audit**: sum triangles per hierarchy area and per source mesh (instances times triangles) to find heavy props.
   Compare with the Builder's asset count (`SceneQuickStats.Compute` with the scene path); storage budgets and sharing
   mesh copies live in [optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md#the-builders-budget-warning-and-mesh-memory).

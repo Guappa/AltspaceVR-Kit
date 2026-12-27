@@ -4,6 +4,7 @@
     { "ask": "karaoke night with a playlist players vote on" }
   ],
   "author-creator-graphs": [
+    { "ask": "let graphs rest while no player is near" },
     { "ask": "my Visual Scripting button affects the wrong object" },
     { "ask": "a port is missing from a graph node" }
   ],
@@ -39,6 +40,7 @@
     { "ask": "the bundle is too big to upload" }
   ],
   "build-game-props-and-effects": [
+    { "ask": "freeze tag: hold a player still in a pose" },
     { "ask": "a blaster that shoots with hit effects" },
     { "ask": "waves of enemies without the frame rate dropping" }
   ],
@@ -157,6 +159,8 @@
     { "ask": "a held object flies after me when I teleport" }
   ],
   "make-sounds": [
+    { "ask": "a podium the whole room hears" },
+    { "ask": "an echo on voices in a cave" },
     { "ask": "an equaliser that moves to the music" },
     { "ask": "an audio visualiser with bars" },
     { "ask": "add footstep and door sounds" },
@@ -172,6 +176,7 @@
     { "ask": "place ambience emitters along a path", "feature": "pointsAlongPath" }
   ],
   "measure-performance": [
+    { "ask": "measure what each script graph costs a frame" },
     { "ask": "the world stutters on Quest" },
     { "ask": "what is making the frame rate drop" }
   ],

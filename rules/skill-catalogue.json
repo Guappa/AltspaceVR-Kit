@@ -6,7 +6,7 @@
     },
     {
       "name": "author-creator-graphs",
-      "description": "Use when asked to build, debug or profile a Unity Visual Scripting graph: a button affects the wrong object, an event never fires, a node is unresolved or a port is missing. Trace control and values on the right instance."
+      "description": "Use when asked to build, debug or profile a Unity Visual Scripting graph: a button affects the wrong object, an event never fires, a node is unresolved or a port is missing. Also when many graphs together cost frame time: let graphs rest while no player is near. Trace control and values on the right instance."
     },
     {
       "name": "build-a-board-game",
@@ -34,7 +34,7 @@
     },
     {
       "name": "build-game-props-and-effects",
-      "description": "Use when a game needs aimed props, things players build during play, a transition for every visible change of state (Animator states, particle effects ending, tints), shots and hit effects, or pools of enemies and particles and what they cost. Asked as: a blaster or bow that shoots, hit effects, waves of enemies."
+      "description": "Use when a game needs aimed props, things players build during play, a transition for every visible change of state (Animator states, particle effects ending, tints), shots and hit effects, holding a player still in a pose for a moment (freeze tag, a stun, knocked out, caught), or pools of enemies and particles and what they cost. Asked as: a blaster or bow that shoots, hit effects, waves of enemies."
     },
     {
       "name": "build-inventory-objects",
@@ -114,7 +114,7 @@
     },
     {
       "name": "make-sounds",
-      "description": "Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, comfortable volumes for music, ambience and effects (the world is too loud or too quiet), a sound settings panel where each player turns sounds up, down or off, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas; an equaliser or audio visualiser that moves to the music. Also when players hear different random sounds for the same event."
+      "description": "Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, comfortable volumes for music, ambience and effects (the world is too loud or too quiet), a sound settings panel where each player turns sounds up, down or off, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas; players' voices, such as a stage or podium the whole room hears (a megaphone area) and an echo on voices in a cave or church; an equaliser or audio visualiser that moves to the music. Also when players hear different random sounds for the same event."
     },
     {
       "name": "measure-performance",
@@ -193,6 +193,10 @@
     {
       "ask": "karaoke night with a playlist players vote on",
       "skill": "add-fire-v-player"
+    },
+    {
+      "ask": "let graphs rest while no player is near",
+      "skill": "author-creator-graphs"
     },
     {
       "ask": "my Visual Scripting button affects the wrong object",
@@ -291,6 +295,10 @@
     {
       "ask": "the bundle is too big to upload",
       "skill": "build-for-each-device"
+    },
+    {
+      "ask": "freeze tag: hold a player still in a pose",
+      "skill": "build-game-props-and-effects"
     },
     {
       "ask": "a blaster that shoots with hit effects",
@@ -637,6 +645,14 @@
       "skill": "make-scene-transitions"
     },
     {
+      "ask": "a podium the whole room hears",
+      "skill": "make-sounds"
+    },
+    {
+      "ask": "an echo on voices in a cave",
+      "skill": "make-sounds"
+    },
+    {
       "ask": "an equaliser that moves to the music",
       "skill": "make-sounds"
     },
@@ -699,6 +715,10 @@
       "skill": "make-sounds",
       "feature": "pointsAlongPath",
       "entry": "altspacevr-kit/math"
+    },
+    {
+      "ask": "measure what each script graph costs a frame",
+      "skill": "measure-performance"
     },
     {
       "ask": "the world stutters on Quest",
