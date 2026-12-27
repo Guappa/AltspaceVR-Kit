@@ -8,6 +8,9 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Changed
 
+- The kit now teaches an order for who runs a shared game: nobody where the values can merge, else the page of the player
+  using the thing, and only then a host, the app's object ownership (`wireObjectHost`) before the kit's vote
+  (`wireRoom`). It is in `share-state-and-sessions`, Who runs a game. `wireRoom` works as before, and no world has to change.
 - **Breaking:** F, J and L count as the app's own desktop keys: F drops a player into free fall once they turn that
   shortcut on, and J and L sway the hips. A control scheme that binds one now throws. The kit's schemes act on 4 instead
   of F, and `twin-stick` turns on U and O instead of J and L. Move a world's own bindings, and any on-screen help that
@@ -17,6 +20,9 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- `wireSharedProgress` (`altspacevr-kit/net`): things players clean, dig, build or collect together, shared with no host. Late
+  joiners, two players at once, a lost connection and a wrong clock all end on the same values. Skill
+  `share-state-and-sessions`, `shared-progress.md`, says what it doesn't suit. Untested in the app.
 - Unity package: `Tools/AltspaceVR-Kit/Measure graph cost` lists what each kind of script graph costs a frame in Play mode, costliest
   first. Skill `author-creator-graphs`, `resting-graphs.md`: how a graph rests while no player is near and still hears its events.
 - Skill `make-sounds`, `player-voices.md`: a place the whole room hears, with a switch, and an echo on voices that belongs to one

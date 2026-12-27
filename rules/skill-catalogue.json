@@ -146,7 +146,7 @@
     },
     {
       "name": "share-state-and-sessions",
-      "description": "Use when a world shares more than a simple game: cancellable multiplayer session readiness and stale session records; keys only the owner may write; owner-only admin panels (an admin panel that shows to everyone), room-admin tools and players the owner grants; server-run matches, private instances, world state, XP rewards, saved progress kept through a balance change, a device backup of saves, world files, leaderboards whose views show the same numbers, saves players can't cheat or fake, play credits or coins staked and won, server-dealt secrets, VIP areas, supporters-only content and paying members; a clock every player agrees on, verifying who hosts and takes over when the host leaves, a player press the host decides on, keeping bots out and limiting each player request rate."
+      "description": "Use when a world shares more than a simple game: cancellable multiplayer session readiness and stale session records; keys only the owner may write; owner-only admin panels (an admin panel that shows to everyone), room-admin tools and players the owner grants; server-run matches, private instances, world state, XP rewards, saved progress kept through a balance change, a device backup of saves, world files, leaderboards whose views show the same numbers, saves players can't cheat or fake, play credits or coins staked and won, server-dealt secrets, VIP areas, supporters-only content and paying members; a clock every player agrees on, a shared game without a host (players clean, dig or build something together), who runs the game, takes over when the host leaves, a player press the host decides on, keeping bots out and limiting each player request rate."
     },
     {
       "name": "show-the-outdoors-through-windows",
@@ -889,7 +889,25 @@
       "entry": "altspacevr-kit/net"
     },
     {
+      "ask": "players clean or build something together",
+      "skill": "share-state-and-sessions",
+      "feature": "wireSharedProgress",
+      "entry": "altspacevr-kit/net"
+    },
+    {
+      "ask": "a shared game without a host",
+      "skill": "share-state-and-sessions",
+      "feature": "wireSharedProgress",
+      "entry": "altspacevr-kit/net"
+    },
+    {
       "ask": "who runs the game when the host leaves",
+      "skill": "share-state-and-sessions",
+      "feature": "wireObjectHost",
+      "entry": "altspacevr-kit/net"
+    },
+    {
+      "ask": "the newest version of the page takes over as host",
       "skill": "share-state-and-sessions",
       "feature": "wireRoom",
       "entry": "altspacevr-kit/net"
@@ -1308,6 +1326,10 @@
     "wireRequests": {
       "app": "one-shots carry a message and name its sender",
       "adds": "presses that are sent again until the host answers, and a limit for each sender"
+    },
+    "wireSharedProgress": {
+      "app": "space state keeps values for the room and hands them to late joiners",
+      "adds": "values that end the same on every page whoever wrote last, and a new round no late write can undo"
     },
     "wireRoom": {
       "app": "a synced object always has one owner, and Matches name a host",

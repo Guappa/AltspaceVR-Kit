@@ -81,6 +81,8 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   object, who names itself by one-shot each second as the app tells a page only whether it owns the object, or a match's
   host. Both announce and prune builds (`roomBuildsUpkeep.ts`) and pass over watch-only pages; neither uses the alive stamp or
   a handover. A page that loses the role calls `Store.catchUp()`.
+  `sharedProgress.ts` is shared state with no host: each value carries its round and merges by one rule, and a page that
+  hears one behind its own writes its own back after a random wait, so most find it done.
   `RoomWiring.handoverTag` is optional and defaults to `${hostPath}:handover`. The page a handover names writes the host
   key too, as the leaving page may close before its own write goes out.
   A silence claim remembers the host it challenged: that host's refusal or authenticated beat withdraws the claim
@@ -211,7 +213,8 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   compression. The page shows, hides, places and recolours what the scene holds, from pools the scene sizes.
 - The app defines `BS` only once the page has loaded, after the bundle's modules run, so no module touches `BS` as it
   loads; `check-boot.mjs` loads every module without it and fails the one that does.
-- The host decides and every page computes alike, so a page that takes over hosting holds the game as it stands.
+- A shared game has no host where its values can merge in any order. Where one is needed, the host decides and every page
+  computes alike, so a page that takes over hosting holds the game as it stands.
 - A request names the state it asks for, so a repeat is turned down as stale and a resend to a new host buys nothing
   twice.
 

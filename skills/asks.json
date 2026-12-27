@@ -226,7 +226,10 @@
     { "ask": "give players XP", "feature": "wireXpRewards" },
     { "ask": "players can overwrite keys only the host should write", "feature": "guardOwned" },
     { "ask": "a player presses a button and the host decides", "feature": "wireRequests" },
-    { "ask": "who runs the game when the host leaves", "feature": "wireRoom" },
+    { "ask": "players clean or build something together", "feature": "wireSharedProgress" },
+    { "ask": "a shared game without a host", "feature": "wireSharedProgress" },
+    { "ask": "who runs the game when the host leaves", "feature": "wireObjectHost" },
+    { "ask": "the newest version of the page takes over as host", "feature": "wireRoom" },
     { "ask": "let the app decide which player hosts", "feature": "wireObjectHost" },
     { "ask": "cancellable multiplayer session readiness", "feature": "waitForLocalSession" },
     { "ask": "reject stale session records", "feature": "sessionPresent" }

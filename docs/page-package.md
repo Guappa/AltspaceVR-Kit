@@ -16,14 +16,14 @@ Each area imports only the ones below it, and Biome fails the lint on an import 
 | `altspacevr-kit/math` | Plain maths every page computes alike: vector and quaternion maths, readers for numbers off the wire, a seeded random, fades eased at a capped rate, wall-clock cycles that put every page at the same moment, a day's shared seed, timelines of cues from one start, an aim filter for a shaking laser, big numbers named by scale (12.5M, 1.23e45), unbiased crypto picks and shuffles, hashes, and deterministic 2D circle physics in whole numbers. No SDK. | nothing |
 | `altspacevr-kit/sdk` | With `ui`, the only code that touches `BS.*`: the app's type declarations, the space-state store and its key limits, which player this page is, settings kept on the device, presence in a trigger zone, one-shot parsing, whether the local player owns the world, what the app has of the undocumented component bridge (renderer colours, particle stop and play), pools of scene-built effects and sounds, areas that change how the player moves, and the reader of the objects Unity's scene export marks. | `math` |
 | `altspacevr-kit/ui` | Everything a world draws on a panel or the radial menu, in one theme: panels, cards, titles, read-outs, buttons, toggles, sliders, offer cards, menus of them, boards and radial options; and the world's words in the player's language. | `math`, `sdk` |
-| `altspacevr-kit/net` | Host election over the newest build in the room, silence takeover, the alive stamp and the empty-room reset, updates while people play, the snapshot link and its phase beat, a schema that packs, reads and checks what a snapshot carries, requests that resend until answered, are capped per sender and say whether the world's owner sent them, the host's guard over the keys it owns, and deterministic sessions: one page plays, the rest replay its inputs. | `math`, `sdk` |
+| `altspacevr-kit/net` | Progress players share with no host, host election over the newest build in the room, silence takeover, the alive stamp and the empty-room reset, updates while people play, the snapshot link and its phase beat, a schema that packs, reads and checks what a snapshot carries, requests that resend until answered, are capped per sender and say whether the world's owner sent them, the host's guard over the keys it owns, and deterministic sessions: one page plays, the rest replay its inputs. | `math`, `sdk` |
 | `altspacevr-kit/features` | Features many worlds share: version boards, HTML screens on the world's browser texture, the score server link, play credits and dealt secrets on it, arcade stations, the drop-and-merge template, tables of seated players taking turns with hands sealed by their host, mounts one player rides at a time, the room's look switched between presets and faded by a graph, controller and keyboard input as named intents, shows and rides played from one shared start, each player's own comfort choices, XP rewards, and objects shown only to the world's owner or a room's admins, or only in some instances. | `math`, `sdk`, `ui`, `net` |
 | `altspacevr-kit/checks/*` | The shared Biome config, the style rules, the boot check, the jscpd base and a CI template. | |
 
-Nothing in the kit names a world or a world's things; the world passes in what is its own. A game, say:
+Nothing in the kit names a world or a world's things; the world passes in what is its own. A game that needs a host, say:
 
 ```ts
-import { guardOwned, watchForUpdates, wireBuilds, wireRequests, wireRoom, wireSnapshots } from "altspacevr-kit/net";
+import { guardOwned, watchForUpdates, wireBuilds, wireObjectHost, wireRequests, wireSnapshots } from "altspacevr-kit/net";
 import { createStore, sharedStateAvailable } from "altspacevr-kit/sdk";
 
 const store = createStore(scene);
@@ -33,7 +33,7 @@ const requests = wireRequests(scene, game, channel, { heartbeat: link });
 store.shared = await sharedStateAvailable(scene, "game.host", "the board and the score");
 const owned = guardOwned(store, game, [{ path: "game.score", feature: "Score", current: () => game.score }]);
 const builds = await wireBuilds(store, game, { buildsPath: "game.builds", build: GAME_BUILD });
-const room = await wireRoom(scene, store, game, link, { hostPath: "game.host", alivePath: "game.alive", builds, resetGame });
+await wireObjectHost(scene, store, game, builds, { objectId: "game-host" });
 watchForUpdates(game, builds, { scriptUrl: new URL("script.js", location.href).href, onUpdate: showUpdateNotice });
 ```
 
@@ -50,14 +50,14 @@ hears the new host for 6 s, and its store's watchers get the room's values again
 least every 3 s, and records written through `owned.write`: a plain `store.write` the cut-off page made late stands
 over the new host's value.
 
-Who hosts is the world's choice. Everything that takes a `HostedRoom` reads its `host` and `isHost()`, whoever sets it:
+Most games need no host: `skills/share-state-and-sessions/SKILL.md`, Who runs a game, has the order to try. For one that
+does, everything that takes a `HostedRoom` reads its `host` and `isHost()`, whoever sets it. First choice first:
 
 | Who runs the room | Fits | What it leaves to the world |
 | --- | --- | --- |
-| Nobody | A value anyone may write (a lamp, a door, a muted sound), or motion a synced object's owner carries | Two presses at once: the last write stands |
-| The match's host, `wireMatchHost(scene, store, game, builds)` | A world set up as a matchmade game ([Matches](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/matches.md)). While the host is away or only watches, the lowest player id present stands in | A page that freezes keeps the role. Outside a match nobody hosts, so an open world or a Play test calls `wireRoom` where `scene.GetMatch()` finds no match |
+| The match's host, `wireMatchHost(scene, store, game, builds)` | A world set up as a matchmade game ([Matches](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/matches.md)). While the host is away or only watches, the lowest player id present stands in | A page that freezes keeps the role. Outside a match nobody hosts, so an open world or a Play test calls `wireObjectHost` where `scene.GetMatch()` finds no match |
 | The owner of a hidden synced object, `wireObjectHost(scene, store, game, builds, { objectId })` | Any world. The app passes the object on when its owner leaves ([who owns it](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md#who-owns-it)), and the next in line asks for it once the owner's page has been silent for about 6 s | A game left behind in space state (`wireAliveStamp` and `roomWasEmpty` tell). A newer build doesn't take the role from an older one that can still follow the room |
-| The kit's election, `wireRoom` | Any world | Nothing: it hands over before leaving, lets the newest build host and resets a game left behind |
+| The kit's vote, `wireRoom` | A world where a newer build must take over from an older one, or one already on it | Nothing: it hands over before leaving, lets the newest build host and resets a game left behind |
 
 Call one of the three, once. `wireTables` runs the election for each of its tables whichever the world picks. Two players
 in the SDK's local multiplayer played each case with `wireObjectHost` twice, and one host was left every time:
@@ -70,6 +70,12 @@ in the SDK's local multiplayer played each case with `wireObjectHost` twice, and
 | Connection drops for 10 s | The other hosts after about 1 s. The page cut off can't tell, so it runs its own game until about 1 s after it is back; what it changed meanwhile is dropped |
 
 **Needs an app test:** both native hosts in the app, on a headset and with lag, and `wireMatchHost` in a real match.
+
+Progress players make together needs none of them. `wireSharedProgress(scene, store, { path, feature, rules, onChange })`
+gives each named value a rule (`highest`, `lowest` or `total`) that every page merges by, and `startOver()` begins a new
+round, which outranks anything written in the one before. It waits for the room's values before it reads or writes. A page
+that hears a value behind its own writes its own back within a second. `skills/share-state-and-sessions/shared-progress.md`
+says what it fits and what it doesn't.
 
 A page runs from the loading screen on, and the app hands it the room's values once, before the world has loaded. A store
 made after that starts from the app's own copy of them, so a page that starts late, or on a slow device, misses nothing.
