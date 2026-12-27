@@ -43,7 +43,6 @@ public static class AreaSceneryProbe
         path.transform.position = new Vector3(150, -0.5f, 0);
         path.transform.localScale = new Vector3(60, 1, 60);
         Named(new GameObject("Marker"), "Marker").transform.position = new Vector3(0, -50, 0);
-        new GameObject("Watch").AddComponent<AreaSceneryWatch>();
         var starter = (GameObject)PrefabUtility.InstantiatePrefab(Resources.Load<GameObject>("Prefabs/BSStarterUpper"));
         // a port of its own, so an editor already in Play mode keeps the page server's usual one
         var serverType = TypeCache.GetTypesDerivedFrom<MonoBehaviour>().First(type => type.Name == "OraManager");
@@ -76,7 +75,6 @@ public static class AreaSceneryProbe
         zone.AddComponent<BSColliderEvents>();
         var root = Named(new GameObject(name + "Scenery"), name + "Scenery");
         root.transform.position = new Vector3(east, 0, 0);
-        root.AddComponent<AreaScenerySpy>();
         var mesh = Bumpy(name);
         var shader = Shader.Find("Universal Render Pipeline/Lit");
         var materials = Enumerable.Range(0, Textures).Select(at =>

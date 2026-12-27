@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Profiling;
@@ -21,8 +22,24 @@ public class AreaSceneryWatch : MonoBehaviour
     double worst;
     float lowest = 99;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void Begin()
+    {
+        if (!Application.isBatchMode || !GameObject.Find("HallScenery")) return;
+        foreach (var root in new[] { "HallScenery", "YardScenery" }) GameObject.Find(root).AddComponent<AreaScenerySpy>();
+        new GameObject("Watch").AddComponent<AreaSceneryWatch>();
+    }
+
+    // the page's view waits for the end of a frame, which a batch editor never reaches
+    void OpenView()
+    {
+        foreach (var view in FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None).Where(each => each.GetType().Name == "OraView"))
+            view.GetType().GetField("initialised", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.SetValue(view, true);
+    }
+
     void Start()
     {
+        Invoke(nameof(OpenView), 4);
         QualitySettings.vSyncCount = 0;
         Application.targetFrameRate = -1;
         AudioListener.volume = 0;
@@ -53,7 +70,7 @@ public class AreaSceneryWatch : MonoBehaviour
         }
         eye.Render();
         var at = Mathf.RoundToInt(marker.localPosition.x);
-        if (clock.Elapsed.TotalSeconds > 400) EditorApplication.Exit(2);
+        if (clock.Elapsed.TotalSeconds > 150) EditorApplication.Exit(2);
         if (at == step) return;
         Report();
         step = at;

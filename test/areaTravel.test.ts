@@ -661,27 +661,26 @@ describe("area travel", () => {
     const host = travellers[0]!;
     const guestPage = await join(network, playerOf(1), BUILD);
     const isOn: Record<string, boolean> = {};
-    const frames: (() => void)[] = [];
-    Object.assign(guestPage.scene, { WaitForEndOfFrame: () => new Promise<void>((drawn) => frames.push(drawn)) });
+    let switchMs = 0;
     const guest = await board(guestPage, {}, (area) => ({
       name: `${area}-scenery`,
       SetActive: async (on: boolean): Promise<void> => {
+        if (switchMs > 0) await new Promise((done) => setTimeout(done, switchMs));
         isOn[area] = on;
       },
     }));
     guest.stand("hall");
     await advance(ROOM_SETTLE_MS + 1000);
     assert.deepEqual(isOn, { hall: true, yard: false, roof: false });
-    frames.length = 0;
+    switchMs = 1000;
     await decide(host, "yard", { carry: true });
     await advance(500);
-    assert.deepEqual(isOn, { hall: true, yard: true, roof: false });
     assert.deepEqual(guest.moves, []);
-    for (const drawn of frames) drawn();
-    await advance(100);
+    await advance(1000);
     assert.deepEqual(guest.moves, ["yard"]);
-    assert.equal(isOn.hall, true);
+    assert.deepEqual(isOn, { hall: true, yard: true, roof: false });
     guest.stand("yard");
+    await advance(1000);
     assert.deepEqual(isOn, { hall: false, yard: true, roof: false });
   });
 

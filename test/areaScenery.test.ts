@@ -11,11 +11,13 @@ function fakeRoot(name: string) {
     isOn: true,
     switches: 0,
     failure: null as string | null,
+    isSlow: false,
+    finish: (): void => {},
     SetActive(on: boolean): Promise<void> {
       if (root.failure) return Promise.reject({ code: root.failure });
       root.isOn = on;
       root.switches += 1;
-      return Promise.resolve();
+      return root.isSlow ? new Promise((done) => (root.finish = done)) : Promise.resolve();
     },
   };
   return root;
@@ -23,11 +25,7 @@ function fakeRoot(name: string) {
 const asObject = (root: ReturnType<typeof fakeRoot>): BS.GameObject => root as unknown as BS.GameObject;
 
 function lodgeAndLake() {
-  const frames: (() => void)[] = [];
-  const scene = {
-    objects: {},
-    WaitForEndOfFrame: (): Promise<void> => new Promise((drawn) => frames.push(drawn)),
-  };
+  const scene = { objects: {} };
   const zones = { lodge: fakeZone("lodge"), lake: fakeZone("lake"), path: fakeZone("path") };
   const roots = { lodge: fakeRoot("Lodge"), lake: fakeRoot("Lake") };
   const areas = {
@@ -40,11 +38,6 @@ function lodgeAndLake() {
     zones,
     roots,
     areas,
-    draw: async (): Promise<void> => {
-      await nextTurn();
-      for (const drawn of frames.splice(0)) drawn();
-      await nextTurn();
-    },
     on: () => ({ lodge: roots.lodge.isOn, lake: roots.lake.isOn }),
   };
 }
@@ -102,11 +95,11 @@ describe("area scenery", () => {
     assert.deepEqual(on(), { lodge: true, lake: false });
   });
 
-  it("is ready only once the area is on and has run a frame, and keeps the area underfoot on if the player never arrives", async () => {
-    const { scene, zones, areas, on, draw } = lodgeAndLake();
+  it("is ready only once the area is on, and keeps the area underfoot on if the player never arrives", async () => {
+    const { scene, zones, roots, areas, on } = lodgeAndLake();
     const scenery = wireAreaScenery(scene, areas);
     zones.lodge.enter();
-    await draw();
+    roots.lake.isSlow = true;
     let isReady = false;
     const waiting = scenery.ready("lake").then(() => {
       isReady = true;
@@ -114,7 +107,7 @@ describe("area scenery", () => {
     assert.deepEqual(on(), { lodge: true, lake: true });
     await nextTurn();
     assert.equal(isReady, false);
-    await draw();
+    roots.lake.finish();
     await waiting;
     assert.equal(isReady, true);
     assert.deepEqual(on(), { lodge: true, lake: true });
@@ -122,7 +115,7 @@ describe("area scenery", () => {
   });
 
   it("says so when an area won't switch, fails a move that waits for it, and tries again", async () => {
-    const { scene, zones, roots, areas, on, draw } = lodgeAndLake();
+    const { scene, zones, roots, areas, on } = lodgeAndLake();
     const scenery = wireAreaScenery(scene, areas);
     zones.lodge.enter();
     roots.lake.failure = "NOT_FOUND";
@@ -132,9 +125,7 @@ describe("area scenery", () => {
     assert.equal(warned.length, 1);
     assert.match(warned[0]!, /lake didn't switch on.*NOT_FOUND/);
     roots.lake.failure = null;
-    const waiting = scenery.ready("lake");
-    await draw();
-    await waiting;
+    await scenery.ready("lake");
     assert.deepEqual(on(), { lodge: true, lake: true });
   });
 

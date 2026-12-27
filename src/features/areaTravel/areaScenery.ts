@@ -13,7 +13,7 @@ export interface SceneryArea {
 export interface AreaScenery<Area extends string> {
   // where this page's own player stands, null between areas
   standing(): Area | null;
-  // switches the area's scenery on; resolves once it has run a frame, so await it before moving the player there
+  // switches the area's scenery on; resolves once the app has done it, so await it before moving the player there
   ready(area: Area): Promise<void>;
   // the one area kept on wherever the player stands, as a respawn lands there without warning
   setRespawnArea(area: Area): void;
@@ -21,7 +21,7 @@ export interface AreaScenery<Area extends string> {
   dispose(): void;
 }
 
-type SceneryScene = Pick<BS.Scene, "WaitForEndOfFrame" | "objects">;
+type SceneryScene = Pick<BS.Scene, "objects">;
 
 interface SceneryRoot {
   isOn: boolean;
@@ -79,8 +79,7 @@ export function wireAreaScenery<Area extends string>(
   const turn = (area: Area, on: boolean): void => {
     const root = areas[area].scenery;
     if (!root || roots.get(root)?.isOn === on) return;
-    const state: SceneryRoot = { isOn: on, ready: Promise.resolve() };
-    state.ready = root.SetActive(on).then(() => (on ? scene.WaitForEndOfFrame() : undefined));
+    const state: SceneryRoot = { isOn: on, ready: root.SetActive(on) };
     roots.set(root, state);
     state.ready.catch((error: unknown) => {
       // forgotten, so the next change tries again
