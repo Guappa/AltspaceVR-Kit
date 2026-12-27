@@ -38,7 +38,7 @@ export interface AreaTravelOptions<Area extends string> {
   tag: string;
   areas: Readonly<Record<Area, TravelArea>>;
   // the area a room starts in, whose arrival the world's altvr.app spawn matches
-  initial: Area;
+  initial: NoInfer<Area>;
   // a walk-through zone that carries this page's player to the current area on entry while the host holds it open
   doorway?: BS.GameObject;
   veil?: TravelVeil;
