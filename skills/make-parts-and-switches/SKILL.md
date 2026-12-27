@@ -24,10 +24,17 @@ saved positions, and a click asks for the next. It needs no page.
 
 - One graph asset serves every part. It rests until the part's number changes in space state, eases the part there and
   stops. Someone who arrives finds each part where the room has it. The part's object variables hold the rest: `Seconds`
-  for each step, a `Sound` played as it starts (its own Audio Source when it has one), and `Contents`.
+  for each step, `Sound`, `Contents` and `At rest`.
+- **Sounds.** `Sound` is an Audio Source, the part's own when it has one, and plays its clip as the part sets off. To sound
+  different each way, fill the list `Sounds` with one clip for each position it heads for: the first for shutting, the
+  second for opening. A lever with three settings takes three. An empty place plays the source's own clip.
 - **Contents.** An object named `Contents`, under the part or beside it, is off while the part rests, so a hundred shut
   drawers don't draw what is in them. Keep it for what stays there. A thing players take away stays out of it, or it
   vanishes from their hand as the drawer shuts. What only some players may know of isn't safe there: everyone's copy has it.
+- **At rest.** An object named `At rest`, under the part or beside it, is the opposite: there while the part rests, gone as
+  soon as it sets off. Use it for a collider that blocks a doorway only while the door is shut, a seal or steam over a
+  closed lid, or a cheap one-piece front in place of a shut cabinet. A collider comes back as the part comes to rest, so
+  keep it thin and look at what happens to a player standing there.
 - **Moving together.** Parts given the same `Key` move together, so one click opens both leaves of a cupboard and a lever
   lowers its bridge; give them equal numbers of positions. A `Key` left empty is the part's own, also after it is copied.
 - **Who decides.** Clear `Moves on click` and the page moves the part instead, by writing its number as text under a `Key`
@@ -65,6 +72,8 @@ time to get away between the press and the change: `{ startsOn: true, offDelaySe
 
 - However many levers work it, there is one switch. `turn(name, "on")` from any of them; asking for the state it is in
   calls off a change under way.
+- `offRestSeconds` is how long after a change nobody can turn it off, and `onRestSeconds` the same for on. With
+  `{ startsOn: true, offDelaySeconds: 15, offRestSeconds: 30 }` the lights can come back at once, and not go straight out again.
 - What the area does is the world's: from `subscribe`, turn the lights' and emissive materials' roots on or off, or call a
   look from [switch-the-world-look](../switch-the-world-look/SKILL.md) for fog, ambient and baked light. A switch for one
   thing with no delay is a graph and a space state value ([triggers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/triggers.md)).

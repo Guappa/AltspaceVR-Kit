@@ -17,7 +17,9 @@ namespace AltspaceVRKit.Moving
         public const string KeyVariable = "Key", KeyStart = "parts.";
         public const string SecondsVariable = "Seconds", ClickableVariable = "Moves on click";
         public const string PositionsVariable = "Positions", RotationsVariable = "Rotations";
-        public const string PressName = "Press", ContentsName = "Contents", SoundVariable = "Sound";
+        public const string PressName = "Press", ContentsName = "Contents", RestName = "At rest";
+        // a clip for each position it can head for, played by the Sound; without one the Sound plays its own
+        public const string SoundVariable = "Sound", SoundsVariable = "Sounds";
         const string AtVariable = "At", GoalVariable = "Goal", RunVariable = "Run", BeganVariable = "Began";
         const string MenuRoot = "Tools/AltspaceVR-Kit/Moving parts/";
         const string GraphPath = "Assets/MovingParts/MovingPartGraph.asset";
@@ -101,27 +103,34 @@ namespace AltspaceVRKit.Moving
                 // batched or occluding geometry stays drawn where it was built
                 GameObjectUtility.SetStaticEditorFlags(piece.gameObject, flags & ~(StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic));
             }
-            var contents = part.transform.Find(ContentsName);
-            if (contents == null && part.transform.parent != null) contents = part.transform.parent.Find(ContentsName);
+            var shownAtTimes = new[] { ContentsName, RestName }.ToDictionary(name => name, name => UnderOrBeside(part.transform, name));
             // left empty, the part's own id is its key, so a copy of it moves by itself; parts given one key move together
             GraphHolder.SetIfNew(variables, KeyVariable, "");
             GraphHolder.SetIfNew(variables, SecondsVariable, SecondsPerPosition);
             GraphHolder.SetIfNew(variables, ClickableVariable, true);
-            GraphHolder.SetIfNew(variables, PressName, Press(part, contents));
-            GraphHolder.SetIfNew(variables, ContentsName, contents == null ? null : contents.gameObject);
+            GraphHolder.SetIfNew(variables, PressName, Press(part, shownAtTimes.Values));
+            foreach (var (name, found) in shownAtTimes) GraphHolder.SetIfNew(variables, name, found);
             GraphHolder.SetIfNew(variables, SoundVariable, part.GetComponent<AudioSource>());
+            GraphHolder.SetIfNew(variables, SoundsVariable, new AotList());
             foreach (var running in new[] { AtVariable, GoalVariable, BeganVariable }) variables.declarations.Set(running, 0f);
             variables.declarations.Set(RunVariable, 0);
             GraphHolder.Attach(GraphPath, Write, part);
         }
 
+        static GameObject UnderOrBeside(Transform part, string name)
+        {
+            var found = part.Find(name);
+            if (found == null && part.parent != null) found = part.parent.Find(name);
+            return found == null ? null : found.gameObject;
+        }
+
         // a click needs a collider on the UI layer, which players walk through, so it is apart from what blocks the way
-        static GameObject Press(GameObject part, Transform contents)
+        static GameObject Press(GameObject part, IEnumerable<GameObject> shownAtTimes)
         {
             var existing = part.transform.Find(PressName);
             if (existing != null) return existing.gameObject;
             var corners = part.GetComponentsInChildren<MeshFilter>(true)
-                .Where(shape => shape.sharedMesh != null && (contents == null || !shape.transform.IsChildOf(contents)))
+                .Where(shape => shape.sharedMesh != null && !shownAtTimes.Any(shown => shown != null && shape.transform.IsChildOf(shown.transform)))
                 .SelectMany(shape => Corners(shape.sharedMesh.bounds).Select(corner => part.transform.InverseTransformPoint(shape.transform.TransformPoint(corner))))
                 .ToArray();
             if (corners.Length == 0)
@@ -215,11 +224,7 @@ namespace AltspaceVRKit.Moving
             var goal = writer.Get(VariableKind.Object, GoalVariable);
             var mine = writer.Number(source, RunVariable);
             var moving = writer.Add(new While());
-            var sound = writer.WhenSet(mine.assigned, writer.Get(VariableKind.Object, SoundVariable));
-            var play = writer.Call(typeof(AudioSource), "Play", new Type[0], writer.Get(VariableKind.Object, SoundVariable));
-            writer.Flow(sound.ifNotNull, play.enter);
-            writer.Flow(play.exit, moving.enter);
-            writer.Flow(sound.ifNull, moving.enter);
+            foreach (var played in Sound(writer, mine.assigned, goal)) writer.Flow(played, moving.enter);
             writer.Feed(writer.Both(writer.IsLatest(RunVariable), writer.Not(writer.Same(at, goal))), moving.condition);
 
             var step = writer.Add(new ScalarDivide());
@@ -231,7 +236,26 @@ namespace AltspaceVRKit.Moving
             foreach (var done in Pose(writer, next.assigned)) writer.Flow(done, frame.enter);
         }
 
-        // the pose between the two positions it is at, eased at both; what it holds shows only while it isn't at rest
+        static ControlOutput[] Sound(GraphWriter writer, ControlOutput source, ValueOutput goal)
+        {
+            var sound = writer.Get(VariableKind.Object, SoundVariable);
+            var sounds = writer.Get(VariableKind.Object, SoundsVariable);
+            var isThere = writer.WhenSet(source, sound);
+            // a part turned round on its way cuts the sound it began with
+            var stop = writer.Call(typeof(AudioSource), "Stop", new Type[0], sound);
+            writer.Flow(isThere.ifNotNull, stop.enter);
+            var isListed = writer.When(stop.exit, writer.IsOver(writer.Count(sounds), goal));
+            var clip = writer.Item(sounds, goal);
+            var isFilled = writer.WhenSet(isListed.ifTrue, clip);
+            var playListed = writer.Call(typeof(AudioSource), "PlayOneShot", new[] { typeof(AudioClip) }, sound, clip);
+            writer.Flow(isFilled.ifNotNull, playListed.enter);
+            var playOwn = writer.Call(typeof(AudioSource), "Play", new Type[0], sound);
+            writer.Flow(isListed.ifFalse, playOwn.enter);
+            writer.Flow(isFilled.ifNull, playOwn.enter);
+            return new[] { isThere.ifNull, playListed.exit, playOwn.exit };
+        }
+
+        // the pose between the two positions it is at, eased at both
         static ControlOutput[] Pose(GraphWriter writer, ControlOutput source)
         {
             var at = writer.Get(VariableKind.Object, AtVariable);
@@ -254,10 +278,19 @@ namespace AltspaceVRKit.Moving
                 Between(typeof(Vector3), "Lerp", PositionsVariable), Between(typeof(Quaternion), "Slerp", RotationsVariable));
             writer.Flow(share.assigned, move.enter);
 
-            var contents = writer.WhenSet(move.exit, writer.Get(VariableKind.Object, ContentsName));
-            var show = writer.Call(typeof(GameObject), "SetActive", new[] { typeof(bool) }, writer.Get(VariableKind.Object, ContentsName), writer.IsOver(at, 0f));
-            writer.Flow(contents.ifNotNull, show.enter);
-            return new[] { contents.ifNull, show.exit };
+            var isAway = writer.IsOver(at, 0f);
+            return Show(writer, Show(writer, new[] { move.exit }, ContentsName, isAway), RestName, writer.Not(isAway));
+        }
+
+        static ControlOutput[] Show(GraphWriter writer, ControlOutput[] sources, string name, ValueOutput isShown)
+        {
+            var shown = writer.Get(VariableKind.Object, name);
+            var isThere = writer.Add(new NullCheck());
+            writer.Feed(shown, isThere.input);
+            foreach (var source in sources) writer.Flow(source, isThere.enter);
+            var show = writer.Call(typeof(GameObject), "SetActive", new[] { typeof(bool) }, shown, isShown);
+            writer.Flow(isThere.ifNotNull, show.enter);
+            return new[] { isThere.ifNull, show.exit };
         }
     }
 }

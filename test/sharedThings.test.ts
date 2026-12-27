@@ -135,7 +135,7 @@ describe("things that give way after several tries", () => {
 });
 
 const SWITCHES = {
-  flood: { onDelaySeconds: 15, offDelaySeconds: 5, restSeconds: 4 },
+  flood: { onDelaySeconds: 15, offDelaySeconds: 5, offRestSeconds: 4 },
   alarm: { returns: { to: "off", afterSeconds: 20 } },
   lamps: { startsOn: true, offDelaySeconds: 10 },
 } satisfies Record<string, DelayedSwitchRule>;
@@ -164,6 +164,16 @@ describe("delayed switches for a whole area", () => {
     await act(yard, 2, (switches) => switches.turn("flood", "off"));
     await advance(6000);
     assert.equal(yard.features[0]!.view("flood").isOn, false);
+  });
+
+  it("rest in the one direction the world names, and not in the other", async () => {
+    const yard = await yardOf(2, wireSwitches);
+    await act(yard, 0, (switches) => switches.turn("flood", "on"));
+    await advance(20_000);
+    await act(yard, 1, (switches) => switches.turn("flood", "off"));
+    await advance(6000);
+    assert.equal(yard.features[0]!.view("flood").isOn, false);
+    assert.deepEqual(await act(yard, 1, (switches) => switches.turn("flood", "on")), { sent: true });
   });
 
   it("call a change off when switched back before it comes", async () => {

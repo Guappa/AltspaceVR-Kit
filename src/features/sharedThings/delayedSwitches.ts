@@ -12,8 +12,9 @@ export interface DelayedSwitchRule {
   // how long after the press the change comes, each way
   onDelaySeconds?: number;
   offDelaySeconds?: number;
-  // how long after a change it can't be used
-  restSeconds?: number;
+  // how long after a change it can't be turned on, and off
+  onRestSeconds?: number;
+  offRestSeconds?: number;
   // the state it goes back to by itself after this long, for an alarm that ends or a door that shuts
   returns?: { to: Want; afterSeconds: number };
 }
@@ -61,7 +62,8 @@ const isWanted = (state: DelayedSwitchState, want: Want): boolean =>
 
 function refusalOf(rule: DelayedSwitchRule, state: DelayedSwitchState, want: Want, now: number): SwitchRefusal | null {
   if (isWanted(state, want)) return "alreadySo";
-  const isResting = state.since > 0 && now - state.since < (rule.restSeconds ?? 0) * 1000;
+  const rest = (want === "on" ? rule.onRestSeconds : rule.offRestSeconds) ?? 0;
+  const isResting = state.since > 0 && now - state.since < rest * 1000;
   return isResting && state.dueAt === null ? "resting" : null;
 }
 

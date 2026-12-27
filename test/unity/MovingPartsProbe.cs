@@ -1,8 +1,11 @@
 // Copy into Assets in a disposable Creator SDK project; see README.md.
 #if UNITY_EDITOR
 using System.Collections;
+using System.IO;
+using System.Text;
 using BS;
 using Unity.VisualScripting;
+using UnityEditor;
 using UnityEngine;
 
 public sealed class MovingPartsProbe : GraphProbe
@@ -35,6 +38,12 @@ public sealed class MovingPartsProbe : GraphProbe
         RequireWhole(tray.GetComponent<ScriptMachine>().nest.macro.graph);
         var hidden = new GameObject("Held");
         Variables.Object(tray).Set("Contents", hidden);
+        Variables.Object(tray).Set("At rest", new GameObject("Blocker"));
+        var speaker = tray.AddComponent<AudioSource>();
+        speaker.playOnAwake = false;
+        Variables.Object(tray).Set("Sound", speaker);
+        // told apart by length: the way out is still heard once the way back has ended
+        Variables.Object(tray).Set("Sounds", new AotList { Tone("Back", 0.1f), Tone("Out", 10f) });
 
         foreach (var (name, turn) in new[] { ("Left leaf", -100f), ("Right leaf", 100f) })
         {
@@ -47,6 +56,32 @@ public sealed class MovingPartsProbe : GraphProbe
         copy.GetComponent<BSObjectId>().ForceGenerateId();
     }
 
+    static AudioClip Tone(string name, float seconds)
+    {
+        const int rate = 8000;
+        var samples = new byte[Mathf.RoundToInt(seconds * rate)];
+        for (var index = 0; index < samples.Length; index++) samples[index] = (byte)(index / 10 % 2 * 64 + 96);
+        var path = $"Assets/{name}.wav";
+        using (var file = new BinaryWriter(File.Create(path)))
+        {
+            file.Write(Encoding.ASCII.GetBytes("RIFF"));
+            file.Write(36 + samples.Length);
+            file.Write(Encoding.ASCII.GetBytes("WAVEfmt "));
+            file.Write(16);
+            file.Write((short)1);
+            file.Write((short)1);
+            file.Write(rate);
+            file.Write(rate);
+            file.Write((short)1);
+            file.Write((short)8);
+            file.Write(Encoding.ASCII.GetBytes("data"));
+            file.Write(samples.Length);
+            file.Write(samples);
+        }
+        AssetDatabase.ImportAsset(path);
+        return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+    }
+
     static void Click(GameObject part) =>
         EventBus.Trigger("OnClick", new CustomEventArgs(BSScene.UnityId(part.transform.Find("Press").gameObject).ToString(), new object[] { Vector3.zero, Vector3.up }));
 
@@ -57,11 +92,15 @@ public sealed class MovingPartsProbe : GraphProbe
         GameObject Named(string name) => GameObject.Find(name);
         var (tray, copy, left, right, lever) = (Named("Tray"), Named("Copy"), Named("Left leaf"), Named("Right leaf"), Named("Lever"));
         var held = Variables.Object(tray).Get<GameObject>("Contents");
+        var blocker = Variables.Object(tray).Get<GameObject>("At rest");
+        var speaker = tray.GetComponent<AudioSource>();
         yield return null;
         var trayKey = Variables.Object(tray).Get<string>("Key");
         Require(trayKey == $"parts.{tray.GetComponent<BSObjectId>().Id}", $"an empty key becomes the part's own, not {trayKey}");
         Require(Variables.Object(copy).Get<string>("Key") != trayKey, "a copy has a key of its own");
         Require(!held.activeSelf, "what it holds is hidden at rest");
+        Require(blocker.activeSelf, "what is there at rest shows");
+        Require(!speaker.isPlaying, "arriving is silent");
 
         Share(Shared, "1");
         yield return null;
@@ -74,6 +113,8 @@ public sealed class MovingPartsProbe : GraphProbe
         var halfway = tray.transform.localPosition.z;
         Require(halfway > 0.05f && halfway < 0.45f, $"it is on its way at half time, not at {halfway}");
         Require(held.activeSelf, "what it holds shows once it moves");
+        Require(!blocker.activeSelf, "what is there at rest goes once it moves");
+        Require(speaker.isPlaying, "the way out has its sound");
         yield return new WaitForSeconds(0.7f);
         Require(Vector3.Distance(tray.transform.localPosition, Out) < 0.001f, "it gets there");
         Require(Vector3.Distance(copy.transform.localPosition, Rest) < 0.001f, "and its copy stays");
@@ -85,6 +126,8 @@ public sealed class MovingPartsProbe : GraphProbe
         Click(tray);
         yield return new WaitForSeconds(1.2f);
         Require(Vector3.Distance(tray.transform.localPosition, Rest) < 0.001f && !held.activeSelf, "back at rest it hides what it holds");
+        Require(blocker.activeSelf, "what is there at rest comes back");
+        Require(!speaker.isPlaying, "the way back has its own sound, which cut the other");
 
         Click(lever);
         yield return new WaitForSeconds(1.2f);

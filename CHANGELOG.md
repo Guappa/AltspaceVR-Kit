@@ -35,7 +35,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   `wireHoldActions` on the page, and a graph and progress bar the Unity package builds from Tools > AltspaceVR-Kit > Build
   hold graph on selection. It works with either hand, on a keyboard and by press-to-start. Untested in the app.
 - Parts that move between saved positions (drawers, lids, levers, hatches, bridges), from Tools > AltspaceVR-Kit > Moving
-  parts, with no page script: one shared graph, contents that show only while a part is open, and parts that move together.
+  parts, with no page script: one shared graph, contents that show only while a part is open,
+  something that is there only at rest, a sound for each way it moves, and parts that move together.
   `wireGivingWay` is for things that take several tries or a wait before they open, and `wireDelayedSwitches` for a switch
   that changes an area some time after the press. New skill `make-parts-and-switches`. Untested in the app.
 - Characters that find their way to a player or a place (pets, chasers, guides, patrols), with the new skill
