@@ -1,46 +1,33 @@
 # Keys and buttons the app already uses
 
 The app acts on its own keys and buttons in every world. Binding one doesn't take it over: one press then does the
-world's action and the app's.
+world's action and the app's. No list of them is complete, so check the one you want in the app before building on it.
 
-## Which are taken
+## Check a key or button in the app
 
-The SDK's pages are the first source, and the newest: desktop in
-[testing in Play mode](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md)
-(Moving around; Clicking, grabbing and typing), VR in
-[the agent's tools](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/mcp-tools.md) (`press`). They leave some
-out. What is marked *files* below was read on 2026-12-27 from the installed app and the player package of SDK 4.0.50, and
-not tried in the running app.
+Ask the creator to do this, as it takes a minute and needs the real app; Play mode doesn't show every use.
 
-Desktop:
+1. Go to a world that binds nothing itself, so whatever happens is the app's doing.
+2. Tap the key or button, then hold it, in each state your players will be in when they press it: standing, walking,
+   crouched, sitting in a seat, and holding an object. Some keys act in one state only: on desktop X does nothing until C
+   has crouched the player, then stands them back up.
+3. Watch for movement, a menu, the microphone icon and anything the hands or body do.
+4. Do it on desktop for a key, and in a headset for a controller button.
+5. Look through the app's Controls settings for shortcuts that are switched off. Another player may have them on.
 
-- Taken: every key in `APP_DESKTOP_KEYS` (`altspacevr-kit/features`), which holds the SDK's list plus M (mute), F, and
-  from *files* I, J, K and L (swaying the hips), Escape (the menu) and F5 (reload). The mouse buttons click, use and look.
-- F is free fall only for players who turned on Free Fall Shortcut in the app's Controls settings (Desktop & Mobile, seen
-  in the app). It is off by default, so a creator may never see the clash; treat F as taken.
-- Unclear, from *files*: B (it may record), V, N, P, 5 to 8, the arrows, the numpad, the square brackets, Ctrl, left Alt,
-  Return, Backspace, Home, End, Page Up and Page Down. The kit's schemes use Return and Backspace; test any of these in
-  the app first.
-- No sign of use, from *files*: O, U, Y, 0, 2, 4 and 9.
+Write down what was pressed, in which states, on which date. Check again after an app update or when a player reports
+that a press does two things.
 
-VR controllers, where no face button is free:
+## Known ones, to rule out first
 
-| Button | The app's use | Can a page block it? |
-| --- | --- | --- |
-| Left X | mutes the microphone | No |
-| Left Y, menu button | opens the menu | No |
-| Right A | jumps | Yes |
-| Right B | aims a teleport | Yes |
-| Left stick, its click | walks, runs | Yes |
-| Right stick, its click | turns and crouches, recentres a seated player | Yes |
-| Triggers | click, use what the hand holds, grapple where allowed | Yes, but see below |
-| Grips | grab | No |
-
-The blocks are on [scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md),
-Input Blocking. Blocking a trigger also stops it for held objects.
-
-Players can change some keys in the app's Controls settings, so no key is certain to be free for everyone. After an SDK
-update, or when a player reports a double action, compare this with the SDK's pages and that settings page again.
+- Desktop: [testing in Play mode](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md),
+  Moving around and Clicking, grabbing and typing. `APP_DESKTOP_KEYS` (`altspacevr-kit/features`) holds that list plus M,
+  which mutes, and F, which drops a player into free fall once they turn on Free Fall Shortcut in the Controls settings.
+  A key missing from it isn't proven free.
+- VR controllers: [the agent's tools](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/mcp-tools.md), under
+  `press`. That page gives every face button on both controllers a use.
+- What a page can block: [scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md),
+  Input Blocking. A block stops only the app's use, and the page still hears the press.
 
 ## Picking one
 
@@ -49,9 +36,8 @@ update, or when a player reports a double action, compare this with the SDK's pa
 2. For an action on every device, read `GRAB_ACTION` and `TRIGGER_ACTION`
    ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), Which device
    sends what). They are the player's own grab and trigger, so act only while it makes sense, such as near the thing.
-3. On desktop, take a key with no sign of use. `watchControls` and `wireMounts` refuse a scheme on a taken one; a key read
-   straight from `key-press` or in a graph isn't checked, so check it against the list yourself.
-4. In VR, take right A or B and block the app's use while the world needs it. Lift the block as soon as the action is
-   over, since the player can't jump or teleport meanwhile. Keep X and Y out of it: the mute and the menu come along.
-5. Name the button on the board or hint beside the thing, and press it once in the app, on desktop and in a headset,
-   watching for a second effect. Play mode doesn't show every use the app has.
+3. On desktop, take a key that passed the check above. `watchControls` and `wireMounts` refuse a scheme on a key in
+   `APP_DESKTOP_KEYS`; a key read straight from `key-press` or in a graph isn't refused.
+4. In VR, take a button whose app use the page can block, and block it only while the world needs it: the player loses
+   that use meanwhile.
+5. Name the button on the board or hint beside the thing.

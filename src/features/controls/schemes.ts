@@ -59,7 +59,7 @@ const SHARED_BUTTONS: ControlScheme["buttons"] = {
   exit: [{ button: "SECONDARY" }],
 };
 
-// the app's own desktop keys by BS.KeyCode name, and what it does on each (the SDK's testing-in-play-mode page, plus what the installed app and its player package bind)
+// the app's own desktop keys by BS.KeyCode name, and what it does on each (the SDK's testing-in-play-mode page, plus M and F, which it leaves out)
 export const APP_DESKTOP_KEYS: Readonly<Record<string, string>> = TEXT.controls.appDesktopKeys;
 
 // blocking the left stick also stops walking on desktop (the SDK's scene settings, Input Blocking), so a ride drives on these
@@ -94,7 +94,7 @@ export const CONTROL_SCHEMES = {
     keyAxes: {
       moveX: { less: ["A"], more: ["D"] },
       moveY: { less: ["S"], more: ["W"] },
-      turn: { less: ["U"], more: ["O"] },
+      turn: { less: ["J"], more: ["L"] },
     },
   },
   throttle: {
