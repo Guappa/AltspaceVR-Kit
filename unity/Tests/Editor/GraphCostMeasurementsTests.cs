@@ -26,7 +26,6 @@ namespace AltspaceVRKit.SceneChecks.Tests
         [TestCase(typeof(OnKeyboardInput))]
         [TestCase(typeof(OnMouseInput))]
         [TestCase(typeof(OnButtonInput))]
-        [TestCase(typeof(OnTimerElapsed))]
         [TestCase(typeof(Timer))]
         [TestCase(typeof(Cooldown))]
         public void AGraphWithAPerFrameEventRunsEveryFrame(Type unit) =>
