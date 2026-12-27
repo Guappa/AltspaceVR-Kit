@@ -37,8 +37,8 @@ export interface HostedRecord<Value extends object, Request extends object> {
   value(): Value;
   // milliseconds on the room's one clock, the host's as this page last heard it, which every time in the value is on
   now(): number;
+  ask(request: Request): void;
   // whether the app says this page's player owns the world, null until it has
-  // null until the app has said whether this page's player owns the world
   ownsHere(): boolean | null;
   // the host's own change; false on any other page, or when the rule returns the same value
   change(rule: (value: Value, now: number) => Value): boolean;
