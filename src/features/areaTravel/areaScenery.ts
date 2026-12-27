@@ -102,7 +102,9 @@ export function wireAreaScenery<Area extends string>(
   showAll();
   const stopWatching = watchStanding(areas, (area) => {
     standing = area;
-    lastStood = area ?? lastStood;
+    // a jump reports leaving before arriving, and the far area made ready for it must stay on in between
+    if (area === null) return;
+    lastStood = area;
     refresh();
   });
   return {

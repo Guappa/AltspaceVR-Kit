@@ -95,7 +95,7 @@ describe("area scenery", () => {
     assert.deepEqual(on(), { lodge: true, lake: false });
   });
 
-  it("is ready only once the area is on, and keeps the area underfoot on if the player never arrives", async () => {
+  it("is ready only once the area is on, stays on through the jump, and goes off if the player never arrives", async () => {
     const { scene, zones, roots, areas, on } = lodgeAndLake();
     const scenery = wireAreaScenery(scene, areas);
     zones.lodge.enter();
@@ -110,7 +110,10 @@ describe("area scenery", () => {
     roots.lake.finish();
     await waiting;
     assert.equal(isReady, true);
+    zones.lodge.leave();
     assert.deepEqual(on(), { lodge: true, lake: true });
+    zones.lodge.enter();
+    assert.deepEqual(on(), { lodge: true, lake: false });
     await scenery.ready("path");
   });
 
