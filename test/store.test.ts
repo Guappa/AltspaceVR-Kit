@@ -182,11 +182,15 @@ describe("waiting for the room", () => {
   }
 
   it("ends when the app hands the room over, though it holds nothing", async (context) => {
-    const { leaves, wait, flushed } = joiningScene(context);
+    const { scene, leaves, wait, flushed } = joiningScene(context);
     wait();
     leaves([leaf("game.round", 1)]);
     assert.equal(await flushed(), undefined);
     leaves([], true);
+    assert.equal(await flushed(), undefined, "a snapshot of nothing before the player is in the room says nothing about it");
+    scene.users.anna = ANNA;
+    leaves([], true);
+    context.mock.timers.tick(80);
     assert.equal(await flushed(), true);
   });
 

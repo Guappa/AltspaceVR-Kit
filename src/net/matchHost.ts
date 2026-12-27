@@ -1,11 +1,13 @@
 import type { Store } from "../sdk/store.ts";
 import { TEXT } from "../text.ts";
+import { untilInRoom } from "./arrival.ts";
 import type { RoomBuilds } from "./builds.ts";
 import { CLAIM_MS, type HostedRoom, ROOM_SETTLE_MS } from "./room.ts";
 import { keepBuilds } from "./roomBuildsUpkeep.ts";
 
 // The app's own match names who runs the room; outside a match nobody does.
-export function wireMatchHost(scene: BS.Scene, store: Store, game: HostedRoom, builds: RoomBuilds): void {
+export async function wireMatchHost(scene: BS.Scene, store: Store, game: HostedRoom, builds: RoomBuilds): Promise<void> {
+  await untilInRoom(scene, store);
   const loadedAt = Date.now();
   let rejoining: ReturnType<typeof setTimeout> | undefined;
   const mayHost = (uid: string): boolean => (uid === game.me() ? !game.watchOnly : builds.buildOf(uid)?.watchOnly !== true);

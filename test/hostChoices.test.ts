@@ -14,6 +14,7 @@ import {
   PATHS,
   reconnect,
   runAs,
+  startLoading,
 } from "./support/fakeRoom.ts";
 import { hostByObject } from "./support/ownedObject.ts";
 
@@ -129,6 +130,17 @@ describe("the owner of a hidden synced object runs the room", () => {
     assert.equal(first.game.host, "second");
   });
 
+  for (const ownsWhileLoading of [false, true])
+    it(`stays with its host while a newcomer loads whom the app ${ownsWhileLoading ? "names" : "does not name"} the owner`, async () => {
+      const { network, object } = await objectRoom();
+      object.ownsWhileLoading = ownsWhileLoading;
+      const page = await startLoading(network, { uid: "a-newcomer", name: "a-newcomer" }, BUILD, { loadsMs: 8000 });
+      await advance(7900);
+      assert.equal(page.game.host, null);
+      await advance(20_000);
+      assert.deepEqual(hostsSeen(network), ["first", "first", "first", "first"]);
+    });
+
   it("announces every page's build and drops those of players long gone", async () => {
     const { network, first } = await objectRoom();
     assert.deepEqual([...first.builds.hostLine()].sort(), ["first", "second", "third"]);
@@ -159,7 +171,7 @@ async function matchRoom() {
     status: "inProgress",
     seats: [seat("second", true), seat("first", false), seat("third", false)],
   };
-  network.wireHost = async (page) => wireMatchHost(asScene(page.scene), page.store, page.game, page.builds);
+  network.wireHost = (page) => wireMatchHost(asScene(page.scene), page.store, page.game, page.builds);
   for (const uid of ["first", "second", "third"]) await enter(network, uid);
   await advance(4000);
   const change = async (match: BS.Match | null): Promise<void> => {
@@ -228,6 +240,18 @@ describe("the match's host runs the room", () => {
     await change({ ...match, seats: [seat("first", true), seat("second", false), seat("third", false)] });
     await advance(500);
     assert.equal(second.game.isHost(), false);
+    assert.equal(second.board.coins, 40);
+  });
+
+  it("a match's host who loads the page takes on the room's game before running it", async () => {
+    const { network } = await matchRoom();
+    crash(network, "second");
+    network.apply(PATHS.coins, 40, null);
+    const second = await startLoading(network, { uid: "second", name: "second" }, BUILD, { loadsMs: 8000, valuesAfterMs: 500 });
+    await advance(7900);
+    assert.equal(second.game.host, null);
+    await advance(4000);
+    assert.equal(second.game.isHost(), true);
     assert.equal(second.board.coins, 40);
   });
 

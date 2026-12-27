@@ -1,6 +1,6 @@
 import { TEXT } from "../text.ts";
 import { errorCode } from "./errors.ts";
-import { waitForLocalSession } from "./localPlayer.ts";
+import { inRoom, waitForLocalSession } from "./localPlayer.ts";
 import { type Branch, isPlainObject, reachesPrototype, stateWriteProblem } from "./stateKeys.ts";
 import { NO_VALUE, queueStateWrites, RETRIED, valueWorkedOut } from "./stateWrites.ts";
 
@@ -254,7 +254,10 @@ export function roomJoined(scene: JoiningScene): Promise<boolean> {
       resolve(joined);
     };
     scene.On("space-state", ({ detail }) => {
-      if (detail.full) finish(true);
+      // a snapshot of nothing says the room is empty only once the player is in it
+      if (!detail.full || (detail.changes.length === 0 && !inRoom(scene))) return;
+      // the store's watchers hear the values first, as a page that hosts by then turns them away
+      setTimeout(() => finish(true), SETTLE_MS);
     });
     // an empty room handed over before this page listened leaves no trace but the player's place in it
     void scene
