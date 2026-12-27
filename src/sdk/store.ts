@@ -246,8 +246,8 @@ type JoiningScene = Pick<BS.Scene, "On" | "Off" | "WaitForUnityLoaded" | "localU
 
 // Whether the player gets their place in the room, counted from the loaded world, as a download may take minutes.
 export async function placeInRoom(scene: Omit<JoiningScene, "spaceStateJson">, isMoot = (): boolean => false): Promise<boolean> {
-  await scene.WaitForUnityLoaded();
   try {
+    await scene.WaitForUnityLoaded();
     await waitForLocalSession(scene, { purpose: TEXT.store.joining, timeoutMs: PROBE_LIMIT_MS });
     return true;
   } catch (error) {

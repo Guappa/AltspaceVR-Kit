@@ -4,7 +4,19 @@ import { type AreaTravel, type AreaTravelOptions, type TravelArea, wireAreaTrave
 import { type Vec3, vec } from "../src/math/index.ts";
 import { ROOM_SETTLE_MS } from "../src/net/index.ts";
 import { arcadeRoom, BUILD, playerOf } from "./support/arcadeRoom.ts";
-import { advance, closeRooms, elapsed, type FakePage, join, leave, linesSince, type Network, runAs } from "./support/fakeRoom.ts";
+import {
+  advance,
+  closeRooms,
+  crash,
+  elapsed,
+  type FakePage,
+  join,
+  leave,
+  linesSince,
+  type Network,
+  runAs,
+  startLoading,
+} from "./support/fakeRoom.ts";
 
 const AREA_NAMES = ["hall", "yard", "roof"] as const;
 type AreaName = (typeof AREA_NAMES)[number];
@@ -95,12 +107,13 @@ interface Traveller {
 
 const areaAt = (east: number): AreaName => AREA_NAMES.find((area) => ARRIVALS[area].point.x === east)!;
 
-async function board(page: FakePage, extra: Partial<AreaTravelOptions<AreaName>> = {}): Promise<Traveller> {
+async function board(page: FakePage, extra: Partial<AreaTravelOptions<AreaName>> = {}, arrivesIn?: AreaName): Promise<Traveller> {
   const zones = Object.fromEntries(AREA_NAMES.map((area) => [area, fakeZone(area)])) as Record<
     AreaName,
     ReturnType<typeof fakeZone>
   >;
   const doorway = fakeZone("doorway");
+  if (arrivesIn) zones[arrivesIn].enter();
   const moves: AreaName[] = [];
   const spawns: AreaName[] = [];
   Object.assign(page.scene, {
@@ -671,6 +684,18 @@ describe("area travel", () => {
     assert.deepEqual(watcher.moves, []);
     host.page.game.watchOnly = true;
     assert.equal(await decide(host, "roof"), false);
+  });
+
+  it("counts a slow loader's first moments from their place in the room, not from the loading screen", async () => {
+    const { network, travellers } = await plaza(1);
+    await decide(travellers[0]!, "yard", { carry: true });
+    crash(network, playerOf(0).uid);
+    await advance(1000);
+    const page = await startLoading(network, { uid: "newcomer", name: "Newcomer" }, BUILD, { loadsMs: 4000 });
+    const boarding = board(page, {}, "hall");
+    await advance(4000 + ROOM_SETTLE_MS - 1000);
+    const newcomer = await boarding;
+    assert.deepEqual(newcomer.moves, []);
   });
 
   it("moves nothing where the app can't teleport, and says so once", async () => {

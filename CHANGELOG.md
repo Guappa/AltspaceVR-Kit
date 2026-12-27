@@ -47,8 +47,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   host there, and on arrival it took the object from the one running the room. A match's host still loading ran the game
   before it had the room's values. `wireMatchHost` now returns a promise: await it where it is called from the loading
   screen, before reading who hosts. Untested in the app.
-- A page whose player can't get into the room within 20 s of the world loading shares nothing for that visit
-  (`store.shared` is false), so its own game never reaches a room it joins later.
+- `wireTables` and `wireAreaTravel` start counting once the player is in the room, so a slow load can't make them act on
+  what the last group left behind.
 - `roomJoined` no longer takes an empty snapshot for an empty room before the player is in it, and it resolves once the
   store's watchers have heard the room's values rather than just before.
 - A page that starts after the app handed over the room no longer misses what the room holds. It found single values but

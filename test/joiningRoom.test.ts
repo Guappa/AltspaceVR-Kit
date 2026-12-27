@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
+import { untilInRoom } from "../src/net/arrival.ts";
 import {
   advance,
+  asScene,
   closeRooms,
   crash,
   elapsed,
@@ -109,7 +111,9 @@ describe("a page that starts in the loading screen", () => {
     const from = elapsed();
     await advance(2000);
     assert.ok(page.handover);
-    assert.equal(page.store.shared, false);
+    const askedAt = elapsed();
+    await untilInRoom(asScene(page.scene), page.store);
+    assert.equal(elapsed(), askedAt, "a second feature waits no longer than the first did");
     assert.equal(linesSince(from, "WARN", "Reading the room's shared values").length, 1);
   });
 

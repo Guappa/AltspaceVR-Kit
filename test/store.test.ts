@@ -232,6 +232,15 @@ describe("waiting for the room", () => {
     assert.equal(warned.mock.callCount(), 0);
   });
 
+  it("says so when the world itself doesn't load", async (context) => {
+    const warned = context.mock.method(console, "warn", () => {});
+    const { scene, wait, flushed } = joiningScene(context);
+    scene.WaitForUnityLoaded = () => Promise.reject(new Error("the scene did not load"));
+    wait();
+    assert.equal(await flushed(), false);
+    assert.equal(warned.mock.callCount(), 1);
+  });
+
   it("says so, once, when the room is never joined", async (context) => {
     const warned = context.mock.method(console, "warn", () => {});
     const { wait, flushed, load } = joiningScene(context);
