@@ -156,6 +156,11 @@ export interface FakePage {
   // set while the app keeps a cut-off page's writes unanswered until it is back; null when it answers them at once
   unanswered: (() => void)[] | null;
   view: Map<string, Member>;
+  // in the loading screen, where the room answers as an empty one does and takes no writes
+  loading: boolean;
+  // whether the app has handed this page the room's values
+  handedOver: boolean;
+  loaded: Promise<void>;
   scene: FakeScene;
   game: HostedRoom;
   board: Board;
@@ -179,11 +184,13 @@ function leavesOf(path: string, value: unknown): [string, unknown][] {
   return Object.entries(value).flatMap(([key, member]) => leavesOf(`${path}.${key}`, member));
 }
 
+type ScenePage = Pick<FakePage, "uid" | "sessionId" | "view" | "dead" | "loading" | "handedOver" | "loaded">;
+
 export class FakeScene {
   private readonly handlers: Record<string, Handler[]> = {};
   private readonly network: Network;
-  private readonly page: Pick<FakePage, "uid" | "sessionId" | "view" | "dead">;
-  constructor(network: Network, page: Pick<FakePage, "uid" | "sessionId" | "view" | "dead">) {
+  private readonly page: ScenePage;
+  constructor(network: Network, page: ScenePage) {
     this.network = network;
     this.page = page;
   }
@@ -196,13 +203,18 @@ export class FakeScene {
     );
   }
   get localUser(): BS.UserData | undefined {
+    if (this.page.loading) return { uid: this.page.uid, id: "local", name: "", isLocal: true };
     return this.users[this.page.sessionId];
   }
   get spaceStateJson(): BS.SpaceStateMirror {
-    return { public: this.network.joining ? {} : Object.fromEntries(this.network.leaves), protected: {} };
+    const isEmpty = this.network.joining || !this.page.handedOver;
+    return { public: isEmpty ? {} : Object.fromEntries(this.network.leaves), protected: {} };
   }
   get match(): BS.Match | null {
     return this.network.match;
+  }
+  WaitForUnityLoaded(): Promise<void> {
+    return this.page.loaded;
   }
   On(event: string, handler: Handler): void {
     this.handlers[event] = [...(this.handlers[event] ?? []), handler];
@@ -214,9 +226,6 @@ export class FakeScene {
     if (this.page.dead) return;
     for (const handler of this.handlers[event] ?? []) handler({ detail });
   }
-  WaitForUnityLoaded(): Promise<void> {
-    return Promise.resolve();
-  }
   GetRoomInfo(): Promise<{ ok: true; world: { isOwner: boolean } }> {
     return Promise.resolve({ ok: true, world: { isOwner: this.page.uid === this.network.owner } });
   }
@@ -227,11 +236,13 @@ export class FakeScene {
   SpaceStateGet(path: string): Promise<unknown> {
     const error = this.network.readError(path);
     if (error) return Promise.reject({ code: error });
+    if (this.page.loading) return Promise.resolve(undefined);
     // a path that only has values under it holds none itself
     return Promise.resolve(this.network.leaves.get(path));
   }
   SpaceStateSet(path: string, value: unknown): Promise<void> {
     const page = this.page as FakePage;
+    if (page.loading) return Promise.reject({ code: "rate_limited" });
     const send = (): void => {
       const error = this.network.stateError(page, path);
       if (error) throw { code: error };
@@ -368,7 +379,10 @@ export class Network {
   }
   fullSnapshot(page: FakePage): void {
     const changes = [...this.leaves].map(([path, value]) => ({ path, value, deleted: false }));
-    this.deliver(page, this.latency, () => page.scene.emit("space-state", { full: true, changes }));
+    this.deliver(page, this.latency, () => {
+      page.handedOver = true;
+      page.scene.emit("space-state", { full: true, changes });
+    });
   }
   oneShot(from: FakePage, message: Record<string, unknown>): void {
     this.oneShots.push({ from: from.uid, tag: message.tag, at: elapsed() });
@@ -520,17 +534,17 @@ export interface Player {
   skew?: number;
 }
 
-export async function join(network: Network, player: Player, build: BuildStamp): Promise<FakePage> {
+function newMember(player: Player): Member {
   clock.sessions += 1;
-  const member: Member = {
+  return {
     uid: player.uid,
     name: player.name,
     sessionId: `session-${player.uid}-${clock.sessions}`,
     skew: player.skew ?? 0,
   };
-  network.members.push(member);
-  network.announce("user-joined", member);
-  const view = new Map(network.members.map((entry) => [entry.uid, entry]));
+}
+
+function newPage(network: Network, member: Member, build: BuildStamp): FakePage {
   const page = {
     uid: member.uid,
     label: member.name,
@@ -543,15 +557,57 @@ export async function join(network: Network, player: Player, build: BuildStamp):
     group: "main",
     queued: [],
     unanswered: null,
-    view,
+    view: new Map(),
+    loading: false,
+    handedOver: true,
+    loaded: Promise.resolve(),
     board: { coins: START_COINS, slots: {}, round: 0, turnedDown: 0, snapshotsHeard: 0 },
     notices: [],
   } as unknown as FakePage;
   page.scene = new FakeScene(network, page);
   page.game = gameOf(network, page);
   network.pages.push(page);
+  return page;
+}
+
+function enterRoom(network: Network, member: Member): Map<string, Member> {
+  network.members.push(member);
+  network.announce("user-joined", member);
+  return new Map(network.members.map((entry) => [entry.uid, entry]));
+}
+
+export async function join(network: Network, player: Player, build: BuildStamp): Promise<FakePage> {
+  const member = newMember(player);
+  const page = newPage(network, member, build);
+  page.view = enterRoom(network, member);
   if (!network.pagesStartLate) network.fullSnapshot(page);
   await runAs(page, () => boot(network, page));
+  return page;
+}
+
+// a page that starts in the loading screen, whose player gets into the room once the world has loaded
+export async function startLoading(
+  network: Network,
+  player: Player,
+  build: BuildStamp,
+  { loadsMs, valuesAfterMs = 0, neverJoins = false }: { loadsMs: number; valuesAfterMs?: number; neverJoins?: boolean },
+): Promise<FakePage> {
+  const member = newMember(player);
+  const page = newPage(network, member, build);
+  Object.assign(page, { loading: true, handedOver: false, group: "loading" });
+  page.loaded = new Promise((resolve) => network.deliver(page, loadsMs, resolve));
+  if (valuesAfterMs < 0) network.deliver(page, loadsMs + valuesAfterMs, () => network.fullSnapshot(page));
+  if (!neverJoins)
+    network.deliver(page, loadsMs, () => {
+      page.loading = false;
+      page.group = "main";
+      page.view = enterRoom(network, member);
+      page.scene.emit("user-joined", { uid: member.uid, id: member.sessionId, name: member.name });
+      if (valuesAfterMs >= 0) setTimeout(() => network.fullSnapshot(page), valuesAfterMs);
+    });
+  await runAs(page, () => {
+    void boot(network, page);
+  });
   return page;
 }
 

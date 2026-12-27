@@ -82,9 +82,9 @@ made after that starts from the app's own copy of them, so a page that starts la
 A world can therefore start in two steps:
 
 1. From `bs-loaded`: make the store, ask the world's server for saves, start a web page's sound or video, and after
-   `roomJoined(scene)` read what the room holds. Until then the room answers as an empty one does, and `wireRoom` could take
-   it for one and reset the game. It resolves to false, with a console line, when the room can't be joined within 20 s
-   of the world loading: the page then plays on without sharing.
+   `roomJoined(scene)` read what the room holds. Until then the room answers as an empty one does. It resolves
+   to false, with a console line, when the room can't be joined within 20 s of the world loading: the page then plays on
+   without sharing.
 2. After the app's own `await scene.WaitForUnityLoaded()`: whatever touches the scene's objects or graphs, or runs the
    game (`wireRoom`, the features). Read a shared value again here, as others may have changed it meanwhile; the store has
    it, so that costs no wait.
@@ -100,6 +100,13 @@ window.addEventListener("bs-loaded", async () => {
   await startWorld(scene, store, await saves);
 });
 ```
+
+All three hosts wait by themselves until the player is in the room, so a page that calls one from the loading screen neither
+runs a second game beside the room's host, nor resets the game, nor takes the role from a host that is well. They wait for
+nothing once the player is in, and up to a second after the player gets into an empty room. `wireTables` and
+`wireAreaTravel` share that wait. When the room can't be joined within those 20 s, the page goes on with a console line, and a
+player who gets in later than that can still end up beside the room's host. Await the call before reading who hosts.
+**Needs an app test:** that wait, on a slow join.
 
 A watcher added after the room was handed over is still told once, as not live, what its key holds.
 The world's own download takes as long as before; what the page fetches no longer waits for it. **Needs an app test:**

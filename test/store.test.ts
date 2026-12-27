@@ -9,7 +9,8 @@ function stateScene(refuse = false) {
   let deliver: (detail: { full: boolean; changes: Change[] }) => void = () => {};
   const written: [string, unknown][] = [];
   const scene: StateScene = {
-    On: (_event, handler) => {
+    On: (event, handler) => {
+      if (event !== "space-state") return;
       deliver = (detail) => handler({ detail });
     },
     SpaceStateGet: async (path) => (path === "game.remote" ? 7 : undefined),
@@ -182,11 +183,15 @@ describe("waiting for the room", () => {
   }
 
   it("ends when the app hands the room over, though it holds nothing", async (context) => {
-    const { leaves, wait, flushed } = joiningScene(context);
+    const { scene, leaves, wait, flushed } = joiningScene(context);
     wait();
     leaves([leaf("game.round", 1)]);
     assert.equal(await flushed(), undefined);
     leaves([], true);
+    assert.equal(await flushed(), undefined, "a snapshot of nothing before the player is in the room says nothing about it");
+    scene.users.anna = ANNA;
+    leaves([], true);
+    context.mock.timers.tick(80);
     assert.equal(await flushed(), true);
   });
 
@@ -210,6 +215,30 @@ describe("waiting for the room", () => {
     assert.equal(await flushed(), undefined);
     context.mock.timers.tick(1000);
     assert.equal(await flushed(), true);
+  });
+
+  it("counts values heard just before the time is up", async (context) => {
+    const warned = context.mock.method(console, "warn", () => {});
+    const { leaves, wait, flushed, load } = joiningScene(context);
+    wait();
+    load();
+    await flushed();
+    context.mock.timers.tick(19_950);
+    leaves([leaf("game.round", 1)], true);
+    context.mock.timers.tick(50);
+    assert.equal(await flushed(), undefined);
+    context.mock.timers.tick(30);
+    assert.equal(await flushed(), true);
+    assert.equal(warned.mock.callCount(), 0);
+  });
+
+  it("says so when the world itself doesn't load", async (context) => {
+    const warned = context.mock.method(console, "warn", () => {});
+    const { scene, wait, flushed } = joiningScene(context);
+    scene.WaitForUnityLoaded = () => Promise.reject(new Error("the scene did not load"));
+    wait();
+    assert.equal(await flushed(), false);
+    assert.equal(warned.mock.callCount(), 1);
   });
 
   it("says so, once, when the room is never joined", async (context) => {

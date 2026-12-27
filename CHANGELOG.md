@@ -44,6 +44,19 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Fixed
 
+- A page that calls `wireRoom` from the loading screen no longer runs a second game beside the room's host. Until the
+  player is in the room, the app answers as an empty room does, so the page named itself host, and when the room's
+  values came late it kept the role. The two hosts then undid each other's records: another player's arcade game went
+  back to its start screen in the middle of play. `wireRoom` now waits until the player is in the room. Nothing
+  changes in a world's own code, and a page whose player is already in waits for nothing. Untested in the app.
+- `wireObjectHost` and `wireMatchHost` wait the same way. A page calling `wireObjectHost` from the loading screen heard no
+  host there, and on arrival it took the object from the one running the room. A match's host still loading ran the game
+  before it had the room's values. `wireMatchHost` now returns a promise: await it where it is called from the loading
+  screen, before reading who hosts. Untested in the app.
+- `wireTables` and `wireAreaTravel` start counting once the player is in the room, so a slow load can't make them act on
+  what the last group left behind.
+- `roomJoined` no longer takes an empty snapshot for an empty room before the player is in it, and it resolves once the
+  store's watchers have heard the room's values rather than just before.
 - A page that starts after the app handed over the room no longer misses what the room holds. It found single values but
   no objects, so a mount's rider, a machine's or table's state, the players' builds and the alive stamp stayed unknown
   until they next changed. That could leave two hosts, or reset the game of a player who was alone and came straight

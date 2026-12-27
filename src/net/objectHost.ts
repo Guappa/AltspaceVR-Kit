@@ -2,6 +2,7 @@ import { errorCode } from "../sdk/errors.ts";
 import { readTagged, senderOf } from "../sdk/oneShots.ts";
 import type { Store } from "../sdk/store.ts";
 import { TEXT } from "../text.ts";
+import { untilInRoom } from "./arrival.ts";
 import type { RoomBuilds } from "./builds.ts";
 import { CLAIM_MS, HOST_SILENT_MS, type HostedRoom, SILENCE_CHECK_MS, STALLED_MS } from "./room.ts";
 import { keepBuilds } from "./roomBuildsUpkeep.ts";
@@ -44,6 +45,7 @@ export async function wireObjectHost(
   builds: RoomBuilds,
   { objectId, tag = `${objectId}:host` }: ObjectHostOptions,
 ): Promise<void> {
+  await untilInRoom(scene, store);
   let heardAt = Date.now();
   let checkedAt = Date.now();
   let askedAt = Number.NEGATIVE_INFINITY;

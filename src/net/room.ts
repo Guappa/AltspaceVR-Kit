@@ -4,6 +4,7 @@ import type { Store } from "../sdk/store.ts";
 import { TEXT } from "../text.ts";
 import { watchAbsence } from "./absence.ts";
 import { roomWasEmpty, wireAliveStamp } from "./alive.ts";
+import { untilInRoom } from "./arrival.ts";
 import { newerBuild, type RoomBuilds, sameBuild } from "./builds.ts";
 import { watchHostSplit } from "./hostSplit.ts";
 
@@ -190,6 +191,7 @@ export async function wireRoom(
     resumeWithinSeconds,
   }: RoomWiring,
 ): Promise<RoomHandover> {
+  await untilInRoom(scene, store);
   const loadedAt = Date.now();
   const settled = (): boolean => Date.now() - loadedAt >= ROOM_SETTLE_MS;
   const { claim, follow, abandon, pending, challenged, replaced } = claimsOn(store, game, hostPath);

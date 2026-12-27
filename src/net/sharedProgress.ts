@@ -1,5 +1,5 @@
 import { isCount, isNumber } from "../math/readers.ts";
-import { localPlayer } from "../sdk/localPlayer.ts";
+import { inRoom, localPlayer } from "../sdk/localPlayer.ts";
 import { keyPart } from "../sdk/stateKeys.ts";
 import { roomJoined, type Store } from "../sdk/store.ts";
 import { TEXT } from "../text.ts";
@@ -73,7 +73,7 @@ const isAhead = (entry: Entry, other: Entry | undefined, rule: ProgressRule): bo
 
 // a total counted before the player is named, or before the room's values are here, would be lost to the one already there
 async function namedInTheRoom(scene: BS.Scene): Promise<void> {
-  while (!(await roomJoined(scene)) || !localPlayer(scene)?.uid) {
+  while (!(await roomJoined(scene)) || !inRoom(scene)) {
     await new Promise<void>((resolve) => setTimeout(resolve, LOOK_AGAIN_MS));
   }
 }
@@ -88,7 +88,7 @@ export async function wireSharedProgress<const Rules extends ProgressRules>(
   const valuesUnder = `${path}.values.`;
   const ruleOf = new Map(Object.entries(rules).map(([name, rule]) => [keyPart(name), rule]));
   const known = new Map<string, Entry>();
-  const inRoom = new Map<string, Entry | undefined>();
+  const held = new Map<string, Entry | undefined>();
   const puttingBack = new Set<string>();
   let isReady = false;
 
@@ -119,7 +119,7 @@ export async function wireSharedProgress<const Rules extends ProgressRules>(
   const isBehind = (key: string): boolean => {
     const entry = known.get(key);
     // a value from a round that is over stays as it is, as every page passes over it
-    return entry !== undefined && entry.round === round() && isAhead(entry, inRoom.get(key), ruleAt(key)!);
+    return entry !== undefined && entry.round === round() && isAhead(entry, held.get(key), ruleAt(key)!);
   };
   const putBack = (key: string): void => {
     if (puttingBack.has(key) || !isBehind(key)) return;
@@ -137,18 +137,18 @@ export async function wireSharedProgress<const Rules extends ProgressRules>(
     return true;
   };
   const hear = (changes: readonly StateChange[], isWhole: boolean): void => {
-    if (isWhole) inRoom.clear();
+    if (isWhole) held.clear();
     let changed = false;
     for (const change of changes) {
       for (const { path: key, value } of change.deleted ? [change] : leavesOf(change.path, change.value)) {
         const rule = ruleAt(key);
         if (!rule) continue;
         const entry = change.deleted ? undefined : readEntry(value);
-        inRoom.set(key, entry);
+        held.set(key, entry);
         if (entry && learn(key, entry, rule)) changed = true;
       }
     }
-    for (const key of isWhole ? known.keys() : inRoom.keys()) putBack(key);
+    for (const key of isWhole ? known.keys() : held.keys()) putBack(key);
     if (changed && isReady) onChange();
   };
   const change = (key: string, entry: Entry, rule: ProgressRule): void => {

@@ -16,6 +16,8 @@ export function localPlayer(scene: Pick<BS.Scene, "localUser" | "users">): BS.Us
   return entry ?? (own?.uid ? own : undefined);
 }
 
+export const inRoom = (scene: Pick<BS.Scene, "localUser" | "users">): boolean => joined(localPlayer(scene));
+
 export interface SessionRecord {
   uid: string;
   session: string;
