@@ -24,6 +24,8 @@ const KEYS: Record<string, number> = {
   A: 97,
   D: 100,
   F: 102,
+  O: 111,
+  U: 117,
   Alpha4: 52,
   I: 105,
   J: 106,
@@ -110,7 +112,7 @@ describe("the steer scheme, the default", () => {
 });
 
 describe("the other schemes", () => {
-  it("twin-stick moves on the left stick both ways and turns on the right, with W, A, S and D moving and J and L turning", () => {
+  it("twin-stick moves on the left stick both ways and turns on the right, with W, A, S and D moving and U and O turning", () => {
     const twin = CONTROL_SCHEMES["twin-stick"];
     assert.deepEqual(intentsAfter(twin, [stick(LEFT, -0.5, 0.7), stick(RIGHT, 0.9, -1)]), {
       ...NEUTRAL_INTENTS,
@@ -118,7 +120,7 @@ describe("the other schemes", () => {
       moveY: 0.7,
       turn: 0.9,
     });
-    assert.deepEqual(intentsAfter(twin, [key("A"), key("W"), key("L")]), {
+    assert.deepEqual(intentsAfter(twin, [key("A"), key("W"), key("O")]), {
       ...NEUTRAL_INTENTS,
       moveX: -1,
       moveY: 1,
@@ -177,12 +179,12 @@ describe("rebinding", () => {
   it("replaces only the bindings named and leaves the scheme it started from as it was", () => {
     const steer = CONTROL_SCHEMES.steer;
     const rebound = rebindControls(steer, {
-      keyButtons: { jump: ["J"] },
+      keyButtons: { jump: ["U"] },
       buttons: { exit: [{ button: "THUMBSTICKCLICK", hand: "LEFT" }] },
       sticks: { turn: { hand: "RIGHT", along: "x" } },
     });
     assert.equal(intentsAfter(rebound, [key("Return")]).jump, false);
-    assert.equal(intentsAfter(rebound, [key("J")]).jump, true);
+    assert.equal(intentsAfter(rebound, [key("U")]).jump, true);
     assert.equal(intentsAfter(rebound, [press("SECONDARY", LEFT)]).exit, false);
     assert.equal(intentsAfter(rebound, [press("THUMBSTICKCLICK", LEFT)]).exit, true);
     assert.deepEqual(intentsAfter(rebound, [stick(LEFT, 0.5, 0.5), stick(RIGHT, -0.5, 0)]), {
@@ -196,7 +198,7 @@ describe("rebinding", () => {
 
   it("refuses the app's own desktop keys, naming each key, its binding and the app's use", () => {
     const onAppKeys = rebindControls(CONTROL_SCHEMES.steer, {
-      keyAxes: { moveY: { less: ["S"], more: ["I"] }, turn: { less: ["J"], more: ["L"] } },
+      keyAxes: { moveY: { less: ["S"], more: ["I"] }, turn: { less: ["U"], more: ["O"] } },
       keyButtons: { jump: ["Space"] },
     });
     const found = [

@@ -323,7 +323,7 @@ const { rider, riderName, mine, asking } = mounts.view(mountShown);
   ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), Input
   Blocking & Controller Events).
 - Schemes: `steer` (the default: one stick drives and turns, W and S drive and A and D turn on desktop), `twin-stick`
-  (one stick moves, the other turns; W, A, S and D move, J and L turn) and `throttle` (the left trigger drives, the right one acts). Change a binding with
+  (one stick moves, the other turns; W, A, S and D move, U and O turn) and `throttle` (the left trigger drives, the right one acts). Change a binding with
   `rebindControls`, by the names on the SDK's enums page
   ([enums](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/enums.md)), and build the graph's reads to
   match. Bind what every rider needs to buttons every device sends (the hands' grab and trigger actions): a gamepad, a

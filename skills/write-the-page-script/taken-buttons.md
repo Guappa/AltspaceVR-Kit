@@ -22,7 +22,8 @@ that a press does two things.
 
 - Desktop: [testing in Play mode](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md),
   Moving around and Clicking, grabbing and typing. `APP_DESKTOP_KEYS` (`altspacevr-kit/features`) holds that list plus M,
-  which mutes, and F, which drops a player into free fall once they turn on Free Fall Shortcut in the Controls settings.
+  which mutes, J and L, which sway the hips, and F, which drops a player into free fall once they turn on Free Fall
+  Shortcut in the Controls settings.
   A key missing from it isn't proven free.
 - VR controllers: [the agent's tools](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/mcp-tools.md), under
   `press`. That page gives every face button on both controllers a use.

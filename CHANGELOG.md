@@ -8,9 +8,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Changed
 
-- **Breaking:** F counts as one of the app's own desktop keys, since it drops a player into free fall once they turn that
-  shortcut on. A control scheme that binds it now throws, and the kit's schemes act on 4 instead. Move a world's own F
-  binding, and any on-screen help that names F, to another key.
+- **Breaking:** F, J and L count as the app's own desktop keys: F drops a player into free fall once they turn that
+  shortcut on, and J and L sway the hips. A control scheme that binds one now throws. The kit's schemes act on 4 instead
+  of F, and `twin-stick` turns on U and O instead of J and L. Move a world's own bindings, and any on-screen help that
+  names these keys, to others.
 - The page package's docs say what two players in the SDK's local multiplayer saw with `wireObjectHost` when the host
   left, froze or lost the connection. The app, a headset and `wireMatchHost` in a real match are still untested.
 

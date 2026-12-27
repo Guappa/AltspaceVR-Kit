@@ -412,6 +412,8 @@ export const TEXT = {
     appDesktopKeys: {
       M: "mute",
       F: "free fall, for players who turned its shortcut on",
+      J: "swaying the hips",
+      L: "swaying the hips",
       W: "walk",
       A: "walk",
       S: "walk",
