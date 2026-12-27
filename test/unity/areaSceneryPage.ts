@@ -4,7 +4,7 @@ import { vec } from "../../src/math/index.ts";
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const say = (text: string) => console.log(`[AREAPAGE] ${Math.round(performance.now())} ${text}`);
-window.addEventListener("load", async () => {
+window.addEventListener("bs-loaded", async () => {
   const scene = BS.Scene.GetInstance();
   await scene.WaitForUnityLoaded();
   await sleep(3000);
