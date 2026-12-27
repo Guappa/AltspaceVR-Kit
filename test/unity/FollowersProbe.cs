@@ -10,19 +10,22 @@ using UnityEngine.AI;
 public sealed class FollowersProbe : GraphProbe
 {
     const string Key = "followers.Dog";
+    // far from the spawn, where the SDK's own player stands
+    static readonly Vector3 Yard = new Vector3(200f, 0f, 0f);
 
     public static void Run() => Enter<FollowersProbe>(Prepare);
 
     static void Prepare()
     {
         var dog = new GameObject("Dog");
+        dog.transform.position = Yard;
         var builder = Kit("Following.Followers");
         Call(builder, "Build", dog);
         var machine = (ScriptMachine)Call(builder, "Build", dog);
         Require(dog.GetComponents<ScriptMachine>().Length == 1, "building twice leaves one machine");
         RequireWhole(machine.nest.macro.graph);
         var bench = new GameObject("Bench");
-        bench.transform.position = new Vector3(-6f, 0f, 0f);
+        bench.transform.position = Yard + new Vector3(-6f, 0f, 0f);
         Variables.Object(dog).Set("Places", new AotList(new[] { bench }));
         dog.SetActive(false);
     }
@@ -33,7 +36,7 @@ public sealed class FollowersProbe : GraphProbe
         var user = player.AddComponent<UserData>();
         user.uid = user.id = user.name = uid;
         player.AddComponent<CapsuleCollider>().height = 1.8f;
-        player.transform.position = place + Vector3.up * 0.9f;
+        player.transform.position = Yard + place + Vector3.up * 0.9f;
         return player.transform;
     }
 
@@ -48,9 +51,9 @@ public sealed class FollowersProbe : GraphProbe
     {
         var floor = new List<NavMeshBuildSource>
         {
-            new NavMeshBuildSource { shape = NavMeshBuildSourceShape.Box, size = new Vector3(40f, 0.2f, 40f), transform = Matrix4x4.Translate(Vector3.down * 0.1f) },
+            new NavMeshBuildSource { shape = NavMeshBuildSourceShape.Box, size = new Vector3(40f, 0.2f, 40f), transform = Matrix4x4.Translate(Yard + Vector3.down * 0.1f) },
         };
-        NavMesh.AddNavMeshData(NavMeshBuilder.BuildNavMeshData(NavMesh.GetSettingsByIndex(0), floor, new Bounds(Vector3.zero, Vector3.one * 50f), Vector3.zero, Quaternion.identity));
+        NavMesh.AddNavMeshData(NavMeshBuilder.BuildNavMeshData(NavMesh.GetSettingsByIndex(0), floor, new Bounds(Yard, Vector3.one * 50f), Vector3.zero, Quaternion.identity));
         var isMine = true;
         BSScene.Instance().data.NSODoIOwn = (_, _) => isMine;
         foreach (var root in gameObject.scene.GetRootGameObjects()) if (root.name == "Dog") root.SetActive(true);
@@ -60,7 +63,7 @@ public sealed class FollowersProbe : GraphProbe
         string Reached() => Variables.Object(dog.gameObject).Get<string>("Reached");
         var (near, far) = (Player("near-uid", new Vector3(3f, 0f, 0f)), Player("far-uid", new Vector3(0f, 0f, 7f)));
         yield return new WaitForSeconds(1f);
-        Require(!agent.enabled && dog.position.magnitude < 0.1f, "it rests while it has no order");
+        Require(!agent.enabled && Vector3.Distance(dog.position, Yard) < 0.1f, "it rests while it has no order");
 
         Share(Key, "except ");
         yield return new WaitForSeconds(2.5f);

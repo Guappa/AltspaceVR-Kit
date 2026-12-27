@@ -21,9 +21,10 @@ Run `GraphInspectionProbe.CheckDenseConnections` to verify every endpoint when b
 
 # Graph checks
 
-One probe for each graph the kit builds that a player works: `HoldGraphProbe`, `MovingPartsProbe` and `FollowersProbe`. In
-the same kind of disposable project, copy `GraphProbe.cs` and the probes to `Assets/` and create an empty `.kit-graph-test`
-file at the project root. For each, run Unity with `-batchmode -nographics -projectPath <fixture> -executeMethod
-<probe>.Run`, without `-quit`: it builds the graph in a new scene, enters Play mode, plays the events and shared state the
-app would send, and leaves with exit code zero and `GRAPH_CHECK_PASSED` in the log, or one with `GRAPH_CHECK_FAILED` and
-the step that failed. They check a graph's own timing and movement, not a headset, the app, the page or two real players.
+One probe for each graph the kit builds that a player works: `HoldGraphProbe`, `MovingPartsProbe` and `FollowersProbe`.
+In the same kind of disposable project, copy `GraphProbe.cs` and the probes to `Assets/` and create an empty
+`.kit-graph-test` file at the project root. For each, run Unity with `-batchmode -nographics -projectPath <fixture>
+-executeMethod <probe>.Run`, without `-quit`: it builds the graph in a new scene, enters Play mode, plays the events the
+app would send with the SDK's own Play mode space state, and leaves with exit code zero and `GRAPH_CHECK_PASSED` in the
+log, or one with `GRAPH_CHECK_FAILED` and the step that failed. They check a graph's own timing and movement, not a
+headset, the app, the page or two real players.
