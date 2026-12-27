@@ -60,10 +60,16 @@ Who hosts is the world's choice. Everything that takes a `HostedRoom` reads its 
 | The kit's election, `wireRoom` | Any world | Nothing: it hands over before leaving, lets the newest build host and resets a game left behind |
 
 Call one of the three, once. `wireTables` runs the election for each of its tables whichever the world picks. Two players
-in the SDK's local multiplayer saw one owner throughout: it passed on within 1.2 s of a leave or a rejoin and didn't come
-back, and a page frozen for 30 s kept the object. A host whose page stalled or lost its connection waits 3 s before
-it runs the game again, so it takes on what the room shared meanwhile. **Needs an app test:** asking for the object of a
-frozen page, both native hosts across a lost connection, on a headset and with lag.
+in the SDK's local multiplayer played each case with `wireObjectHost` twice, and one host was left every time:
+
+| The host | What the other player and the room saw |
+| --- | --- |
+| Leaves and comes back after 15 s | The other hosts within about 3 s and keeps the role |
+| Page freezes for 20 s | The other hosts after about 6.5 s, and the woken page follows |
+| Page freezes for 4 s | The other hosts about 2 s after it wakes, as a page back from a stall waits 3 s before it hosts again |
+| Connection drops for 10 s | The other hosts after about 1 s. The page cut off can't tell, so it runs its own game until about 1 s after it is back; what it changed meanwhile is dropped |
+
+**Needs an app test:** both native hosts in the app, on a headset and with lag, and `wireMatchHost` in a real match.
 
 `sharedStateAvailable` asks again for up to 20 s while the page is still joining, and answers no at once where nothing
 holds shared state, as in Play mode alone. A page that goes on without shared state runs its own game for the visit.
