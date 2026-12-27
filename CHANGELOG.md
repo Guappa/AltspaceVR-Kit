@@ -45,7 +45,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   changes in a world's own code, and a page whose player is already in waits for nothing. Untested in the app.
 - `wireObjectHost` and `wireMatchHost` wait the same way. A page calling `wireObjectHost` from the loading screen heard no
   host there, and on arrival it took the object from the one running the room. A match's host still loading ran the game
-  before it had the room's values. `wireMatchHost` now returns a promise. Untested in the app.
+  before it had the room's values. `wireMatchHost` now returns a promise: await it where it is called from the loading
+  screen, before reading who hosts. Untested in the app.
+- A page whose player can't get into the room within 20 s of the world loading shares nothing for that visit
+  (`store.shared` is false), so its own game never reaches a room it joins later.
 - `roomJoined` no longer takes an empty snapshot for an empty room before the player is in it, and it resolves once the
   store's watchers have heard the room's values rather than just before.
 - A page that starts after the app handed over the room no longer misses what the room holds. It found single values but

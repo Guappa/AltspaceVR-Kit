@@ -9,7 +9,8 @@ function stateScene(refuse = false) {
   let deliver: (detail: { full: boolean; changes: Change[] }) => void = () => {};
   const written: [string, unknown][] = [];
   const scene: StateScene = {
-    On: (_event, handler) => {
+    On: (event, handler) => {
+      if (event !== "space-state") return;
       deliver = (detail) => handler({ detail });
     },
     SpaceStateGet: async (path) => (path === "game.remote" ? 7 : undefined),
@@ -214,6 +215,21 @@ describe("waiting for the room", () => {
     assert.equal(await flushed(), undefined);
     context.mock.timers.tick(1000);
     assert.equal(await flushed(), true);
+  });
+
+  it("counts values heard just before the time is up", async (context) => {
+    const warned = context.mock.method(console, "warn", () => {});
+    const { leaves, wait, flushed, load } = joiningScene(context);
+    wait();
+    load();
+    await flushed();
+    context.mock.timers.tick(19_950);
+    leaves([leaf("game.round", 1)], true);
+    context.mock.timers.tick(50);
+    assert.equal(await flushed(), undefined);
+    context.mock.timers.tick(30);
+    assert.equal(await flushed(), true);
+    assert.equal(warned.mock.callCount(), 0);
   });
 
   it("says so, once, when the room is never joined", async (context) => {

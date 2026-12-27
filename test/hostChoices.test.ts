@@ -141,6 +141,18 @@ describe("the owner of a hidden synced object runs the room", () => {
       assert.deepEqual(hostsSeen(network), ["first", "first", "first", "first"]);
     });
 
+  it("stays with its host while a returning player loads who has the room's values long before their place in it", async () => {
+    const { network } = await objectRoom();
+    crash(network, "third");
+    const page = await startLoading(network, { uid: "third", name: "third" }, BUILD, { loadsMs: 60_000, valuesAfterMs: -50_000 });
+    await advance(59_900);
+    assert.equal(page.game.host, null);
+    for (let passed = 0; passed < 20_000; passed += 100) {
+      await advance(100);
+      assert.deepEqual(running(network), ["first"]);
+    }
+  });
+
   it("announces every page's build and drops those of players long gone", async () => {
     const { network, first } = await objectRoom();
     assert.deepEqual([...first.builds.hostLine()].sort(), ["first", "second", "third"]);
@@ -241,6 +253,16 @@ describe("the match's host runs the room", () => {
     await advance(500);
     assert.equal(second.game.isHost(), false);
     assert.equal(second.board.coins, 40);
+  });
+
+  it("a page already in the room knows its host as soon as the call returns", async () => {
+    const { network } = await matchRoom();
+    const second = network.page("second");
+    second.game.host = null;
+    await runAs(second, () => {
+      void wireMatchHost(asScene(second.scene), second.store, second.game, second.builds);
+      assert.equal(second.game.host, "second");
+    });
   });
 
   it("a match's host who loads the page takes on the room's game before running it", async () => {

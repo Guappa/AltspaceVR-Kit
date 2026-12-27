@@ -109,6 +109,7 @@ describe("a page that starts in the loading screen", () => {
     const from = elapsed();
     await advance(2000);
     assert.ok(page.handover);
+    assert.equal(page.store.shared, false);
     assert.equal(linesSince(from, "WARN", "Reading the room's shared values").length, 1);
   });
 

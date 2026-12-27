@@ -244,32 +244,34 @@ const NAMED_FIRST_MS = 1000;
 
 type JoiningScene = Pick<BS.Scene, "On" | "Off" | "WaitForUnityLoaded" | "localUser" | "users" | "spaceStateJson">;
 
+// Whether the player gets their place in the room, counted from the loaded world, as a download may take minutes.
+export async function placeInRoom(scene: Omit<JoiningScene, "spaceStateJson">, isMoot = (): boolean => false): Promise<boolean> {
+  await scene.WaitForUnityLoaded();
+  try {
+    await waitForLocalSession(scene, { purpose: TEXT.store.joining, timeoutMs: PROBE_LIMIT_MS });
+    return true;
+  } catch (error) {
+    if (!isMoot()) console.warn(error instanceof Error ? error.message : String(error));
+    return false;
+  }
+}
+
 // Until the room is joined it answers as an empty one does, so a page started in the loading screen waits here before it reads.
 export function roomJoined(scene: JoiningScene): Promise<boolean> {
   if (mirroredValues(scene).length > 0) return Promise.resolve(true);
   return new Promise((resolve) => {
-    let isDone = false;
-    const finish = (joined: boolean): void => {
-      isDone = true;
-      resolve(joined);
-    };
+    let handedOver = false;
     scene.On("space-state", ({ detail }) => {
       // a snapshot of nothing says the room is empty only once the player is in it
       if (!detail.full || (detail.changes.length === 0 && !inRoom(scene))) return;
+      handedOver = true;
       // the store's watchers hear the values first, as a page that hosts by then turns them away
-      setTimeout(() => finish(true), SETTLE_MS);
+      setTimeout(() => resolve(true), SETTLE_MS);
     });
     // an empty room handed over before this page listened leaves no trace but the player's place in it
-    void scene
-      .WaitForUnityLoaded()
-      .then(() => waitForLocalSession(scene, { purpose: TEXT.store.joining, timeoutMs: PROBE_LIMIT_MS }))
-      .then(
-        () => setTimeout(() => finish(true), NAMED_FIRST_MS),
-        (error: unknown) => {
-          if (isDone) return;
-          console.warn(error instanceof Error ? error.message : String(error));
-          finish(false);
-        },
-      );
+    void placeInRoom(scene, () => handedOver).then((placed) => {
+      if (placed) setTimeout(() => resolve(true), NAMED_FIRST_MS);
+      else if (!handedOver) resolve(false);
+    });
   });
 }

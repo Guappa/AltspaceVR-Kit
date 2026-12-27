@@ -97,8 +97,9 @@ window.addEventListener("bs-loaded", async () => {
 
 All three hosts wait by themselves until the player is in the room, so a page that calls one from the loading screen neither
 runs a second game beside the room's host, nor resets the game, nor takes the role from a host that is well. They wait for
-nothing once the player is in, up to a second after the player gets into an empty room, and go on with a console line when
-the room can't be joined within those 20 s.
+nothing once the player is in, and up to a second after the player gets into an empty room. When the room can't be joined
+within those 20 s, they set `store.shared` to false and the page plays on without sharing, with a console line. Await the
+call before reading who hosts.
 **Needs an app test:** that wait, on a slow join.
 
 A watcher added after the room was handed over is still told once, as not live, what its key holds.
