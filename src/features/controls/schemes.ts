@@ -52,20 +52,20 @@ export interface ControlScheme {
 
 export type ControlRebinding = { [Part in keyof ControlScheme]?: Partial<ControlScheme[Part]> };
 
-// device-neutral grab and trigger come from every device; B and Y and the right A are blocked from the app while riding
+// device-neutral grab and trigger come from every device; the right A and B are blocked from the app while riding, and the left Y still opens its menu
 const SHARED_BUTTONS: ControlScheme["buttons"] = {
   jump: [{ button: "PRIMARY", hand: "RIGHT" }],
   action: [{ button: "TRIGGER_ACTION" }],
   exit: [{ button: "SECONDARY" }],
 };
 
-// the app's own desktop keys by BS.KeyCode name, and what it does on each (the SDK's testing-in-play-mode page; M mutes)
+// the app's own desktop keys by BS.KeyCode name, and what it does on each (the SDK's testing-in-play-mode page, plus what the installed app and its player package bind)
 export const APP_DESKTOP_KEYS: Readonly<Record<string, string>> = TEXT.controls.appDesktopKeys;
 
 // blocking the left stick also stops walking on desktop (the SDK's scene settings, Input Blocking), so a ride drives on these
 const WALK_KEYS: ReadonlySet<string> = new Set(["W", "A", "S", "D"]);
 
-const SHARED_KEY_BUTTONS: ControlScheme["keyButtons"] = { jump: ["Return"], action: ["F"], exit: ["Backspace"] };
+const SHARED_KEY_BUTTONS: ControlScheme["keyButtons"] = { jump: ["Return"], action: ["Alpha4"], exit: ["Backspace"] };
 
 const NO_TRIGGERS: ControlScheme["triggers"] = { moveX: null, moveY: null, turn: null };
 
@@ -94,7 +94,7 @@ export const CONTROL_SCHEMES = {
     keyAxes: {
       moveX: { less: ["A"], more: ["D"] },
       moveY: { less: ["S"], more: ["W"] },
-      turn: { less: ["J"], more: ["L"] },
+      turn: { less: ["U"], more: ["O"] },
     },
   },
   throttle: {
@@ -124,7 +124,7 @@ export type AppControl =
 
 const SIDES = { LEFT: "Left", RIGHT: "Right" } as const;
 
-// The app's controls a scheme's sticks, stick clicks, triggers and A or B buttons also drive; the left A and B do nothing in the app on a VR controller, either stick click does (running, recentring a seated player).
+// The app's controls a scheme's sticks, stick clicks, triggers and A or B buttons also drive; the left X and Y are left out because no block stops their mute and menu on a VR controller, while either stick click has one (running, recentring a seated player).
 export function takenControls(scheme: ControlScheme): AppControl[] {
   const taken = new Set<AppControl>();
   for (const axis of CONTROL_AXES) {

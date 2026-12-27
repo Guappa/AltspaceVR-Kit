@@ -1119,9 +1119,10 @@ with one warning when the app turned a free record down twice, so the mount may 
 `devices: "keyboard"`) into `ControlIntents`: `moveX`, `moveY` and `turn` from -1 to 1 in tenths, and `jump`, `action`
 and `exit` held or not, told to `onChange` only on a change. A scheme names its bindings as the SDK's enums do
 (`BS.KeyCode`, `BS.ButtonType`, `BS.HandSide`), read once the app has loaded, and a name the app lacks is warned about once. `steer` is the default (left stick and W and S drive, its
-sideways and A and D turn), `twin-stick` moves on the left stick or W, A, S and D and turns on the right stick or J
-and L, and `throttle` drives with the left trigger; all three jump on the right A or Return,
-act on `TRIGGER_ACTION` (the right hand's only in `throttle`) or F, and get off on B, Y or Backspace.
+sideways and A and D turn), `twin-stick` moves on the left stick or W, A, S and D and turns on the right stick or U
+and O, and `throttle` drives with the left trigger; all three jump on the right A or Return,
+act on `TRIGGER_ACTION` (the right hand's only in `throttle`) or 4, and get off on B, Y (which also opens the app's
+menu) or Backspace.
 `takenControls(scheme)` names the app's controls a scheme takes over. A scheme with `jump` bound takes the right A,
 which stops a jump from getting a headset rider off the seat, so a ride that doesn't use jump leaves it unbound
 (`jump: []`). `rebindControls(scheme, changes)` replaces only

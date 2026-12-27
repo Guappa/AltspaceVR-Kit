@@ -33,6 +33,11 @@
     "doc": "javascript-api/scene-events.md#keyboard-events",
     "adds": "one table of named actions for controller and keyboard that a world can change"
   },
+  "APP_DESKTOP_KEYS": {
+    "app": "the SDK's page lists most of the app's desktop keys",
+    "doc": "getting-started/testing-in-play-mode.md#moving-around",
+    "adds": "the taken keys that page leaves out, and a check that refuses a control scheme on any of them"
+  },
   "wireSteeringWheels": {
     "app": "Hinge Joint and grab handles make a wheel players turn",
     "doc": "components/joints.md",

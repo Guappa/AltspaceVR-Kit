@@ -265,6 +265,8 @@
     { "ask": "the FBX comes into Unity at the wrong scale" }
   ],
   "write-the-page-script": [
+    { "ask": "which keys and controller buttons are free to use", "feature": "APP_DESKTOP_KEYS" },
+    { "ask": "pressing my key also does something in the app" },
     { "ask": "the page can't change an object attached to a player" },
     { "ask": "a nameplate that resizes to its text" },
     { "ask": "a timed event everyone sees", "feature": "runSharedEvent" },

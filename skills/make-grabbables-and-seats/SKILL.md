@@ -182,8 +182,9 @@ wobbles, and pays a bridge round trip for every force.
   2. Teleporting, as a second way: the player's own teleport takes them off the seat, on desktop and in a headset. It
      can't be the only one, as it needs teleporting allowed in the world and somewhere in reach to land. The schemes
      hold B on both hands for `exit`, which blocks the app's teleport on the right one, so bind `exit` to the left hand
-     alone (`{ button: "SECONDARY", hand: "LEFT" }`) and have the graph read the same
-     ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), Input Blocking).
+     alone (`{ button: "SECONDARY", hand: "LEFT" }`) and have the graph read the same. That is Y, which also opens
+     the app's menu ([taken-buttons.md](../write-the-page-script/taken-buttons.md);
+     [scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), Input Blocking).
 
 ### The drive graph
 
@@ -322,18 +323,16 @@ const { rider, riderName, mine, asking } = mounts.view(mountShown);
   ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), Input
   Blocking & Controller Events).
 - Schemes: `steer` (the default: one stick drives and turns, W and S drive and A and D turn on desktop), `twin-stick`
-  (one stick moves, the other turns; W, A, S and D move, J and L turn) and `throttle` (the left trigger drives, the right one acts). Change a binding with
+  (one stick moves, the other turns; W, A, S and D move, U and O turn) and `throttle` (the left trigger drives, the right one acts). Change a binding with
   `rebindControls`, by the names on the SDK's enums page
   ([enums](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/enums.md)), and build the graph's reads to
   match. Bind what every rider needs to buttons every device sends (the hands' grab and trigger actions): a gamepad, a
   touchscreen and the keyboard each send only some of a controller's own buttons
   ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), Which
   device sends what).
-- Keep every key binding off the app's own desktop keys
-  ([testing in Play mode](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md),
-  Moving around and Clicking, grabbing and typing), and off M, which mutes: a key the app also acts on walks, jumps,
-  crouches or grabs as it steers. The kit holds that list once (`APP_DESKTOP_KEYS`), and `wireMounts` refuses a
-  scheme that binds one, naming the key, the app's use and the intent; pick another (I J K L, F, Return, Backspace).
+- Keep every key binding off the app's own keys: one the app also acts on walks, jumps, crouches or grabs as it steers.
+  [taken-buttons.md](../write-the-page-script/taken-buttons.md) says which are taken and which look free, on desktop
+  and in VR. `wireMounts` refuses a scheme that binds a taken key, naming the key, the app's use and the intent.
   W, A, S and D are the exception and the standard for driving on desktop, never the arrow keys: blocking the left
   stick while riding also stops walking on desktop, so the walk keys are free to steer with
   ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), Input

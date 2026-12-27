@@ -411,6 +411,7 @@ export const TEXT = {
       `Controls: the app has no ${kind} named "${name}", so that binding does nothing. Check the spelling against BS.KeyCode, BS.ButtonType and BS.HandSide on the SDK's enums page.`,
     appDesktopKeys: {
       M: "mute",
+      F: "free fall, for players who turned its shortcut on",
       W: "walk",
       A: "walk",
       S: "walk",
@@ -430,9 +431,15 @@ export const TEXT = {
       Z: "a held object's left secondary button",
       Alpha1: "the left trigger",
       Alpha3: "the right trigger",
+      I: "swaying the hips",
+      J: "swaying the hips",
+      K: "swaying the hips",
+      L: "swaying the hips",
+      Escape: "the menu",
+      F5: "reload",
     },
     appKeys: (found: readonly { key: string; binding: string; appUse: string }[]): string =>
-      `Controls: ${found.map(({ key, binding, appUse }) => `"${key}" (bound to ${binding}) is the app's own desktop key for ${appUse}`).join("; ")}, so pressing it would also do that in the app, and nothing was wired. W, A, S and D drive a ride on desktop once the page blocks the app's left stick (wireMounts does while riding, or pass leftStickBlocked); for anything else pick I, J, K, L, F, Return or Backspace. The app's desktop keys: https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md`,
+      `Controls: ${found.map(({ key, binding, appUse }) => `"${key}" (bound to ${binding}) is the app's own desktop key for ${appUse}`).join("; ")}, so pressing it would also do that in the app, and nothing was wired. W, A, S and D drive a ride on desktop once the page blocks the app's left stick (wireMounts does while riding, or pass leftStickBlocked); for anything else pick U, O, Y, 0, 2, 4 or 9 (Alpha0 and so on). The app's desktop keys: https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/testing-in-play-mode.md`,
   },
   mounts: {
     turnedDown: (want: string, mount: number, name: string): string =>

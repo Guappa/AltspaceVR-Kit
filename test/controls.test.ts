@@ -24,6 +24,9 @@ const KEYS: Record<string, number> = {
   A: 97,
   D: 100,
   F: 102,
+  O: 111,
+  U: 117,
+  Alpha4: 52,
   I: 105,
   J: 106,
   K: 107,
@@ -80,8 +83,8 @@ describe("the steer scheme, the default", () => {
     assert.equal(mapper.input(stick(LEFT, 0, 0.79)), null);
   });
 
-  it("maps the desktop keys: W and S drive, A and D turn, Return jumps, F acts, Backspace gets off", () => {
-    assert.deepEqual(intentsAfter(steer, [key("W"), key("D"), key("Return"), key("F"), key("Backspace")]), {
+  it("maps the desktop keys: W and S drive, A and D turn, Return jumps, 4 acts, Backspace gets off", () => {
+    assert.deepEqual(intentsAfter(steer, [key("W"), key("D"), key("Return"), key("Alpha4"), key("Backspace")]), {
       moveX: 0,
       moveY: 1,
       turn: 1,
@@ -109,7 +112,7 @@ describe("the steer scheme, the default", () => {
 });
 
 describe("the other schemes", () => {
-  it("twin-stick moves on the left stick both ways and turns on the right, with W, A, S and D moving and J and L turning", () => {
+  it("twin-stick moves on the left stick both ways and turns on the right, with W, A, S and D moving and U and O turning", () => {
     const twin = CONTROL_SCHEMES["twin-stick"];
     assert.deepEqual(intentsAfter(twin, [stick(LEFT, -0.5, 0.7), stick(RIGHT, 0.9, -1)]), {
       ...NEUTRAL_INTENTS,
@@ -117,7 +120,7 @@ describe("the other schemes", () => {
       moveY: 0.7,
       turn: 0.9,
     });
-    assert.deepEqual(intentsAfter(twin, [key("A"), key("W"), key("L")]), {
+    assert.deepEqual(intentsAfter(twin, [key("A"), key("W"), key("O")]), {
       ...NEUTRAL_INTENTS,
       moveX: -1,
       moveY: 1,
@@ -176,12 +179,12 @@ describe("rebinding", () => {
   it("replaces only the bindings named and leaves the scheme it started from as it was", () => {
     const steer = CONTROL_SCHEMES.steer;
     const rebound = rebindControls(steer, {
-      keyButtons: { jump: ["J"] },
+      keyButtons: { jump: ["U"] },
       buttons: { exit: [{ button: "THUMBSTICKCLICK", hand: "LEFT" }] },
       sticks: { turn: { hand: "RIGHT", along: "x" } },
     });
     assert.equal(intentsAfter(rebound, [key("Return")]).jump, false);
-    assert.equal(intentsAfter(rebound, [key("J")]).jump, true);
+    assert.equal(intentsAfter(rebound, [key("U")]).jump, true);
     assert.equal(intentsAfter(rebound, [press("SECONDARY", LEFT)]).exit, false);
     assert.equal(intentsAfter(rebound, [press("THUMBSTICKCLICK", LEFT)]).exit, true);
     assert.deepEqual(intentsAfter(rebound, [stick(LEFT, 0.5, 0.5), stick(RIGHT, -0.5, 0)]), {
@@ -189,13 +192,13 @@ describe("rebinding", () => {
       moveY: 0.5,
       turn: -0.5,
     });
-    assert.equal(intentsAfter(rebound, [key("F")]).action, true, "a binding not named stays");
+    assert.equal(intentsAfter(rebound, [key("Alpha4")]).action, true, "a binding not named stays");
     assert.equal(intentsAfter(steer, [key("Return")]).jump, true, "the scheme rebound from keeps Return");
   });
 
   it("refuses the app's own desktop keys, naming each key, its binding and the app's use", () => {
     const onAppKeys = rebindControls(CONTROL_SCHEMES.steer, {
-      keyAxes: { moveY: { less: ["S"], more: ["I"] }, turn: { less: ["J"], more: ["L"] } },
+      keyAxes: { moveY: { less: ["S"], more: ["Y"] }, turn: { less: ["U"], more: ["O"] } },
       keyButtons: { jump: ["Space"] },
     });
     const found = [
@@ -209,12 +212,22 @@ describe("rebinding", () => {
     assert.doesNotThrow(() => createIntentMapper(CONTROL_SCHEMES.steer, NAMES, true));
   });
 
+  it("refuses F, which drops a player into free fall once they turn its shortcut on", () => {
+    const onFreeFall = rebindControls(CONTROL_SCHEMES.steer, { keyButtons: { action: ["F"] } });
+    assert.throws(
+      () => createIntentMapper(onFreeFall, NAMES, true),
+      /"F" \(bound to action\) is the app's own desktop key for free fall/,
+    );
+  });
+
   it("keeps every scheme the kit ships off the app's desktop keys", () => {
     for (const scheme of Object.values(CONTROL_SCHEMES)) {
       assert.deepEqual(appKeyBindings(scheme, true), [], "every scheme drives on W, A, S and D with the left stick blocked");
       assert.ok(appKeyBindings(scheme).every(({ appUse }) => appUse === "walk"));
     }
-    assert.ok(Object.keys(APP_DESKTOP_KEYS).every((name) => /^(?:[A-Z]|Alpha\d|LeftShift|RightShift|Space|Tab)$/.test(name)));
+    assert.ok(
+      Object.keys(APP_DESKTOP_KEYS).every((name) => /^(?:[A-Z]|Alpha\d|LeftShift|RightShift|Space|Tab|Escape|F5)$/.test(name)),
+    );
   });
 });
 
@@ -302,7 +315,7 @@ describe("watching the player's controls", () => {
     });
     assert.equal(warned.length, 1);
     assert.match(warned[0]!, /no key named "Enter"/);
-    emit("key-press", { key: KEYS.F });
+    emit("key-press", { key: KEYS.Alpha4 });
     assert.equal(seen.at(-1)?.action, true);
   });
 
