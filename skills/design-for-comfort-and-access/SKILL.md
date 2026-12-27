@@ -1,6 +1,6 @@
 ---
 name: design-for-comfort-and-access
-description: "Use when designing how a world feels and who can use it: comfort and motion sickness (players feel sick, slopes, stair layout, walls, ceilings, rides; stair colliders are in generate-geometry), accessibility (make it work for seated and one-handed players, colour-blind players, text contrast, captions and subtitles, hit targets), spawn and arrival, wayfinding from the arrival point, and safety and moderation by design. Holds the comfort settings each player chooses (snap turning, steady flashing) and the comfort pass a test run checks against."
+description: "Use when designing how a world feels and who can use it: comfort and motion sickness (players feel sick, slopes, stair layout, walls, ceilings, rides; stair colliders are in generate-geometry), controls that work in VR and on PC (what a desktop player presses instead of a gesture), accessibility (make it work for seated and one-handed players, colour-blind players, text contrast, captions and subtitles, hit targets), spawn and arrival, wayfinding from the arrival point, and safety and moderation by design. Holds the comfort settings each player chooses (snap turning, steady flashing) and the comfort pass a test run checks against."
 metadata:
   category: "world"
   sdk-checked: "4.0.50"
@@ -10,8 +10,8 @@ metadata:
 # Design for comfort and access
 
 A world is comfortable when moving through it never fights the inner ear, and open to everyone when every action works
-for a player who sits, uses one hand, sees colours differently or can't hear a cue. Most of it is decided by layout,
-before any script. Where a mechanism lives in another skill, this one links it.
+for a player at a desktop, or one who sits, uses one hand, sees colours differently or can't hear a cue. Most of it is
+decided by layout, before any script. Where a mechanism lives in another skill, this one links it.
 
 ## Comfort
 
@@ -48,19 +48,49 @@ before any script. Where a mechanism lives in another skill, this one links it.
   ([virtual environments](https://developers.meta.com/horizon/design/locomotion-virtual-environments/)). Walk it in a
   headset when the world adds a new kind.
 
+## VR first, PC too
+
+Design each action for a headset, then give it a PC way wherever one makes sense. Do both while planning, since a
+second way in is hard to add to a finished mechanic.
+
+- List what players can do in the world, each with its VR way, its PC way and its one-handed way. An empty cell is
+  either filled or named to the creator with the reason.
+- Start from what already works on both: something in the world to click or grab, or the held object's trigger. A key or
+  button of the world's own comes after that ([taken-buttons.md](../write-the-page-script/taken-buttons.md), Picking one).
+- What only a tracked hand or head can do gets another way on PC with the same result: a lever pulled by hand moves on a
+  click, a wheel turned by hand also steers from keys
+  ([make-grabbables-and-seats](../make-grabbables-and-seats/SKILL.md), Steering wheel), and a wrist menu sits in a corner
+  of the view ([write-the-page-script](../write-the-page-script/SKILL.md)).
+- The PC way serves VR players too: offered in the headset as well, a click in place of a gesture is often the seated and
+  one-handed way.
+- Hints name the control the reader has: the key on PC, the button in VR.
+- Some things are only for a headset, such as climbing by hand or a game of real swings. Keep them that way where a PC
+  version would lose the point, say so on the board beside it, and leave PC players a way past it if the world goes on
+  behind it.
+
 ## Access
+
+Follow each of these as far as the design of what is being built allows. A game about using both hands stays one. Where a
+point doesn't fit, look for an option beside the main way (an assist, a slower pace, another route) before leaving it out,
+and tell the creator who is left out and why. The flash limit in Comfort is safety, so it always holds.
 
 - Everything works seated: controls between about 0.38 and 1.22 m above the floor (the standard's forward reach,
   [ADA standards](https://www.access-board.gov/ada/)), nothing needing a crouch or a reach to the floor, and every view
   that matters checked from a seated eye height as well as standing
   ([accessibility](https://developers.meta.com/horizon/design/accessibility/)).
-- Everything works one hand at a time, either hand: no action needs both hands at once, and nothing is reachable from
-  one side only ([accessibility](https://developers.meta.com/horizon/design/accessibility/)).
+- Everything works one hand at a time, either hand: no action needs both hands or two buttons at once, and nothing is
+  reachable from one side only ([accessibility](https://developers.meta.com/horizon/design/accessibility/)).
+  A two-handed hold becomes one hand with the other optional, and holding a button down can be a press on and a press off.
 - Hit targets are generous: Meta asks for about 3 degrees of view as the least
   ([accessibility](https://developers.meta.com/horizon/design/accessibility/)), so a button read from further away grows
   with the distance ([write-the-page-script](../write-the-page-script/SKILL.md)).
 - Colour never carries meaning alone: a team, a state or a warning also has a shape, an icon, a pattern or a word, so a
   colour-blind player reads it the same ([accessibility](https://developers.meta.com/horizon/design/accessibility/)).
+  Red against green is confused most, but blue against green and yellow against red fail for some too. Pieces and teams
+  told apart by colour also differ clearly in lightness, and still carry the shape or word
+  ([use of colour](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html)). To check, turn a screenshot grey: every
+  state must still be readable. For a page, Chrome's DevTools also show each kind of colour blindness
+  ([vision deficiencies](https://developer.chrome.com/docs/devtools/rendering/apply-effects)).
 - Text keeps a contrast of 4.5:1 against what is behind it, 3:1 for large text and controls
   ([accessibility](https://developers.meta.com/horizon/design/accessibility/)); a painted sign is checked in its lit
   scene, not in the image editor.
@@ -104,15 +134,18 @@ A world can't moderate a room by itself, so it leaves players little to abuse:
 ## The comfort pass
 
 A test run ([test-in-the-app](../test-in-the-app/SKILL.md)) passes comfort and access when each of these holds in a
-headset, on a Quest 2; each failure names the spot and a fix to try:
+headset, on the weakest one the world supports; each failure names the spot and a fix to try. What the design leaves out
+on purpose passes once the creator has been told, except the flash limit:
 
 1. No stale frames in the busiest moments ([measure-performance](../measure-performance/SKILL.md)).
 2. Every flicker and strobe keeps to the flash limit in [light-a-world](../light-a-world/SKILL.md), Lights.
 3. Every ride keeps a constant speed inside a frame, and every jump fades to black with sound and tracking kept.
 4. Every path is walked: no long stairs where a ramp fits, no wall crowding a long walk, no ceiling a tall player hits.
-5. From a seat and with one hand, every interaction is reachable and works.
+5. Every interaction is reachable and works from a seat, with the left hand alone and with the right hand alone, and again
+   on PC with mouse and keyboard.
 6. Three players joining together land apart, facing the highlight, with nothing interactive at the spawn.
-7. Every text reads from the farthest spot it is used, and no meaning rests on colour or sound alone.
+7. Every text reads from the farthest spot it is used, and no meaning rests on colour or sound alone, checked
+   on grey screenshots and with the sound off.
 
 ## SDK docs
 

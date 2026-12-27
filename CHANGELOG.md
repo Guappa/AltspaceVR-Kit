@@ -17,6 +17,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- The rules every agent reads first now say to build for VR first with a PC way wherever it applies, and to support seated,
+  one-handed, colour-blind and hard-of-hearing players where the design allows. Skill `design-for-comfort-and-access` says
+  how: a plan of each action's VR, PC and one-handed way, a check for colour-blind players, and what to do when a design
+  can't fit a point. Its access points now follow the design instead of being absolute; the flash limit always holds.
 - Claude outside Claude Code (a normal chat, Cowork or a cloud session) now tells the creator, before any setup, to use
   Claude Code in the world's folder, and how to get there. Other agents skip this. It is in the steps for an agent given
   the kit's link, the skill `onboard-a-new-creator` and the README's quick start.

@@ -13,7 +13,8 @@ metadata:
 
 One build carries the scene twice, once for Android (Quest) and once for Windows, and each device downloads only its
 own part ([publishing](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/publishing.md)). Every world is built for Quest by default; a richer PC
-version is an extra the creator chooses, made from the same scene:
+version is an extra the creator chooses, made from the same scene. That is about looks: controls that work on PC are the
+default ([design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md), VR first, PC too).
 
 1. **Build and judge the Quest version first.** Every object, texture and light is set up for Quest 2, and the world
    passes its Quest budget ([measure-performance](../measure-performance/SKILL.md)) before anything is added for PC.

@@ -76,6 +76,10 @@ built yet.
 - Repeated things share one system: one prefab, one graph asset (Graph, not Embed) or script, one mesh and material,
   set per copy through variables. Ask whether every copy gets a feature asked for one. Plan by pattern; make a small fix
   directly in one step.
+- Build for VR first, and give every action a PC way wherever it applies. Where the design allows, everything also
+  works seated and with either hand alone, and nothing rests on colour or sound alone, for colour-blind and
+  hard-of-hearing players. Plan it from the start and tell the creator what the design leaves out
+  ([design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md)).
 - Show the creator every visual change as pictures. Confirm before every upload, with short plain-words patch notes.
 - Hold the headset's frame rate on every headset, Quest 2 included, with savings no player notices.
 - Built-in elements are one continuous form welded into walls and ceiling, never butted pieces or a soft edge against

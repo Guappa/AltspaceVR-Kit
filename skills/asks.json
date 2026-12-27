@@ -73,6 +73,8 @@
   "design-for-comfort-and-access": [
     { "ask": "players feel sick on the ramps" },
     { "ask": "make it work for seated and one-handed players" },
+    { "ask": "make the controls work in VR and on PC" },
+    { "ask": "colour-blind players can't tell the teams apart" },
     { "ask": "let players choose snap or smooth turning", "feature": "comfortSettings" }
   ],
   "drive-unity-with-mcp": [
