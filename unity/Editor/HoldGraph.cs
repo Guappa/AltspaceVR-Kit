@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using BS.VisualScripting;
 using Unity.VisualScripting;
 using UnityEditor;
@@ -60,26 +59,10 @@ namespace AltspaceVRKit.Holding
                 throw new ArgumentException($"{holder.name} has no child named {FillName}, so there is nothing to show the time with. Add an empty one at the end the bar grows from, with the bar's shape as its child.");
             if (fill.localScale != Vector3.one)
                 throw new ArgumentException($"{holder.name}'s {FillName} has a scale of its own, which the bar's animation would overwrite. Set it to 1, 1, 1 and size the shape under it instead.");
-            Directory.CreateDirectory(settings.folder);
-            var graphPath = $"{settings.folder}/HoldGraph.asset";
-            var asset = AssetDatabase.LoadAssetAtPath<ScriptGraphAsset>(graphPath);
-            if (asset == null)
-            {
-                asset = ScriptableObject.CreateInstance<ScriptGraphAsset>();
-                AssetDatabase.CreateAsset(asset, graphPath);
-            }
-            asset.graph = Write(settings.graphName, graphPath);
-            EditorUtility.SetDirty(asset);
-            var bar = holder.GetComponent<Animator>();
-            if (bar == null) bar = holder.AddComponent<Animator>();
+            var machine = GraphHolder.Attach($"{settings.folder}/HoldGraph.asset", path => Write(settings.graphName, path), holder);
+            var bar = GraphHolder.Need<Animator>(holder);
             bar.runtimeAnimatorController = Controller($"{settings.folder}/HoldBar.controller");
-            foreach (var existing in holder.GetComponents<ScriptMachine>())
-                if (existing.nest.macro == asset) UnityEngine.Object.DestroyImmediate(existing);
-            var machine = holder.AddComponent<ScriptMachine>();
-            machine.nest.source = GraphSource.Macro;
-            machine.nest.macro = asset;
-            var variables = holder.GetComponent<Variables>();
-            if (variables == null) variables = holder.AddComponent<Variables>();
+            var variables = GraphHolder.Need<Variables>(holder);
             variables.declarations.Set(SecondsVariable, 0f);
             variables.declarations.Set(WorkingVariable, false);
             variables.declarations.Set(AttemptVariable, 0);

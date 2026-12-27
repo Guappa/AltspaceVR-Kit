@@ -18,6 +18,20 @@
     { "ask": "a progress bar fills while a player repairs a generator" },
     { "ask": "capture a flag by standing there and holding grab" }
   ],
+  "make-parts-and-switches": [
+    { "ask": "drawers and cupboards that open with things inside" },
+    { "ask": "a lever that lowers a bridge" },
+    { "ask": "a stuck hatch that takes three pulls to open", "feature": "wireGivingWay" },
+    { "ask": "a safe that opens a while after the last try", "feature": "wireGivingWay" },
+    { "ask": "a switch that floods the whole area some seconds later", "feature": "wireDelayedSwitches" },
+    { "ask": "an alarm that ends by itself", "feature": "wireDelayedSwitches" }
+  ],
+  "make-followers": [
+    { "ask": "a pet that follows its owner", "feature": "wireFollowers" },
+    { "ask": "an enemy that chases the nearest player", "feature": "wireFollowers" },
+    { "ask": "a guide that leads players round", "feature": "wireFollowers" },
+    { "ask": "a guard who walks a patrol" }
+  ],
   "build-a-board-game": [
     { "ask": "the match's host runs a board game", "feature": "wireMatchHost" },
     { "ask": "a chess table", "feature": "wireTables" },
@@ -220,6 +234,7 @@
     { "ask": "the agent can't reach Blender" }
   ],
   "share-state-and-sessions": [
+    { "ask": "a player press the host must hear exactly once", "feature": "wireHostNotices" },
     { "ask": "players lose progress after a balance change" },
     { "ask": "the leaderboard views show different numbers" },
     { "ask": "a player press the host decides on, with the result shared", "feature": "wireHostedRecord" },

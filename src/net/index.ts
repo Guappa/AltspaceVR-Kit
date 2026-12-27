@@ -2,6 +2,7 @@ export type * from "../sdk/bs.ts";
 export * from "./alive.ts";
 export * from "./builds.ts";
 export * from "./hostedRecord.ts";
+export * from "./hostNotices.ts";
 export * from "./matchHost.ts";
 export * from "./objectHost.ts";
 export * from "./owned.ts";

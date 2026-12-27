@@ -19,10 +19,11 @@ then removes a machine. Next and Previous must restart at the current overview a
 advance to the correct remaining wiring on the next click.
 Run `GraphInspectionProbe.CheckDenseConnections` to verify every endpoint when both the control and value connection lists span pages.
 
-# Hold graph check
+# Graph checks
 
-In the same kind of disposable project, copy `HoldGraphProbe.cs` to `Assets/` and create an empty `.kit-hold-test` file at the
-project root. Run Unity with `-batchmode -nographics -projectPath <fixture> -executeMethod HoldGraphProbe.Run`, without `-quit`:
-the probe builds the hold graph, enters Play mode, plays the events the app sends and leaves with exit code zero and
-`HOLD_GRAPH_CHECK_PASSED` in the log, or one with `HOLD_GRAPH_CHECK_FAILED` and the step that failed. It checks the graph's own
-timing and bar, not a headset, the app or the page.
+One probe for each graph the kit builds that a player works: `HoldGraphProbe`, `MovingPartsProbe` and `FollowersProbe`. In
+the same kind of disposable project, copy `GraphProbe.cs` and the probes to `Assets/` and create an empty `.kit-graph-test`
+file at the project root. For each, run Unity with `-batchmode -nographics -projectPath <fixture> -executeMethod
+<probe>.Run`, without `-quit`: it builds the graph in a new scene, enters Play mode, plays the events and shared state the
+app would send, and leaves with exit code zero and `GRAPH_CHECK_PASSED` in the log, or one with `GRAPH_CHECK_FAILED` and
+the step that failed. They check a graph's own timing and movement, not a headset, the app, the page or two real players.

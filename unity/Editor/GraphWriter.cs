@@ -125,13 +125,60 @@ namespace AltspaceVRKit
             return unit.count;
         }
 
-        public ValueOutput Plus(ValueOutput value, int amount)
+        public ValueOutput Plus(ValueOutput value, object amount)
         {
             var unit = Add(new GenericSum { inputCount = 2 });
             Feed(value, unit.multiInputs[0]);
             Feed(Constant(amount), unit.multiInputs[1]);
             return unit.sum;
         }
+
+        // text joined to text, by the values or constants given
+        public ValueOutput Join(object first, object second) =>
+            Call(typeof(string), "Concat", new[] { typeof(string), typeof(string) }, null, first, second).result;
+
+        public ValueOutput Both(ValueOutput first, ValueOutput second)
+        {
+            var unit = Add(new And());
+            Feed(first, unit.a);
+            Feed(second, unit.b);
+            return unit.result;
+        }
+
+        public ValueOutput Not(ValueOutput condition)
+        {
+            var unit = Add(new Negate());
+            Feed(condition, unit.input);
+            return unit.output;
+        }
+
+        public ValueOutput IsOver(ValueOutput number, object limit)
+        {
+            var unit = Add(new Greater());
+            Feed(number, unit.a);
+            FeedOrSet(limit, unit.b);
+            return unit.comparison;
+        }
+
+        // `ifNotNull` runs only when a scene object left out by the creator is there
+        public NullCheck WhenSet(ControlOutput source, ValueOutput value)
+        {
+            var unit = Add(new NullCheck());
+            Feed(value, unit.input);
+            Flow(source, unit.enter);
+            return unit;
+        }
+
+        // numbers a run and remembers the number, so a run still waiting sees a newer one took its place
+        public SetVariable Number(ControlOutput source, string counter)
+        {
+            var next = Set(VariableKind.Object, counter, Plus(Get(VariableKind.Object, counter), 1));
+            var mine = Set(VariableKind.Flow, "mine", next.output);
+            Chain(source, new[] { next, mine });
+            return mine;
+        }
+
+        public ValueOutput IsLatest(string counter) => Same(Get(VariableKind.Object, counter), Get(VariableKind.Flow, "mine"));
 
         public AddListItem AddItem(ValueOutput list, ValueOutput item)
         {

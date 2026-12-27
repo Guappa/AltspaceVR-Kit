@@ -15,6 +15,26 @@
     "doc": "visual-scripting/triggers.md",
     "adds": "one timed hold for everything in the world, seen by everyone and carried out once by the host"
   },
+  "wireGivingWay": {
+    "app": "a graph can count clicks in space state",
+    "doc": "visual-scripting/triggers.md",
+    "adds": "everyone's tries counted once and paced by the host, the wait before it opens, who may, and shutting by itself"
+  },
+  "wireDelayedSwitches": {
+    "app": "a graph can share an on or off in space state",
+    "doc": "visual-scripting/triggers.md",
+    "adds": "a change that comes at the same moment for everyone some time after the press, can be called off, and goes back by itself"
+  },
+  "wireFollowers": {
+    "app": "a synced object moves in step, and a NavMesh finds the way",
+    "doc": "multiplayer/overview.md",
+    "adds": "a graph that finds the player or place it is sent to, orders the host gives, and one word when it gets there"
+  },
+  "wireHostNotices": {
+    "app": "a one-shot reaches everyone there, once and not surely",
+    "doc": "multiplayer/overview.md",
+    "adds": "the host answers, so a lost notice is sent again and one sent twice counts once"
+  },
   "wireHostedRecord": {
     "app": "space state holds the value and gives it to late joiners",
     "doc": "multiplayer/overview.md",

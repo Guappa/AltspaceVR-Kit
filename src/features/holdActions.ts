@@ -1,7 +1,5 @@
-import { isCount } from "../math/readers.ts";
-import { fromRoomHost } from "../net/owned.ts";
+import { wireHostNotices } from "../net/hostNotices.ts";
 import type { HostedRoom } from "../net/room.ts";
-import { wireRequests } from "../net/requests.ts";
 import { errorCode } from "../sdk/errors.ts";
 import { readTagged, senderOf } from "../sdk/oneShots.ts";
 import { watchLocalPresence } from "../sdk/presence.ts";
@@ -56,12 +54,6 @@ export interface HoldActions<Name extends string> {
   dispose(): void;
 }
 
-// a finished hold as its player's page asks for it; `run` counts up, so one sent again is never carried out twice
-interface DoneRequest<Name extends string> {
-  name: Name;
-  run: number;
-}
-
 interface Work<Name extends string> {
   name: Name;
   startedAt: number;
@@ -92,15 +84,13 @@ export function wireHoldActions<Name extends string>(
   const { actions, graph, holder } = options;
   const names = Object.keys(actions) as Name[];
   const workTag = `${options.tag}:work`;
-  const answerTag = `${options.tag}:answer`;
   const within: Name[] = [];
   const working = new Map<string, Work<Name>>();
   const finished = new Map<string, Work<Name>>();
-  const answeredRuns = new Map<string, number>();
   let offered: Name | null = null;
   let isTap = false;
   let mine: Name | null = null;
-  let lastRun = 0;
+  let toldAt = 0;
   let saidAt = 0;
   let changedAt = 0;
   let disposed = false;
@@ -114,7 +104,6 @@ export function wireHoldActions<Name extends string>(
     const uid = room.me();
     return uid !== undefined && options.offered(name, uid);
   };
-  const answeredRun = (): number => answeredRuns.get(room.me() ?? "") ?? 0;
   const workersOn = (name: Name): HoldWorker[] =>
     [...working].flatMap(([uid, work]) =>
       work.name === name ? [{ uid, progress: Math.min(1, (Date.now() - work.startedAt) / (actions[name].seconds * 1000)) }] : [],
@@ -145,7 +134,7 @@ export function wireHoldActions<Name extends string>(
 
   // the zone entered last wins, so one press never fills two holds
   const offer = (): void => {
-    const isAwaiting = lastRun > answeredRun() && Date.now() - lastRun < ANSWER_MS;
+    const isAwaiting = notices.isWaiting() && Date.now() - toldAt < ANSWER_MS;
     const next = isAwaiting ? null : ([...within].reverse().find(isOffered) ?? null);
     if (next === offered) return;
     offered = next;
@@ -154,34 +143,23 @@ export function wireHoldActions<Name extends string>(
   };
 
   const readName = (value: unknown): Name | null => (names.includes(value as Name) ? (value as Name) : null);
-  const requests = wireRequests<DoneRequest<Name>>(scene, room, {
-    tag: `${options.tag}:done`,
-    read: ({ name: named, run }) => {
-      const name = readName(named);
-      return name === null || !isCount(run) ? null : { name, run };
-    },
-    answered: ({ run }) => answeredRun() >= run,
-  });
   const heldFor = (uid: string, name: Name): number => {
     const now = Date.now();
     const [active, past] = [working.get(uid), finished.get(uid)];
     if (active?.name === name) return now - active.startedAt;
     return past?.name === name && now - past.heardAt < REMEMBERED_MS ? past.heardAt - past.startedAt : 0;
   };
-  const answer = (uid: string, run: number): void => {
-    answeredRuns.set(uid, run);
-    void scene
-      .OneShot({ tag: answerTag, uid, run })
-      .catch((error: unknown) => console.warn(TEXT.holdActions.workUnheard(errorCode(error))));
-  };
-  requests.serve(({ name, run }, by) => {
-    const isAgain = (answeredRuns.get(by) ?? 0) >= run;
-    if (!isAgain) {
+  const notices = wireHostNotices<{ name: Name }>(scene, room, {
+    tag: `${options.tag}:done`,
+    read: ({ name: named }) => {
+      const name = readName(named);
+      return name === null ? null : { name };
+    },
+    heard({ name }, by) {
       const isLongEnough = heldFor(by, name) >= actions[name].seconds * 1000 - HOST_LEEWAY_MS;
       if (isLongEnough && options.offered(name, by)) options.onDone(name, by);
       else console.log(TEXT.holdActions.turnedDown(name, room.nameOf(by)));
-    }
-    answer(by, run);
+    },
   });
 
   const hearGraph = ({ detail }: CustomEvent<string>): void => {
@@ -190,8 +168,8 @@ export function wireHoldActions<Name extends string>(
     if (detail === HOLD_MESSAGES.begun && offered !== null) sayWork(offered);
     else if (detail === HOLD_MESSAGES.ended && mine !== null) sayWork(null);
     else if (detail === HOLD_MESSAGES.held && mine !== null) {
-      lastRun = Math.max(lastRun + 1, Date.now());
-      requests.send({ name: mine, run: lastRun });
+      toldAt = Date.now();
+      notices.tell({ name: mine });
       sayWork(null);
       // the graph has spent this offer, so the next one goes out afresh
       offered = null;
@@ -203,8 +181,6 @@ export function wireHoldActions<Name extends string>(
     const message = readTagged(detail.data, workTag);
     const sender = message && senderOf(scene, detail.fromId);
     if (sender) noteWork(sender.uid, readName(message.name));
-    const answered = fromRoomHost(scene, room, detail, answerTag)?.message;
-    if (answered && typeof answered.uid === "string" && isCount(answered.run)) answeredRuns.set(answered.uid, answered.run);
   };
   scene.On("one-shot", hearWork);
 
@@ -253,7 +229,7 @@ export function wireHoldActions<Name extends string>(
       scene.Off("one-shot", hearWork);
       scene.Off("key-press", pressKey);
       scene.Off("key-release", releaseKey);
-      requests.dispose();
+      notices.dispose();
       send(HOLD_MESSAGES.offer, 0);
     },
   };

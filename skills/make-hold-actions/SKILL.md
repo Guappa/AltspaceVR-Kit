@@ -36,8 +36,7 @@ does the deed once for everyone. Reviving, repairing, capturing, opening and dis
   colour never says it alone.
 - Lengths of 2 to 6 seconds read as work without boring anyone; we recommend trying the shortest that still leaves
   others time to react.
-- *Needs an app test:* the graph, the bar and the keys have not run in the app or in Unity's Play mode; the page's half
-  has run in the kit's own tests.
+- *Needs an app test:* the graph and its bar passed in Play mode, the page passed the kit's tests; nobody has held one yet.
 
 ## SDK docs
 

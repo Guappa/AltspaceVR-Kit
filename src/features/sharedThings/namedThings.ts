@@ -31,7 +31,7 @@ export interface NamedThingsOptions<Name extends string, State extends Turned, W
   pass(name: Name, state: State, now: number): State;
 }
 
-export type ThingListener<Name extends string, State> = (name: Name, state: State, live: boolean) => void;
+type ThingListener<Name extends string, State> = (name: Name, state: State, live: boolean) => void;
 
 export interface NamedThings<Name extends string, State extends Turned, Want extends string> {
   state(name: Name): State;

@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using BS.VisualScripting;
 using Unity.VisualScripting;
 using UnityEditor;
@@ -54,21 +53,8 @@ namespace AltspaceVRKit.Environments
         {
             if (string.IsNullOrEmpty(settings.graphName) || settings.graphName.Contains(":"))
                 throw new ArgumentException($"Graph name \"{settings.graphName}\" can't start a Return ID. Give a plain name without a colon, the same as the page's graph option.");
-            var asset = AssetDatabase.LoadAssetAtPath<ScriptGraphAsset>(settings.graphPath);
-            if (asset == null)
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(settings.graphPath));
-                asset = ScriptableObject.CreateInstance<ScriptGraphAsset>();
-                AssetDatabase.CreateAsset(asset, settings.graphPath);
-            }
-            asset.graph = Write(settings.graphName, settings.graphPath);
-            EditorUtility.SetDirty(asset);
-            foreach (var existing in holder.GetComponents<ScriptMachine>())
-                if (existing.nest.macro == asset) UnityEngine.Object.DestroyImmediate(existing);
-            var machine = holder.AddComponent<ScriptMachine>();
-            machine.nest.source = GraphSource.Macro;
-            machine.nest.macro = asset;
-            var variables = holder.GetComponent<Variables>() ?? holder.AddComponent<Variables>();
+            var machine = GraphHolder.Attach(settings.graphPath, path => Write(settings.graphName, path), holder);
+            var variables = GraphHolder.Need<Variables>(holder);
             Fill(variables, SkiesVariable, settings.skies);
             Fill(variables, ParticlesVariable, settings.particles);
             Fill(variables, EffectsVariable, settings.effects);

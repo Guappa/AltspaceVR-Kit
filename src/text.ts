@@ -594,6 +594,16 @@ export const TEXT = {
     tooFew: (ready: number, needed: number): string =>
       `${ready} ready, and the round needs ${needed}. Ask more players to join; a party counts as one.`,
   },
+  hostNotices: {
+    answerUnheard: (reason: string): string =>
+      `Notices to the host: a player's page missed the word that theirs arrived (${reason}). It sends the same one again, which counts once.`,
+  },
+  followers: {
+    notHost: (name: string): string =>
+      `Followers: "${name}" got an order from a page that doesn't run the room, so it wasn't sent. Give orders only where room.isHost() is true.`,
+    badPlace: (name: string): string =>
+      `Followers: "${name}" was sent to a place that isn't a whole number from 0, so it wasn't sent. Places are counted in the order of its Places variable in the scene.`,
+  },
   holdActions: {
     graphUnreached: (graph: string, reason: string): string =>
       `Hold actions: a message to the "${graph}" graph didn't go out (${reason}), so the bar may not follow. Check that the scene has the hold graph under that name, then rejoin.`,

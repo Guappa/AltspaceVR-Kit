@@ -15,6 +15,9 @@ Doors open for everyone through shared state and start closed. A sliding door mo
 hinged one turns about its local y (`swing`). A door that blocks a walkway when hinged slides along the wall instead. A door's
 spill light is in [light-a-world](../light-a-world/SKILL.md). Whether a door stands open also feeds the room views that decide
 what draws (see [cull-what-cannot-be-seen](../cull-what-cannot-be-seen/SKILL.md)).
+- For a door, drawer, lid or hatch that moves between set positions, the kit's editor menu saves the positions and adds
+  that graph ([make-parts-and-switches](../make-parts-and-switches/SKILL.md)), which also covers a door that takes several
+  tries. What follows is the same by hand.
 - A door anyone may open needs no page: a graph's On Click sets a space state value, and On Space State Value Changed
   plays the door's Animator (the SDK's Networking samples in the
   [multiplayer overview](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md)). On arrival,

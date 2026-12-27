@@ -9,6 +9,8 @@ metadata:
 
 # Build characters
 
+How one finds its way to a player or a place is [make-followers](../make-followers/SKILL.md).
+
 ## Characters
 
 - A character's life goes in layers of one controller: the body's states on the base layer, and anything that should

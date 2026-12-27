@@ -14,7 +14,8 @@ environment graph fades between them. The page decides when, the graph carries t
 once a fade ends. Lighting the world itself (bakes, probes, the lights a look adjusts) is
 [light-a-world](../light-a-world/SKILL.md); the sky, fog and far scenery a look starts from are
 [build-a-landscape](../build-a-landscape/SKILL.md) and
-[show-the-outdoors-through-windows](../show-the-outdoors-through-windows/SKILL.md).
+[show-the-outdoors-through-windows](../show-the-outdoors-through-windows/SKILL.md). A switch players press that changes one
+area a while later is in [make-parts-and-switches](../make-parts-and-switches/SKILL.md).
 
 ## Presets as data
 

@@ -18,6 +18,7 @@ export * from "./dropAndMerge/screen.ts";
 export * from "./rounds/rounds.ts";
 export * from "./playerGroups.ts";
 export * from "./holdActions.ts";
+export * from "./followers.ts";
 export * from "./sharedThings/givingWay.ts";
 export * from "./sharedThings/delayedSwitches.ts";
 export * from "./tables/record.ts";

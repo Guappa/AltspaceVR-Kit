@@ -2,74 +2,34 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
-using System.IO;
-using System.Linq;
-using System.Reflection;
-using BS;
 using BS.VisualScripting;
 using Unity.VisualScripting;
-using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 
-public sealed class HoldGraphProbe : MonoBehaviour
+public sealed class HoldGraphProbe : GraphProbe
 {
-    const string ScenePath = "Assets/HoldProbe.unity";
     const float Seconds = 1f;
     const int Grab = 5, Left = 0, Right = 1;
 
-    public static void Run()
-    {
-        try
-        {
-            Prepare();
-            EditorApplication.EnterPlaymode();
-        }
-        catch (Exception error)
-        {
-            Leave(error.ToString());
-        }
-    }
+    public static void Run() => Enter<HoldGraphProbe>(Prepare);
 
     static void Prepare()
     {
-        Require(Application.isBatchMode && File.Exists(Path.Combine(Application.dataPath, "../.kit-hold-test")),
-            "run in an explicitly marked disposable batch project only");
-        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         var bar = new GameObject("Bar");
         var fill = new GameObject("Fill");
         fill.transform.SetParent(bar.transform, false);
-        // an editor-only assembly, which a scene script can't name
-        var builder = AppDomain.CurrentDomain.GetAssemblies().Select(one => one.GetType("AltspaceVRKit.Holding.HoldGraph")).First(type => type != null);
+        var builder = Kit("Holding.HoldGraph");
         var settings = Activator.CreateInstance(builder.GetNestedType("Settings"));
-        var build = builder.GetMethod("Build", BindingFlags.Public | BindingFlags.Static);
-        build.Invoke(null, new[] { settings, bar });
-        var machine = (ScriptMachine)build.Invoke(null, new[] { settings, bar });
+        Call(builder, "Build", settings, bar);
+        var machine = (ScriptMachine)Call(builder, "Build", settings, bar);
         Require(bar.GetComponents<ScriptMachine>().Length == 1, "building twice leaves one machine");
         var second = new GameObject("Second bar");
         new GameObject("Fill").transform.SetParent(second.transform, false);
         var controller = bar.GetComponent<Animator>().runtimeAnimatorController;
-        build.Invoke(null, new[] { settings, second });
+        Call(builder, "Build", settings, second);
         Require(controller != null && second.GetComponent<Animator>().runtimeAnimatorController == controller, "a second bar shares the first one's Animator Controller");
         DestroyImmediate(second);
-        var graph = machine.nest.macro.graph;
-        Require(graph.invalidConnections.Count == 0, "no connection is invalid");
-        foreach (var unit in graph.units.OfType<Unit>())
-            foreach (var input in unit.valueInputs)
-                Require(input.hasValidConnection || input.hasDefaultValue || input.nullMeansSelf, $"{unit} has something in {input.key}");
-        new GameObject("Probe").AddComponent<HoldGraphProbe>();
-        Require(EditorSceneManager.SaveScene(scene, ScenePath), "the fixture scene saves");
-    }
-
-    static void Require(bool ok, string step)
-    {
-        if (!ok) throw new InvalidOperationException(step);
-    }
-
-    static void Leave(string failure)
-    {
-        Debug.Log(failure == null ? "HOLD_GRAPH_CHECK_PASSED" : $"HOLD_GRAPH_CHECK_FAILED {failure}");
-        EditorApplication.Exit(failure == null ? 0 : 1);
+        RequireWhole(machine.nest.macro.graph);
     }
 
     static void Hear(string message, string data) =>
@@ -79,28 +39,7 @@ public sealed class HoldGraphProbe : MonoBehaviour
     static void Release(int hand) =>
         EventBus.Trigger("OnControllerButtonReleased", new CustomEventArgs("", Grab, hand));
 
-    IEnumerator Start()
-    {
-        var steps = Steps();
-        while (true)
-        {
-            object wait;
-            try
-            {
-                if (!steps.MoveNext()) break;
-                wait = steps.Current;
-            }
-            catch (Exception error)
-            {
-                Leave(error.ToString());
-                yield break;
-            }
-            yield return wait;
-        }
-        Leave(null);
-    }
-
-    IEnumerator Steps()
+    protected override IEnumerator Steps()
     {
         var bar = GameObject.Find("Bar");
         var fill = bar.transform.Find("Fill");

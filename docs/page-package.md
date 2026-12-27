@@ -1117,6 +1117,57 @@ them together. The page says who works on what under `${tag}:work` once a second
 answers. The host allows 1.5 s for the way over, checks `offered` again and calls `onDone` once for each hold. Between a
 finished hold and the host's answer nothing is offered.
 
+## Things that give way and delayed switches
+
+As `skills/make-parts-and-switches` lays out, both on one record of named things.
+
+```ts
+import { wireDelayedSwitches, wireGivingWay } from "altspacevr-kit/features";
+
+const hatches = await wireGivingWay(scene, store, game, {
+  path: "yard.hatches", tag: "yard-hatches",
+  things: { cellar: { tries: 3, pauseSeconds: 1.5, forgetSeconds: 10 }, safe: { tries: 1, waitSeconds: 8 } },
+  allowed: (name, want, uid) => want !== "open" || hasKey(uid, name),
+});
+hatches.subscribe((name, { standing }) => {
+  if (game.isHost()) void store.write(`parts.${name}`, standing === "open" ? "1" : "0", "Hatches");
+});
+const areas = await wireDelayedSwitches(scene, store, game, {
+  path: "yard.areas", tag: "yard-areas",
+  switches: { lamps: { startsOn: true, offDelaySeconds: 15 }, sprinkler: { returns: { to: "off", afterSeconds: 60 } } },
+});
+areas.subscribe((name, { isOn }) => void areaRoots[name].SetActive(isOn));
+```
+
+Times are the room's (`net/hostedRecord.ts`), so a change under way survives the host leaving. A press names the turn of the
+state its player saw: two at once count once. `subscribe` hands over how things stand first, with `live` false. A state the
+page can't read counts as the start.
+
+`unity/Editor/MovingParts.cs` moves the parts: under a part's `Key`, space state holds the number of its position as text,
+0 for the first. A missing, deleted or too large number is the first or the last. In the first 5 s after a part appears it
+shows at its place without moving there.
+
+## Followers
+
+Characters that find their way, as `skills/make-followers` lays out.
+
+```ts
+import { wireFollowers } from "altspacevr-kit/features";
+
+const followers = wireFollowers(scene, store, game, {
+  tag: "park-reached", followers: { dog, guide },
+  onReached: (name, reached) => {
+    if (name === "guide" && "place" in reached) followers.order("guide", { place: (reached.place + 1) % stops });
+  },
+});
+followers.order("dog", { only: [ownerUid] });
+```
+
+`order` works on the host and returns false elsewhere. It is text in space state under `followers.<name>`, which
+`unity/Editor/Followers.cs`'s graph reads by itself; `FOLLOWER_WORDS` holds the words the two share, and a test holds them
+together. The page of the player whose copy walks it tells the host through `wireHostNotices` (`altspacevr-kit/net`), which
+sends again until the host answers and counts each notice once. One reached under an order that has changed since is dropped.
+
 ## Mounts and controls
 
 A mount (a horse, a cart, a boat) is scene-built: a synced physics body with an SDK seat on it and a drive graph that

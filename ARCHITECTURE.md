@@ -163,6 +163,11 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   and what each player may see. `playerGroups.ts` moves the page's player to their group's place with its respawn point
   and settings. `holdActions.ts` is the page's half of a timed hold: which action is within reach, who works on it and
   the host's check; `unity/Editor/HoldGraph.cs` builds the graph that times it and fills the bar.
+  `sharedThings/` keeps a small state for each of a world's named things in one record: `namedThings.ts` what they share
+  (a turn count, so a press is served once against the state its player saw), `givingWay.ts` tries, waits and closing
+  again, `delayedSwitches.ts` a change some time after the press. `followers.ts` gives orders to the characters
+  `unity/Editor/Followers.cs`'s graph walks and hears on the host what they reached, through `net/hostNotices.ts`, which
+  gets one page's notice to the host exactly once; hold actions use it too. `unity/Editor/MovingParts.cs` needs no page.
 - `src/text.ts` holds every sentence the kit writes, to a player or the console, but the maths', which
   `src/math/messages.ts` holds so math imports nothing outside math. Words a player reads that belong to a world come
   in as parameters.

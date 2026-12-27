@@ -105,12 +105,20 @@
       "description": "Use when adding doors players open, lifts and elevators that carry them between floors, moving platforms they stand on (a deck, a moving floor, a turntable), or rides and shows everyone sees at the same moment (a tour past scenery, a sky show), including a ride that stays comfortable (constant speed, a cage, a fade for long drops, the world moving past a rider who stands still). Also when other riders lag behind on a moving platform, or trail it on other players' screens."
     },
     {
+      "name": "make-followers",
+      "description": "Use when something finds its own way to a target and follows it: a pet that keeps by its owner, an enemy that chases the nearest player, a guide that leads players round, a guard on patrol, a delivery robot. Covers walking on a NavMesh in step for everyone, choosing the target, what reaching it means, and doors and obstacles in its way."
+    },
+    {
       "name": "make-grabbables-and-seats",
       "description": "Use when adding objects players pick up and throw, a wall that stops thrown objects but not avatars, grabbables locked or assigned to one player with grab, release and respawn, seats they sit in (a seat pose forced on everyone over the player's own sitting pose), or mounts and vehicles one player rides and drives (a horse, a cart, a boat): the prefab, its drive graph, a steering wheel the rider grabs and turns, and the page rider lock and controls. Also a mount that rises every step, hidden Animators spamming warnings, and vehicles sliding on low-grip surfaces. Asked as: a horse to ride, custom buttons to steer a cart, steer with a wheel."
     },
     {
       "name": "make-hold-actions",
       "description": "Use when players hold a button near a thing for a few seconds to complete an action while a progress bar fills: revive a teammate, repair a generator, capture a flag, open a crate, disarm or plant a device, charge something up. Also when a hold must stop as the player walks away or is hit, or a player can't keep a button held."
+    },
+    {
+      "name": "make-parts-and-switches",
+      "description": "Use when players open, pull, turn or switch things: parts that move between set positions (a drawer, lid, cupboard, hatch, lever, valve or bridge) with things inside that show once they open; a thing that takes several tries or a wait before it opens (a stuck hatch, a lock, a safe, a machine that warms up) and shuts again by itself; and a switch that changes a whole area some seconds later and can be changed back (lights, water, power, an alarm)."
     },
     {
       "name": "make-scene-transitions",
@@ -245,6 +253,60 @@
     {
       "ask": "capture a flag by standing there and holding grab",
       "skill": "make-hold-actions"
+    },
+    {
+      "ask": "drawers and cupboards that open with things inside",
+      "skill": "make-parts-and-switches"
+    },
+    {
+      "ask": "a lever that lowers a bridge",
+      "skill": "make-parts-and-switches"
+    },
+    {
+      "ask": "a stuck hatch that takes three pulls to open",
+      "skill": "make-parts-and-switches",
+      "feature": "wireGivingWay",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "a safe that opens a while after the last try",
+      "skill": "make-parts-and-switches",
+      "feature": "wireGivingWay",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "a switch that floods the whole area some seconds later",
+      "skill": "make-parts-and-switches",
+      "feature": "wireDelayedSwitches",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "an alarm that ends by itself",
+      "skill": "make-parts-and-switches",
+      "feature": "wireDelayedSwitches",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "a pet that follows its owner",
+      "skill": "make-followers",
+      "feature": "wireFollowers",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "an enemy that chases the nearest player",
+      "skill": "make-followers",
+      "feature": "wireFollowers",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "a guide that leads players round",
+      "skill": "make-followers",
+      "feature": "wireFollowers",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "a guard who walks a patrol",
+      "skill": "make-followers"
     },
     {
       "ask": "the match's host runs a board game",
@@ -843,6 +905,12 @@
       "skill": "set-up-creation-services"
     },
     {
+      "ask": "a player press the host must hear exactly once",
+      "skill": "share-state-and-sessions",
+      "feature": "wireHostNotices",
+      "entry": "altspacevr-kit/net"
+    },
+    {
       "ask": "players lose progress after a balance change",
       "skill": "share-state-and-sessions"
     },
@@ -1264,6 +1332,22 @@
     "wireHoldActions": {
       "app": "graphs hear the hand's grab and release, and a trigger zone who stands in it",
       "adds": "one timed hold for everything in the world, seen by everyone and carried out once by the host"
+    },
+    "wireGivingWay": {
+      "app": "a graph can count clicks in space state",
+      "adds": "everyone's tries counted once and paced by the host, the wait before it opens, who may, and shutting by itself"
+    },
+    "wireDelayedSwitches": {
+      "app": "a graph can share an on or off in space state",
+      "adds": "a change that comes at the same moment for everyone some time after the press, can be called off, and goes back by itself"
+    },
+    "wireFollowers": {
+      "app": "a synced object moves in step, and a NavMesh finds the way",
+      "adds": "a graph that finds the player or place it is sent to, orders the host gives, and one word when it gets there"
+    },
+    "wireHostNotices": {
+      "app": "a one-shot reaches everyone there, once and not surely",
+      "adds": "the host answers, so a lost notice is sent again and one sent twice counts once"
     },
     "wireHostedRecord": {
       "app": "space state holds the value and gives it to late joiners",
