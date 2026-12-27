@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { type RoleBook, type RoundOptions, type Rounds, wireRounds } from "../src/features/index.ts";
+import { PRESS_KEPT_MS } from "../src/net/index.ts";
 import { arcadeRoom, playerOf } from "./support/arcadeRoom.ts";
 import { advance, asScene, closeRooms, crash, type FakePage, join, type Network, runAs } from "./support/fakeRoom.ts";
 import { BUILD } from "./support/arcadeRoom.ts";
@@ -233,6 +234,18 @@ describe("who is in a round", () => {
     await advance(1000);
     assert.equal(rounds.view().phase, "playing");
     assert.equal(rounds.view().me!.role, "crew");
+  });
+
+  it("tells a player who tries to start short before the app says who owns the world", async () => {
+    const network = await arcadeRoom(1);
+    const page = network.page(playerOf(0).uid);
+    Object.assign(page.scene, { GetRoomInfo: () => new Promise(() => undefined) });
+    const rounds = await wire(page, { minPlayers: 4, ownerMinPlayers: 1 });
+    await advance(1000);
+    await runAs(page, () => rounds.join());
+    await advance(PRESS_KEPT_MS);
+    const answer = await runAs(page, () => rounds.start());
+    assert.equal(!answer.sent && answer.refusal, "ownerUnknown");
   });
 
   it("survives its players dropping out for a moment under a host who only watches", async () => {

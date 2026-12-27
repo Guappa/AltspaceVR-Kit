@@ -51,7 +51,7 @@ export interface RoundView {
   winner: string | null;
 }
 
-export type RoundRefusal = "underWay" | "tooFew";
+export type RoundRefusal = "underWay" | "tooFew" | "ownerUnknown";
 export type RoundAnswer = { sent: true } | { sent: false; refusal: RoundRefusal; explanation: string };
 export type RoundListener = (view: RoundView, previous: RoundView | null, live: boolean) => void;
 
@@ -204,9 +204,15 @@ export async function wireRounds(scene: BS.Scene, store: Store, room: HostedRoom
       const round = record.value();
       const { id, phase } = round;
       if (phase === "playing" || phase === "result") return refuse("underWay", TEXT.rounds.underWay);
-      const needed = leastFor(record.ownsHere());
-      const ready = rule.unitsIn(rule.seated(round, rules, room.room(), needed)).length;
-      if (ready < needed) return refuse("tooFew", TEXT.rounds.tooFew(ready, needed));
+      const owns = record.ownsHere();
+      const needed = leastFor(owns === true);
+      const readyFor = (least: number): number => rule.unitsIn(rule.seated(round, rules, room.room(), least)).length;
+      const ready = readyFor(needed);
+      if (ready < needed) {
+        const isEnoughForOwner = readyFor(rules.ownerMinPlayers) >= rules.ownerMinPlayers;
+        if (owns === null && isEnoughForOwner) return refuse("ownerUnknown", TEXT.rounds.ownerUnknown(needed));
+        return refuse("tooFew", TEXT.rounds.tooFew(ready, needed));
+      }
       record.ask({ want: "start", round: id });
       return { sent: true };
     },

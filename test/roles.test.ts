@@ -69,3 +69,15 @@ it("waits for the room to be joined before it takes the room's answer, though th
     assert.equal(waited, 3);
   }
 });
+
+it("takes the world owner picked for local multiplayer in SDK Play mode, and nowhere else", async () => {
+  const inPlayMode = new Error("role tokens are not available in this build");
+  for (const [refusal, owns] of [
+    [inPlayMode, true],
+    [loading, false],
+  ] as const) {
+    const { scene } = sceneAnswering([refusal]);
+    const marked = Object.assign(Object.create(scene), { localUser: { isSpaceAdmin: true } });
+    assert.equal(await ownsWorld(marked, noWait), owns);
+  }
+});

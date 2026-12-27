@@ -171,7 +171,7 @@ channel whose handler decides by `fromAdmin` sets `needsAdmin: true`: the host's
 the host as for anyone. A channel passing `ownership` gets that promise's answer instead, `false` until it resolves. Any
 other channel serves the host's own press at once with `fromAdmin` null, for its handler to judge the host itself. `isSpaceAdmin` comes from each player's own app, so it decides only what a page
 shows. A space still loading names no room and refuses the role token, so `ownsWorld` asks again for up to a minute
-before it answers no.
+before it answers no. SDK Play mode never gives a token; there the world owner picked in the local multiplayer window counts.
 
 Lookups hand every caller the same object for a name, and the SDK keeps one transform watch per object, so a page watches
 through `watchTransform(object, properties, handler)`, which shares it and returns a stop for that handler alone; the
@@ -1080,7 +1080,8 @@ joinButton.onPress(() => rounds.join());
 ```
 
 The host keeps one record at `path` through `wireHostedRecord`. `start()` answers at once with a refusal and its
-explanation when the round is under way or too few have joined; the owner may start with `ownerMinPlayers`. `gatherSeconds`
+explanation when the round is under way or too few have joined; the owner may start with `ownerMinPlayers`, and
+hears `ownerUnknown` when they try before the app has said who they are. `gatherSeconds`
 null waits for a press. `putOut` and `finish` work on the host only and return false elsewhere. A player gone from the room
 for `absentSeconds` is out; a round none of its players are present for is dropped. After `resultSeconds` the next round opens with an
 empty list of players, and those who joined meanwhile are in its queue. `view()` hides the roles this page's player isn't to
@@ -1166,7 +1167,8 @@ followers.order("dog", { only: [ownerUid] });
 `order` works on the host and returns false elsewhere. It is text in space state under `followers.<name>`, which
 `unity/Editor/Followers.cs`'s graph reads by itself; `FOLLOWER_WORDS` holds the words the two share, and a test holds them
 together. The page of the player whose copy walks it tells the host through `wireHostNotices` (`altspacevr-kit/net`), which
-sends again until the host answers and counts each notice once. One reached under an order that has changed since is dropped.
+sends again until the host answers and counts each notice once. One reached under an order that has changed since is dropped,
+and so is the same arrival told again by a player who takes over walking it. The host puts back an order anyone else writes.
 
 ## Mounts and controls
 

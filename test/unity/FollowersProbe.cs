@@ -82,6 +82,9 @@ public sealed class FollowersProbe : GraphProbe
         Share(Key, "place 0");
         yield return new WaitForSeconds(6f);
         Require(Apart(dog, bench) < 1.3f && Reached() == "place 0", "it goes to a place");
+        Share(Key, "place 0");
+        yield return null;
+        Require(Reached() == "place 0", "the same order again isn't a new one");
         isMine = false;
         yield return new WaitForSeconds(1f);
         Require(!agent.enabled, "a copy that isn't this player's doesn't walk");

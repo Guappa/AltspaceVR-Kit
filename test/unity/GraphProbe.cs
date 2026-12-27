@@ -90,9 +90,20 @@ public abstract class GraphProbe : MonoBehaviour
 
     protected void Share(string path, string value)
     {
+        // a write over a value reaches a graph as a delete, then the new value
+        if (state.ContainsKey(path)) Remove(path);
         state[path] = value;
-        EventBus.Trigger("OnSpaceStateValueChanged", new CustomEventArgs(path, new object[] { value, $"\"{value}\"", true, false }));
+        Tell(path, value, false);
     }
+
+    protected void Remove(string path)
+    {
+        state.Remove(path);
+        Tell(path, "", true);
+    }
+
+    static void Tell(string path, string value, bool deleted) =>
+        EventBus.Trigger("OnSpaceStateValueChanged", new CustomEventArgs(path, new object[] { value, $"\"{value}\"", true, deleted }));
 
     IEnumerator Start()
     {

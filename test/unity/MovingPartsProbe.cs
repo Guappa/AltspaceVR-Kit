@@ -92,6 +92,9 @@ public sealed class MovingPartsProbe : GraphProbe
         Share(Variables.Object(lever).Get<string>("Key"), "2");
         yield return new WaitForSeconds(1.2f);
         Require(Mathf.Abs(Turn(lever) - 120f) < 1f, "a written state sends it anywhere");
+        Share(Variables.Object(lever).Get<string>("Key"), "2");
+        yield return new WaitForSeconds(0.1f);
+        Require(Mathf.Abs(Turn(lever) - 120f) < 0.1f, "the same state written again moves nothing");
         Share(Variables.Object(lever).Get<string>("Key"), "9");
         yield return new WaitForSeconds(0.3f);
         Require(Mathf.Abs(Turn(lever) - 120f) < 1f, "a number past the last position is the last");
@@ -105,7 +108,7 @@ public sealed class MovingPartsProbe : GraphProbe
         Require(Mathf.Abs(Turn(lever)) < 1f, "a click does nothing where the page decides");
 
         left.SetActive(false);
-        Share(Shared, "");
+        Remove(Shared);
         yield return new WaitForSeconds(1.2f);
         left.SetActive(true);
         yield return null;

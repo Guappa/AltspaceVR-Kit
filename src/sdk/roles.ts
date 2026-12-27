@@ -3,6 +3,8 @@ import { errorCode } from "./errors.ts";
 
 const ASK_AGAIN_MS = 2_000;
 const ASKS = 30;
+// SDK Play mode never gives a token, and local multiplayer takes a moment to say who its owner is
+const PLAY_MODE_ASKS = 3;
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -15,7 +17,10 @@ export async function ownsWorld(scene: BS.Scene, wait: (ms: number) => Promise<v
     try {
       return (await scene.GetRoleToken()).role === "owner";
     } catch (error) {
-      if (ask >= ASKS) {
+      const isPlayMode = errorCode(error).includes(TEXT.roles.appPlayModeWords);
+      // in the app this mark covers staff too and can be faked, so it counts only in Play mode
+      if (isPlayMode && scene.localUser?.isSpaceAdmin === true) return true;
+      if (ask >= (isPlayMode ? PLAY_MODE_ASKS : ASKS)) {
         console.log(TEXT.roles.noToken(errorCode(error)));
         return false;
       }

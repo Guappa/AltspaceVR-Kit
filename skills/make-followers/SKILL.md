@@ -22,7 +22,7 @@ what happens when it gets there.
 3. Set the object variables: `Sight`, how far it notices players; `Reach`, how close counts as reached; and `Places`, the
    scene objects it can be sent to, counted from 0.
 4. On the page, `wireFollowers(scene, store, room, { tag, followers, onReached })` (`altspacevr-kit/features`), with
-   `followers` naming each object by what follows `followers.` in its `Key`.
+   `followers` naming each object by its name in the scene (`{ Dog: dogObject }`).
 
 The host gives the orders with `order(name, …)`, and `onReached(name, reached)` runs there once each time it arrives:
 
@@ -34,6 +34,10 @@ The host gives the orders with `order(name, …)`, and `onReached(name, reached)
 | A guard | `{ place: n }`, and `{ only: [intruder] }` once an alarm goes | Raise it, then back to the patrol |
 | At rest | `null` | |
 
+- `onReached` runs once for each arrival, also when another player takes over the walking. Only when the host leaves as it
+  arrives can the next host hear it twice, so check that what it does still applies.
+- A copy takes orders of its own under its new name: `followers.` and the object's name, unless you fill in `Key`. Give
+  each its own name.
 - It picks the nearest allowed player within `Sight`, also through a wall, as it only measures distance; it then walks round
   by the NavMesh. With nobody in sight it ends where it last saw them. Set `Sight` below a storey's height to keep it to
   one floor.

@@ -157,17 +157,23 @@ namespace AltspaceVRKit.Moving
             var state = writer.Add(new GetSpaceStateValue());
             writer.Feed(key, state.path);
             var stands = Goal(writer, state.value);
-            GraphKey.Settle(writer, began.assigned, KeyVariable, KeyStart, stands.assign);
+            GraphKey.Settle(writer, began.assigned, KeyVariable, writer.Join(KeyStart, writer.Member(typeof(BSObjectId), "Id")), stands.assign);
             Stand(writer, stands.assigned);
 
-            var changed = writer.Add(new OnSpaceStateValueChanged { coroutine = true });
-            writer.Feed(key, changed.path);
-            var goal = Goal(writer, changed.value);
-            writer.Flow(changed.trigger, goal.assign);
+            var before = writer.Set(VariableKind.Flow, "before", writer.Get(VariableKind.Object, GoalVariable));
+            var isKnown = writer.Add(new If());
+            writer.Feed(writer.Same(writer.Get(VariableKind.Object, GoalVariable), writer.Get(VariableKind.Flow, "before")), isKnown.condition);
+            GraphKey.Hear(writer, key, heard =>
+            {
+                var goal = Goal(writer, heard);
+                writer.Flow(before.assigned, goal.assign);
+                writer.Flow(goal.assigned, isKnown.enter);
+                return before.assign;
+            });
             var since = writer.Add(new ScalarSubtract());
             writer.Feed(writer.Member(typeof(Time), "time"), since.minuend);
             writer.Feed(writer.Get(VariableKind.Object, BeganVariable), since.subtrahend);
-            var isSettled = writer.When(goal.assigned, writer.IsOver(since.difference, ArrivalSeconds));
+            var isSettled = writer.When(isKnown.ifFalse, writer.IsOver(since.difference, ArrivalSeconds));
             Stand(writer, isSettled.ifFalse);
             WriteMove(writer, isSettled.ifTrue);
             return writer.graph;
@@ -207,8 +213,7 @@ namespace AltspaceVRKit.Moving
         {
             var at = writer.Get(VariableKind.Object, AtVariable);
             var goal = writer.Get(VariableKind.Object, GoalVariable);
-            var isThere = writer.When(source, writer.Same(at, goal));
-            var mine = writer.Number(isThere.ifFalse, RunVariable);
+            var mine = writer.Number(source, RunVariable);
             var moving = writer.Add(new While());
             var sound = writer.WhenSet(mine.assigned, writer.Get(VariableKind.Object, SoundVariable));
             var play = writer.Call(typeof(AudioSource), "Play", new Type[0], writer.Get(VariableKind.Object, SoundVariable));

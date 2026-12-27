@@ -15,7 +15,7 @@ namespace AltspaceVRKit.Following
         // the words src/features/followers.ts shares; a test holds both sides to them
         public const string KeyStart = "followers.";
         public const string OnlyOrder = "only ", ExceptOrder = "except ", PlaceOrder = "place ";
-        public const string ReachedMessage = "reached:";
+        public const string ReachedMessage = "reached:", UnderOrder = "|";
 
         public const string KeyVariable = "Key", SightVariable = "Sight", ReachVariable = "Reach", PlacesVariable = "Places";
         const string OrderVariable = "Order", ReachedVariable = "Reached", RunVariable = "Run", AgentVariable = "Agent", SyncVariable = "Sync";
@@ -56,15 +56,11 @@ namespace AltspaceVRKit.Following
             // only the owner's copy walks; anywhere else the agent would pull against the synced place
             agent.enabled = false;
             var sync = GraphHolder.Need<BSSyncedObject>(follower);
-            sync.syncPosition = true;
-            sync.syncRotation = true;
-            sync.kinematicIfNotOwned = true;
-            sync.takeOwnershipOnCollision = false;
-            sync.takeOwnershipOnProximity = false;
-            sync.takeOwnershipOnGrab = false;
+            SetSync(sync);
             var machine = GraphHolder.Attach(GraphPath, Write, follower);
             var variables = GraphHolder.Need<Variables>(follower);
-            GraphHolder.SetIfNew(variables, KeyVariable, KeyStart + follower.name);
+            // left empty, it is made from the object's name, so a copy Unity renames takes orders of its own
+            GraphHolder.SetIfNew(variables, KeyVariable, "");
             GraphHolder.SetIfNew(variables, SightVariable, DefaultSight);
             GraphHolder.SetIfNew(variables, ReachVariable, DefaultReach);
             GraphHolder.SetIfNew(variables, PlacesVariable, new AotList());
@@ -78,6 +74,15 @@ namespace AltspaceVRKit.Following
             return machine;
         }
 
+        // the component's own setters tell the running app, which isn't there yet
+        static void SetSync(BSSyncedObject sync)
+        {
+            var saved = new SerializedObject(sync);
+            foreach (var on in new[] { "syncPosition", "syncRotation", "kinematicIfNotOwned" }) saved.FindProperty(on).boolValue = true;
+            foreach (var off in new[] { "takeOwnershipOnCollision", "takeOwnershipOnProximity", "takeOwnershipOnGrab" }) saved.FindProperty(off).boolValue = false;
+            saved.ApplyModifiedProperties();
+        }
+
         public static FlowGraph Write(string seed)
         {
             var writer = new GraphWriter(seed);
@@ -87,13 +92,18 @@ namespace AltspaceVRKit.Following
             var state = writer.Add(new GetSpaceStateValue());
             writer.Feed(key, state.path);
             var stands = writer.Set(VariableKind.Object, OrderVariable, writer.Join("", state.value));
-            GraphKey.Settle(writer, enabled.trigger, KeyVariable, KeyStart, stands.assign);
-            var changed = writer.Add(new OnSpaceStateValueChanged { coroutine = true });
-            writer.Feed(key, changed.path);
-            // a deleted order reads as no value at all, which joined to text is empty
-            var order = writer.Set(VariableKind.Object, OrderVariable, writer.Join("", changed.value));
-            writer.Flow(changed.trigger, order.assign);
-            WriteWalk(writer, stands.assigned, order.assigned);
+            GraphKey.Settle(writer, enabled.trigger, KeyVariable, writer.Join(KeyStart, writer.Member(typeof(Transform), "name")), stands.assign);
+            var walk = WriteWalk(writer);
+            writer.Flow(stands.assigned, walk);
+            GraphKey.Hear(writer, key, heard =>
+            {
+                var isKnown = writer.Add(new If());
+                writer.Feed(writer.Same(Order(writer), heard), isKnown.condition);
+                var order = writer.Set(VariableKind.Object, OrderVariable, heard);
+                writer.Flow(isKnown.ifFalse, order.assign);
+                writer.Flow(order.assigned, walk);
+                return isKnown.enter;
+            });
             return writer.graph;
         }
 
@@ -105,11 +115,9 @@ namespace AltspaceVRKit.Following
         static SetMember Walks(GraphWriter writer, bool walks) =>
             writer.SetMember(typeof(NavMeshAgent), "enabled", writer.Get(VariableKind.Object, AgentVariable), writer.Constant(walks));
 
-        static void WriteWalk(GraphWriter writer, ControlOutput arrived, ControlOutput ordered)
+        static ControlInput WriteWalk(GraphWriter writer)
         {
             var afresh = writer.Set(VariableKind.Object, ReachedVariable, writer.Constant(""));
-            writer.Flow(arrived, afresh.assign);
-            writer.Flow(ordered, afresh.assign);
             var walking = writer.Add(new While());
             writer.Flow(writer.Number(afresh.assigned, RunVariable).assigned, walking.enter);
             var hasOrder = writer.Not(writer.Call(typeof(string), "IsNullOrEmpty", new[] { typeof(string) }, null, Order(writer)).result);
@@ -119,7 +127,9 @@ namespace AltspaceVRKit.Following
 
             var isMine = writer.When(walking.body, writer.Call(typeof(BSSyncedObject), "_DoIOwn", new Type[0], writer.Get(VariableKind.Object, SyncVariable)).result);
             var watches = Walks(writer, false);
-            writer.Flow(isMine.ifFalse, watches.assign);
+            var unknown = writer.Set(VariableKind.Object, ReachedVariable, writer.Constant(""));
+            writer.Flow(isMine.ifFalse, unknown.assign);
+            writer.Flow(unknown.assigned, watches.assign);
             Wait(writer, watches.assigned, WatchSeconds);
             var walks = Walks(writer, true);
             writer.Flow(isMine.ifTrue, walks.assign);
@@ -128,6 +138,7 @@ namespace AltspaceVRKit.Following
             var step = WriteStep(writer);
             WritePlace(writer, isPlace.ifTrue, step);
             WriteLook(writer, isPlace.ifFalse, step);
+            return afresh.assign;
         }
 
         static void Wait(GraphWriter writer, ControlOutput source, float seconds)
@@ -217,7 +228,7 @@ namespace AltspaceVRKit.Following
             var reached = writer.Set(VariableKind.Object, ReachedVariable, chosen);
             writer.Flow(isKnown.ifFalse, reached.assign);
             var tell = writer.Add(new SendPageMessage());
-            writer.Feed(writer.Join(ReachedMessage, chosen), tell.message);
+            writer.Feed(writer.Join(writer.Join(ReachedMessage, chosen), writer.Join(UnderOrder, Order(writer))), tell.message);
             writer.Flow(reached.assigned, tell.inputTrigger);
 
             var wait = writer.Add(new WaitForSecondsUnit());

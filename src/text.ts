@@ -160,12 +160,12 @@ export const TEXT = {
       `Zone ${name}: the app wouldn't switch it off and on to find a player already standing in it (${reason}), so one standing there counts only once they step out and back in. Check the zone's BS Object Id, then rejoin.`,
   },
   roles: {
+    // the app's own words when SDK Play mode refuses a role token, which the page reads to tell Play mode apart
+    appPlayModeWords: "not available in this build",
     noToken: (reason: string): string =>
       `Role: the app gave this page no role token (${reason}; a guest, SDK Play mode or a space still loading gets none), so this player isn't taken as the world's owner here. The owner's controls show in the published world, signed in to SideQuest.`,
   },
   scores: {
-    // the app's own words when SDK Play mode refuses a role token, which the page reads to tell Play mode apart
-    appPlayModeWords: "not available in this build",
     playMode:
       "Scores: SDK Play mode gives the page no role token, so runs and saves aren't sent to the world's server here; the game plays on. Publish the world to try them.",
     noToken: (reason: string): string =>
@@ -591,6 +591,8 @@ export const TEXT = {
         `the counts deal only ${dealt} roles when ${playing} play; leave the count out of the role that takes everyone left.`,
     },
     underWay: "A round is under way. You can join now and play in the next one.",
+    ownerUnknown: (needed: number): string =>
+      `The app hasn't said yet whether you own this world, and only its owner may start with fewer than ${needed}. Try again in a moment, or ask more players to join.`,
     tooFew: (ready: number, needed: number): string =>
       `${ready} ready, and the round needs ${needed}. Ask more players to join; a party counts as one.`,
   },

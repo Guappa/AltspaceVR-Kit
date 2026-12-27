@@ -84,12 +84,12 @@ describe("followers", () => {
     const [host, , walker] = park.walkers as [Walker, Walker, Walker];
     await runAs(host.page, () => host.followers.order("guide", { place: 0 }));
     await advance(500);
-    await walker.graphSays("guide", "reached:place 0");
+    await walker.graphSays("guide", "reached:place 0|place 0");
     await advance(12_000);
     assert.deepEqual(park.reached, [[host.page.uid, "guide", { place: 0 }]]);
     await runAs(host.page, () => host.followers.order("guide", { except: [] }));
     await advance(500);
-    await walker.graphSays("guide", "reached:ann");
+    await walker.graphSays("guide", "reached:ann|except ");
     await host.graphSays("dog", "something else");
     await advance(500);
     assert.deepEqual(park.reached[1], [host.page.uid, "guide", { uid: "ann" }]);
@@ -102,9 +102,65 @@ describe("followers", () => {
     await runAs(host.page, () => host.followers.order("dog", { except: [] }));
     await advance(500);
     await runAs(host.page, () => host.followers.order("dog", null));
-    await walker.graphSays("dog", "reached:ann");
+    await walker.graphSays("dog", "reached:ann|except ");
     await advance(3000);
     assert.deepEqual(park.reached, []);
+  });
+
+  it("count one who takes over walking as the same arrival, and a target that got away as a new one", async () => {
+    const park = await parkOf(3);
+    const [host, first, next] = park.walkers as [Walker, Walker, Walker];
+    await runAs(host.page, () => host.followers.order("guide", { except: [] }));
+    await advance(500);
+    for (const [walker, count] of [
+      [first, 1],
+      [next, 1],
+      [next, 2],
+    ] as const) {
+      await walker.graphSays("guide", "reached:ann|except ");
+      await advance(500);
+      assert.equal(park.reached.length, count);
+    }
+  });
+
+  it("report at once under an order the walker's page hasn't read yet", async () => {
+    const park = await parkOf(2);
+    const [host, walker] = park.walkers as [Walker, Walker];
+    await runAs(host.page, () => host.followers.order("dog", { except: ["ann"] }));
+    await walker.graphSays("dog", "reached:bo|except ann");
+    await advance(500);
+    assert.equal(park.reached.length, 1);
+  });
+
+  it("keep the host's order when another page writes one", async () => {
+    const park = await parkOf(2);
+    const [host, stranger] = park.walkers as [Walker, Walker];
+    // a new host first takes on what the one before it may still have sent
+    await advance(4000);
+    await runAs(host.page, () => host.followers.order("dog", { only: ["ann"] }));
+    await advance(500);
+    await runAs(stranger.page, () => stranger.page.store.write("followers.dog", "only bo", "Test"));
+    await advance(3000);
+    assert.equal(await orderOf(park, "dog"), "only ann");
+  });
+
+  it("tell of two arrivals at once, though the first notice is lost", async () => {
+    const park = await parkOf(2);
+    const [host, walker] = park.walkers as [Walker, Walker];
+    await runAs(host.page, () => host.followers.order("dog", { place: 1 }));
+    await runAs(host.page, () => host.followers.order("guide", { place: 2 }));
+    await advance(500);
+    const { OneShot } = walker.page.scene;
+    let isFirst = true;
+    walker.page.scene.OneShot = function (message) {
+      const isLost = isFirst;
+      isFirst = false;
+      return isLost ? Promise.resolve() : OneShot.call(this, message);
+    };
+    await walker.graphSays("dog", "reached:place 1|place 1");
+    await walker.graphSays("guide", "reached:place 2|place 2");
+    await advance(6000);
+    assert.deepEqual(park.reached.map(([, name]) => name).sort(), ["dog", "guide"]);
   });
 
   it("answer to the next host when the first one leaves", async () => {
@@ -114,7 +170,7 @@ describe("followers", () => {
     await advance(500);
     crash(park.network, host.page.uid);
     await advance(12_000);
-    await walker.graphSays("dog", "reached:bo");
+    await walker.graphSays("dog", "reached:bo|except ann");
     await advance(3000);
     assert.equal(park.reached.length, 1);
     assert.deepEqual(park.reached[0]!.slice(1), ["dog", { uid: "bo" }]);

@@ -90,7 +90,7 @@ export function serverLink(scene: Pick<BS.Scene, "GetRoleToken">, options: Serve
       return { ok: true, value: (await scene.GetRoleToken(nonce)).token };
     } catch (error) {
       const reason = errorCode(error);
-      if (reason.includes(TEXT.scores.appPlayModeWords)) return failure("play-mode", TEXT.scores.playMode);
+      if (reason.includes(TEXT.roles.appPlayModeWords)) return failure("play-mode", TEXT.scores.playMode);
       return failure("no-token", TEXT.scores.noToken(reason));
     }
   };
