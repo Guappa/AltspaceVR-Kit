@@ -28,9 +28,11 @@ An item players keep in the app's own inventory and take to any world is somethi
 - One world may use both: a round's gear with the host, each player's own collection on their page.
 - What the host keeps lasts as long as the room and every page can read it, so it holds no secrets. Don't put a hidden
   card or an unopened prize in it.
-- To keep items for the next visit, save `packHoldings(items.holdings())` with the world's other progress and give
-  `starts: readHoldings(saved) ?? {}` when wiring ([share-state-and-sessions](../share-state-and-sessions/SKILL.md),
+- To keep items for the next visit, save `packHoldings(items.holdings())` from `wireOwnItems` with the world's other
+  progress and wire with `starts: readHoldings(saved) ?? {}` ([share-state-and-sessions](../share-state-and-sessions/SKILL.md),
   Saves). It keeps items of kinds the world has since dropped, so a changed item list takes nothing away.
+- In a room `starts` is the same on every page, never one player's save. What a player brings along from a save is the
+  host's to add, with `items.change`, once per round or visit.
 
 ## Describe the items
 
@@ -46,6 +48,7 @@ const rules: ItemRules = {
     backpack: { slots: 12, mostOf: { potion: 10 } },
     head: { slots: 1, accepts: ["head"] },
     purse: { accepts: ["money"] },
+    chest: { slots: 20 },
     ground: {},
   },
 };
@@ -70,13 +73,14 @@ A player's page can only ask for an action by name. The action answers with chan
 player.
 
 ```ts
+const CHESTS = ["chest-1", "chest-2"];
 const backpack = (holder: string) => ({ holder, container: "backpack" });
 const actions: ItemActions = {
   drink: ({ by }) => [{ do: "take", from: backpack(by), kind: "potion", count: 1 }],
   wear: ({ by, details }) => [{ do: "swap", from: backpack(by), slot: Number(details.slot), to: { holder: by, container: "head" }, toSlot: 0 }],
   open: ({ by, details }) =>
-    isBeside(by, String(details.chest))
-      ? [{ do: "moveAll", from: { holder: String(details.chest) }, to: backpack(by) }]
+    CHESTS.includes(String(details.chest)) && isBeside(by, String(details.chest))
+      ? [{ do: "moveAll", from: { holder: String(details.chest), container: "chest" }, to: backpack(by) }]
       : { refuse: "Step closer to the chest." },
 };
 const items = await wireRoomItems(scene, store, room, { path: "game.items", tag: "game-items", rules, actions });
@@ -89,7 +93,8 @@ if (!answer.sent) showMessage(answer.explanation);
 - An action runs on the asking page, which shows the result at once, and again on the host, which decides. So it works
   only from what it is given and from what every page knows, with no random numbers.
 - **Check `details`.** A changed page sends what it likes: is the player near the chest, does that slot hold what they
-  meant, may they take from that holder? Never write an action that takes any holder a player names.
+  meant, may they take from that holder? Compare a holder they name with the world's own list, as `CHESTS` does here, or
+  one player empties another's backpack.
 - To pick up only what fits, move `roomFor(rules, holdings, place, item)` of it.
 - Random contents are the host's to add with `items.change([...])`, or the same on every page from a shared seed
   ([run-game-rounds](../run-game-rounds/SKILL.md), Draws).

@@ -1,3 +1,4 @@
+import { errorCode } from "../../sdk/errors.ts";
 import { TEXT } from "../../text.ts";
 import { type ItemChange, type ItemRefusal, type ItemsResult, itemsAfter, type Refused } from "./changes.ts";
 import { entryOf, type Holdings, type ItemRules } from "./holdings.ts";
@@ -37,7 +38,7 @@ export type ItemsAnswer =
   | { sent: true }
   | {
       sent: false;
-      refusal: ItemRefusal | "notAllowed" | "tooMuch" | "notHost" | "notReady" | "watchOnly";
+      refusal: ItemRefusal | "notAllowed" | "tooMuch" | "notHost" | "notReady" | "ownerUnknown" | "watchOnly";
       explanation: string;
     };
 export type HoldingsListener = (holdings: Holdings, previous: Holdings | null) => void;
@@ -66,7 +67,14 @@ export const refuse = (
 export function outcomeOf({ rules, actions }: ItemsOptions, action: string, ask: ItemAsk): ItemsResult | Refused<"notAllowed"> {
   const rule = entryOf(actions, action);
   if (!rule) return { ok: false, refusal: "badRequest", explanation: TEXT.items.unknownAction(action) };
-  const wanted = rule(ask);
+  let wanted: ReturnType<ItemAction>;
+  try {
+    wanted = rule(ask);
+  } catch (error) {
+    // the host may run it on newer holdings than its writer thought of, and the player still needs an answer
+    console.warn(TEXT.items.actionFailed(action, errorCode(error)));
+    return { ok: false, refusal: "notAllowed", explanation: TEXT.items.turnedDown };
+  }
   return "refuse" in wanted
     ? { ok: false, refusal: "notAllowed", explanation: wanted.refuse }
     : itemsAfter(rules, ask.holdings, wanted);
@@ -105,7 +113,14 @@ export function listenersOf<Heard extends unknown[]>(): Listeners<Heard> {
       };
     },
     tell(...heard) {
-      for (const listener of [...listeners.values()]) listener(...heard);
+      for (const listener of [...listeners.values()]) {
+        try {
+          listener(...heard);
+        } catch (error) {
+          // one menu's fault mustn't keep the rest, or the host, from hearing
+          console.warn(TEXT.items.listenerFailed(errorCode(error)));
+        }
+      }
     },
     clear: () => listeners.clear(),
   };

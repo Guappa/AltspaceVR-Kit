@@ -169,8 +169,8 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   `items/` is who holds what: `holdings.ts` the kinds, containers and stacks with their packed form, `changes.ts` the pure
   rules that do a list of changes whole or not at all, `actions.ts` the world's named actions and the calls both keepers
   give, `ownItems.ts` the player's own page as keeper, `roomItems.ts` the host as keeper on `net/hostedRecord.ts`, and
-  `record.ts` what it shares: the holdings and each player's last served ask, by which a page knows its answer and a
-  repeated ask is served once. A page sends its asks one at a time and shows them all done meanwhile.
+  `record.ts` what it shares: the holdings, how far each player's asks are served, so a repeated one is served once, and
+  the latest asks in full, from which pages hear what was done. A page sends its asks one at a time and shows them all done meanwhile.
   `sharedThings/` keeps a small state for each of a world's named things in one record: `namedThings.ts` what they share
   (a turn count, so a press is served once against the state its player saw), `givingWay.ts` tries, waits and closing
   again, `delayedSwitches.ts` a change some time after the press. `followers.ts` gives orders to the characters

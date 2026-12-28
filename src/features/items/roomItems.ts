@@ -19,14 +19,15 @@ import {
   DETAILS_BYTES,
   HELD_BYTES,
   heldBytes,
+  isSameAsk,
   isServed,
   type ItemRequest,
   type ItemsRecord,
+  lastOf,
   packItems,
   readItemRequest,
   readItems,
   type ServedAsk,
-  servedOf,
   withServed,
 } from "./record.ts";
 
@@ -42,6 +43,8 @@ const NEARLY_FULL = 0.8;
 export async function wireRoomItems(scene: BS.Scene, store: Store, room: HostedRoom, options: RoomItemsOptions): Promise<Items> {
   checkRules(options.rules);
   const starts = options.starts ?? {};
+  const startBytes = heldBytes(starts);
+  if (startBytes > HELD_BYTES) throw new Error(TEXT.items.startsTooLarge(startBytes, HELD_BYTES));
   // this player's asks the host hasn't answered yet, sent one at a time so they are served in order
   let waiting: ItemRequest[] = [];
   let visit = 0;
@@ -69,11 +72,11 @@ export async function wireRoomItems(scene: BS.Scene, store: Store, room: HostedR
     path: options.path,
     tag: options.tag,
     feature: "Items",
-    initial: { held: starts, served: [] },
+    initial: { held: starts, last: [], recent: [] },
     read: readItems,
     pack: packItems,
     readRequest: readItemRequest,
-    answered: (request, value) => isServed(request, servedOf(value, room.me())),
+    answered: (request, value) => isServed(request, lastOf(value, room.me())),
     dropped(request) {
       if (waiting[0] !== request) return;
       // what was asked after it may build on it, so none of them is sent now
@@ -83,7 +86,7 @@ export async function wireRoomItems(scene: BS.Scene, store: Store, room: HostedR
       for (const ask of unanswered) tell(ask, TEXT.items.unanswered);
     },
     serve(value, request, asker, now) {
-      if (isServed(request, servedOf(value, asker.uid))) return value;
+      if (isServed(request, lastOf(value, asker.uid))) return value;
       const result = outcome(value.held, request, asker, now);
       const refused = result.ok ? null : result.explanation;
       return withServed(value, { ...request, by: asker.uid, refused }, result.ok ? result.holdings : value.held);
@@ -112,16 +115,24 @@ export async function wireRoomItems(scene: BS.Scene, store: Store, room: HostedR
     if (by !== undefined) actionsHeard.tell({ by, action, details, refused });
   };
 
+  const refusalOf = (ask: ItemRequest, { last, recent }: ItemsRecord): string | null => {
+    const uid = room.me();
+    const told = recent.find((entry) => entry.by === uid && isSameAsk(entry, ask));
+    if (told) return told.refused;
+    const isRefused = last.some((entry) => entry.by === uid && entry.refused && isSameAsk(entry, ask));
+    return isRefused ? TEXT.items.turnedDown : null;
+  };
   const unsubscribe = record.subscribe((value, previous, live) => {
-    const answer = servedOf(value, room.me());
-    const answered = waiting.filter((ask) => isServed(ask, answer));
+    const uid = room.me();
+    const answered = waiting.filter((ask) => isServed(ask, lastOf(value, uid)));
     waiting = waiting.filter((ask) => !answered.includes(ask));
     show();
-    const isAnswered = (ask: ServedAsk): boolean => ask === answer && answered.length > 0;
-    const isNew = (ask: ServedAsk): boolean => live && previous !== null && !isServed(ask, servedOf(previous, ask.by));
-    for (const ask of value.served) {
-      if (ask.refused === null ? isNew(ask) || isAnswered(ask) : isAnswered(ask)) tell(ask, ask.refused, ask.by);
-    }
+    for (const ask of answered) tell(ask, refusalOf(ask, value));
+    const isNews = (ask: ServedAsk): boolean => {
+      if (!live || previous === null || ask.refused !== null || isServed(ask, lastOf(previous, ask.by))) return false;
+      return ask.by !== uid || !answered.some((mineDone) => isSameAsk(mineDone, ask));
+    };
+    for (const ask of value.recent.filter(isNews)) tell(ask, null, ask.by);
     if (answered.length > 0 && waiting[0]) record.ask(waiting[0]);
   });
 
@@ -135,10 +146,15 @@ export async function wireRoomItems(scene: BS.Scene, store: Store, room: HostedR
       // the host sees them as JSON, so this page's own check does too
       const sent = JSON.parse(JSON.stringify(details)) as Record<string, unknown>;
       // a device whose clock is behind the player's last one still counts on from it
-      if (visit === 0) visit = Math.max(Date.now(), (servedOf(record.value(), uid)?.visit ?? 0) + 1);
+      if (visit === 0) visit = Math.max(Date.now(), (lastOf(record.value(), uid)?.visit ?? 0) + 1);
       const request = { visit, number: asked + 1, action, details: sent };
       const result = outcome(shown, request, mine(uid), record.now());
-      if (!result.ok) return refuse(result.refusal, result.explanation);
+      if (!result.ok) {
+        const mayBeOwner = result.refusal === "notAllowed" && record.ownsHere() === null;
+        if (mayBeOwner && outcome(shown, request, { uid, owner: true }, record.now()).ok)
+          return refuse("ownerUnknown", TEXT.items.ownerUnknown);
+        return refuse(result.refusal, result.explanation);
+      }
       asked += 1;
       waiting = [...waiting, request];
       show();

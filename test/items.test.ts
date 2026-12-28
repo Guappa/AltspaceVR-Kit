@@ -186,6 +186,8 @@ const ACTIONS: ItemActions = {
     countOf(holdings, bag(by), "potion") === 0
       ? { refuse: "You have no potion to drink." }
       : [{ do: "take", from: bag(by), kind: "potion", count: 1 }],
+  peek: ({ holdings }) => [{ do: "take", from: CRATE, kind: slotsOf(holdings, CRATE)[5]!.kind, count: 1 }],
+  stock: ({ owner }) => (owner ? [{ do: "add", to: CRATE, kind: "potion", count: 1 }] : { refuse: "Only the owner may." }),
   give: ({ by, details }) => [{ do: "move", from: bag(by), slot: Number(details.slot), to: bag(String(details.to)) }],
 };
 
@@ -376,10 +378,78 @@ describe("items the room's host keeps", () => {
     assert.deepEqual(hall.items[1]!.holdings(), STARTS);
   });
 
+  it("tell the others of every action the host's own player makes in one moment", async () => {
+    const hall = await hallOf(2);
+    await runAs(hall.pages[0]!, () => {
+      hall.items[0]!.act("open", { kind: "potion" });
+      hall.items[0]!.act("drink");
+    });
+    await advance(1000);
+    for (const events of hall.events)
+      assert.deepEqual(
+        events.map(({ action }) => action),
+        ["open", "drink"],
+      );
+  });
+
+  it("serve a press once though many others are served before its answer arrives", async () => {
+    const hall = await hallOf(12);
+    const host = hall.pages[0]!;
+    // Player 1 hears nothing of the room for a while, so they ask again after everyone else was served
+    hall.network.stateDelays = (page) => (page === hall.pages[1] ? 5000 : 0);
+    await act(hall, 1, "open", { kind: "potion" });
+    await advance(200);
+    for (let index = 2; index < 12; index += 1) await act(hall, index, "open", { kind: "hat", note: "n".repeat(150) });
+    await advance(20_000);
+    assert.equal(potionsOf(hall, 1), 1);
+    assert.equal(countOf(hall.items[0]!.holdings(), CRATE, "potion"), 5);
+    assert.equal(hall.events[1]!.filter(({ by }) => by === hall.pages[1]!.uid).length, 1);
+    assert.ok(host.game.isHost());
+  });
+
+  it("keep working when a listener or an action throws", async () => {
+    const hall = await hallOf(2);
+    hall.items[1]!.subscribe((_holdings, previous) => {
+      if (previous) throw new Error("torn menu");
+    });
+    await act(hall, 1, "open", { kind: "potion" });
+    const failed = await act(hall, 1, "peek");
+    assert.equal(!failed.sent && failed.refusal, "notAllowed");
+    await act(hall, 1, "open", { kind: "hat" });
+    await advance(3000);
+    assert.equal(potionsOf(hall, 1, 0), 1);
+    assert.equal(countOf(hall.items[0]!.holdings(), bag(hall.pages[1]!.uid), "hat"), 1);
+    assert.ok(logLines.some(({ line }) => line.includes("torn menu")));
+  });
+
+  it("don't tell the owner no while the app hasn't said who they are", async () => {
+    const network = await arcadeRoom(1);
+    const page = network.page(playerOf(0).uid);
+    const hall: Hall = { network, pages: [], items: [], events: [] };
+    page.scene.GetRoomInfo = () => new Promise(() => undefined);
+    await runAs(page, () => wireHere(hall, page));
+    const early = await act(hall, 0, "stock");
+    assert.equal(!early.sent && early.refusal, "ownerUnknown");
+  });
+
+  it("don't take a request with a name longer than any action's", async () => {
+    const hall = await hallOf(2);
+    await runAs(hall.pages[1]!, () =>
+      asScene(hall.pages[1]!.scene).OneShot({ tag: "hall-items", visit: 1, number: 1, action: '"'.repeat(1800), details: {} }),
+    );
+    await advance(1000);
+    assert.equal(hall.network.writes.filter(({ path }) => path === "hall.items").length, 0);
+  });
+
+  it("don't start with more than the record can carry", async () => {
+    const full: Holdings = { ...STARTS, vault: { crate: Array.from({ length: 900 }, () => ({ kind: "arrow", count: 1 })) } };
+    await assert.rejects(hallOf(1, full), /starts takes \d+ bytes/);
+  });
+
   it("stop growing before the record is too big to send, and can still shrink", async () => {
     const hall = await hallOf(2, {});
     const fill = (count: number): ItemChange[] =>
-      Array.from({ length: count }, (_, index) => ({ do: "add", to: CRATE, kind: "bow", count: 1, data: { number: index } }));
+      [...Array(count).keys()].map((index) => ({ do: "add", to: CRATE, kind: "bow", count: 1, data: { number: index } }));
     const [host] = hall.pages;
     assert.equal((await runAs(host!, () => hall.items[0]!.change(fill(330)))).sent, true);
     assert.ok(logLines.some(({ line }) => line.includes("Clear what nobody needs")));

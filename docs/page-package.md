@@ -1170,8 +1170,10 @@ where the items are kept: on the host in a room, always on an own page. `itemsAf
 `roomFor`, `slotsOf` and `countOf` are the pure rules, for menus and tests; `packHoldings` and `readHoldings` are for saves.
 
 A refusal is `full`, `atLimit`, `notAccepted`, `notEnough`, `nothingThere`, `notAllowed` (the action's own words),
-`tooMuch` (the shared record can't grow), `notHost`, `notReady`, `watchOnly`, or `badRequest`, a slip in the world's code or a
-request no menu makes, whose explanation is for the creator. Rules with a limit that isn't a whole number of 1 or more throw at wiring.
+`tooMuch` (the shared record can't grow), `notHost`, `notReady`, `ownerUnknown` (the app
+hasn't said yet whether this player owns the world), `watchOnly`, or `badRequest`, a slip in the world's code or a
+request no menu makes, whose explanation is for the creator. Rules with a limit that isn't a whole number of 1 or more, and `starts` too large to share, throw at wiring. An action or a listener
+that throws is warned about; the action counts as turned down.
 
 ## Hold actions
 

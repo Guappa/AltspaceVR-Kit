@@ -649,6 +649,14 @@ export const TEXT = {
     nearlyFull: (bytes: number, limit: number): string =>
       `Items: what everyone holds takes ${bytes} of the ${limit} bytes one shared record can carry, and changes past that are refused. Clear what nobody needs, use shorter names, or add a chest's contents only when it is opened.`,
     notHost: "Only the page that runs the room changes items outside an action. Do it where room.isHost() is true.",
+    turnedDown: "That can't be done now. Look again at what you have and try once more.",
+    actionFailed: (action: string, reason: string): string =>
+      `Items: the action "${action}" threw an error (${reason}), so it was turned down. Check that it handles an empty slot, a missing detail and a holder with nothing.`,
+    listenerFailed: (reason: string): string =>
+      `Items: a listener given to subscribe or onAction threw an error (${reason}). The items are right, but what that listener shows may not be; fix it there.`,
+    startsTooLarge: (bytes: number, limit: number): string =>
+      `Items: starts takes ${bytes} bytes, over the ${limit} one shared record can carry, so nothing was wired. Start with less, and add a chest's contents when it is first opened.`,
+    ownerUnknown: "The app hasn't said yet whether you own this world, and only its owner may do that. Try again in a moment.",
     notReady: "The app hasn't said who you are yet. Try again in a moment.",
     watchOnly: "This page is out of date and only watches the room. Reload it to join in.",
     unanswered: "The room didn't answer, so nothing changed. Try again.",
