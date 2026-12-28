@@ -1,6 +1,6 @@
 ---
 name: run-game-rounds
-description: "Use when a world plays in rounds: players join, teams or roles are dealt (secret roles or open teams), players are put out, a side wins and the next round opens. Also random picks that come out the same for everyone (loot spots, spawn points, a map or event each round), and separate places for the lobby, teams and eliminated players so they can't talk to each other. Asked as: deal teams at random, a hidden role only its player sees, move eliminated players to a lobby."
+description: "Use when a world plays in rounds: players join, teams or roles are dealt (secret roles or open teams), players are put out, a side wins and the next round opens. Also when a round stalls with only spectators left. Covers random picks that come out the same for everyone (loot spots, spawn points, a map or event each round), and separate places for the lobby, teams and eliminated players so they can't talk to each other. Asked as: deal teams at random, a hidden role only its player sees, move eliminated players to a lobby."
 metadata:
   category: "interaction"
   sdk-checked: "4.0.50"
@@ -45,6 +45,16 @@ all three have run only in the kit's own tests, with a pretend room.
 - Say a role in words and a shape as well as a colour, and let the owner start with fewer players (`ownerMinPlayers`) to
   try the game alone.
 - A round isn't a table: turns and seats are in [build-a-board-game](../build-a-board-game/SKILL.md).
+
+### Check the end of a round
+
+- In a walk-in game, leave only spectators in the room. Count the players still in play, not everyone present.
+  Check that the round ends or resets as intended. Reconnect at the end and check the result, controls and next
+  spawn. A player joining during play waits for the next round with `wireRounds`; test
+  [admission separately](../test-multiplayer-locally/SKILL.md).
+- For a timed objective, send a valid action just before the deadline. Then deliver a late action after the
+  deadline and replay it in the next round. Check the host's decision against the round ID and its clock:
+  the settled result must not change and the old action must not score in the new round.
 
 ## Draws
 

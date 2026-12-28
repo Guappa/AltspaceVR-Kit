@@ -15,7 +15,8 @@ A snippet is a feature hosted once and placed by many creators: they add **BS > 
 here comes from shipped snippets, from a small helper to a live vote with an admin panel. A world's own features
 belong in
 [write-the-page-script](../write-the-page-script/SKILL.md); use a snippet when the same feature should drop into worlds
-you don't own.
+you don't own. To swap rooms on one world's page with an asset snippet, follow
+[build-a-large-world](../build-a-large-world/SKILL.md) instead.
 
 ## Plan it
 

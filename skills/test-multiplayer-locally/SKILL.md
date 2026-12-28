@@ -1,6 +1,6 @@
 ---
 name: test-multiplayer-locally
-description: "Use when players see different things, or when testing what players share (synced objects and ownership, one-shots, space and user state, seats and attachments, late joiners) with up to four players on one computer in the Unity editor, before publishing: a test matrix of who acts when, and testing under lag and packet loss."
+description: "Use when players see different things, an observer sees the same action twice or a one-shot effect is missing after an item swap. Test what happens when a player joins a full match or a waiting player cannot join when a slot opens. Test what players share (synced objects and ownership, one-shots, space and user state, seats and attachments, late joiners) with up to four players on one computer in the Unity editor before publishing: who acts when, under lag and packet loss."
 metadata:
   category: "testing"
   sdk-checked: "4.0.50"
@@ -24,7 +24,7 @@ moderators) and how it differs from the live servers are in the SDK's `multiplay
   the extra players are driven by clicking into their Game views, so a multiplayer test needs either the creator at the
   keyboard or checks the page logs on its own (each player's console). One player's log can't stand in for another's.
 - Before testing ownership, check that the players see each other in the same room on the same scene and script
-  revisions.
+  revisions. Check the generated page each player runs, not just the source you changed.
 - World state and XP refuse every call here, local multiplayer included, and no overflow forms on one computer
   ([local testing](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/local-testing.md)): test what
   a world shares across its instances in the app.
@@ -53,6 +53,14 @@ For each case, compare what changed on both sides:
   be open without replaying its opening sound. On reconnect, check whether the
   [session changed](../share-state-and-sessions/SKILL.md). A returning player shouldn't regain a seat claim
   tied to an earlier session.
+- Swap one item for another in an occupied slot. Resend the same request: expect one replacement and one
+  effect on an observer's page. Make a fresh swap and expect a fresh effect. Compare item identity, not just
+  whether the slot is full. A late joiner should see the latest item without either effect.
+- For a walk-in game that fills vacancies, use fewer places than test players. Fill the game, then have another
+  player join the room. They should keep control outside the game. Free a place, delay and duplicate the join
+  request, and check for one admission with earlier progress and items intact. Report scripted peers and real
+  players separately. With [`wireRounds`](../run-game-rounds/SKILL.md) check the next round instead. Don't
+  expect spectators or refills after the start in the app's [Matches](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/matches.md).
 
 Leaving here never fires `user-leaving` (the SDK's page lists what differs from the app), so case 5 is tested again in
 the app ([test-in-the-app](../test-in-the-app/SKILL.md)).
@@ -79,3 +87,4 @@ The SDK's own pages are the source of truth for component fields, limits and API
 
 - [multiplayer/local-testing.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/local-testing.md)
 - [multiplayer/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md)
+- [javascript-api/matches.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/matches.md)

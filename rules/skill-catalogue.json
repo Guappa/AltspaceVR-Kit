@@ -18,7 +18,7 @@
     },
     {
       "name": "build-a-large-world",
-      "description": "Use when a world is bigger than a few hundred metres (a map several kilometres across), or wants a ready-made feature (a video player, a leaderboard, a jukebox) without writing script: the SDK's large-world support and snippets."
+      "description": "Use when building a large world, loading and unloading rooms on demand, or swapping areas without reloading the world. Also when an asset snippet (bs-snippet) says loaded but the landing has no floor, or a player falls through a new area. Covers maps several kilometres across and ready-made features (a video player, a leaderboard, a jukebox) without writing script."
     },
     {
       "name": "build-a-snippet",
@@ -66,7 +66,7 @@
     },
     {
       "name": "find-visual-glitches",
-      "description": "Use when checking a scene for z-fighting (surfaces that flicker where they overlap), flicker or ground the player can see through, or comparing views against stored visual baselines after a change (an optimization, a rebake, a regenerated area)."
+      "description": "Use when checking a scene for z-fighting (surfaces that flicker where they overlap), ground the player can see through or near-black vertex colours that turn white with Unlit/TextureVertexColor. Also when comparing views against stored visual baselines after a change (an optimization, a rebake, a regenerated area)."
     },
     {
       "name": "generate-geometry",
@@ -154,7 +154,7 @@
     },
     {
       "name": "run-game-rounds",
-      "description": "Use when a world plays in rounds: players join, teams or roles are dealt (secret roles or open teams), players are put out, a side wins and the next round opens. Also random picks that come out the same for everyone (loot spots, spawn points, a map or event each round), and separate places for the lobby, teams and eliminated players so they can't talk to each other. Asked as: deal teams at random, a hidden role only its player sees, move eliminated players to a lobby."
+      "description": "Use when a world plays in rounds: players join, teams or roles are dealt (secret roles or open teams), players are put out, a side wins and the next round opens. Also when a round stalls with only spectators left. Covers random picks that come out the same for everyone (loot spots, spawn points, a map or event each round), and separate places for the lobby, teams and eliminated players so they can't talk to each other. Asked as: deal teams at random, a hidden role only its player sees, move eliminated players to a lobby."
     },
     {
       "name": "set-up-creation-services",
@@ -162,7 +162,7 @@
     },
     {
       "name": "share-state-and-sessions",
-      "description": "Use when a world shares more than a simple game: cancellable multiplayer session readiness and stale session records; keys only the owner may write; owner-only admin panels (an admin panel that shows to everyone), room-admin tools and players the owner grants; server-run matches, private instances, world state, XP rewards, saved progress kept through a balance change, a device backup of saves, world files, leaderboards whose views show the same numbers, saves players can't cheat or fake, play credits or coins staked and won, server-dealt secrets, VIP areas, supporters-only content and paying members; a clock every player agrees on, a shared game without a host (players clean, dig or build something together), who runs the game, takes over when the host leaves, a player press the host decides on, keeping bots out and limiting each player request rate."
+      "description": "Use when a world shares more than a simple game: cancellable multiplayer session readiness and stale session records; keys only the owner may write; owner-only admin panels (an admin panel that shows to everyone), room-admin tools and players the owner grants; server-run matches, private instances, world state, XP rewards, saved progress kept through a balance change, a save refused before the first award, a device backup of saves, world files, leaderboards whose views show the same numbers, saves players can't cheat or fake, play credits or coins staked and won, server-dealt secrets, VIP areas, supporters-only content and paying members; a clock every player agrees on, a shared game without a host (players clean, dig or build something together), who runs the game, takes over when the host leaves, a player press the host decides on, keeping bots out and limiting each player request rate."
     },
     {
       "name": "show-the-outdoors-through-windows",
@@ -186,11 +186,11 @@
     },
     {
       "name": "test-in-the-app",
-      "description": "Use when a world must be tested where Play mode can't reach it (testing on a Quest): in the real Windows or Quest app, driven by an agent through the app's own MCP server (move, look, click, grab, read state and snapshots), with QA hooks in the page and the app's log."
+      "description": "Use when a world must be tested where Play mode can't reach it (testing on a Quest), or a catalogue loads but playback stays disconnected. Test in the real Windows or Quest app, driven by an agent through the app's own MCP server (move, look, click, grab, read state and snapshots), with QA hooks in the page and the app's log."
     },
     {
       "name": "test-multiplayer-locally",
-      "description": "Use when players see different things, or when testing what players share (synced objects and ownership, one-shots, space and user state, seats and attachments, late joiners) with up to four players on one computer in the Unity editor, before publishing: a test matrix of who acts when, and testing under lag and packet loss."
+      "description": "Use when players see different things, an observer sees the same action twice or a one-shot effect is missing after an item swap. Test what happens when a player joins a full match or a waiting player cannot join when a slot opens. Test what players share (synced objects and ownership, one-shots, space and user state, seats and attachments, late joiners) with up to four players on one computer in the Unity editor before publishing: who acts when, under lag and packet loss."
     },
     {
       "name": "use-the-blender-pipeline",
@@ -224,6 +224,12 @@
     },
     {
       "ask": "a game with rounds and secret roles",
+      "skill": "run-game-rounds",
+      "feature": "wireRounds",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "a round stalls with only spectators left",
       "skill": "run-game-rounds",
       "feature": "wireRounds",
       "entry": "altspacevr-kit/features"
@@ -360,6 +366,18 @@
     },
     {
       "ask": "drop in a ready-made jukebox without writing script",
+      "skill": "build-a-large-world"
+    },
+    {
+      "ask": "load and unload rooms on demand",
+      "skill": "build-a-large-world"
+    },
+    {
+      "ask": "swap areas without reloading the world",
+      "skill": "build-a-large-world"
+    },
+    {
+      "ask": "the asset snippet says loaded but the landing has no floor",
       "skill": "build-a-large-world"
     },
     {
@@ -530,6 +548,10 @@
     },
     {
       "ask": "I can see through the ground",
+      "skill": "find-visual-glitches"
+    },
+    {
+      "ask": "near-black vertex colours turn white",
       "skill": "find-visual-glitches"
     },
     {
@@ -937,6 +959,10 @@
       "skill": "share-state-and-sessions"
     },
     {
+      "ask": "my save is refused before the first award",
+      "skill": "share-state-and-sessions"
+    },
+    {
       "ask": "the leaderboard views show different numbers",
       "skill": "share-state-and-sessions"
     },
@@ -1129,6 +1155,10 @@
       "skill": "test-in-the-app"
     },
     {
+      "ask": "the catalogue loads but playback stays disconnected",
+      "skill": "test-in-the-app"
+    },
+    {
       "ask": "the agent should click around in the real app",
       "skill": "test-in-the-app"
     },
@@ -1138,6 +1168,22 @@
     },
     {
       "ask": "players see different things",
+      "skill": "test-multiplayer-locally"
+    },
+    {
+      "ask": "one-shot effects are missing when I swap items",
+      "skill": "test-multiplayer-locally"
+    },
+    {
+      "ask": "a waiting player cannot join when a slot opens",
+      "skill": "test-multiplayer-locally"
+    },
+    {
+      "ask": "an observer sees the same action twice",
+      "skill": "test-multiplayer-locally"
+    },
+    {
+      "ask": "a player joins a full match",
       "skill": "test-multiplayer-locally"
     },
     {

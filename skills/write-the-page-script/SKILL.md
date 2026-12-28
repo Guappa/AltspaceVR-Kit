@@ -210,6 +210,9 @@ metadata:
 - Make every request name the state it wants ("tier 2", not "one more tier"), so a repeat is turned down as stale. Then a
   client can send again, to whoever hosts next, every press made since a little before the old host was last heard from,
   and queue presses made while no one hosts, so nothing is lost in a handover and nothing is bought twice.
+- Test the real message serializer in both directions. Compare the action and round IDs before sending and
+  after reading. Record what the host accepted and how many effects each receiver saw. A local animation can
+  play even when the message was refused. For late actions see [run-game-rounds](../run-game-rounds/SKILL.md).
 - State a page writes back in batches from a running simulation (wear on a barricade, shared every half second) carries
   what it was measured against (the barricade's build, which a repair changes) and is dropped once the stored state has
   moved on. Otherwise a write queued just before a player's action lands after it and undoes it, while the action's

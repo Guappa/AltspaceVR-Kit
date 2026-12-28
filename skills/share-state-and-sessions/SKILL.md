@@ -1,6 +1,6 @@
 ---
 name: share-state-and-sessions
-description: "Use when a world shares more than a simple game: cancellable multiplayer session readiness and stale session records; keys only the owner may write; owner-only admin panels (an admin panel that shows to everyone), room-admin tools and players the owner grants; server-run matches, private instances, world state, XP rewards, saved progress kept through a balance change, a device backup of saves, world files, leaderboards whose views show the same numbers, saves players can't cheat or fake, play credits or coins staked and won, server-dealt secrets, VIP areas, supporters-only content and paying members; a clock every player agrees on, a shared game without a host (players clean, dig or build something together), who runs the game, takes over when the host leaves, a player press the host decides on, keeping bots out and limiting each player request rate."
+description: "Use when a world shares more than a simple game: cancellable multiplayer session readiness and stale session records; keys only the owner may write; owner-only admin panels (an admin panel that shows to everyone), room-admin tools and players the owner grants; server-run matches, private instances, world state, XP rewards, saved progress kept through a balance change, a save refused before the first award, a device backup of saves, world files, leaderboards whose views show the same numbers, saves players can't cheat or fake, play credits or coins staked and won, server-dealt secrets, VIP areas, supporters-only content and paying members; a clock every player agrees on, a shared game without a host (players clean, dig or build something together), who runs the game, takes over when the host leaves, a player press the host decides on, keeping bots out and limiting each player request rate."
 metadata:
   category: "page"
   sdk-checked: "4.0.50"
@@ -226,6 +226,9 @@ Saves the server checks, when a world wants it: the page checks what it can, the
   made under the old rules, sends saves the new check refuses, and they lose progress. For a transition period the
   slot's check accepts a save valid under either the current rules or the previous build's, and still refuses
   anything beyond both; keep the previous rules beside the new ones until the old pages are gone, with a test for each.
+- Save and reopen the same test slot after a valid early route with its prerequisites met but no awards yet,
+  then after a late milestone. Repeat across the version change. Check the actual route and inventory on
+  reopen, not just the save response. Send an invalid update too and verify the original still opens unchanged.
 - Load before saving. A load can fail while the space is still loading, and a page that plays on from a blank start
   would save it over the player's progress, so a slot whose load was asked for and hasn't answered takes no saves.
   Ask again after a few seconds, then less often, until it does, and only then let the player's progress count.

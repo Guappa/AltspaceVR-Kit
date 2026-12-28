@@ -1,6 +1,6 @@
 ---
 name: test-in-the-app
-description: "Use when a world must be tested where Play mode can't reach it (testing on a Quest): in the real Windows or Quest app, driven by an agent through the app's own MCP server (move, look, click, grab, read state and snapshots), with QA hooks in the page and the app's log."
+description: "Use when a world must be tested where Play mode can't reach it (testing on a Quest), or a catalogue loads but playback stays disconnected. Test in the real Windows or Quest app, driven by an agent through the app's own MCP server (move, look, click, grab, read state and snapshots), with QA hooks in the page and the app's log."
 metadata:
   category: "testing"
   sdk-checked: "4.0.50"
@@ -27,6 +27,9 @@ well; follow its pages for setup on each agent and system, the tool list and the
 - Verify activation, not just download. Look for a scene marker unique to the build, then trigger the changed
   feature and check its effect in the player's view or log. Report the behaviour separately if you can't verify
   which revision ran.
+- For a media catalogue, choose one item you're allowed to play. Check that the playback clock advances and
+  the player sees the expected response. Reconnect and repeat. A listing or a reachable file proves neither
+  playback nor reconnection, and one working item doesn't test the rest.
 - Start a fresh record on reload or rejoin. Note device, input, actor, action and expected versus observed result
   for each player. A completed run with a failed check still fails. Missing results are incomplete. Keep desktop
   simulation, physical controller and headset tests separate.

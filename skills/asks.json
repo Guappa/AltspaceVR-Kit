@@ -10,6 +10,7 @@
   ],
   "run-game-rounds": [
     { "ask": "a game with rounds and secret roles", "feature": "wireRounds" },
+    { "ask": "a round stalls with only spectators left", "feature": "wireRounds" },
     { "ask": "deal two random teams each round" },
     { "ask": "loot spots picked at random, the same for everyone", "feature": "drawn" },
     { "ask": "eliminated players wait in a lobby where they can't talk to the living", "feature": "wirePlayerGroups" }
@@ -44,7 +45,10 @@
   ],
   "build-a-large-world": [
     { "ask": "my world is several kilometres across" },
-    { "ask": "drop in a ready-made jukebox without writing script" }
+    { "ask": "drop in a ready-made jukebox without writing script" },
+    { "ask": "load and unload rooms on demand" },
+    { "ask": "swap areas without reloading the world" },
+    { "ask": "the asset snippet says loaded but the landing has no floor" }
   ],
   "build-a-landscape": [
     { "ask": "an outdoor landscape with hills and mesas" },
@@ -112,7 +116,8 @@
   ],
   "find-visual-glitches": [
     { "ask": "surfaces flicker where they overlap" },
-    { "ask": "I can see through the ground" }
+    { "ask": "I can see through the ground" },
+    { "ask": "near-black vertex colours turn white" }
   ],
   "generate-geometry": [
     { "ask": "build the rooms and walls from code" },
@@ -241,6 +246,7 @@
   "share-state-and-sessions": [
     { "ask": "a player press the host must hear exactly once", "feature": "wireHostNotices" },
     { "ask": "players lose progress after a balance change" },
+    { "ask": "my save is refused before the first award" },
     { "ask": "the leaderboard views show different numbers" },
     { "ask": "a player press the host decides on, with the result shared", "feature": "wireHostedRecord" },
     { "ask": "show a menu only to the owner", "feature": "wireVisibility" },
@@ -290,11 +296,16 @@
   ],
   "test-in-the-app": [
     { "ask": "test it on my Quest" },
+    { "ask": "the catalogue loads but playback stays disconnected" },
     { "ask": "the agent should click around in the real app" },
     { "ask": "where is the app's log" }
   ],
   "test-multiplayer-locally": [
     { "ask": "players see different things" },
+    { "ask": "one-shot effects are missing when I swap items" },
+    { "ask": "a waiting player cannot join when a slot opens" },
+    { "ask": "an observer sees the same action twice" },
+    { "ask": "a player joins a full match" },
     { "ask": "test with several players on one computer" }
   ],
   "use-the-blender-pipeline": [

@@ -11,6 +11,8 @@ metadata:
 
 ## Transitions
 
+- For an area loaded on demand, check [the landing and return](../build-a-large-world/SKILL.md) on each client
+  before opening a portal or carrying anyone. A loading cover can't supply a missing floor.
 - A doorway between two areas can be a walk-through portal pair ([easy prefabs](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/easy-prefabs.md)): the player
   keeps walking through it with no stop or fade, so it needs no transition. Keep fades and loading covers for travel
   that jumps. What they hold still needs [the graph below](#bring-held-objects-along).
