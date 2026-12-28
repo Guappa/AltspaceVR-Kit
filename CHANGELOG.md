@@ -30,9 +30,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   Untested in the app.
 - `wireHostedRecord` keeps one shared value the host decides on: players ask, the host answers, and the next host carries
   it on, its times on one clock for the room. Untested in the app.
-- Skill `build-a-large-world` covers loading a room on demand, checking its floor and getting back safely
-  before unloading it. The skills also cover dark vertex colours turning white, item swaps, joining a full
-  game when a slot opens, round endings with spectators, reopening saves and checking playback after reconnect.
+- Skill `build-a-large-world`, `rooms-on-demand.md`, covers loading a room on demand, checking its floor and getting back
+  safely before unloading it. Tried in the Windows editor; untested in the app. The skills also cover dark vertex colours
+  turning white, item swaps, joining a full game when a slot opens, round endings with spectators, reopening saves and
+  checking playback after reconnect.
 
 ## [0.79.0] - 2026-12-27
 

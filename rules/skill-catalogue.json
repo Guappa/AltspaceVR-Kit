@@ -18,7 +18,7 @@
     },
     {
       "name": "build-a-large-world",
-      "description": "Use when building a large world, loading and unloading rooms on demand, or swapping areas without reloading the world. Also when an asset snippet (bs-snippet) says loaded but the landing has no floor, or a player falls through a new area. Covers maps several kilometres across and ready-made features (a video player, a leaderboard, a jukebox) without writing script."
+      "description": "Use when a world is bigger than a few hundred metres (a map several kilometres across), loads and unloads rooms on demand, or replaces an area without reloading the world. Also when an asset snippet (bs-snippet) says loaded but the landing isn't solid. Covers ready-made features (a video player, a leaderboard, a jukebox) added without writing script."
     },
     {
       "name": "build-a-snippet",
@@ -373,7 +373,7 @@
       "skill": "build-a-large-world"
     },
     {
-      "ask": "swap areas without reloading the world",
+      "ask": "replace an area without reloading the world",
       "skill": "build-a-large-world"
     },
     {

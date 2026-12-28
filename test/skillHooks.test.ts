@@ -114,6 +114,7 @@ const ASKS: { prompt: string; feature: string | null; skill: string }[] = [
   { prompt: "the scene doesn't load", feature: null, skill: "publish-a-world" },
   { prompt: "load and unload a room on demand", feature: null, skill: "build-a-large-world" },
   { prompt: "swap areas without reloading the world", feature: null, skill: "build-a-large-world" },
+  { prompt: "players fall through the floor", feature: null, skill: "keep-players-in-bounds" },
   { prompt: "switch off areas players aren't in", feature: "wireAreaScenery", skill: "make-scene-transitions" },
   { prompt: "the asset snippet says loaded but the landing has no floor", feature: null, skill: "build-a-large-world" },
   { prompt: "near-black vertex colours turn white", feature: null, skill: "find-visual-glitches" },

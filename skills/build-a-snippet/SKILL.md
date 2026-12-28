@@ -16,7 +16,7 @@ here comes from shipped snippets, from a small helper to a live vote with an adm
 belong in
 [write-the-page-script](../write-the-page-script/SKILL.md); use a snippet when the same feature should drop into worlds
 you don't own. To swap rooms on one world's page with an asset snippet, follow
-[build-a-large-world](../build-a-large-world/SKILL.md) instead.
+[rooms-on-demand.md](../build-a-large-world/rooms-on-demand.md) instead.
 
 ## Plan it
 

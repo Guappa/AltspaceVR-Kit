@@ -47,7 +47,7 @@
     { "ask": "my world is several kilometres across" },
     { "ask": "drop in a ready-made jukebox without writing script" },
     { "ask": "load and unload rooms on demand" },
-    { "ask": "swap areas without reloading the world" },
+    { "ask": "replace an area without reloading the world" },
     { "ask": "the asset snippet says loaded but the landing has no floor" }
   ],
   "build-a-landscape": [

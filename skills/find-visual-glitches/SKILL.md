@@ -3,7 +3,7 @@ name: find-visual-glitches
 description: "Use when checking a scene for z-fighting (surfaces that flicker where they overlap), ground the player can see through or near-black vertex colours that turn white with Unlit/TextureVertexColor. Also when comparing views against stored visual baselines after a change (an optimization, a rebake, a regenerated area)."
 metadata:
   category: "performance"
-  sdk-checked: "4.0.48"
+  sdk-checked: "4.0.50"
   sdk-checked-on: "2026-12-28"
 ---
 
@@ -45,6 +45,11 @@ standing usually means the head entered a steep bank while standing at its foot.
   grey falls below the [example's threshold][vertex-fallback] and would lose its tint. Check the installed
   comparison with `dot(rgb, rgb)` for the **interpolated** RGB the fragment actually gets, not the file bytes or alpha.
   If the pass or values differ, the cause is still open. Don't recolour the world or edit the shader to diagnose it.
+- Once that is the cause, move the material to [`BS/Mobile/Unlit`](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/unlit.md)
+  with **Vertex Color** on: it multiplies the vertex colour in without that check. It also skips the old shader's
+  conversion of texture and vertex colours, so compare the two side by side and expect to adjust the other colours. If the
+  material has to stay, raise every channel of the darkest colours to just above the threshold in a copy of the mesh (16
+  of 255 clears the example's, blends between two dark colours included). *Needs an app test:* both follow from the shaders' code.
 
 ## Visual baselines
 
@@ -64,6 +69,7 @@ A change meant to look the same (an optimization, a merge, a rebake, an SDK upda
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
 
 - [shaders/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md)
+- [shaders/unlit.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/unlit.md)
 - Source example: [Unlit/TextureVertexColor fallback][vertex-fallback]
 
 [vertex-fallback]: https://github.com/SideQuestVR/CreatorSDK/blob/dbde0716a4f0ce7a499a189c1c8d2e50abab6d23/Runtime/Shaders/UnlitTextureVertexColor.shader#L89-L101
