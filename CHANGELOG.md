@@ -6,6 +6,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.80.0] - 2026-12-28
+
 ### Added
 
 - What players hold: stackable items, ammo, currencies, equipment slots, chests and things on the ground, with the new skill
