@@ -1,6 +1,7 @@
 import type { BoardEntry } from "./board.ts";
 import type { SpentNonces } from "./nonces.ts";
 import type { PlayerRecord } from "./runs.ts";
+import { issuedSaveId } from "./saveIds.ts";
 
 // The few calls both hosts' SQLite give alike; every call is synchronous, so a request's reads and writes never interleave.
 export interface SqlDatabase {
@@ -19,6 +20,11 @@ export interface StoredSave {
   spare?: Readonly<Record<string, number>>;
 }
 
+export interface IdentifiedSave extends StoredSave {
+  // changes with every write (saveIds.ts); empty for one last written before saves had ids
+  saveId: string;
+}
+
 export interface KeptSave extends StoredSave {
   player: string;
   name: string;
@@ -29,12 +35,20 @@ export interface ScoreStore {
   board(game: string): BoardEntry[];
   // the record and the board land together or not at all, so a restart never finds a run counted on one and not the other
   keepRun(game: string, player: string, record: PlayerRecord, board: readonly BoardEntry[] | null): void;
-  loadSave(player: string, slot: string): StoredSave | null;
+  loadSave(player: string, slot: string): IdentifiedSave | null;
   slotCount(player: string): number;
   // the name the player's saves last carried, empty for none
   savedName(player: string): string;
   // the name rides along for the boards the slot feeds
-  keepSave(player: string, slot: string, data: string, now: number, name: string, spare?: Readonly<Record<string, number>>): void;
+  keepSave(
+    player: string,
+    slot: string,
+    data: string,
+    now: number,
+    name: string,
+    spare?: Readonly<Record<string, number>>,
+    saveId?: string,
+  ): void;
   // every player's kept save in one slot, for rebuilding the boards it feeds, read lazily so a full slot never sits in memory
   slotSaves(slot: string): Iterable<KeptSave>;
 }
@@ -66,11 +80,17 @@ export const firstText = (rows: Array<Record<string, unknown>>, column: string):
   return typeof value === "string" ? value : null;
 };
 
+// a server deployed before one of these has its saves table without it
+const LATER_SAVE_COLUMNS: Readonly<Record<string, string>> = {
+  spare: "TEXT NOT NULL DEFAULT '{}'",
+  save_id: "TEXT NOT NULL DEFAULT ''",
+};
+
 export const createTables = (database: SqlDatabase): void => {
   for (const statement of SCHEMA) database.run(statement);
-  // a server deployed before saves kept spare time has the table without this column
-  if (!database.rows("PRAGMA table_info(saves)").some((column) => column.name === "spare"))
-    database.run("ALTER TABLE saves ADD COLUMN spare TEXT NOT NULL DEFAULT '{}'");
+  const present = new Set(database.rows("PRAGMA table_info(saves)").map((column) => column.name));
+  for (const [column, type] of Object.entries(LATER_SAVE_COLUMNS))
+    if (!present.has(column)) database.run(`ALTER TABLE saves ADD COLUMN ${column} ${type}`);
 };
 
 // Each spend first drops the nonces that have run out, so the table holds only those still able to be used again.
@@ -114,24 +134,25 @@ export function sqlStore(database: SqlDatabase): ScoreStore {
       });
     },
     loadSave(player, slot) {
-      const [row] = database.rows("SELECT data, saved_at, spare FROM saves WHERE player = ? AND slot = ?", player, slot);
+      const [row] = database.rows("SELECT data, saved_at, spare, save_id FROM saves WHERE player = ? AND slot = ?", player, slot);
       if (!row) return null;
       const spare = JSON.parse(String(row.spare)) as Record<string, number>;
-      return { data: String(row.data), savedAt: Number(row.saved_at), spare };
+      return { data: String(row.data), savedAt: Number(row.saved_at), spare, saveId: String(row.save_id) };
     },
     slotCount(player) {
       return Number(database.rows("SELECT COUNT(*) AS slots FROM saves WHERE player = ?", player)[0]?.slots ?? 0);
     },
     savedName: (player) => firstText(database.rows("SELECT name FROM save_names WHERE player = ?", player), "name") ?? "",
-    keepSave(player, slot, data, now, name, spare = {}) {
+    keepSave(player, slot, data, now, name, spare = {}, saveId = issuedSaveId()) {
       database.inTransaction(() => {
         database.run(
-          "INSERT INTO saves (player, slot, data, saved_at, spare) VALUES (?, ?, ?, ?, ?) ON CONFLICT (player, slot) DO UPDATE SET data = excluded.data, saved_at = excluded.saved_at, spare = excluded.spare",
+          "INSERT INTO saves (player, slot, data, saved_at, spare, save_id) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (player, slot) DO UPDATE SET data = excluded.data, saved_at = excluded.saved_at, spare = excluded.spare, save_id = excluded.save_id",
           player,
           slot,
           data,
           now,
           JSON.stringify(spare),
+          saveId,
         );
         // an unchanged name writes no row
         database.run(

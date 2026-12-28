@@ -34,8 +34,8 @@ with its HTTP status (`src/core/refusals.ts` lists them).
 | `/nonce` | none | `{ nonce, seed }` |
 | `/run` | `game`, `runId`, `score?`, `inputs?`, `name?` | `{ score, best, total, rank, duplicate }` |
 | `/board` | `game`, `limit?` | `{ rows: [{ rank, name, score, mine }], mine: { rank, score } }` |
-| `/load` | `slot` | `{ data, savedAt, now }`: `data` and `savedAt` null for a slot never saved |
-| `/save` | `slot`, `data` (a string), `name?` | `{ savedAt, boards: { <board>: { rank, score } } }`, the player's place on each board the slot feeds |
+| `/load` | `slot` | `{ data, savedAt, saveId, now }`: all but `now` null for a slot never saved |
+| `/save` | `slot`, `data` (a string), `name?`, `saveId?`, `basedOn?` | `{ savedAt, boards: { <board>: { rank, score } } }`, the player's place on each board the slot feeds |
 | `/save-board` | `board`, `limit?`, no token | `{ rows: [{ rank, name, score }], refreshedAt }` |
 | `/account` | none | `{ account }`, the token's account id |
 | `/access` | `list?` | `{ list, allowed, until }`; with no `list`, `{ lists: { <list>: { until } } }`, every list the player is on |
@@ -81,6 +81,17 @@ then maps the event to `{ list, account, action, until, eventId }` (the platform
 the paid period as `until`) and posts it here with `ACCESS_ADMIN_SECRET`. Never trust a delivery's body without that
 check where the platform signs. The account id comes from the player: a panel in the world shows their `/account`
 answer, and the platform's checkout asks for it.
+
+### Two devices on one account
+
+Each kept save has an id: the page's visit and a number that rises with each save it sends (`visit.7`). A page sends the
+new save's `saveId` and, as `basedOn`, the id `/load` gave it or its own last kept save. The server refuses a save with `save-behind`
+(409) when the one it holds is neither `basedOn` nor an earlier save of the same visit. So a page whose answer was
+lost carries on, while a second device, a late request or a page open since before a restored backup can't write
+over newer progress. A save without `saveId` replaces whatever is held, as pages from before save ids expect.
+
+An existing server gains the ids when it is next deployed, with every save kept. Deploy the server before the page:
+until both are updated, the later save wins.
 
 ### Save checks and save boards
 

@@ -203,11 +203,19 @@ describe("the Node score server, over real HTTP", () => {
     try {
       const call = async (route: string, body: Body): Promise<Body> =>
         (await postTo(clocked, route, { ...body, token: await tokenFrom(clocked, signer.sign, "account-gus") })).body;
-      assert.deepEqual(await call("/load", { slot: "journal" }), { data: null, savedAt: null, now: clock });
+      assert.deepEqual(await call("/load", { slot: "journal" }), { data: null, savedAt: null, saveId: null, now: clock });
       const firstSave = clock;
-      assert.deepEqual(await call("/save", { slot: "journal", data: '{"pages":2}' }), { savedAt: firstSave, boards: {} });
+      assert.deepEqual(await call("/save", { slot: "journal", data: '{"pages":2}', saveId: "visit.1" }), {
+        savedAt: firstSave,
+        boards: {},
+      });
       clock += 90_000;
-      assert.deepEqual(await call("/load", { slot: "journal" }), { data: '{"pages":2}', savedAt: firstSave, now: clock });
+      assert.deepEqual(await call("/load", { slot: "journal" }), {
+        data: '{"pages":2}',
+        savedAt: firstSave,
+        saveId: "visit.1",
+        now: clock,
+      });
       assert.deepEqual(await call("/save", { slot: "journal", data: '{"pages":5}' }), { savedAt: clock, boards: {} });
       clock += 30_000;
       const loaded = await call("/load", { slot: "journal" });

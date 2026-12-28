@@ -215,7 +215,7 @@ Saves the server checks, when a world wants it: the page checks what it can, the
 
 - A slot the world doesn't list keeps whatever the page sends, as before. To have the server judge a slot, list it in
   the server's `src/world/saves.ts` with a `check`, written by the world or combined from `saveRules.ts`:
-  `onlyGrows` (an older save sent again can't roll a value back), `numberWithin`, `mostBytes`, and `boundedGain`
+  `onlyGrows` (a value that may never fall), `numberWithin`, `mostBytes`, and `boundedGain`
   (below). The server refuses an implausible save with the world's reason and keeps the one it had; the page tells the
   player and goes on from it.
 - `src/world/` imports only itself and pure `altspacevr-kit/math` helpers (no BS); `npm run check:world` requires byte-identical page/server copies and matching kit release tags in their `package.json` files.
@@ -234,9 +234,11 @@ Saves the server checks, when a world wants it: the page checks what it can, the
   Ask again after a few seconds, then less often, until it does, and only then let the player's progress count.
 - Give `scoreServer` a `latestSave(slot)` that returns the current state, so a failed save goes again by itself with
   fresh data. Never resend an old copy: it arrives dated now, and a checked slot then refuses the saves after it.
-- One account open on two devices: the later save wins, and so does a save the network held back past the page's
-  30-second wait. `onlyGrows` on a count of play the save carries has the server refuse the one that is behind instead
-  of losing the newer progress.
+- One account open on two devices (a headset left on, a second tab): the server keeps the newer save and refuses one
+  from a page whose progress grew from an older save (`save-behind`). It works by itself for every slot the page loads
+  before saving. The page then saves nothing more of that slot until `loadSave` answers, and tells the player to rejoin.
+  To handle it in the world, pass `onSaveBehind(slot)`: say that newer progress exists, and load it when the player
+  presses a button. Loading by itself on every refusal lets two devices in play keep undoing each other.
 - A device copy backs the server up: the page keeps the save in device storage every few seconds, and on rejoin, if
   that copy is newer than the server's, sends it through the same server checks before it counts. It only helps on the
   same device. Compare the copy with the server's save after reading both with the current build's reader, never as

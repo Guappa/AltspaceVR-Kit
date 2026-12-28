@@ -192,6 +192,8 @@ export const TEXT = {
     saveFailed: "Your progress wasn't saved just now. It goes up again with the next save, so keep playing.",
     saveBeforeLoad:
       "Your saved progress hasn't loaded yet, so nothing is saved over it. If this stays, rejoin the world to try loading it again.",
+    saveBehind:
+      "There is newer saved progress than this, from another device or tab or put back by the world's owner, so this isn't saved. Rejoin to carry on from the newer one.",
     saveOffInPlayMode: "Saving is off in Play mode; publish the world to keep progress.",
     saveRefused: "The world didn't accept that progress, so your last save stands. Rejoin to carry on from it.",
   },

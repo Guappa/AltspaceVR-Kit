@@ -10,6 +10,8 @@ export interface BackedUpSave {
   data: string;
   saved_at: number;
   spare: string;
+  // absent from a backup made before saves had ids
+  save_id?: string;
 }
 
 export interface Backup {

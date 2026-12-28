@@ -362,7 +362,7 @@ describe("the common save rules", () => {
   });
 });
 
-describe("a server deployed before saves kept their spare time", () => {
+describe("a server deployed before saves kept their spare time and an id", () => {
   it("keeps its saves through the update and takes new ones", () => {
     const database = fileSql(new DatabaseSync(":memory:"));
     database.run(
@@ -371,9 +371,14 @@ describe("a server deployed before saves kept their spare time", () => {
     database.run("INSERT INTO saves VALUES ('account-ada', 'progress', '{}', 5)");
     sqlStore(database);
     const store = sqlStore(database);
-    assert.deepEqual(store.loadSave("account-ada", "progress"), { data: "{}", savedAt: 5, spare: {} });
-    store.keepSave("account-ada", "progress", "[]", 6, "Ada", { coins: 7 });
-    assert.deepEqual(store.loadSave("account-ada", "progress"), { data: "[]", savedAt: 6, spare: { coins: 7 } });
+    assert.deepEqual(store.loadSave("account-ada", "progress"), { data: "{}", savedAt: 5, spare: {}, saveId: "" });
+    store.keepSave("account-ada", "progress", "[]", 6, "Ada", { coins: 7 }, "visit.1");
+    assert.deepEqual(store.loadSave("account-ada", "progress"), {
+      data: "[]",
+      savedAt: 6,
+      spare: { coins: 7 },
+      saveId: "visit.1",
+    });
   });
 });
 

@@ -183,6 +183,11 @@ export const REFUSALS = {
     detail:
       "the save breaks the world's checks in src/world/saves.ts (reason says which), so the server keeps the save it had; load the slot again and play on from it.",
   },
+  "save-behind": {
+    status: 409,
+    detail:
+      "the slot holds a newer save than the one this page's progress grew from (another device or tab saved it, or a backup put it back), so the server keeps that one; load the slot again and play on from it.",
+  },
   "too-many-slots": {
     status: 422,
     detail: "this player already keeps the most save slots the server allows (MOST_SAVE_SLOTS in src/core/keeper.ts); save into a slot already in use.",

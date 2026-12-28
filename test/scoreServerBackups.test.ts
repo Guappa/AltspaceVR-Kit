@@ -112,12 +112,14 @@ describe("the score server's backups", () => {
     const { store, ask, folder, at } = world;
     store.keepSave("ada", "progress", '{"coins":50}', 1, "Ada", { coins: 5 });
     store.keepSave("ben", "progress", '{"coins":70}', 1, "Ben");
-    const { file } = await takeBackup(folder, ask);
+    const { file, backup } = await takeBackup(folder, ask);
     store.keepSave("ada", "progress", '{"coins":0}', 2, "Ada the Great");
     store.keepSave("ben", "progress", '{"coins":90}', 2, "Ben");
     at(5_000);
     await restore(world, file, { player: "ada" });
-    assert.deepEqual(store.loadSave("ada", "progress"), { data: '{"coins":50}', savedAt: 5_000, spare: { coins: 5 } });
+    const { saveId, ...restored } = store.loadSave("ada", "progress")!;
+    assert.deepEqual(restored, { data: '{"coins":50}', savedAt: 5_000, spare: { coins: 5 } });
+    assert.ok(!backup.tables.saves.some((save) => save.save_id === saveId));
     assert.equal(store.savedName("ada"), "Ada the Great");
     assert.equal(store.loadSave("ben", "progress")?.data, '{"coins":90}');
   });

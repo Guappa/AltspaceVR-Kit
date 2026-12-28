@@ -36,6 +36,8 @@ export interface ScoreServerOptions extends ServerLinkOptions {
   saveAfterMs?: number;
   // the slot as the page holds it now, undefined for none: a failed save goes again with this, as old data sent late gets the next save refused
   latestSave?(slot: string): unknown;
+  // the server holds newer progress than this page: nothing of the slot is saved until loadSave answers. Left out, the player is told to rejoin
+  onSaveBehind?(slot: string): void;
   // the player's place on each board the saved slot feeds, by board name, so the page needs no board read for its own
   onSaved?(slot: string, boards: Readonly<Record<string, SaveBoardPlace>>): void;
 }
@@ -101,6 +103,17 @@ export interface LoadedSave {
   // both by the server's clock, in ms since the epoch: savedAt null for a slot never saved; now - savedAt is time away
   savedAt: number | null;
   now: number;
+}
+
+interface StoredSlot extends LoadedSave {
+  // null for an empty slot, undefined from a server older than save ids
+  saveId: string | null | undefined;
+}
+
+interface WaitingSave {
+  data: string;
+  // the stored save the data grew from, pinned when the page handed it over, so a load meanwhile can't pass old data off as new
+  basedOn: string | null | undefined;
 }
 
 export interface AccessGrant {
@@ -198,10 +211,11 @@ function parsedSave(slot: string, data: string | null): unknown {
   }
 }
 
-function readLoadedSave(slot: string, value: Fields): LoadedSave | null {
-  const { data, savedAt, now } = value;
+function readStoredSlot(slot: string, value: Fields): StoredSlot | null {
+  const { data, savedAt, now, saveId } = value;
   if (!(data === null || typeof data === "string") || !(savedAt === null || isNumber(savedAt)) || !isNumber(now)) return null;
-  return { data: parsedSave(slot, data), savedAt, now };
+  if (!(saveId === undefined || saveId === null || typeof saveId === "string")) return null;
+  return { data: parsedSave(slot, data), savedAt, now, saveId };
 }
 
 // A page's link to its world's own score server: every request proves the player with a fresh single-use role token.
@@ -209,7 +223,7 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
   const link = serverLink(scene, options);
   let lastTold: string | null = null;
 
-  const pending = new Map<string, string>();
+  const pending = new Map<string, WaitingSave>();
   const failed = new Set<string>();
   const saveAfterMs = options.saveAfterMs ?? SAVE_AFTER_MS;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -220,6 +234,11 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
   const loaded = new Set<string>();
   // slots the page asked for and hasn't been given yet, so what it holds may be a blank start
   const unloaded = new Set<string>();
+  const behind = new Set<string>();
+  // the stored save each loaded slot's state grew from
+  const bases = new Map<string, string | null>();
+  const visit = crypto.randomUUID();
+  let savesSent = 0;
 
   let crashLogged = false;
 
@@ -228,18 +247,34 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
     lastTold = line;
   };
 
-  const storeOne = async (slot: string, data: string): Promise<void> => {
-    const answer = await link.read("/save", { slot, data, name: scene.localUser?.name ?? "" }, readSaveAnswer);
+  const stopBehind = (slot: string): void => {
+    behind.add(slot);
+    pending.delete(slot);
+    failed.delete(slot);
+    if (options.onSaveBehind) options.onSaveBehind(slot);
+    else tellOnce(TEXT.scores.saveBehind);
+  };
+
+  const storeOne = async (slot: string, save: WaitingSave): Promise<void> => {
+    const { data, basedOn } = save;
+    const saveId = basedOn === undefined ? undefined : `${visit}.${++savesSent}`;
+    const answer = await link.read("/save", { slot, data, name: scene.localUser?.name ?? "", saveId, basedOn }, readSaveAnswer);
+    const loadedSince = bases.get(slot) !== basedOn;
     if (answer.ok) {
+      if (saveId && !loadedSince) bases.set(slot, saveId);
       lastTold = null;
       saveAgainMs = SAVE_AGAIN_MS;
       options.onSaved?.(slot, answer.value);
       return;
     }
+    if (answer.reason === "save-behind") {
+      if (!loadedSince) stopBehind(slot);
+      return;
+    }
     // kept for the next save unless a newer one replaced it meanwhile, which is what the player's message promises
     const final = FINAL_SAVE_REFUSALS.has(answer.reason);
     if (!final && !pending.has(slot) && !unloaded.has(slot)) {
-      pending.set(slot, data);
+      pending.set(slot, save);
       failed.add(slot);
     }
     if (answer.reason === "play-mode") tellOnce(TEXT.scores.saveOffInPlayMode);
@@ -255,7 +290,7 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
     for (const slot of failed) {
       try {
         const latest: string | undefined = JSON.stringify(options.latestSave?.(slot));
-        if (latest !== undefined) pending.set(slot, latest);
+        if (latest !== undefined) pending.set(slot, { data: latest, basedOn: bases.get(slot) });
       } catch (error) {
         logCrash(error);
       }
@@ -267,7 +302,7 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
     refreshFailed();
     const batch = [...pending];
     pending.clear();
-    for (const [slot, data] of batch) await storeOne(slot, data).catch(logCrash);
+    for (const [slot, save] of batch) await storeOne(slot, save).catch(logCrash);
     if (!options.latestSave || failed.size === 0 || timer !== undefined) return;
     timer = setTimeout(() => void flushSaves(), saveAgainMs);
     saveAgainMs = Math.min(2 * saveAgainMs, MOST_SAVE_AGAIN_MS);
@@ -293,10 +328,15 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
       failed.delete(slot);
       if (pending.delete(slot)) tellOnce(TEXT.scores.saveBeforeLoad);
     }
-    const answer = await link.read("/load", { slot }, (value) => readLoadedSave(slot, value));
-    if (answer.ok) loaded.add(slot);
+    const answer = await link.read("/load", { slot }, (value) => readStoredSlot(slot, value));
     if (answer.ok || answer.reason === "play-mode") unloaded.delete(slot);
-    return answer;
+    if (!answer.ok) return answer;
+    const { saveId, ...save } = answer.value;
+    loaded.add(slot);
+    behind.delete(slot);
+    if (saveId === undefined) bases.delete(slot);
+    else bases.set(slot, saveId);
+    return { ok: true, value: save };
   };
 
   const submitRun = async (run: RunSubmission): Promise<ServerAnswer<RunCounted>> => {
@@ -333,7 +373,8 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
         tellOnce(TEXT.scores.saveBeforeLoad);
         return;
       }
-      pending.set(slot, text);
+      if (behind.has(slot)) return;
+      pending.set(slot, { data: text, basedOn: bases.get(slot) });
       failed.delete(slot);
       saveBy ??= Date.now() + Math.max(SAVE_WITHIN_MS, saveAfterMs);
       clearTimeout(timer);

@@ -490,7 +490,10 @@ returning what the page holds for the slot now, and it also goes again by itself
 up to every 5 minutes. It asks for the current state because the server dates a save when it arrives, so old data sent
 late would get the next save refused. Keep one link for the whole visit: a link per save each retries on its own. A
 request gives up after 30 seconds, and a slot whose `loadSave` hasn't succeeded yet takes no saves, so a blank start never replaces
-stored progress. A slot the world lists in the server's `src/world/saves.ts`
+stored progress. Each save of a loaded slot also names the stored save it grew from, so when another device or tab has
+saved since, or a backup was put back, the server keeps what it has and refuses the older page. That page then saves nothing more of
+the slot until `loadSave` answers again, and the player is told to rejoin, or the world decides in `onSaveBehind(slot)`.
+A slot saved without ever being loaded is simply replaced. A slot the world lists in the server's `src/world/saves.ts`
 is checked on every save and may feed save boards: `readSaveBoard(board)` reads one with no token, and `onSaved` hands
 the page the player's own place after each save.
 

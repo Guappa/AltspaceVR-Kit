@@ -1,6 +1,7 @@
 import type { AccessChange } from "./accessStore.ts";
 import { isRefused, type Refused, refuse } from "./refusals.ts";
 import type { RunClaim } from "./runs.ts";
+import { isSaveId, type SaveIdentity } from "./saveIds.ts";
 
 export const SAVE_CAP_BYTES = 64 * 1024;
 // a save at its cap plus the token and the field names around it
@@ -36,6 +37,8 @@ export interface SaveRequest extends LoadRequest {
   data: string;
   // a label for a board the save feeds, as a run's name is; it decides nothing
   name: string;
+  // absent from a page that never loaded the slot or is from before saves had ids: its save replaces whatever is held
+  identity?: SaveIdentity;
 }
 
 type Fields = Record<string, unknown>;
@@ -176,13 +179,23 @@ export function readSeatRequest(body: unknown): SeatRequest | Refused {
   return isIndex(count) ? { ...deal, seat, count } : refuse("bad-request", "count");
 }
 
+function readSaveIdentity({ saveId, basedOn = null }: Fields): SaveIdentity | Refused {
+  if (!isSaveId(saveId)) return refuse("bad-request", "saveId");
+  // empty for a save last written before saves had ids
+  if (basedOn !== null && basedOn !== "" && !isSaveId(basedOn)) return refuse("bad-request", "basedOn");
+  return { saveId, basedOn };
+}
+
 export function readSaveRequest(body: unknown): SaveRequest | Refused {
   const load = readLoadRequest(body);
   if (isRefused(load)) return load;
-  const { data, name } = body as Fields;
+  const { data, name, saveId } = body as Fields;
   if (typeof data !== "string") return refuse("bad-request", "data");
   if (new TextEncoder().encode(data).length > SAVE_CAP_BYTES) return refuse("save-too-large");
-  return { ...load, data, name: typeof name === "string" ? boardName(name) : "" };
+  const request = { ...load, data, name: typeof name === "string" ? boardName(name) : "" };
+  if (saveId === undefined) return request;
+  const identity = readSaveIdentity(body as Fields);
+  return isRefused(identity) ? identity : { ...request, identity };
 }
 
 export interface AccessRequest extends Signed {

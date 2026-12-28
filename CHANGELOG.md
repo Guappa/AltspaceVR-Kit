@@ -34,6 +34,12 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   safely before unloading it. Tried in the Windows editor; untested in the app. The skills also cover dark vertex colours
   turning white, item swaps, joining a full game when a slot opens, round endings with spectators, reopening saves and
   checking playback after reconnect.
+- The score server keeps a player's newer progress when one account is open on two devices. Every kept save has an id and names
+  the save it grew from; one that grew from an older save is refused (`save-behind`), and that page stops saving the slot
+  until it loads again. `onSaveBehind(slot)` on `scoreServer` lets the world decide what the player sees. A lost answer never
+  counts as falling behind, and a page open since before a restored backup can't write over it. To update a world with a
+  server, copy the template's `src/core/` and `scripts/`, deploy the server, then move the page's pin; saves are kept, and
+  pages from before this keep working as they did. Untested in the app.
 
 ## [0.79.0] - 2026-12-27
 
