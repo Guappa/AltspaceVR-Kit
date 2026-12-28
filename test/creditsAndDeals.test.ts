@@ -44,6 +44,7 @@ describe("play credits and dealt secrets on the Node score server", () => {
   const draws: number[] = [];
   // how far the server's clock runs ahead of the real one, kept well inside a role token's five minutes
   let ahead = 0;
+  let roundClock: number | undefined;
   let sign: Signer;
   let server: RunningServer;
 
@@ -61,7 +62,7 @@ describe("play credits and dealt secrets on the Node score server", () => {
       nonceSecret: NONCE_SECRET,
       limits: { burst: 10_000 },
       randomBelow: (limit) => Math.min(draws.shift() ?? 0, limit - 1),
-      now: () => Date.now() + ahead,
+      now: () => (roundClock ?? Date.now()) + ahead,
     });
   const ask = async (subject: string, route: string, body: Record<string, unknown> = {}) =>
     postTo(server, route, { ...body, token: await tokenFrom(server, sign, subject) });
@@ -123,7 +124,12 @@ describe("play credits and dealt secrets on the Node score server", () => {
     assert.deepEqual(lost.body, { outcome: "heads", paid: 0, balance: 900, duplicate: false }, "the outcome is the round's");
   });
 
-  it("takes stakes only on a round the server issued, and starts only so many open rounds a host", async () => {
+  it("takes stakes only on a round the server issued, and starts only so many open rounds a host", async (context) => {
+    // Measure simultaneous rounds, not how quickly this machine can send eight requests.
+    roundClock = Date.now();
+    context.after(() => {
+      roundClock = undefined;
+    });
     const made = await ask("account-anna", "/ledger/stake", { game: "toss", roundId: "page-made", pick: "heads", amount: 5 });
     assert.deepEqual([made.status, made.body.refused], [404, "round-unknown"]);
     for (let round = 0; round < MOST_OPEN_ROUNDS; round++) await newRound("account-ivy");
