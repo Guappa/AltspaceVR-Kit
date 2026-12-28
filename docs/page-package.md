@@ -46,8 +46,8 @@ every page whatever its clock says. Beat about once a second: a newer build coun
 only for 2.5 s after it, so a world that beats slower leaves a newer joiner waiting for a snapshot or the old host's
 handover. A host that leaves and comes back while another runs the game follows that one at its first beat. When a
 connection hangs long enough for the room to elect another host, the page that was cut off gives the game up once it
-hears the new host for 6 s, and its store's watchers get the room's values again. That takes a beat or snapshot at
-least every 3 s, and records written through `owned.write`: a plain `store.write` the cut-off page made late stands
+hears the new host for 6 s. Whenever a page stops hosting, its store's watchers get the room's values again. Giving up
+after a hang takes a beat or snapshot at least every 3 s, and records written through `owned.write`: a plain `store.write` the cut-off page made late stands
 over the new host's value.
 
 Most games need no host: `skills/share-state-and-sessions/SKILL.md`, Who runs a game, has the order to try. For one that
