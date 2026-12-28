@@ -88,7 +88,8 @@ Each kept save has an id: the page's visit and a number that rises with each sav
 new save's `saveId` and, as `basedOn`, the id `/load` gave it or its own last kept save. The server refuses a save with `save-behind`
 (409) when the one it holds is neither `basedOn` nor an earlier save of the same visit. So a page whose answer was
 lost carries on, while a second device, a late request or a page open since before a restored backup can't write
-over newer progress. A save without `saveId` replaces whatever is held, as pages from before save ids expect.
+over newer progress. A save without `basedOn`, from a page that never loaded the slot or is from before save ids,
+replaces whatever another visit left there.
 
 An existing server gains the ids when it is next deployed, with every save kept. Deploy the server before the page:
 until both are updated, the later save wins.

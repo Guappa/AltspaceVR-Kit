@@ -164,6 +164,49 @@ describe("one player's saves from two devices, over real HTTP", () => {
     assert.deepEqual(headset.told, []);
   });
 
+  it("tells the player when a save handed over while another was on its way falls behind, and tells them again next time", async () => {
+    const [headset, desktop] = [device(), device()];
+    await loadedLevel(headset);
+    headset.server.save(SLOT, { level: 1 });
+    const first = headset.server.flushSaves();
+    await new Promise((resolve) => setImmediate(resolve));
+    headset.server.save(SLOT, { level: 2 });
+    await first;
+    for (const times of [1, 2]) {
+      await loadedLevel(desktop);
+      await saveLevel(desktop, 10 * times);
+      await headset.server.flushSaves();
+      assert.deepEqual(headset.told, Array(times).fill(TEXT.scores.saveBehind));
+      await loadedLevel(headset);
+      headset.server.save(SLOT, { level: 3 });
+    }
+    assert.deepEqual(headset.statuses, [200, 409, 409]);
+  });
+
+  it("doesn't take a page's own save, sent before its first load and landing after it, for another device's", async () => {
+    let release = (): void => undefined;
+    let held: Promise<void> | undefined = new Promise((resolve) => (release = resolve));
+    const headset = device({ holdSave: () => held });
+    headset.server.save(SLOT, { level: 1 });
+    const early = headset.server.flushSaves();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.equal(await loadedLevel(headset), undefined);
+    held = undefined;
+    release();
+    await early;
+    await saveLevel(headset, 2);
+    assert.deepEqual([headset.statuses, headset.told], [[200, 200], []]);
+    assert.equal(await storedLevel(), 2);
+  });
+
+  it("replaces what is held for a page that never loaded the slot", async () => {
+    await saveLevel(device(), 1);
+    const writer = device();
+    for (const level of [2, 3]) await saveLevel(writer, level);
+    assert.deepEqual(writer.statuses, [200, 200]);
+    assert.equal(await storedLevel(), 3);
+  });
+
   describe("sent by hand", () => {
     const send = async (fields: Record<string, unknown>): Promise<Posted> =>
       postTo(running, "/save", { token: await tokenFrom(running, sign, "account-ada"), slot: SLOT, data: "{}", ...fields });

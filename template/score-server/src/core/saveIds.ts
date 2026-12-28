@@ -6,8 +6,8 @@ const ISSUED_VISIT_BYTES = 16;
 
 export interface SaveIdentity {
   saveId: string;
-  // the save the page's state grew from, null when it loaded an empty slot
-  basedOn: string | null;
+  // the save the page's state grew from, null when it loaded an empty slot; absent from a page that never loaded the slot
+  basedOn?: string | null;
 }
 
 export const isSaveId = (value: unknown): value is string => typeof value === "string" && SAVE_ID.test(value);
@@ -19,5 +19,6 @@ export function isBehind(heldId: string, { saveId, basedOn }: SaveIdentity): boo
   if (heldId === basedOn) return false;
   const [, heldVisit, heldCount] = SAVE_ID.exec(heldId) ?? [];
   const [, visit, count] = SAVE_ID.exec(saveId) ?? [];
-  return heldVisit !== visit || Number(heldCount) >= Number(count);
+  if (heldVisit === visit) return Number(heldCount) >= Number(count);
+  return basedOn !== undefined;
 }

@@ -110,10 +110,15 @@ interface StoredSlot extends LoadedSave {
   saveId: string | null | undefined;
 }
 
+// one load of a slot, and the stored save the page's state has reached since
+interface LoadedBase {
+  saveId: string | null;
+}
+
 interface WaitingSave {
   data: string;
-  // the stored save the data grew from, pinned when the page handed it over, so a load meanwhile can't pass old data off as new
-  basedOn: string | null | undefined;
+  // the load the data grew from, so a later load can't pass it off as newer; undefined for a slot never loaded
+  base: LoadedBase | undefined;
 }
 
 export interface AccessGrant {
@@ -235,8 +240,7 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
   // slots the page asked for and hasn't been given yet, so what it holds may be a blank start
   const unloaded = new Set<string>();
   const behind = new Set<string>();
-  // the stored save each loaded slot's state grew from
-  const bases = new Map<string, string | null>();
+  const bases = new Map<string, LoadedBase>();
   const visit = crypto.randomUUID();
   let savesSent = 0;
 
@@ -252,23 +256,23 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
     pending.delete(slot);
     failed.delete(slot);
     if (options.onSaveBehind) options.onSaveBehind(slot);
-    else tellOnce(TEXT.scores.saveBehind);
+    else options.tell(TEXT.scores.saveBehind);
   };
 
   const storeOne = async (slot: string, save: WaitingSave): Promise<void> => {
-    const { data, basedOn } = save;
-    const saveId = basedOn === undefined ? undefined : `${visit}.${++savesSent}`;
-    const answer = await link.read("/save", { slot, data, name: scene.localUser?.name ?? "", saveId, basedOn }, readSaveAnswer);
-    const loadedSince = bases.get(slot) !== basedOn;
+    const { data, base } = save;
+    const saveId = `${visit}.${++savesSent}`;
+    const name = scene.localUser?.name ?? "";
+    const answer = await link.read("/save", { slot, data, name, saveId, basedOn: base?.saveId }, readSaveAnswer);
     if (answer.ok) {
-      if (saveId && !loadedSince) bases.set(slot, saveId);
+      if (base) base.saveId = saveId;
       lastTold = null;
       saveAgainMs = SAVE_AGAIN_MS;
       options.onSaved?.(slot, answer.value);
       return;
     }
     if (answer.reason === "save-behind") {
-      if (!loadedSince) stopBehind(slot);
+      if (bases.get(slot) === base) stopBehind(slot);
       return;
     }
     // kept for the next save unless a newer one replaced it meanwhile, which is what the player's message promises
@@ -290,7 +294,7 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
     for (const slot of failed) {
       try {
         const latest: string | undefined = JSON.stringify(options.latestSave?.(slot));
-        if (latest !== undefined) pending.set(slot, { data: latest, basedOn: bases.get(slot) });
+        if (latest !== undefined) pending.set(slot, { data: latest, base: bases.get(slot) });
       } catch (error) {
         logCrash(error);
       }
@@ -335,7 +339,7 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
     loaded.add(slot);
     behind.delete(slot);
     if (saveId === undefined) bases.delete(slot);
-    else bases.set(slot, saveId);
+    else bases.set(slot, { saveId });
     return { ok: true, value: save };
   };
 
@@ -374,7 +378,7 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
         return;
       }
       if (behind.has(slot)) return;
-      pending.set(slot, { data: text, basedOn: bases.get(slot) });
+      pending.set(slot, { data: text, base: bases.get(slot) });
       failed.delete(slot);
       saveBy ??= Date.now() + Math.max(SAVE_WITHIN_MS, saveAfterMs);
       clearTimeout(timer);
