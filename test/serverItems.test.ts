@@ -364,9 +364,9 @@ describe("trading on the server", () => {
     const shop = market();
     const ann = await ready(shop.open("ann"));
     ann.act("buy", { kind: "straw_hat" });
-    assert.ok(ann.act("sell", { kind: "straw_hat", price: 9999 }).sent);
-    assert.equal(ann.act("sell", { kind: "straw_hat" }).sent, false, "the only hat is gone");
-    for (const kind of ["coin", "toString"]) assert.equal(ann.act("sell", { kind }).sent, false);
+    assert.ok(ann.act("sell", { slot: 0, kind: "straw_hat", price: 9999 }).sent);
+    assert.equal(ann.act("sell", { slot: 0, kind: "straw_hat" }).sent, false, "the only hat is gone");
+    for (const kind of ["coin", "toString"]) assert.equal(ann.act("sell", { slot: 0, kind }).sent, false);
     await settled();
     assert.deepEqual([coins(ann), hats(ann), countOf(ann.holdings(), SHELF, "straw_hat")], [30, 0, 1]);
   });
@@ -382,6 +382,8 @@ describe("trading on the server", () => {
     assert.deepEqual([coins(ann), hats(ann), offered(ann)], [10, 0, 1]);
     const seen = { seller: ann.account()!, slot: 0, kind: "straw_hat", count: 1, price: 40 };
     ben.act("buyFrom", { ...seen, price: 1 });
+    ben.act("buyFrom", { ...seen, data: { ribbon: "gold" } });
+    await settled();
     await settled();
     ben.act("buyFrom", seen);
     cat.act("buyFrom", seen);
@@ -391,7 +393,7 @@ describe("trading on the server", () => {
     assert.deepEqual([coins(ben), hats(ben), coins(cat), hats(cat)], [20, 1, 60, 0]);
     assert.deepEqual(
       [bens.map((refused) => refused === null), cats.map((refused) => refused === null)],
-      [[false, true], [false]],
+      [[false, false, true], [false]],
     );
     assert.equal(ann.act("takeBack", { slot: 0 }).sent, false);
     ben.act("offer", { slot: 0, price: 5 });

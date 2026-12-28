@@ -35,15 +35,18 @@ kit's own tests, against the server on Node.
    import { wireStopCounts } from "altspacevr-kit/features";
 
    const stops = wireStopCounts(scene, { url, name: "main", ...STOPS.main });
-   stops.carryOnFrom(savedStep); // only for a player whose save says they were here before
+   if (saved.stopPlace) stops.carryOnFrom(saved.stopPlace);
    stops.reached("arrived");
+   progress.stopPlace = stops.furthest(); // kept in the player's save, now and after each step
    stops.reached("first-tool"); // as it happens; calling it again counts nothing
    ```
 
-- **Steps** are moments nearly everyone passes in the same order, 5 to 15 of them. A step only some choose makes the one before
-  it look like a place to give up.
+- **Steps** are moments nearly everyone passes in the same order, 5 to 15 of them. Reaching one counts the ones before it
+  too, so leave out a step only some choose.
 - **`carryOnFrom`** keeps a returning player from being counted again for what an earlier visit reached. Without saved
   progress leave it out: the numbers are then visits, not players.
+- A player whose saved place is from another edition is counted once in the new one for every step they already passed. Save
+  `furthest()` right after, or the next visit counts them again.
 - The minutes run on the furthest step only, from the moment the player reached it in this visit.
 - A count the server may already have taken isn't sent again, so a bad connection loses some. Compare shares, not single
   visits.
@@ -65,5 +68,7 @@ main 1
 - **Few give up but many stay long:** they like it, or it only just holds them. Watch someone play it.
 - Players who are still in the world, or will come back, count as having gone no further until they reach the next step.
 
-After a rebalance, change `edition` and publish both sides: the new numbers start from zero, and the old ones stay
-beside them to compare. A page still open on the old edition is no longer counted.
+After a rebalance, or any change to the steps, change `edition` and publish both sides: the new numbers start from zero,
+and the old ones stay beside them with their own steps. A page still open on the old edition is no longer counted.
+Players from before the change bring the steps they had passed along, so what a change did to the early steps shows best once
+most of the players are new.

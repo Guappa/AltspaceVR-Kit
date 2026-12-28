@@ -11,7 +11,7 @@ export * from "./areaTravel/areaTravel.ts";
 export * from "./scoreServer.ts";
 export type { ServerAnswer, ServerLinkOptions } from "./serverLink.ts";
 export * from "./creditLedger.ts";
-export { type StopCounts, type StopCountsOptions, wireStopCounts } from "./stopCounts.ts";
+export { type StopCounts, type StopCountsOptions, type StopPlace, wireStopCounts } from "./stopCounts.ts";
 export * from "./stations/host.ts";
 export * from "./stations/record.ts";
 export * from "./stations/stations.ts";

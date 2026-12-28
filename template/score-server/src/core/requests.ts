@@ -275,21 +275,25 @@ export function readForgetRequest(body: unknown): ForgetRequest | Refused {
   return items === null || typeof items === "string" ? { account, items } : refuse("bad-request", "items");
 }
 
+export type CountRequest = [step: string, minutes: number];
+
 export interface StopRequest extends Signed {
   stops: string;
   edition: string;
-  step: string;
-  minutes: number;
+  counts: CountRequest[];
 }
+
+const isCountRequest = (value: unknown): value is CountRequest =>
+  Array.isArray(value) && value.length === 2 && typeof value[0] === "string" && isCount(value[1]);
 
 export function readStopRequest(body: unknown): StopRequest | Refused {
   const fields = signed(body);
   if (isRefused(fields)) return fields;
-  const { token, stops, edition, step, minutes } = fields as Fields & Signed;
+  const { token, stops, edition, counts } = fields as Fields & Signed;
   if (typeof stops !== "string") return refuse("bad-request", "stops");
   if (typeof edition !== "string") return refuse("bad-request", "edition");
-  if (typeof step !== "string") return refuse("bad-request", "step");
-  return isCount(minutes) ? { token, stops, edition, step, minutes } : refuse("bad-request", "minutes");
+  if (!Array.isArray(counts) || counts.length === 0 || !counts.every(isCountRequest)) return refuse("bad-request", "counts");
+  return { token, stops, edition, counts };
 }
 
 export interface BackupPageRequest {

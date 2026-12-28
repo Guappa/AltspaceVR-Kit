@@ -41,8 +41,8 @@ with its HTTP status (`src/core/refusals.ts` lists them).
 | `/access` | `list?` | `{ list, allowed, until }`; with no `list`, `{ lists: { <list>: { until } } }`, every list the player is on |
 | `/access/admin` | `list`, `account`, `action` (`"add"` or `"remove"`), `until?`, `eventId?`; no token, `Authorization: Bearer <ACCESS_ADMIN_SECRET>` | `{ list, account, listed, until, duplicate }` |
 | `/items` | `items`, `visit`, `settled`, `asks: [{ number, action, details }]` | `{ held, turnedDown: [[number, explanation]], account, owner, now }` |
-| `/stops` | `stops`, `edition`, `step`, `minutes` | `{ counted }`, false for the owner, moderators, staff and an older edition |
-| `/stops/read` | none; no token, `Authorization: Bearer <BACKUP_SECRET>` | `{ counts: [{ stops, edition, step, minutes, visits }] }` |
+| `/stops` | `stops`, `edition`, `counts: [[step, minutes]]` | `{ counted }`, false for the owner, moderators, staff and an older edition |
+| `/stops/read` | none; no token, `Authorization: Bearer <BACKUP_SECRET>` | `{ editions: [{ stops, edition, steps, counts: [{ step, minutes, visits }] }] }` |
 | `/items/forget` | `account`, `items?`; no token, `Authorization: Bearer <ACCESS_ADMIN_SECRET>` | `{ forgotten }`, how many kinds of items it dropped |
 | `/backup/tables`, `/backup/export`, `/backup/restore` | `Authorization: Bearer <BACKUP_SECRET>`; for `npm run backup` and `npm run restore` only, never a page | every table a page at a time; `{ restored, restoredAt }` |
 | `/ledger/balance` | none | `{ balance, topUp: { amount, below, left, nextAt } or "off", games: { <game>: [{ pick, chance, pays, returns }] } }` |
@@ -107,7 +107,7 @@ one `items` named, for a player who asks for it or to start them afresh: their n
 ### Where players stop
 
 `src/world/stops.ts` lists steps to count, empty in the template: a world that lists none counts nothing. Each count adds
-1 to a total for a step, or for a step after so many minutes on it, in the table `stop_counts`. The token shows that a
+1 to a total for a step, or for a step after so many minutes on it, in the table `stop_counts`; `stop_editions` keeps each edition's steps. The token shows that a
 player of this world sent it; the account, the room and the time aren't kept with it or anywhere else for it. `npm run stops`
 prints the totals with the backups' secret. The kit's `share-state-and-sessions` skill (`stop-counts.md`) says how to
 choose the steps and read the numbers. A new `edition` starts from zero and keeps the old totals.

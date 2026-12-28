@@ -7,19 +7,23 @@ export interface StopCountsOptions extends ServerLinkOptions, StopSteps {
   name: string;
 }
 
+// how far a player is, to keep with their progress
+export interface StopPlace {
+  edition: string;
+  step: string;
+}
+
 export interface StopCounts {
-  // the player got this far just now; a step is counted once a page load, so it may be called again
+  // the player got this far just now; it and the steps before it are counted once a page load, so it may be called again
   reached(step: string): void;
-  // a returning player carries on from here, which an earlier visit counted
-  carryOnFrom(step: string): void;
+  // a returning player carries on from the furthest() of an earlier visit, already counted there
+  carryOnFrom(place: StopPlace): void;
+  furthest(): StopPlace | null;
   dispose(): void;
 }
 
-interface Count {
-  step: string;
-  // 0 for reaching the step, else how long the player has been on it
-  minutes: number;
-}
+// minutes is 0 for reaching the step, else how long the player has been on it
+type Count = [step: string, minutes: number];
 
 const MINUTE_MS = 60_000;
 export const COUNT_AGAIN_MS = 15_000;
@@ -40,16 +44,15 @@ export function wireStopCounts(scene: Pick<BS.Scene, "GetRoleToken">, options: S
   const problem = stopStepsProblem(name, options);
   if (problem) throw new Error(problem);
   const link = serverLink(scene, options);
-  const counted = new Set<string>();
   let furthest = -1;
   let waiting: Count[] = [];
   let isSending = false;
   let isDisposed = false;
   let timers: ReturnType<typeof setTimeout>[] = [];
 
-  const send = async (count: Count): Promise<void> => {
+  const send = async (counts: readonly Count[]): Promise<void> => {
     for (let tries = 1; tries <= MOST_TRIES && !isDisposed; tries += 1) {
-      const answer = await link.read("/stops", { stops: name, edition, ...count }, (value) => value);
+      const answer = await link.read("/stops", { stops: name, edition, counts }, (value) => value);
       if (answer.ok || !NOT_COUNTED.has(answer.reason)) return;
       await new Promise((resolve) => setTimeout(resolve, COUNT_AGAIN_MS));
     }
@@ -57,11 +60,11 @@ export function wireStopCounts(scene: Pick<BS.Scene, "GetRoleToken">, options: S
   const sendAll = async (): Promise<void> => {
     if (isSending) return;
     isSending = true;
-    for (let next = waiting.shift(); next && !isDisposed; next = waiting.shift()) await send(next);
+    while (waiting.length > 0) await send(waiting.splice(0));
     isSending = false;
   };
-  const count = (step: string, minutes: number): void => {
-    waiting.push({ step, minutes });
+  const count = (...counts: Count[]): void => {
+    waiting.push(...counts);
     void sendAll();
   };
   const stopTimers = (): void => {
@@ -73,25 +76,32 @@ export function wireStopCounts(scene: Pick<BS.Scene, "GetRoleToken">, options: S
     if (place < 0) console.warn(TEXT.stopCounts.unknownStep(name, step));
     return place;
   };
+  const moveTo = (place: number): void => {
+    furthest = place;
+    stopTimers();
+  };
+  const reached = (step: string): void => {
+    if (isDisposed) return;
+    const place = placeOf(step);
+    if (place <= furthest) return;
+    const uncounted = steps.slice(furthest + 1, place + 1);
+    moveTo(place);
+    count(...uncounted.map((passed): Count => [passed, 0]));
+    timers = STILL_THERE_MINUTES.map((minutes) => setTimeout(() => count([step, minutes]), minutes * MINUTE_MS));
+  };
 
   return {
-    reached(step) {
-      const place = placeOf(step);
-      if (place < 0 || counted.has(step) || isDisposed) return;
-      counted.add(step);
-      count(step, 0);
-      if (place <= furthest) return;
-      furthest = place;
-      stopTimers();
-      timers = STILL_THERE_MINUTES.map((minutes) => setTimeout(() => count(step, minutes), minutes * MINUTE_MS));
+    reached,
+    carryOnFrom(from) {
+      // an edition starts from zero, so what they reached under another one is counted in this one now
+      if (from.edition !== edition) {
+        if (steps.includes(from.step)) reached(from.step);
+        return;
+      }
+      const place = placeOf(from.step);
+      if (place > furthest) moveTo(place);
     },
-    carryOnFrom(step) {
-      const place = placeOf(step);
-      for (const passed of steps.slice(0, place + 1)) counted.add(passed);
-      if (place <= furthest) return;
-      furthest = place;
-      stopTimers();
-    },
+    furthest: () => (furthest < 0 ? null : { edition, step: steps[furthest]! }),
     dispose() {
       isDisposed = true;
       waiting = [];

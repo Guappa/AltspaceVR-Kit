@@ -1168,7 +1168,8 @@ drinkButton.onPress(() => {
 holder `OWN_HOLDER`, with no room and no shared state. `act` answers at once with the page's own check; in a room the
 host decides, and a refusal it gives later comes to the asker alone through `onAction`. `change` and `reset` work only
 where the items are kept: on the host in a room, always on an own page, never with a server. `itemsAfter(rules, holdings, changes)`,
-`roomFor`, `slotsOf` and `countOf` are the pure rules, for menus and tests; `packHoldings` and `readHoldings` are for saves. All of these are in `altspacevr-kit/math`.
+`roomFor`, `slotsOf` and `countOf` are the pure rules, for menus and tests; `packHoldings` and `readHoldings` are for saves, and
+`sameStoredValue` tells whether two items' data is the same. All of these are in `altspacevr-kit/math`.
 
 `wireServerItems(scene, { url, name, rules, actions, starts, shared, partners })` gives the same calls with the world's
 score server as the keeper, for items that last between visits. It answers `notReady` until the server has, adds
@@ -1193,8 +1194,8 @@ const stops = wireStopCounts(scene, { url, name: "main", edition: "1", steps: ["
 stops.reached("arrived");
 ```
 
-`reached(step)` counts a step once a page load and starts the minutes on the furthest one, `carryOnFrom(step)` marks what an
-earlier visit counted, and `dispose()` stops it. Steps that can't work throw at wiring; a step that isn't listed is
+`reached(step)` counts a step and the ones before it once a page load and starts the minutes on it. `furthest()` is the place
+to keep in the player's save, `carryOnFrom(place)` marks what an earlier visit counted, and `dispose()` stops it. Steps that can't work throw at wiring; a step that isn't listed is
 warned about. The definition is a `StopSteps`, which the server lists too, in its `src/world/stops.ts`.
 
 ## Hold actions

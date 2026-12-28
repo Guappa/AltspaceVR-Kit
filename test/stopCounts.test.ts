@@ -53,10 +53,12 @@ function pageOf(
 }
 
 describe("a page counting how far players get", () => {
-  const steps = (sent: readonly Body[]): unknown[] => sent.map(({ step, minutes }) => [step, minutes]);
+  const countsIn = (sent: readonly Body[]): unknown[] => sent.flatMap(({ counts }) => counts as unknown[]);
+  const answersYes = (): Response => Response.json({ counted: true });
 
   it("counts each step once, and the time only on the furthest", async (context) => {
-    const { sent, counts } = pageOf(context, () => Response.json({ counted: true }));
+    const { sent, counts } = pageOf(context, answersYes);
+    assert.equal(counts.furthest(), null);
     counts.reached("arrived");
     counts.reached("arrived");
     await flushed();
@@ -64,30 +66,61 @@ describe("a page counting how far players get", () => {
     await flushed();
     counts.reached("first-tool");
     counts.reached("no-such-step");
+    counts.reached("arrived");
     await flushed();
     context.mock.timers.tick(10 * MINUTE_MS);
     await flushed();
     counts.dispose();
     context.mock.timers.tick(30 * MINUTE_MS);
     await flushed();
-    assert.deepEqual(steps(sent), [
+    assert.deepEqual(countsIn(sent), [
       ["arrived", 0],
       ["arrived", 2],
       ["first-tool", 0],
       ["first-tool", 2],
       ["first-tool", 10],
     ]);
-    assert.deepEqual(Object.keys(sent[0]!).sort(), ["edition", "minutes", "step", "stops"], "nothing else leaves the page");
+    assert.deepEqual(Object.keys(sent[0]!).sort(), ["counts", "edition", "stops"], "nothing else leaves the page");
+  });
+
+  it("counts the steps before one a player got to another way, in one request", async (context) => {
+    const { sent, counts } = pageOf(context, answersYes);
+    counts.reached("bridge");
+    await flushed();
+    assert.deepEqual(
+      sent.map((body) => body.counts),
+      [
+        [
+          ["arrived", 0],
+          ["first-tool", 0],
+          ["bridge", 0],
+        ],
+      ],
+    );
   });
 
   it("counts nothing again for a player who carries on from an earlier visit", async (context) => {
-    const { sent, counts } = pageOf(context, () => Response.json({ counted: true }));
-    counts.carryOnFrom("first-tool");
+    const { sent, counts } = pageOf(context, answersYes);
+    counts.carryOnFrom({ edition: "2", step: "first-tool" });
     counts.reached("arrived");
     counts.reached("first-tool");
+    assert.deepEqual(counts.furthest(), { edition: "2", step: "first-tool" });
     counts.reached("bridge");
     await flushed();
-    assert.deepEqual(steps(sent), [["bridge", 0]]);
+    assert.deepEqual(countsIn(sent), [["bridge", 0]]);
+  });
+
+  it("counts what a player had passed before a rebalance in the new edition", async (context) => {
+    const { sent, counts } = pageOf(context, answersYes);
+    counts.carryOnFrom({ edition: "1", step: "a-step-of-then" });
+    assert.equal(counts.furthest(), null);
+    counts.carryOnFrom({ edition: "1", step: "first-tool" });
+    assert.deepEqual(counts.furthest(), { edition: "2", step: "first-tool" });
+    await flushed();
+    assert.deepEqual(countsIn(sent), [
+      ["arrived", 0],
+      ["first-tool", 0],
+    ]);
   });
 
   it("tries again only when the server can't have counted it", async (context) => {
@@ -105,7 +138,7 @@ describe("a page counting how far players get", () => {
     await flushed();
     context.mock.timers.tick(COUNT_AGAIN_MS);
     await flushed();
-    assert.deepEqual(steps(sent), [
+    assert.deepEqual(countsIn(sent), [
       ["arrived", 0],
       ["arrived", 0],
       ["first-tool", 0],
@@ -120,7 +153,7 @@ describe("the server's counts", () => {
   const count = async (fields: Body = {}, role = "visitor", player = "account-ann"): Promise<Body> => {
     const nonce = String((await postTo(server, "/nonce", {})).body.nonce);
     const token = await sign(player, nonce, undefined, role);
-    return (await postTo(server, "/stops", { token, stops: "game", edition: "2", step: "arrived", minutes: 0, ...fields })).body;
+    return (await postTo(server, "/stops", { token, stops: "game", edition: "2", counts: [["arrived", 0]], ...fields })).body;
   };
   const kept = async (secret = SECRET): Promise<Body> =>
     (await (
@@ -156,13 +189,23 @@ describe("the server's counts", () => {
 
   it("add up visits, and keep nothing that says who or when", async () => {
     assert.deepEqual(await count(), { counted: true });
-    assert.deepEqual(await count({ minutes: 2 }), { counted: true });
+    assert.deepEqual(
+      await count({
+        counts: [
+          ["arrived", 2],
+          ["first-tool", 0],
+        ],
+      }),
+      { counted: true },
+    );
     assert.deepEqual(await count({}, "visitor", "account-ben"), { counted: true });
-    const { counts } = await kept();
-    assert.deepEqual(counts, [
-      { stops: "game", edition: "2", step: "arrived", minutes: 0, visits: 2 },
-      { stops: "game", edition: "2", step: "arrived", minutes: 2, visits: 1 },
-    ]);
+    const { editions } = await kept();
+    const counts = [
+      { step: "arrived", minutes: 0, visits: 2 },
+      { step: "arrived", minutes: 2, visits: 1 },
+      { step: "first-tool", minutes: 0, visits: 1 },
+    ];
+    assert.deepEqual(editions, [{ stops: "game", ...STOPS.game, counts }]);
     const database = new DatabaseSync(path.join(dataDir, "scores.sqlite"), { readOnly: true });
     const tables = database.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all();
     const everything = tables.map(({ name }) => database.prepare(`SELECT * FROM "${name}"`).all());
@@ -178,7 +221,19 @@ describe("the server's counts", () => {
   });
 
   it("take only the steps and minutes the world counts, and are read with the secret alone", async () => {
-    for (const fields of [{ step: "made-up" }, { minutes: 3 }, { minutes: "2" }, { edition: 2 }])
+    for (const fields of [
+      { counts: [["made-up", 0]] },
+      { counts: [["arrived", 3]] },
+      { counts: [["arrived", "2"]] },
+      {
+        counts: [
+          ["arrived", 0],
+          ["arrived", 0],
+        ],
+      },
+      { counts: [] },
+      { edition: 2 },
+    ])
       assert.equal((await count(fields)).refused, "bad-request");
     assert.equal((await count({ stops: "toString" })).refused, "unknown-stops");
     assert.equal((await kept("wrong")).refused, "backup-refused");
@@ -187,31 +242,27 @@ describe("the server's counts", () => {
   });
 });
 
-it("reports how many went no further than each step, each edition apart", () => {
-  const visits = (edition: string, step: string, minutes: number, number: number): StopCount => ({
-    stops: "game",
-    edition,
-    step,
-    minutes,
-    visits: number,
-  });
-  const lines = stopReport(
-    [
-      visits("1", "arrived", 0, 4),
-      visits("1", "old-step", 0, 1),
-      visits("2", "first-tool", 0, 6),
-      visits("2", "arrived", 0, 10),
-      visits("2", "arrived", 2, 7),
-    ],
-    STOPS,
-  );
+it("reports how many went no further than each step, by the steps of each edition", () => {
+  const visits = (step: string, minutes: number, number: number): StopCount => ({ step, minutes, visits: number });
+  const lines = stopReport([
+    {
+      stops: "game",
+      edition: "1",
+      steps: ["arrived", "tutorial", "bridge"],
+      counts: [visits("arrived", 0, 10), visits("bridge", 0, 4), visits("tutorial", 0, 7)],
+    },
+    { stops: "game", ...STOPS.game!, counts: [visits("arrived", 0, 10), visits("arrived", 2, 7)] },
+  ]);
+  const none = "0 on it after 2 min, 0 on it after 10 min, 0 on it after 30 min";
   assert.deepEqual(lines, [
     "game 1",
-    "  arrived: 4 reached it, 3 went no further (75%); 0 on it after 2 min, 0 on it after 10 min, 0 on it after 30 min",
-    "  old-step: 1 reached it, the last step counted; 0 on it after 2 min, 0 on it after 10 min, 0 on it after 30 min",
+    `  arrived: 10 reached it, 3 went no further (30%); ${none}`,
+    `  tutorial: 7 reached it, 3 went no further (43%); ${none}`,
+    `  bridge: 4 reached it, the last step; ${none}`,
     "game 2",
-    "  arrived: 10 reached it, 4 went no further (40%); 7 on it after 2 min, 0 on it after 10 min, 0 on it after 30 min",
-    "  first-tool: 6 reached it, the last step counted; 0 on it after 2 min, 0 on it after 10 min, 0 on it after 30 min",
+    "  arrived: 10 reached it, 10 went no further (100%); 7 on it after 2 min, 0 on it after 10 min, 0 on it after 30 min",
+    `  first-tool: 0 reached it, 0 went no further (0%); ${none}`,
+    `  bridge: 0 reached it, the last step; ${none}`,
   ]);
 });
 

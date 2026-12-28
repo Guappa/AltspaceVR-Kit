@@ -16,7 +16,7 @@ import {
   roomFor,
   slotsOf,
 } from "../src/math/index.ts";
-import { bag as tradingBag, purse, SHELF, stall, TRADING } from "./support/tradingItems.ts";
+import { bag as tradingBag, clearedStall, purse, SHELF, stall, TRADING } from "./support/tradingItems.ts";
 import { arcadeRoom, BUILD, playerOf } from "./support/arcadeRoom.ts";
 import { advance, asScene, closeRooms, crash, type FakePage, join, logLines, type Network, runAs } from "./support/fakeRoom.ts";
 
@@ -529,12 +529,50 @@ describe("trading in a room", () => {
   it("sells back to the merchant, who has it for the next buyer", async () => {
     const { hall, uids, held } = await market();
     await act(hall, 1, "buy", { kind: "straw_hat" });
-    await act(hall, 1, "sell", { kind: "straw_hat" });
+    await act(hall, 1, "sell", { slot: 0, kind: "straw_hat" });
     await advance(5000);
     assert.deepEqual([coinsOf(held(), uids[1]!), countOf(held(), SHELF, "straw_hat")], [70, 1]);
     assert.ok((await act(hall, 2, "buy", { kind: "straw_hat" })).sent);
     await advance(5000);
     assert.deepEqual([coinsOf(held(), uids[2]!), hatsOf(held(), uids[2]!)], [50, 1]);
+  });
+
+  it("sells the item the player pressed, not another of its kind", async () => {
+    const { hall, uids, held } = await market();
+    const bagged = tradingBag(uids[1]!);
+    await runAs(hall.pages[0]!, () =>
+      hall.items[0]!.change([
+        { do: "add", to: bagged, kind: "straw_hat", count: 1 },
+        { do: "add", to: bagged, kind: "straw_hat", count: 1, data: { name: "Ann" } },
+      ]),
+    );
+    await advance(3000);
+    assert.ok((await act(hall, 1, "sell", { slot: 0, kind: "straw_hat" })).sent);
+    await advance(3000);
+    assert.deepEqual(slotsOf(held(), bagged)[1], { kind: "straw_hat", count: 1, data: { name: "Ann" } });
+  });
+
+  it("keeps equal offers apart, and clears a stall to what the items were", async () => {
+    const { hall, uids, held } = await market();
+    const seller = uids[1]!;
+    const arrows = { kind: "arrow", count: 5, data: { tip: "ice" } };
+    for (let offers = 0; offers < 2; offers += 1) {
+      await runAs(hall.pages[0]!, () => hall.items[0]!.change([{ do: "add", to: tradingBag(seller), ...arrows }]));
+      await advance(3000);
+      assert.ok((await act(hall, 1, "offer", { slot: 0, price: 30 })).sent);
+      await advance(3000);
+    }
+    assert.deepEqual(
+      slotsOf(held(), stall(seller)).map((stack) => stack?.count),
+      [5, 5],
+    );
+    const offer = { seller, slot: 1, kind: "arrow", count: 5, price: 30 };
+    assert.equal((await act(hall, 2, "buyFrom", offer)).sent, false, "the tips aren't what the buyer saw");
+    assert.ok((await act(hall, 2, "buyFrom", { ...offer, data: arrows.data })).sent);
+    await advance(3000);
+    assert.deepEqual(slotsOf(held(), tradingBag(uids[2]!)), [arrows]);
+    await runAs(hall.pages[0]!, () => hall.items[0]!.change(clearedStall(held(), seller, SHELF)));
+    assert.deepEqual([slotsOf(held(), SHELF)[1], slotsOf(held(), stall(seller))], [arrows, []]);
   });
 
   it("gives an offer to one player when the seller takes it back as another buys it", async () => {

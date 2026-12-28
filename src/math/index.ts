@@ -30,4 +30,5 @@ export * from "./sharedEvents.ts";
 export * from "./timeline.ts";
 export * from "./paths.ts";
 export * from "./shuffleBag.ts";
+export { sameStoredValue } from "./plainData.ts";
 export type { StopSteps } from "./stopCounts.ts";

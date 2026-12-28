@@ -1,45 +1,59 @@
 import { STILL_THERE_MINUTES, type StopSteps, stopStepsProblem } from "../kit/math/stopCounts.ts";
 import { bearerMatches, usableAdminSecret } from "./access.ts";
 import { isRefused, refuse } from "./refusals.ts";
-import { readStopRequest } from "./requests.ts";
+import { type CountRequest, readStopRequest } from "./requests.ts";
 import { definedAs, type Identify, type Route } from "./route.ts";
 import { createTables, type SqlDatabase } from "./store.ts";
 
 export type StopDefinitions = Readonly<Record<string, StopSteps>>;
 
 export interface StopCount {
-  stops: string;
-  edition: string;
   step: string;
   // 0 for visits that reached the step, else those still on it after so many minutes
   minutes: number;
   visits: number;
 }
 
+export interface CountedStops extends StopSteps {
+  stops: string;
+  counts: StopCount[];
+}
+
 export interface StopStore {
-  count(stop: Omit<StopCount, "visits">): void;
-  counts(): StopCount[];
+  count(stops: string, defined: StopSteps, counts: readonly CountRequest[]): void;
+  // every edition with its own steps, as the world may list others by now
+  counted(): CountedStops[];
 }
 
 export function sqlStops(database: SqlDatabase): StopStore {
   createTables(database);
   return {
-    count({ stops, edition, step, minutes }) {
-      database.run(
-        "INSERT INTO stop_counts (stops, edition, step, minutes, visits) VALUES (?, ?, ?, ?, 1) ON CONFLICT (stops, edition, step, minutes) DO UPDATE SET visits = visits + 1",
-        stops,
-        edition,
-        step,
-        minutes,
-      );
+    count(stops, { edition, steps }, counts) {
+      database.inTransaction(() => {
+        database.run(
+          "INSERT INTO stop_editions (stops, edition, steps) VALUES (?, ?, ?) ON CONFLICT (stops, edition) DO UPDATE SET steps = excluded.steps WHERE steps <> excluded.steps",
+          stops,
+          edition,
+          JSON.stringify(steps),
+        );
+        for (const [step, minutes] of counts)
+          database.run(
+            "INSERT INTO stop_counts (stops, edition, step, minutes, visits) VALUES (?, ?, ?, ?, 1) ON CONFLICT (stops, edition, step, minutes) DO UPDATE SET visits = visits + 1",
+            stops,
+            edition,
+            step,
+            minutes,
+          );
+      });
     },
-    counts: () =>
-      database.rows("SELECT stops, edition, step, minutes, visits FROM stop_counts ORDER BY rowid").map((row) => ({
-        stops: String(row.stops),
-        edition: String(row.edition),
-        step: String(row.step),
-        minutes: Number(row.minutes),
-        visits: Number(row.visits),
+    counted: () =>
+      database.rows("SELECT stops, edition, steps FROM stop_editions ORDER BY rowid").map(({ stops, edition, steps }) => ({
+        stops: String(stops),
+        edition: String(edition),
+        steps: JSON.parse(String(steps)) as string[],
+        counts: database
+          .rows("SELECT step, minutes, visits FROM stop_counts WHERE stops = ? AND edition = ? ORDER BY step, minutes", String(stops), String(edition))
+          .map((row) => ({ step: String(row.step), minutes: Number(row.minutes), visits: Number(row.visits) })),
       })),
   };
 }
@@ -66,22 +80,23 @@ export function stopRoutes({ stops, store, secret }: StopRoutesSetup, who: Ident
     "/stops": async (body) => {
       const request = readStopRequest(body);
       if (isRefused(request)) return request;
-      const { token, ...stop } = request;
-      const defined = definedAs(stops, stop.stops);
+      const { token, stops: name, edition, counts } = request;
+      const defined = definedAs(stops, name);
       if (!defined) return refuse("unknown-stops");
-      if (!defined.steps.includes(stop.step)) return refuse("bad-request", "step");
-      if (!minutesCounted.has(stop.minutes)) return refuse("bad-request", "minutes");
+      if (counts.some(([step, minutes]) => !defined.steps.includes(step) || !minutesCounted.has(minutes)))
+        return refuse("bad-request", "counts");
+      if (new Set(counts.map(String)).size < counts.length) return refuse("bad-request", "counts");
       const identity = await who(token);
       if (isRefused(identity)) return identity;
       // those who build and run the world play it unlike anyone else, and a page from before a rebalance counts for neither side
-      const counts = identity.role === "visitor" && !identity.staff && stop.edition === defined.edition;
-      if (counts) store.count(stop);
-      return { counted: counts };
+      const isCounted = identity.role === "visitor" && !identity.staff && edition === defined.edition;
+      if (isCounted) store.count(name, defined, counts);
+      return { counted: isCounted };
     },
     "/stops/read": async (_body, headers) => {
       if (!usableAdminSecret(secret)) return refuse("backup-unset");
       if (!(await bearerMatches(headers.get("authorization"), secret))) return refuse("backup-refused");
-      return { counts: store.counts() };
+      return { editions: store.counted() };
     },
   };
 }
