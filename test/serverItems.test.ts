@@ -14,6 +14,7 @@ import { nonceBook } from "../template/score-server/src/core/nonces.ts";
 import { sqlSpentNonces, sqlStore } from "../template/score-server/src/core/store.ts";
 import { fileSql } from "../template/score-server/src/node/server.ts";
 import { EXAMPLE_ITEMS } from "./support/exampleItems.ts";
+import { TRADING } from "./support/tradingItems.ts";
 import { type Body, NONCE_SECRET, ORIGIN, WORLD_ID } from "./support/scoreServerRig.ts";
 
 const ADMIN_SECRET = "an-admin-secret-of-at-least-32-characters";
@@ -58,6 +59,7 @@ function world(items: Record<string, ServerKept> = { ...EXAMPLE_ITEMS }): World 
       accessAdminSecret: ADMIN_SECRET,
       items: kept,
       itemStore: sqlItems(sql),
+      stopStore: {} as never,
       backups: sqlBackup(sql),
       nonces: nonceBook(NONCE_SECRET, sqlSpentNonces(sql)),
       verifySignature: async (token) => JSON.parse(token) as unknown,
@@ -351,6 +353,51 @@ describe("items the world's server keeps", () => {
     assert.equal(requests, 4);
     page.dispose();
     assert.equal(coins(await ready(shop.open("ann"))), 45);
+  });
+});
+
+describe("trading on the server", () => {
+  const market = (): World => world({ market: TRADING });
+  const offered = (page: ServerItems): number => countOf(page.holdings(), mine("stall"), "straw_hat");
+
+  it("sells to a merchant for the shop's price, once, and puts the item back on the shelf", async () => {
+    const shop = market();
+    const ann = await ready(shop.open("ann"));
+    ann.act("buy", { kind: "straw_hat" });
+    assert.ok(ann.act("sell", { kind: "straw_hat", price: 9999 }).sent);
+    assert.equal(ann.act("sell", { kind: "straw_hat" }).sent, false, "the only hat is gone");
+    for (const kind of ["coin", "toString"]) assert.equal(ann.act("sell", { kind }).sent, false);
+    await settled();
+    assert.deepEqual([coins(ann), hats(ann), countOf(ann.holdings(), SHELF, "straw_hat")], [30, 0, 1]);
+  });
+
+  it("passes an offer and its price between two players once", async () => {
+    const shop = market();
+    const [ann, ben, cat] = [await ready(shop.open("ann")), await ready(shop.open("ben")), await ready(shop.open("cat"))];
+    const [bens, cats] = [refusalsOf(ben), refusalsOf(cat)];
+    ann.act("buy", { kind: "straw_hat" });
+    for (const price of [-5, 0, 1.5, "lots"]) assert.equal(ann.act("offer", { slot: 0, price }).sent, false);
+    ann.act("offer", { slot: 0, price: 40 });
+    await settled();
+    assert.deepEqual([coins(ann), hats(ann), offered(ann)], [10, 0, 1]);
+    const seen = { seller: ann.account()!, slot: 0, kind: "straw_hat", count: 1, price: 40 };
+    ben.act("buyFrom", { ...seen, price: 1 });
+    await settled();
+    ben.act("buyFrom", seen);
+    cat.act("buyFrom", seen);
+    await settled();
+    await refreshed(ann);
+    assert.deepEqual([coins(ann), offered(ann)], [50, 0]);
+    assert.deepEqual([coins(ben), hats(ben), coins(cat), hats(cat)], [20, 1, 60, 0]);
+    assert.deepEqual(
+      [bens.map((refused) => refused === null), cats.map((refused) => refused === null)],
+      [[false, true], [false]],
+    );
+    assert.equal(ann.act("takeBack", { slot: 0 }).sent, false);
+    ben.act("offer", { slot: 0, price: 5 });
+    ben.act("takeBack", { slot: 0 });
+    await settled();
+    assert.deepEqual(slotsOf(ben.holdings(), mine("bag")), [{ kind: "straw_hat", count: 1 }], "as it was before");
   });
 });
 

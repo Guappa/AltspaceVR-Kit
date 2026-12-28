@@ -102,7 +102,7 @@
     },
     {
       "name": "make-an-inventory",
-      "description": "Use when players carry, collect, use, equip, trade or drop things in a world or game: a backpack, bag, hotbar or equipment slots, chests and ground items, stackable items, consumables such as potions and ammo, a wallet with several currencies, item categories and carry limits, a shop with limited stock, or a collection kept between visits. Also when two players both get the same item, items double or vanish after a trade, a used item is used twice, or a dropped item isn't there for late joiners. Asked as: an inventory system for my game, pick up and drop weapons, open a chest with loot inside, wear a hat from the backpack."
+      "description": "Use when players carry, collect, use, equip, trade or drop things in a world or game: a backpack, bag, hotbar or equipment slots, chests and ground items, stackable items, consumables such as potions and ammo, a wallet with several currencies, item categories and carry limits, a shop with limited stock, selling back to a merchant, stalls where players sell to each other, or a collection kept between visits. Also when two players both get the same item, items double or vanish after a trade, a used item is used twice, or a dropped item isn't there for late joiners. Asked as: an inventory system for my game, pick up and drop weapons, open a chest with loot inside, wear a hat from the backpack."
     },
     {
       "name": "make-doors-and-lifts",
@@ -166,7 +166,7 @@
     },
     {
       "name": "share-state-and-sessions",
-      "description": "Use when a world shares more than a simple game: cancellable multiplayer session readiness and stale session records; keys only the owner may write; owner-only admin panels (an admin panel that shows to everyone), room-admin tools and players the owner grants; server-run matches, private instances, world state, XP rewards, saved progress kept through a balance change, a save refused before the first award, a device backup of saves, world files, leaderboards whose views show the same numbers, saves players can't cheat or fake, play credits or coins staked and won, server-dealt secrets, VIP areas, supporters-only content and paying members; a clock every player agrees on, a shared game without a host (players clean, dig or build something together), who runs the game, takes over when the host leaves, a player press the host decides on, keeping bots out and limiting each player request rate."
+      "description": "Use when a world shares more than a simple game: cancellable multiplayer session readiness and stale session records; keys only the owner may write; owner-only admin panels (an admin panel that shows to everyone), room-admin tools and players the owner grants; server-run matches, private instances, world state, XP rewards, saved progress kept through a balance change, a save refused before the first award, a device backup of saves, world files, leaderboards whose views show the same numbers, saves players can't cheat or fake, play credits or coins staked and won, server-dealt secrets, VIP areas, supporters-only content and paying members; a clock every player agrees on, a shared game without a host (players clean, dig or build something together), who runs the game, takes over when the host leaves, a player press the host decides on, keeping bots out and limiting each player request rate; seeing where players give up or get bored."
     },
     {
       "name": "show-the-outdoors-through-windows",
@@ -252,6 +252,18 @@
       "ask": "eliminated players wait in a lobby where they can't talk to the living",
       "skill": "run-game-rounds",
       "feature": "wirePlayerGroups",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "a merchant who buys loot back for coins",
+      "skill": "make-an-inventory",
+      "feature": "wireServerItems",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "a market stall where players sell to each other",
+      "skill": "make-an-inventory",
+      "feature": "wireRoomItems",
       "entry": "altspacevr-kit/features"
     },
     {
@@ -997,6 +1009,18 @@
       "skill": "set-up-creation-services"
     },
     {
+      "ask": "see at which step players give up, so I can rebalance the game",
+      "skill": "share-state-and-sessions",
+      "feature": "wireStopCounts",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "find out where my game gets boring and players leave",
+      "skill": "share-state-and-sessions",
+      "feature": "wireStopCounts",
+      "entry": "altspacevr-kit/features"
+    },
+    {
       "ask": "a player press the host must hear exactly once",
       "skill": "share-state-and-sessions",
       "feature": "wireHostNotices",
@@ -1472,6 +1496,7 @@
       "app": "world files keep what the owner sets up for everyone, and device storage what one device may lose",
       "adds": "each player's own items on the world's server, which runs every action itself, so they last and a changed page can't add to them"
     },
+    "wireStopCounts": null,
     "wireHoldActions": {
       "app": "graphs hear the hand's grab and release, and a trigger zone who stands in it",
       "adds": "one timed hold for everything in the world, seen by everyone and carried out once by the host"

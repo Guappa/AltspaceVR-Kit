@@ -8,6 +8,7 @@ import {
   type ItemChange,
   type ItemPlace,
   type ItemRules,
+  type ItemsOptions,
   itemsAfter,
   OWN_HOLDER,
   packHoldings,
@@ -15,6 +16,7 @@ import {
   roomFor,
   slotsOf,
 } from "../src/math/index.ts";
+import { bag as tradingBag, purse, SHELF, stall, TRADING } from "./support/tradingItems.ts";
 import { arcadeRoom, BUILD, playerOf } from "./support/arcadeRoom.ts";
 import { advance, asScene, closeRooms, crash, type FakePage, join, logLines, type Network, runAs } from "./support/fakeRoom.ts";
 
@@ -253,12 +255,14 @@ const STARTS = heldAfter([
   { do: "add", to: CRATE, kind: "hat", count: 1 },
 ]);
 
-async function wireHere(hall: Hall, page: FakePage, starts: Holdings = STARTS): Promise<Items> {
+const CRATE_ITEMS: ItemsOptions = { rules: RULES, actions: ACTIONS, starts: STARTS };
+
+async function wireHere(hall: Hall, page: FakePage, { rules, actions, starts }: ItemsOptions = CRATE_ITEMS): Promise<Items> {
   const items = await wireRoomItems(asScene(page.scene), page.store, page.game, {
     path: "hall.items",
     tag: "hall-items",
-    rules: RULES,
-    actions: ACTIONS,
+    rules,
+    actions,
     starts,
   });
   const events: ItemEvent[] = [];
@@ -269,11 +273,11 @@ async function wireHere(hall: Hall, page: FakePage, starts: Holdings = STARTS): 
   return items;
 }
 
-async function hallOf(count: number, starts?: Holdings): Promise<Hall> {
+async function hallOf(count: number, kept?: ItemsOptions): Promise<Hall> {
   const hall: Hall = { network: await arcadeRoom(count), pages: [], items: [], events: [] };
   for (let index = 0; index < count; index += 1) {
     const page = hall.network.page(playerOf(index).uid);
-    await runAs(page, () => wireHere(hall, page, starts));
+    await runAs(page, () => wireHere(hall, page, kept));
   }
   await advance(1000);
   return hall;
@@ -488,11 +492,11 @@ describe("items the room's host keeps", () => {
 
   it("don't start with more than the record can carry", async () => {
     const full: Holdings = { ...STARTS, vault: { crate: Array.from({ length: 900 }, () => ({ kind: "arrow", count: 1 })) } };
-    await assert.rejects(hallOf(1, full), /starts takes \d+ bytes/);
+    await assert.rejects(hallOf(1, { ...CRATE_ITEMS, starts: full }), /starts takes \d+ bytes/);
   });
 
   it("stop growing before the record is too big to send, and can still shrink", async () => {
-    const hall = await hallOf(2, {});
+    const hall = await hallOf(2, { ...CRATE_ITEMS, starts: {} });
     const fill = (count: number): ItemChange[] =>
       [...Array(count).keys()].map((index) => ({ do: "add", to: CRATE, kind: "bow", count: 1, data: { number: index } }));
     const [host] = hall.pages;
@@ -505,5 +509,49 @@ describe("items the room's host keeps", () => {
     assert.ok(hall.network.writes.every(({ value }) => JSON.stringify(value).length < 16_000));
     const wordy = await act(hall, 1, "open", { kind: "x".repeat(300) });
     assert.equal(!wordy.sent && wordy.refusal, "badRequest");
+  });
+});
+
+describe("trading in a room", () => {
+  const COINS = 100;
+  const coinsOf = (holdings: Holdings, uid: string): number => countOf(holdings, purse(uid), "coin");
+  const hatsOf = (holdings: Holdings, uid: string): number => countOf(holdings, tradingBag(uid), "straw_hat");
+  async function market(): Promise<{ hall: Hall; uids: string[]; held: () => Holdings }> {
+    const hall = await hallOf(3, { ...TRADING, starts: { shop: TRADING.starts!.shop! } });
+    const uids = hall.pages.map(({ uid }) => uid);
+    await runAs(hall.pages[0]!, () =>
+      hall.items[0]!.change(uids.map((uid) => ({ do: "add", to: purse(uid), kind: "coin", count: COINS }))),
+    );
+    await advance(3000);
+    return { hall, uids, held: () => hall.items[0]!.holdings() };
+  }
+
+  it("sells back to the merchant, who has it for the next buyer", async () => {
+    const { hall, uids, held } = await market();
+    await act(hall, 1, "buy", { kind: "straw_hat" });
+    await act(hall, 1, "sell", { kind: "straw_hat" });
+    await advance(5000);
+    assert.deepEqual([coinsOf(held(), uids[1]!), countOf(held(), SHELF, "straw_hat")], [70, 1]);
+    assert.ok((await act(hall, 2, "buy", { kind: "straw_hat" })).sent);
+    await advance(5000);
+    assert.deepEqual([coinsOf(held(), uids[2]!), hatsOf(held(), uids[2]!)], [50, 1]);
+  });
+
+  it("gives an offer to one player when the seller takes it back as another buys it", async () => {
+    const { hall, uids, held } = await market();
+    const [host, seller, buyer] = uids as [string, string, string];
+    await act(hall, 1, "buy", { kind: "straw_hat" });
+    await act(hall, 1, "offer", { slot: 0, price: 30 });
+    await advance(5000);
+    const seen = { seller, slot: 0, kind: "straw_hat", count: 1, price: 30 };
+    assert.ok((await act(hall, 2, "buyFrom", seen)).sent);
+    assert.ok((await act(hall, 1, "takeBack", { slot: 0 })).sent);
+    await advance(5000);
+    const isSold = hatsOf(held(), buyer) === 1;
+    assert.equal(hatsOf(held(), seller), isSold ? 0 : 1);
+    assert.deepEqual([coinsOf(held(), seller), coinsOf(held(), buyer)], isSold ? [80, 70] : [50, 100]);
+    assert.deepEqual(slotsOf(held(), stall(seller)), []);
+    assert.equal(coinsOf(held(), host), COINS);
+    assert.equal(hall.events[isSold ? 1 : 2]!.filter(({ refused }) => refused !== null).length, 1);
   });
 });

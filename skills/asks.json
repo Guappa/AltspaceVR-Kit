@@ -16,6 +16,8 @@
     { "ask": "eliminated players wait in a lobby where they can't talk to the living", "feature": "wirePlayerGroups" }
   ],
   "make-an-inventory": [
+    { "ask": "a merchant who buys loot back for coins", "feature": "wireServerItems" },
+    { "ask": "a market stall where players sell to each other", "feature": "wireRoomItems" },
     { "ask": "a backpack with stackable items and a hotbar", "feature": "wireRoomItems" },
     { "ask": "an inventory system for my game", "feature": "wireRoomItems" },
     { "ask": "two players both got the same item from a chest", "feature": "wireRoomItems" },
@@ -254,6 +256,8 @@
     { "ask": "the agent can't reach Blender" }
   ],
   "share-state-and-sessions": [
+    { "ask": "see at which step players give up, so I can rebalance the game", "feature": "wireStopCounts" },
+    { "ask": "find out where my game gets boring and players leave", "feature": "wireStopCounts" },
     { "ask": "a player press the host must hear exactly once", "feature": "wireHostNotices" },
     { "ask": "players lose progress after a balance change" },
     { "ask": "my save is refused before the first award" },

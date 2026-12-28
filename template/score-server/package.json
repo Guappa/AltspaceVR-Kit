@@ -15,6 +15,7 @@
     "backup": "node scripts/backup.ts",
     "restore": "node scripts/restore.ts",
     "check-backup": "node scripts/checkBackup.ts",
+    "stops": "node scripts/stops.ts",
     "predeploy": "node scripts/backup.ts --before-deploy",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",

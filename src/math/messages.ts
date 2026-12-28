@@ -16,6 +16,12 @@ export const MATH_TEXT = {
     "Big number: the value is NaN, the result of sums such as 0/0 or Infinity - Infinity, so it has no digits to show. Find where the game's number first went NaN; a count read off the wire passes isNumber first.",
   notWholeText: (text: string): string =>
     `Big number: "${text}" isn't a whole number written in digits, so it can't be read without losing it. Pass a string of digits such as "12500" (a leading minus is fine), a BigInt, or a number.`,
+  stops: {
+    badName: (name: string): string =>
+      `Stop counts: "${name}" can't name a set, an edition or a step; use letters, digits, _ and -, 40 at most.`,
+    badLength: (name: string, most: number): string => `Stop counts: "${name}" needs 1 to ${most} steps.`,
+    stepTwice: (name: string): string => `Stop counts: "${name}" lists a step twice; give each step a name of its own.`,
+  },
   items: {
     refusals: {
       full: "There is no room for it. Make some and try again.",

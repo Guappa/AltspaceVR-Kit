@@ -1,6 +1,6 @@
 ---
 name: make-an-inventory
-description: "Use when players carry, collect, use, equip, trade or drop things in a world or game: a backpack, bag, hotbar or equipment slots, chests and ground items, stackable items, consumables such as potions and ammo, a wallet with several currencies, item categories and carry limits, a shop with limited stock, or a collection kept between visits. Also when two players both get the same item, items double or vanish after a trade, a used item is used twice, or a dropped item isn't there for late joiners. Asked as: an inventory system for my game, pick up and drop weapons, open a chest with loot inside, wear a hat from the backpack."
+description: "Use when players carry, collect, use, equip, trade or drop things in a world or game: a backpack, bag, hotbar or equipment slots, chests and ground items, stackable items, consumables such as potions and ammo, a wallet with several currencies, item categories and carry limits, a shop with limited stock, selling back to a merchant, stalls where players sell to each other, or a collection kept between visits. Also when two players both get the same item, items double or vanish after a trade, a used item is used twice, or a dropped item isn't there for late joiners. Asked as: an inventory system for my game, pick up and drop weapons, open a chest with loot inside, wear a hat from the backpack."
 metadata:
   category: "interaction"
   sdk-checked: "4.0.50"
@@ -97,6 +97,7 @@ if (!answer.sent) showMessage(answer.explanation);
 - **Check `details`.** A changed page sends what it likes: is the player near the chest, does that slot hold what they
   meant, may they take from that holder? Compare a holder they name with the world's own list, as `CHESTS` does here, or
   one player empties another's backpack.
+- Buying, selling back to a merchant and a stall players run: [trading.md](trading.md) has the actions.
 - To pick up only what fits, move `roomFor(rules, holdings, place, item)` of it.
 - Random contents are the host's to add with `items.change([...])`, or the same on every page from a shared seed
   ([run-game-rounds](../run-game-rounds/SKILL.md), Draws).

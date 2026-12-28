@@ -119,6 +119,10 @@ export const REFUSALS = {
     status: 404,
     detail: "the server has no access list by that name; add it to src/world/access.ts and deploy.",
   },
+  "unknown-stops": {
+    status: 404,
+    detail: "the server counts no steps by that name; add them to src/world/stops.ts and deploy.",
+  },
   "unknown-items": {
     status: 404,
     detail: "the server keeps no items by that name; add them to src/world/items.ts and deploy.",
@@ -151,7 +155,7 @@ export const REFUSALS = {
   "rules-invalid": {
     status: 500,
     detail:
-      "the server's src/games.ts, src/ledger.ts, src/deals.ts, src/world/saves.ts, src/world/access.ts or src/world/items.ts breaks a rule the server keeps (its log names which); fix it and deploy again.",
+      "the server's src/games.ts, src/ledger.ts, src/deals.ts, src/world/saves.ts, src/world/access.ts, src/world/items.ts or src/world/stops.ts breaks a rule the server keeps (its log names which); fix it and deploy again.",
   },
   "replay-needs-inputs": {
     status: 400,

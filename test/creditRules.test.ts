@@ -89,6 +89,7 @@ describe("a world's ledger rules", () => {
       dealStore: {} as never,
       accessStore: {} as never,
       itemStore: {} as never,
+      stopStore: {} as never,
       backups: {} as never,
       nonces: {} as never,
       verifySignature: async () => ({}),

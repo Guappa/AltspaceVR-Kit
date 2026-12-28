@@ -56,8 +56,8 @@ A page can call any action at any time with any details, so the action is the wh
 - **A result players can prove** comes from the server's own replay of a run, and anything else a page or a host
   reports is its word alone, so what it earns stays small and limited by time.
 - **With a partner, only give.** The action can read and change both players' things, so one that takes from the
-  partner takes without asking them. For a swap, the first player moves their item to a container for offers with the
-  price in its data, and the other's action takes it from there and pays.
+  partner takes without asking them. For a sale, the seller first puts the item up at a price, and the buyer's action
+  takes only what stands there ([trading.md](trading.md)).
 - `owner` is true for the world's owner, by the app's word, for restocking a shop.
 - No random numbers: the page would show one result and the server keep another.
 

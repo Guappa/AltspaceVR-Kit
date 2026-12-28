@@ -1181,6 +1181,22 @@ hasn't said yet whether this player owns the world), `watchOnly`, or `badRequest
 request no menu makes, whose explanation is for the creator. Rules with a limit that isn't a whole number of 1 or more, and `starts` too large to share, throw at wiring. An action or a listener
 that throws is warned about; the action counts as turned down.
 
+## Where players stop
+
+Optional, with the world's own score server: anonymous totals of how far visits get, as `skills/share-state-and-sessions`
+(`stop-counts.md`) lays out.
+
+```ts
+import { wireStopCounts } from "altspacevr-kit/features";
+
+const stops = wireStopCounts(scene, { url, name: "main", edition: "1", steps: ["arrived", "first-tool", "finished"] });
+stops.reached("arrived");
+```
+
+`reached(step)` counts a step once a page load and starts the minutes on the furthest one, `carryOnFrom(step)` marks what an
+earlier visit counted, and `dispose()` stops it. Steps that can't work throw at wiring; a step that isn't listed is
+warned about. The definition is a `StopSteps`, which the server lists too, in its `src/world/stops.ts`.
+
 ## Hold actions
 
 A timed hold on a thing, as `skills/make-hold-actions` lays out.

@@ -1,6 +1,6 @@
 ---
 name: share-state-and-sessions
-description: "Use when a world shares more than a simple game: cancellable multiplayer session readiness and stale session records; keys only the owner may write; owner-only admin panels (an admin panel that shows to everyone), room-admin tools and players the owner grants; server-run matches, private instances, world state, XP rewards, saved progress kept through a balance change, a save refused before the first award, a device backup of saves, world files, leaderboards whose views show the same numbers, saves players can't cheat or fake, play credits or coins staked and won, server-dealt secrets, VIP areas, supporters-only content and paying members; a clock every player agrees on, a shared game without a host (players clean, dig or build something together), who runs the game, takes over when the host leaves, a player press the host decides on, keeping bots out and limiting each player request rate."
+description: "Use when a world shares more than a simple game: cancellable multiplayer session readiness and stale session records; keys only the owner may write; owner-only admin panels (an admin panel that shows to everyone), room-admin tools and players the owner grants; server-run matches, private instances, world state, XP rewards, saved progress kept through a balance change, a save refused before the first award, a device backup of saves, world files, leaderboards whose views show the same numbers, saves players can't cheat or fake, play credits or coins staked and won, server-dealt secrets, VIP areas, supporters-only content and paying members; a clock every player agrees on, a shared game without a host (players clean, dig or build something together), who runs the game, takes over when the host leaves, a player press the host decides on, keeping bots out and limiting each player request rate; seeing where players give up or get bored."
 metadata:
   category: "page"
   sdk-checked: "4.0.50"
@@ -34,6 +34,7 @@ for content).
   and prefixes its keys with the world's own name
   ([World State](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/user-multiplayer.md)).
 - **XP rewards:** event keys the page grants, with what each pays set on altvr.app; under XP rewards, below.
+- **Where players give up:** optional, anonymous totals of how far visits get, to rebalance by: [stop-counts.md](stop-counts.md).
 - **World files:** data a world saves beyond space state's lifetime; what they hold and what they can't is under World
   files, below.
 - **A shared clock:** the Sync Loop and the multiplayer overview's shared clock give scene components and graphs the

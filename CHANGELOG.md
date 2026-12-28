@@ -17,6 +17,12 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   each ask once however often it arrives, and moves things between two players whole or not at all. `/items/forget`
   drops what it keeps for one account. A server that is updated needs the new `src/world/items.ts`; a world without lasting
   items leaves it empty. Untested in the app and on a deployed Cloudflare server.
+- `make-an-inventory` has tested examples of selling back to a merchant and of a stall where players sell to each other, for
+  the room's host and the server alike (`trading.md`). Untested in the app.
+- Optional: `wireStopCounts` and the score server count at which step visits end and how long players stay on one, to
+  rebalance a world by. Only totals are kept, never who, where or when, and nothing is counted until a world lists its steps in
+  `src/world/stops.ts`. `npm run stops` prints them. A server that is updated needs the new file, empty if nothing is
+  to be counted. Skill `share-state-and-sessions`, `stop-counts.md`. Untested in the app and on a deployed Cloudflare server.
 - `wireHostedRecord` takes `pack`, a shorter stored form, and `dropped`, which hears of a request that is sent no more.
 - Areas far apart can switch off whole, graphs included, on each player's copy while they are elsewhere: give an area in
   `wireAreaTravel` its `scenery`, or use `wireAreaScenery` alone. The far area is on before the player moves, and the old one goes

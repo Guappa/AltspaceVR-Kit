@@ -21,6 +21,7 @@
     "doc": "javascript-api/saving-data.md",
     "adds": "each player's own items on the world's server, which runs every action itself, so they last and a changed page can't add to them"
   },
+  "wireStopCounts": null,
   "wireHoldActions": {
     "app": "graphs hear the hand's grab and release, and a trigger zone who stands in it",
     "doc": "visual-scripting/triggers.md",

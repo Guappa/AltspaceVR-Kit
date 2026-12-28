@@ -14,6 +14,7 @@ import { nonceBook } from "../core/nonces.ts";
 import { refuse } from "../core/refusals.ts";
 import { type BucketLimits, bucketLimiter } from "../core/rateLimit.ts";
 import { MOST_BODY_BYTES } from "../core/requests.ts";
+import { sqlStops } from "../core/stops.ts";
 import { type SqlDatabase, sqlSpentNonces, sqlStore } from "../core/store.ts";
 
 export interface NodeLimits extends BucketLimits {
@@ -28,7 +29,7 @@ const TIMEOUT_CHECKS_PER_LIMIT = 3;
 
 export interface NodeServerOptions
   extends Pick<KeeperSetup, 
-    "worldId" | "worldOrigin" | "games" | "ledger" | "deals" | "saves" | "access" | "items" | "accessAdminSecret" | "backupSecret" | "verifySignature" | "randomBelow" | "now" | "playerLimits"
+    "worldId" | "worldOrigin" | "games" | "ledger" | "deals" | "saves" | "access" | "items" | "stops" | "accessAdminSecret" | "backupSecret" | "verifySignature" | "randomBelow" | "now" | "playerLimits"
   > {
   // a folder that outlives a restart; the runs, boards and saves live in one SQLite file there
   dataDir: string;
@@ -113,13 +114,13 @@ async function send(response: Response, outgoing: ServerResponse): Promise<void>
   outgoing.end(Buffer.from(await response.arrayBuffer()));
 }
 
-// Runs, boards, saves, credits, deals, access lists, items and spent nonces go to disk, so a sleeping app wakes with them and takes no token twice.
+// Runs, boards, saves, credits, deals, access lists, items, stop counts and spent nonces go to disk, so a sleeping app wakes with them and takes no token twice.
 export async function startServer(options: NodeServerOptions): Promise<RunningServer> {
   mkdirSync(options.dataDir, { recursive: true });
   const database = new DatabaseSync(path.join(options.dataDir, "scores.sqlite"));
   const sql = fileSql(database);
   const nonces = nonceBook(options.nonceSecret, sqlSpentNonces(sql));
-  const handle = scoreKeeper({ ...options, store: sqlStore(sql), ledgerStore: sqlLedger(sql), dealStore: sqlDeals(sql), accessStore: sqlAccess(sql), itemStore: sqlItems(sql), backups: sqlBackup(sql), nonces });
+  const handle = scoreKeeper({ ...options, store: sqlStore(sql), ledgerStore: sqlLedger(sql), dealStore: sqlDeals(sql), accessStore: sqlAccess(sql), itemStore: sqlItems(sql), stopStore: sqlStops(sql), backups: sqlBackup(sql), nonces });
   const limits = { ...NODE_LIMITS, ...options.limits };
   const allow = bucketLimiter(limits);
   const trustedHops = options.trustProxy ? (options.trustedHops ?? 1) : 0;

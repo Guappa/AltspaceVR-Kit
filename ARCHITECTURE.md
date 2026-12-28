@@ -196,6 +196,8 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
 - `math/items/` is the item rules a page and a score server run alike: `holdings.ts` the kinds, containers and stacks with
   their packed form, `changes.ts` a list of changes done whole or not at all, `actions.ts` the world's named actions, and
   `serverKept.ts` what a server keeps, for whom and between whom. `math/plainData.ts` compares and measures plain JSON.
+- `math/stopCounts.ts` holds the steps a world counts visits by and their check, run by `features/stopCounts.ts`, which sends
+  each count at most once, and by the score server, which adds up totals and keeps no player with them.
 - `math/shuffleBag.ts` draws without replacement and avoids a repeated boundary choice. `math/paths.ts` projects
   onto a path and spaces authoring points along paths and closed outlines.
 - `sdk/audioStream.ts` binds scene-built native streams and acknowledges their graph envelopes. It decodes nothing
@@ -220,7 +222,7 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   belongs to the world that plays it. Examples are invented. The drop-and-merge template is a genre's mechanics with
   every size and score the world's.
 - The score server's `src/kit/` is a byte-for-byte copy of the pure files its replay and deals need (`math/circles`,
-  `math/hash`, `math/random`, `math/items` with `plainData` and `readers`, their `messages`, `net/session/game` and `replay`, `features/dropAndMerge/game`); a test
+  `math/hash`, `math/random`, `math/items` with `plainData` and `readers`, `math/stopCounts`, their `messages`, `net/session/game` and `replay`, `features/dropAndMerge/game`); a test
   fails when they differ. The shared `src/world/` may also import `altspacevr-kit/math` from the server's kit dependency,
   pinned to the page's release tag; `check:world` checks the tags and byte-identical world copies.
 - The page decides when something changes and Unity carries it in between. Every call crosses the app's bridge

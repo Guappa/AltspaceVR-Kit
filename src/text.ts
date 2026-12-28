@@ -620,6 +620,10 @@ export const TEXT = {
     turnedDown: (name: string, player: string): string =>
       `Hold actions: the host turned down ${player}'s "${name}", as it was no longer there to do or the hold was shorter than it takes.`,
   },
+  stopCounts: {
+    unknownStep: (name: string, step: string): string =>
+      `Stop counts: "${name}" has no step "${step}", so it isn't counted. Name it in steps, spelled the same.`,
+  },
   items: {
     badRules: (problems: readonly string[]): string =>
       `Items: the item rules have a problem, so nothing was wired: ${problems.join(" ")}`,
