@@ -105,9 +105,11 @@ if (!answer.sent) showMessage(answer.explanation);
 
 - `items.subscribe(holdings => ...)` tells what everyone holds at once and on every change. Draw the menu, and anything
   that stays (a hat worn, things on the ground), from this alone, so late joiners get it right.
-- `items.onAction(({ by, action, details, refused }) => ...)` tells of each action once, when it is done: play the
-  sound, heal the player. `refused` is set only on the page of the player who asked, when the host turned down what
-  their page had allowed: tell them, as the item they saw has gone back. Players who join later don't hear old actions.
+- `items.onAction(({ by, action, details, refused }) => ...)` tells of an action once it is done: play the
+  sound, heal the player. The player who asked always hears it; in a crowd acting at once another page can miss one, so
+  nothing that stays may hang on it. `refused` is set only on the page of the player who asked, when the host turned down what
+  their page had allowed: tell them, as the item they saw has gone back. Players who join later don't hear
+  old actions.
 - Build the menu as any other ([write-the-page-script](../write-the-page-script/SKILL.md)).
 
 ### An item that lies in the world

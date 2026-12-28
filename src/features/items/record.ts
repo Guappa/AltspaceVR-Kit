@@ -114,13 +114,17 @@ function newestWithin<Entry>(entries: readonly Entry[], pack: (entry: Entry) => 
   return kept;
 }
 
+export const withLast = (record: ItemsRecord, entry: LastServed): ItemsRecord => ({
+  ...record,
+  last: newestWithin([...record.last.filter(({ by }) => by !== entry.by), entry], packLast, LAST_BYTES),
+});
+
 export function withServed(record: ItemsRecord, ask: ServedAsk, held: Holdings): ItemsRecord {
   const { by, visit, number } = ask;
   const refused = ask.refused?.slice(0, REFUSED_CHARACTERS) ?? null;
-  const last = [...record.last.filter((entry) => entry.by !== by), { by, visit, number, refused: refused !== null }];
   return {
+    ...withLast(record, { by, visit, number, refused: refused !== null }),
     held,
-    last: newestWithin(last, packLast, LAST_BYTES),
     recent: newestWithin([...record.recent, { ...ask, refused }], packAsk, RECENT_BYTES),
   };
 }

@@ -23,11 +23,13 @@ import {
   isServed,
   type ItemRequest,
   type ItemsRecord,
+  type LastServed,
   lastOf,
   packItems,
   readItemRequest,
   readItems,
   type ServedAsk,
+  withLast,
   withServed,
 } from "./record.ts";
 
@@ -50,6 +52,8 @@ export async function wireRoomItems(scene: BS.Scene, store: Store, room: HostedR
   let visit = 0;
   let asked = 0;
   let hasWarnedSize = false;
+  // a crowd can push a player's last ask out of the record before their page has seen the answer
+  const servedHere = new Map<string, LastServed>();
   const holdingsHeard = listenersOf<Parameters<HoldingsListener>>();
   const actionsHeard = listenersOf<[ItemEvent]>();
 
@@ -87,8 +91,12 @@ export async function wireRoomItems(scene: BS.Scene, store: Store, room: HostedR
     },
     serve(value, request, asker, now) {
       if (isServed(request, lastOf(value, asker.uid))) return value;
+      const servedBefore = servedHere.get(asker.uid);
+      if (servedBefore && isServed(request, servedBefore)) return withLast(value, servedBefore);
       const result = outcome(value.held, request, asker, now);
       const refused = result.ok ? null : result.explanation;
+      const { visit: askVisit, number } = request;
+      servedHere.set(asker.uid, { by: asker.uid, visit: askVisit, number, refused: refused !== null });
       return withServed(value, { ...request, by: asker.uid, refused }, result.ok ? result.holdings : value.held);
     },
   });

@@ -67,17 +67,16 @@ export const refuse = (
 export function outcomeOf({ rules, actions }: ItemsOptions, action: string, ask: ItemAsk): ItemsResult | Refused<"notAllowed"> {
   const rule = entryOf(actions, action);
   if (!rule) return { ok: false, refusal: "badRequest", explanation: TEXT.items.unknownAction(action) };
-  let wanted: ReturnType<ItemAction>;
   try {
-    wanted = rule(ask);
+    const wanted = rule(ask);
+    return "refuse" in wanted
+      ? { ok: false, refusal: "notAllowed", explanation: wanted.refuse }
+      : itemsAfter(rules, ask.holdings, wanted);
   } catch (error) {
     // the host may run it on newer holdings than its writer thought of, and the player still needs an answer
     console.warn(TEXT.items.actionFailed(action, errorCode(error)));
     return { ok: false, refusal: "notAllowed", explanation: TEXT.items.turnedDown };
   }
-  return "refuse" in wanted
-    ? { ok: false, refusal: "notAllowed", explanation: wanted.refuse }
-    : itemsAfter(rules, ask.holdings, wanted);
 }
 
 const isLimit = (value: number | undefined): boolean => value === undefined || (Number.isSafeInteger(value) && value > 0);
@@ -104,6 +103,17 @@ export interface Listeners<Heard extends unknown[]> {
 
 export function listenersOf<Heard extends unknown[]>(): Listeners<Heard> {
   const listeners = new Map<object, (...heard: Heard) => void>();
+  let untold: Heard[] = [];
+  const tellAll = (heard: Heard): void => {
+    for (const listener of [...listeners.values()]) {
+      try {
+        listener(...heard);
+      } catch (error) {
+        // one menu's fault mustn't keep the rest, or the host, from hearing
+        console.warn(TEXT.items.listenerFailed(errorCode(error)));
+      }
+    }
+  };
   return {
     add(listener) {
       const subscription = {};
@@ -112,15 +122,12 @@ export function listenersOf<Heard extends unknown[]>(): Listeners<Heard> {
         listeners.delete(subscription);
       };
     },
+    // what a listener causes waits until everyone has heard this, so no listener hears the newer news first
     tell(...heard) {
-      for (const listener of [...listeners.values()]) {
-        try {
-          listener(...heard);
-        } catch (error) {
-          // one menu's fault mustn't keep the rest, or the host, from hearing
-          console.warn(TEXT.items.listenerFailed(errorCode(error)));
-        }
-      }
+      untold.push(heard);
+      if (untold.length > 1) return;
+      for (let index = 0; index < untold.length; index += 1) tellAll(untold[index]!);
+      untold = [];
     },
     clear: () => listeners.clear(),
   };

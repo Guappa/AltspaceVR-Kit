@@ -211,6 +211,33 @@ describe("items on the player's own page", () => {
     assert.deepEqual(counts, [1, 0, 1]);
   });
 
+  it("tell every listener the changes in order, also those a listener makes itself", () => {
+    const items = wireOwnItems({
+      rules: RULES,
+      actions: {
+        wear: () => [{ do: "move", from: bag(OWN_HOLDER), kind: "hat", to: { holder: OWN_HOLDER, container: "head" } }],
+      },
+    });
+    items.subscribe((holdings) => {
+      if (countOf(holdings, bag(OWN_HOLDER), "hat") > 0) items.act("wear");
+    });
+    const inBag: number[] = [];
+    items.subscribe((holdings) => inBag.push(countOf(holdings, bag(OWN_HOLDER), "hat")));
+    items.change([{ do: "add", to: bag(OWN_HOLDER), kind: "hat", count: 1 }]);
+    assert.deepEqual(inBag, [0, 1, 0]);
+  });
+
+  it("turn down an action that names no place", () => {
+    const items = wireOwnItems({
+      rules: RULES,
+      actions: {
+        lose: ({ details }) => [{ do: "take", from: details.from as ItemPlace, kind: "hat" }],
+        idle: () => undefined as unknown as ItemChange[],
+      },
+    });
+    for (const action of ["lose", "idle"]) assert.equal(items.act(action).sent, false);
+  });
+
   it("don't start from rules that can't hold", () => {
     const rules = { kinds: { potion: { most: 0 } }, containers: { bag: { slots: 1.5 } } };
     assert.throws(() => wireOwnItems({ rules, actions: {} }), /potion's most is 0.*bag's slots is 1\.5/);
@@ -405,6 +432,27 @@ describe("items the room's host keeps", () => {
     assert.equal(countOf(hall.items[0]!.holdings(), CRATE, "potion"), 5);
     assert.equal(hall.events[1]!.filter(({ by }) => by === hall.pages[1]!.uid).length, 1);
     assert.ok(host.game.isHost());
+  });
+
+  it("serve a press once in a crowd that pushes it out of the record", async () => {
+    const hall = await hallOf(3);
+    hall.network.stateDelays = (page) => (page === hall.pages[1] ? 4000 : 0);
+    await act(hall, 1, "open", { kind: "potion" });
+    await advance(200);
+    // sixty more players' asks, as their own pages would send them
+    const [host] = hall.pages;
+    for (let index = 0; index < 60; index += 1) {
+      const member = { uid: `crowd-${index}-${"0".repeat(28)}`, name: "", sessionId: `crowd-${index}`, skew: 0 };
+      host!.view.set(member.uid, member);
+      const data = JSON.stringify({ tag: "hall-items", pressId: "a.1", visit: 1, number: 1, action: "drink", details: {} });
+      await runAs(host!, () => host!.scene.emit("one-shot", { data, fromId: member.sessionId, fromAdmin: false }));
+    }
+    await advance(15_000);
+    assert.equal(countOf(hall.items[0]!.holdings(), CRATE, "potion"), 5);
+    assert.deepEqual(
+      hall.events[1]!.filter(({ by }) => by === hall.pages[1]!.uid).map(({ refused }) => refused),
+      [null],
+    );
   });
 
   it("keep working when a listener or an action throws", async () => {

@@ -184,8 +184,10 @@ function swap(rules: ItemRules, holdings: Holdings, change: Extract<ItemChange, 
 }
 
 // what a player sends can end up in a change, and a name that isn't text would land on another place's items
-const isNamed = ({ holder, container }: { holder: string; container?: string }): boolean =>
-  typeof holder === "string" && holder !== "" && (container === undefined || typeof container === "string");
+const isNamed = (place: { holder: string; container?: string } | undefined): boolean =>
+  typeof place?.holder === "string" &&
+  place.holder !== "" &&
+  (place.container === undefined || typeof place.container === "string");
 const placesOf = (change: ItemChange): { holder: string; container?: string }[] =>
   "at" in change ? [change.at] : [...("from" in change ? [change.from] : []), ...("to" in change ? [change.to] : [])];
 
