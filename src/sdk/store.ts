@@ -1,8 +1,11 @@
+import { isPlainObject, sameStoredValue } from "../math/plainData.ts";
 import { TEXT } from "../text.ts";
 import { errorCode } from "./errors.ts";
 import { inRoom, waitForLocalSession } from "./localPlayer.ts";
-import { type Branch, isPlainObject, reachesPrototype, stateWriteProblem } from "./stateKeys.ts";
+import { type Branch, reachesPrototype, stateWriteProblem } from "./stateKeys.ts";
 import { NO_VALUE, queueStateWrites, RETRIED, valueWorkedOut } from "./stateWrites.ts";
+
+export { sameStoredValue };
 
 // a write arrives one leaf per event, old leaves deleted first, so watchers wait for the burst to end
 const SETTLE_MS = 80;
@@ -41,33 +44,6 @@ export interface Store {
   write(path: string, value: unknown, feature: string, allowed?: () => boolean): Promise<void>;
   // a replaced or cancelled queued value reports false, as does a value kept only on this client
   share(path: string, value: unknown, feature: string, allowed?: () => boolean): Promise<boolean>;
-}
-
-// space state keeps an object only as its leaves, so an undefined member or an empty object never comes back
-function storedForm(value: unknown): unknown {
-  if (!isPlainObject(value)) return value;
-  const members = Object.entries(value).flatMap(([key, member]) => {
-    const stored = storedForm(member);
-    return stored === undefined ? [] : [[key, stored] as const];
-  });
-  return members.length === 0 ? undefined : Object.fromEntries(members);
-}
-
-function sameShape(left: unknown, right: unknown): boolean {
-  if (left === right) return true;
-  if (left === null || right === null || typeof left !== "object" || typeof right !== "object") return false;
-  if (Array.isArray(left) !== Array.isArray(right)) return false;
-  const leftMembers = Object.entries(left);
-  const rightMembers = right as Record<string, unknown>;
-  return (
-    leftMembers.length === Object.keys(right).length &&
-    leftMembers.every(([key, member]) => key in rightMembers && sameShape(member, rightMembers[key]))
-  );
-}
-
-// whether two values read back from space state the same, whatever order their members arrived in
-export function sameStoredValue(left: unknown, right: unknown): boolean {
-  return sameShape(storedForm(left), storedForm(right));
 }
 
 const under = (path: string, parent: string): boolean => path === parent || path.startsWith(`${parent}.`);

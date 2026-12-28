@@ -3,6 +3,7 @@ import { sqlAccess } from "../core/accessStore.ts";
 import { addressKey } from "../core/addresses.ts";
 import { sqlBackup } from "../core/backupStore.ts";
 import { sqlDeals } from "../core/dealStore.ts";
+import { sqlItems } from "../core/itemStore.ts";
 import { declaredLengthRefusal, refusalResponse, scoreKeeper } from "../core/keeper.ts";
 import { sqlLedger } from "../core/ledgerStore.ts";
 import { nonceBook, usableSecret } from "../core/nonces.ts";
@@ -14,6 +15,7 @@ import { GAMES } from "../games.ts";
 import { LEDGER } from "../ledger.ts";
 import { sideQuestKeys, signatureVerifier } from "../roleKeys.ts";
 import { ACCESS } from "../world/access.ts";
+import { ITEMS } from "../world/items.ts";
 import { SAVES } from "../world/saves.ts";
 
 interface Env {
@@ -61,6 +63,8 @@ export class ScoreKeeper extends DurableObject<Env> {
           saves: SAVES,
           access: ACCESS,
           accessStore: sqlAccess(database),
+          items: ITEMS,
+          itemStore: sqlItems(database),
           accessAdminSecret: env.ACCESS_ADMIN_SECRET,
           backups: sqlBackup(database),
           backupSecret: env.BACKUP_SECRET,

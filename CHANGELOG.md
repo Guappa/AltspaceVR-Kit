@@ -12,6 +12,11 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   `make-an-inventory`. A world names its item kinds, containers and actions; the kit moves items whole or not at all, so
   none double or vanish. `wireRoomItems` lets the room's host keep them for everyone, `wireOwnItems` the player's own page;
   neither needs a server. Menus, prices and spawning stay the world's. Untested in the app.
+- Optional: `wireServerItems` keeps items on the world's own score server, for collections, wallets and shops that last
+  between visits and hold against a changed page. The server runs the same rules and actions from `src/world/items.ts`, does
+  each ask once however often it arrives, and moves things between two players whole or not at all. `/items/forget`
+  drops what it keeps for one account. A server that is updated needs the new `src/world/items.ts`; a world without lasting
+  items leaves it empty. Untested in the app and on a deployed Cloudflare server.
 - `wireHostedRecord` takes `pack`, a shorter stored form, and `dropped`, which hears of a request that is sent no more.
 - Areas far apart can switch off whole, graphs included, on each player's copy while they are elsewhere: give an area in
   `wireAreaTravel` its `scenery`, or use `wireAreaScenery` alone. The far area is on before the player moves, and the old one goes

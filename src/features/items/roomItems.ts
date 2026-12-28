@@ -1,22 +1,13 @@
+import { type ItemsOptions, outcomeOf } from "../../math/items/actions.ts";
+import { itemsAfter } from "../../math/items/changes.ts";
+import type { Holdings } from "../../math/items/holdings.ts";
+import { MATH_TEXT } from "../../math/messages.ts";
 import { type Asker, wireHostedRecord } from "../../net/hostedRecord.ts";
 import type { HostedRoom } from "../../net/room.ts";
-import { jsonBytes } from "../../sdk/oneShots.ts";
 import { type Store, sameStoredValue } from "../../sdk/store.ts";
 import { TEXT } from "../../text.ts";
+import { checkRules, type HoldingsListener, type ItemEvent, type Items, listenersOf, refuse, sendable } from "./actions.ts";
 import {
-  checkRules,
-  type HoldingsListener,
-  type ItemEvent,
-  type Items,
-  type ItemsOptions,
-  listenersOf,
-  outcomeOf,
-  refuse,
-} from "./actions.ts";
-import { itemsAfter } from "./changes.ts";
-import type { Holdings } from "./holdings.ts";
-import {
-  DETAILS_BYTES,
   HELD_BYTES,
   heldBytes,
   isSameAsk,
@@ -43,7 +34,7 @@ const NEARLY_FULL = 0.8;
 
 // Items the room's host keeps for everyone: every page sees them all, and two players after one item can't both get it.
 export async function wireRoomItems(scene: BS.Scene, store: Store, room: HostedRoom, options: RoomItemsOptions): Promise<Items> {
-  checkRules(options.rules);
+  checkRules(options);
   const starts = options.starts ?? {};
   const startBytes = heldBytes(starts);
   if (startBytes > HELD_BYTES) throw new Error(TEXT.items.startsTooLarge(startBytes, HELD_BYTES));
@@ -128,7 +119,7 @@ export async function wireRoomItems(scene: BS.Scene, store: Store, room: HostedR
     const told = recent.find((entry) => entry.by === uid && isSameAsk(entry, ask));
     if (told) return told.refused;
     const isRefused = last.some((entry) => entry.by === uid && entry.refused && isSameAsk(entry, ask));
-    return isRefused ? TEXT.items.turnedDown : null;
+    return isRefused ? MATH_TEXT.items.turnedDown : null;
   };
   const unsubscribe = record.subscribe((value, previous, live) => {
     const uid = room.me();
@@ -149,13 +140,11 @@ export async function wireRoomItems(scene: BS.Scene, store: Store, room: HostedR
       const uid = room.me();
       if (room.watchOnly) return refuse("watchOnly", TEXT.items.watchOnly);
       if (uid === undefined) return refuse("notReady", TEXT.items.notReady);
-      const bytes = jsonBytes(details);
-      if (bytes > DETAILS_BYTES) return refuse("badRequest", TEXT.items.detailsTooLong(action, bytes, DETAILS_BYTES));
-      // the host sees them as JSON, so this page's own check does too
-      const sent = JSON.parse(JSON.stringify(details)) as Record<string, unknown>;
+      const sent = sendable(action, details);
+      if (!sent.ok) return refuse("badRequest", sent.explanation);
       // a device whose clock is behind the player's last one still counts on from it
       if (visit === 0) visit = Math.max(Date.now(), (lastOf(record.value(), uid)?.visit ?? 0) + 1);
-      const request = { visit, number: asked + 1, action, details: sent };
+      const request = { visit, number: asked + 1, action, details: sent.details };
       const result = outcome(shown, request, mine(uid), record.now());
       if (!result.ok) {
         const mayBeOwner = result.refusal === "notAllowed" && record.ownsHere() === null;
@@ -171,7 +160,7 @@ export async function wireRoomItems(scene: BS.Scene, store: Store, room: HostedR
     },
     holdings: () => shown,
     change(changes) {
-      if (!room.isHost() || room.watchOnly) return refuse("notHost", TEXT.items.notHost);
+      if (!room.isHost() || room.watchOnly) return refuse("notKeptHere", TEXT.items.notKeptHere);
       const { held } = record.value();
       const result = itemsAfter(options.rules, held, changes);
       if (!result.ok) return refuse(result.refusal, result.explanation);

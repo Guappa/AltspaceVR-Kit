@@ -1,5 +1,5 @@
-import { isCount } from "../../math/readers.ts";
-import { TEXT } from "../../text.ts";
+import { MATH_TEXT } from "../messages.ts";
+import { isCount } from "../readers.ts";
 import {
   containerOf,
   countOf,
@@ -45,7 +45,7 @@ const SLOTS_WITHOUT_LIMIT = 1000;
 const refused = (refusal: Exclude<ItemRefusal, "badRequest">): Refused<ItemRefusal> => ({
   ok: false,
   refusal,
-  explanation: TEXT.items.refusals[refusal],
+  explanation: MATH_TEXT.items.refusals[refusal],
 });
 const badRequest = (explanation: string): Refused<ItemRefusal> => ({ ok: false, refusal: "badRequest", explanation });
 
@@ -92,7 +92,7 @@ const withStack = (holdings: Holdings, place: ItemPlace, slot: number, stack: It
 };
 
 function put(rules: ItemRules, holdings: Holdings, place: ItemPlace, added: ItemStack, slot?: number): ItemsResult {
-  if (!containerOf(rules, place.container)) return badRequest(TEXT.items.unknownContainer(place.container));
+  if (!containerOf(rules, place.container)) return badRequest(MATH_TEXT.items.unknownContainer(place.container));
   if (!accepts(rules, place, added.kind)) return refused("notAccepted");
   if (added.count > leftUnderLimit(rules, holdings, place, added.kind)) return refused("atLimit");
   const most = mostPerSlot(rules, added.kind);
@@ -102,7 +102,7 @@ function put(rules: ItemRules, holdings: Holdings, place: ItemPlace, added: Item
     const filled = spread(slots, added, most, size);
     return filled ? { ok: true, holdings: withSlots(holdings, place, filled) } : refused("full");
   }
-  if (!isCount(slot) || slot >= size) return badRequest(TEXT.items.unknownSlot(place.container, String(slot)));
+  if (!isCount(slot) || slot >= size) return badRequest(MATH_TEXT.items.unknownSlot(place.container, String(slot)));
   const there = stackAt(holdings, place, slot);
   if (added.count > roomIn(there, added, most)) return refused("full");
   return { ok: true, holdings: withStack(holdings, place, slot, { ...added, count: (there?.count ?? 0) + added.count }) };
@@ -155,7 +155,7 @@ function takeKind(holdings: Holdings, place: ItemPlace, kind: string, count?: nu
 
 function take(holdings: Holdings, place: ItemPlace, pick: ItemPick): Taken {
   if (pick.count !== undefined && (!isCount(pick.count) || pick.count === 0))
-    return badRequest(TEXT.items.badCount(String(pick.count)));
+    return badRequest(MATH_TEXT.items.badCount(String(pick.count)));
   return "slot" in pick ? takeSlot(holdings, place, pick.slot, pick.count) : takeKind(holdings, place, pick.kind, pick.count);
 }
 
@@ -195,8 +195,8 @@ function applied(rules: ItemRules, holdings: Holdings, change: ItemChange): Item
   switch (change.do) {
     case "add": {
       const { to, toSlot, kind, count, data } = change;
-      if (!kindOf(rules, kind)) return badRequest(TEXT.items.unknownKind(kind));
-      if (!isCount(count) || count === 0) return badRequest(TEXT.items.badCount(String(count)));
+      if (!kindOf(rules, kind)) return badRequest(MATH_TEXT.items.unknownKind(kind));
+      if (!isCount(count) || count === 0) return badRequest(MATH_TEXT.items.badCount(String(count)));
       return put(rules, holdings, to, data === undefined ? { kind, count } : { kind, count, data }, toSlot);
     }
     case "take":
@@ -226,7 +226,7 @@ export function itemsAfter(rules: ItemRules, holdings: Holdings, changes: readon
   let result: ItemsResult = { ok: true, holdings };
   for (const change of changes) {
     if (!result.ok) return result;
-    if (!placesOf(change).every(isNamed)) return badRequest(TEXT.items.unnamedPlace(JSON.stringify(change)));
+    if (!placesOf(change).every(isNamed)) return badRequest(MATH_TEXT.items.unnamedPlace(JSON.stringify(change)));
     result = applied(rules, result.holdings, change);
   }
   return result.ok ? { ok: true, holdings: result.holdings } : result;

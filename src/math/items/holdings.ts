@@ -1,6 +1,5 @@
-import { isCount } from "../../math/readers.ts";
-import { isPlainObject } from "../../sdk/stateKeys.ts";
-import { sameStoredValue } from "../../sdk/store.ts";
+import { isPlainObject, sameStoredValue } from "../plainData.ts";
+import { isCount } from "../readers.ts";
 
 export interface ItemKind {
   // how many share one slot; left out, any number

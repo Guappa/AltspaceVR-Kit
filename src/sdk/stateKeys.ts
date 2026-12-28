@@ -1,4 +1,5 @@
 import { hashInts, hashText } from "../math/hash.ts";
+import { isPlainObject } from "../math/plainData.ts";
 import { TEXT } from "../text.ts";
 
 // the app refuses a key past these with invalid_path (the SDK's scene-api page, Limits); the store checks before it does
@@ -13,10 +14,6 @@ const PROTOTYPE_PARTS: ReadonlySet<string> = new Set(["__proto__", "prototype", 
 export const reachesPrototype = (parts: readonly string[]): boolean => parts.some((part) => PROTOTYPE_PARTS.has(part));
 
 export type Branch = { [key: string]: unknown };
-
-export function isPlainObject(value: unknown): value is Branch {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
 
 const utf8Bytes = (text: string): number => new TextEncoder().encode(text).length;
 

@@ -1,7 +1,7 @@
+import { ACTION_CHARACTERS, DETAILS_BYTES } from "../../math/items/actions.ts";
+import { type Holdings, packHoldings, readHoldings } from "../../math/items/holdings.ts";
+import { isPlainObject, jsonBytes } from "../../math/plainData.ts";
 import { isCount } from "../../math/readers.ts";
-import { jsonBytes } from "../../sdk/oneShots.ts";
-import { isPlainObject } from "../../sdk/stateKeys.ts";
-import { type Holdings, packHoldings, readHoldings } from "./holdings.ts";
 
 export interface ItemRequest {
   // when the asking page loaded and its count of asks, so one served is never served again
@@ -35,8 +35,6 @@ export interface ItemsRecord {
 export const HELD_BYTES = 10_500;
 const LAST_BYTES = 2500;
 const RECENT_BYTES = 2500;
-export const DETAILS_BYTES = 200;
-const ACTION_CHARACTERS = 64;
 const REFUSED_CHARACTERS = 200;
 
 const packLast = ({ by, visit, number, refused }: LastServed): unknown[] => [by, visit, number, refused ? 1 : 0];

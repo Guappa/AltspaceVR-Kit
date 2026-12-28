@@ -6,6 +6,15 @@ const FRESH_TOKEN_FIXES: ReadonlySet<string> = new Set(["token-expired", "nonce-
 // neither fetch nor the app's token gives up by itself, and one that never answers would hold back every later save
 export const SERVER_WAIT_MS = 30_000;
 
+const PASSING_FAULTS: ReadonlySet<string> = new Set([
+  "unreachable",
+  "server-error",
+  "server-fault",
+  "rate-limited",
+  "player-rate-limited",
+  "keys-unreachable",
+]);
+
 export interface ServerLinkOptions {
   // the server's address, such as https://scores.example.com, with no path after it
   url: string;
@@ -30,6 +39,22 @@ export const failure = (reason: string, message: string): Failure => ({ ok: fals
 
 export const fieldsOf = (value: unknown): Fields | null =>
   typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Fields) : null;
+
+export const mayPass = (answer: Failure): boolean => PASSING_FAULTS.has(answer.reason);
+
+// Asks again after each wait while a fault may pass, for a request the server does only once however often it arrives.
+export async function askedAgain<Value>(
+  waits: readonly number[],
+  ask: () => Promise<ServerAnswer<Value>>,
+): Promise<ServerAnswer<Value>> {
+  let answer = await ask();
+  for (const wait of waits) {
+    if (answer.ok || !mayPass(answer)) return answer;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    answer = await ask();
+  }
+  return answer;
+}
 
 async function answeredInTime<Value>(
   work: (signal: AbortSignal) => Promise<ServerAnswer<Value>>,

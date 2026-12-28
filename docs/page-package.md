@@ -1143,7 +1143,8 @@ that is sent no more.
 Who holds what, as `skills/make-an-inventory` lays out.
 
 ```ts
-import { type ItemActions, type ItemRules, wireRoomItems } from "altspacevr-kit/features";
+import { wireRoomItems } from "altspacevr-kit/features";
+import type { ItemActions, ItemRules } from "altspacevr-kit/math";
 
 const rules: ItemRules = {
   kinds: { potion: { most: 5 }, coin: {} },
@@ -1166,11 +1167,16 @@ drinkButton.onPress(() => {
 `wireOwnItems({ rules, actions, starts })` gives the same calls with the player's own page as the keeper, under the
 holder `OWN_HOLDER`, with no room and no shared state. `act` answers at once with the page's own check; in a room the
 host decides, and a refusal it gives later comes to the asker alone through `onAction`. `change` and `reset` work only
-where the items are kept: on the host in a room, always on an own page. `itemsAfter(rules, holdings, changes)`,
-`roomFor`, `slotsOf` and `countOf` are the pure rules, for menus and tests; `packHoldings` and `readHoldings` are for saves.
+where the items are kept: on the host in a room, always on an own page, never with a server. `itemsAfter(rules, holdings, changes)`,
+`roomFor`, `slotsOf` and `countOf` are the pure rules, for menus and tests; `packHoldings` and `readHoldings` are for saves. All of these are in `altspacevr-kit/math`.
+
+`wireServerItems(scene, { url, name, rules, actions, starts, shared, partners })` gives the same calls with the world's
+score server as the keeper, for items that last between visits. It answers `notReady` until the server has, adds
+`refresh()` for a fresh copy and `account()` for the id another player names in a gift, and does nothing on `change` and
+`reset`. The definition is a `ServerKept` that the server runs too, from its `src/world/items.ts`.
 
 A refusal is `full`, `atLimit`, `notAccepted`, `notEnough`, `nothingThere`, `notAllowed` (the action's own words),
-`tooMuch` (the shared record can't grow), `notHost`, `notReady`, `ownerUnknown` (the app
+`tooMuch` (the shared record can't grow), `notKeptHere`, `notReady`, `ownerUnknown` (the app
 hasn't said yet whether this player owns the world), `watchOnly`, or `badRequest`, a slip in the world's code or a
 request no menu makes, whose explanation is for the creator. Rules with a limit that isn't a whole number of 1 or more, and `starts` too large to share, throw at wiring. An action or a listener
 that throws is warned about; the action counts as turned down.

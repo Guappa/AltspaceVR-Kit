@@ -1,9 +1,9 @@
 # Score server
 
-A world's own server for leaderboards, saves, play credits and dealt secrets players can't fake. The page proves who its player is with a role token
+A world's own server for leaderboards, saves, items, play credits and dealt secrets players can't fake. The page proves who its player is with a role token
 for a nonce this server issued; the server checks the token, works out each run's score and totals itself, and keys
 everything by the token's subject. The kit's page helpers in `altspacevr-kit/features` talk to it: `scoreServer` for runs, boards and saves,
-`creditLedger` for play credits, `serverDeals` for dealt secrets. The same proof answers which access lists a player is on, for a VIP area or a members' perk.
+`wireServerItems` for items players keep, `creditLedger` for play credits, `serverDeals` for dealt secrets. The same proof answers which access lists a player is on, for a VIP area or a members' perk.
 
 Copy this folder into the world's repo (beside `page/`), list the world's games in `src/games.ts`, and run it on one
 of the hosts below. Both serve the same endpoints and allow calls only from the world's own page origin (`WORLD_ORIGIN`).
@@ -14,9 +14,9 @@ before installing; `npm run check:world` checks it against `../page/package.json
 | --- | --- |
 | `src/games.ts` | The world's games: each one's bounds, ranking and optional `replay(seed, inputs)`. |
 | `src/ledger.ts` | The world's play credits: the start balance, the ceiling, the top-up and its daily cap, and each game's stake window and outcome table. |
-| `src/world/` | The world's own pure save code, shared with its page: `saves.ts` lists the slots the server checks, each with a `check` and the `boards` its saves feed, built from the rules in `saveRules.ts`; `access.ts` lists the world's access lists. Imports only local shared files and `altspacevr-kit/math`; `npm run check:world` requires byte-identical copies and matching kit tags. |
+| `src/world/` | The world's own pure save code, shared with its page: `saves.ts` lists the slots the server checks, each with a `check` and the `boards` its saves feed, built from the rules in `saveRules.ts`; `access.ts` lists the world's access lists; `items.ts` lists the items it keeps for players. Imports only local shared files and `altspacevr-kit/math`; `npm run check:world` requires byte-identical copies and matching kit tags. |
 | `src/deals.ts` | The world's piles the server shuffles and deals a seat at a time: the items, the hand, the most one ask draws, the most a seat holds, the seats. |
-| `src/kit/` | The kit's pure code a replay or a deal runs (the drop-and-merge example, its circle physics, `replayRun`, the fair draw and shuffle), copied byte for byte from the kit's `src/` at the tag the page pins. Copy it again with every pin move, or the server scores runs the page played differently. |
+| `src/kit/` | The kit's pure code a replay, a deal or the item rules run (the drop-and-merge example, its circle physics, `replayRun`, the fair draw and shuffle, `math/items`), copied byte for byte from the kit's `src/` at the tag the page pins. Copy it again with every pin move, or the server scores runs the page played differently. |
 | `src/core/` | Everything both hosts share: token checks, nonces, bounds, replay, run ids, the board, saves, the endpoints. |
 | `src/cloudflare/worker.ts` | The Cloudflare host: a Worker and one Durable Object per world. |
 | `src/node/` | The Node host: `node:http`, a per-address limit, runs, boards and saves in a SQLite file under `DATA_DIR`. |
@@ -40,6 +40,8 @@ with its HTTP status (`src/core/refusals.ts` lists them).
 | `/account` | none | `{ account }`, the token's account id |
 | `/access` | `list?` | `{ list, allowed, until }`; with no `list`, `{ lists: { <list>: { until } } }`, every list the player is on |
 | `/access/admin` | `list`, `account`, `action` (`"add"` or `"remove"`), `until?`, `eventId?`; no token, `Authorization: Bearer <ACCESS_ADMIN_SECRET>` | `{ list, account, listed, until, duplicate }` |
+| `/items` | `items`, `visit`, `settled`, `asks: [{ number, action, details }]` | `{ held, turnedDown: [[number, explanation]], account, owner, now }` |
+| `/items/forget` | `account`, `items?`; no token, `Authorization: Bearer <ACCESS_ADMIN_SECRET>` | `{ forgotten }`, how many kinds of items it dropped |
 | `/backup/tables`, `/backup/export`, `/backup/restore` | `Authorization: Bearer <BACKUP_SECRET>`; for `npm run backup` and `npm run restore` only, never a page | every table a page at a time; `{ restored, restoredAt }` |
 | `/ledger/balance` | none | `{ balance, topUp: { amount, below, left, nextAt } or "off", games: { <game>: [{ pick, chance, pays, returns }] } }` |
 | `/ledger/top-up` | none | as `/ledger/balance` |
@@ -81,6 +83,24 @@ then maps the event to `{ list, account, action, until, eventId }` (the platform
 the paid period as `until`) and posts it here with `ACCESS_ADMIN_SECRET`. Never trust a delivery's body without that
 check where the platform signs. The account id comes from the player: a panel in the world shows their `/account`
 answer, and the platform's checkout asks for it.
+
+### Items players keep
+
+`src/world/items.ts` lists the items, each a `ServerKept` with the rules, the actions, what a player starts with, the
+holders everyone shares and the actions between two players. The kit's `make-an-inventory` skill (`server-kept.md`) has
+an example and how to write actions that hold. The template lists none, and a world without lasting items leaves it so.
+
+A page names actions, never items or counts. The server runs each action on what it holds itself and answers the
+player's own things and the shared holders', never another player's. All the asks in a request land in one write, both
+sides of a gift included. `visit` is one page load and `number` counts its asks, so an ask that arrives twice is done
+once and its answer given again; `settled` is the last ask the page has an answer for or gave up, and a late copy of
+one up to there is turned away. Two devices on one account share the same things, and each sees the other's changes
+with its next answer. An action can reach the player's own things, the shared holders and the partner it names in
+`partners`; one that touches anybody else is turned down.
+
+Limits: 20 asks a request (`MOST_ASKS_AT_ONCE`), 200 bytes of details an ask, 64 KB of items a holder
+(`MOST_HELD_BYTES` in `src/core/items.ts`). `/items/forget` drops what is kept for one account, all of it or the
+one `items` named, for a player who asks for it or to start them afresh: their next visit begins from `starts`.
 
 ### Two devices on one account
 
@@ -189,7 +209,7 @@ seat stay undealt and can stand that player up. A host can name an account of it
 player's `/deal/items` is then refused with `not-your-seat`, so the player's page knows the deal isn't fair and
 says so rather than playing it.
 
-The server checks `src/ledger.ts`, `src/deals.ts`, `src/world/saves.ts` and `src/world/access.ts` as it starts: the Node host stops with the problem, and a Worker
+The server checks `src/ledger.ts`, `src/deals.ts`, `src/world/saves.ts`, `src/world/access.ts` and `src/world/items.ts` as it starts: the Node host stops with the problem, and a Worker
 logs it and answers every request with `rules-invalid`.
 
 A replay runs on the server's CPU, so a replayed game caps its ticks (`mostTicks` in `src/games.ts`): the example's
@@ -204,7 +224,7 @@ check it before listing a long replayed game there.
 | `WORLD_ID` | The world's id, from `GetRoleToken`'s `worldId` or `BS.PersistFileBridge.info(scene)`. |
 | `WORLD_ORIGIN` | The world's page origin as its address shows it, `https://<address>.<world host>` with no trailing slash or path (the Builder shows the address). |
 | `NONCE_SECRET` | A secret of 32 or more random characters that signs the nonces, such as the output of `openssl rand -hex 32`. Keep it out of the repo, and enter it yourself in the host's secret prompt or settings rather than on a command line an agent runs, where it would land in a shell history and a transcript. Changing it voids the nonces and run ids already issued. |
-| `ACCESS_ADMIN_SECRET` | Optional: a secret of 32 or more random characters that `/access/admin` takes as a bearer token, for a world whose access lists an admin or a webhook fills. Keep it out of the repo and the page, and enter it as `NONCE_SECRET` is entered. Left unset, `/access/admin` refuses every change. |
+| `ACCESS_ADMIN_SECRET` | Optional: a secret of 32 or more random characters that `/access/admin` and `/items/forget` take as a bearer token, for a world whose access lists an admin or a webhook fills or that keeps items. Keep it out of the repo and the page, and enter it as `NONCE_SECRET` is entered. Left unset, both refuse every call. |
 | `BACKUP_SECRET` | Optional: a secret `npm run set-backup-secret` makes for backups and restores. Left unset, `/backup/*` answers nothing. |
 | `DATA_DIR` | Node only: a folder that survives restarts. Defaults to `data` (git ignores it). |
 | `PORT` | Node only. Defaults to 3000. |
@@ -217,7 +237,7 @@ Each host limits how fast one address is served before a request reaches the kee
 (`NODE_LIMITS` in `src/node/server.ts`: a burst of 60, then 2 a second). An IPv6 caller counts by its /64, which one
 subscriber holds whole. Both hosts refuse any method but `POST` and `OPTIONS` before reading a body, and limit both.
 Every route that takes a token, `/access` included, also limits the token's player, whatever addresses they send from
-(`PLAYER_LIMITS` in `src/core/keeper.ts`: a burst of 30, then 1 a second); `/access/admin` and `/backup/*` have no player, so
+(`PLAYER_LIMITS` in `src/core/keeper.ts`: a burst of 30, then 1 a second); `/access/admin`, `/items/forget` and `/backup/*` have no player, so
 the address limit and their secrets stand in.
 Node also closes a request that hasn't arrived whole within 15 seconds.
 
@@ -260,8 +280,8 @@ names. Never commit, print or share either. Any other computer needs the same fi
 | `npm run check-backup` | Runs every save in the newest backup (`-- --from <file>` for another) through this build's `src/world/saves.ts`: it saves again and scores on its boards. Counts only. Run it before deploying changed rules. It doesn't run the page, so test there that the page's reader still reads an old save. |
 | `npm run restore -- --player "<name or account id>"` | Shows that player's saves now and in the newest backup. `--everyone` covers all, `--from <file>` picks another backup, `--apply` puts them back. |
 
-A restore puts back saves only; boards of runs, credits and access lists are in the file, but no command puts them
-back. It first keeps a `before-restore-` copy to undo it with, and leaves alone every player who isn't in the backup.
+A restore puts back saves only; boards of runs, credits, items and access lists are in the file, but no command puts them
+back. Items have changed hands since, so one player's old ones would double what others now hold. It first keeps a `before-restore-` copy to undo it with, and leaves alone every player who isn't in the backup.
 Have the player leave the world first, or close the world for `--everyone`: a page still open can save over what was
 restored. The save is dated at the restore, so a player earns nothing for the time since the backup, and save boards
 catch up within five minutes. A save that holds its own clock time needs a page that accepts a later `savedAt`. If a
@@ -276,7 +296,7 @@ Two worlds whose servers share a `name` need `SCORE_SERVER_NAME` set to a name o
    server has the routes, so set them up after it ([Backups and restores](#backups-and-restores)).
 2. Copy the new tag's `scripts/`, `src/core/`, `src/kit/`, `src/node/`, `src/cloudflare/` and `src/roleKeys.ts` over
    yours, and `src/world/saveRules.ts` into both the server and the page. Keep your own `wrangler.jsonc`, `src/games.ts`,
-   `src/ledger.ts`, `src/deals.ts`, `src/world/saves.ts` and `src/world/access.ts`.
+   `src/ledger.ts`, `src/deals.ts`, `src/world/saves.ts`, `src/world/access.ts` and `src/world/items.ts`; copy the template's where you have no such file.
 3. Move the `altspacevr-kit` pin in both `package.json` files, then run `npm install`, `npm run typecheck` and
    `npm run check:world`.
 4. Deploy the server first and publish the page after it. Pages still open on the old build keep saving, as long as a
@@ -308,7 +328,7 @@ A VPS or a machine of your own runs the Node host as it is, no container needed:
 3. `npm start`, under whatever keeps it running (a systemd unit, pm2).
 4. Put it behind HTTPS with a reverse proxy (Caddy, nginx) on the same machine and set `TRUST_PROXY=1`; the server then
    listens on `127.0.0.1` alone, so every caller comes through the proxy. The page only calls `https://`.
-5. Back up `DATA_DIR` regularly as well: it holds every board, run, save and access list. A file copied while the server writes
+5. Back up `DATA_DIR` regularly as well: it holds every board, run, save, item and access list. A file copied while the server writes
    can be broken, so stop the server for the copy, or make it with SQLite's own backup:
    `sqlite3 <DATA_DIR>/scores.sqlite ".backup <copy>"`.
 6. Run one process only (no cluster mode): each keeps its own boards and limits in memory.
@@ -316,4 +336,4 @@ A VPS or a machine of your own runs the Node host as it is, no container needed:
 ## Check it
 
 `npm run typecheck` checks both hosts, and `npm run check:world` checks the page's copy of `src/world/`. The kit's own tests run the shared logic and the Node host end to end over HTTP
-with a locally signed token, the ledger and the deals included.
+with a locally signed token, the ledger, the deals and the items included.

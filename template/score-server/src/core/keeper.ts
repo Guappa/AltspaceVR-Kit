@@ -8,6 +8,9 @@ import { identify } from "./claims.ts";
 import { dealRoutes } from "./dealRoutes.ts";
 import { type DealDefinition, dealsProblem } from "./deals.ts";
 import type { DealStore } from "./dealStore.ts";
+import { itemRoutes } from "./itemRoutes.ts";
+import { type ItemDefinitions, itemsProblem } from "./items.ts";
+import type { ItemStore } from "./itemStore.ts";
 import { type LedgerRules, ledgerRulesProblem, ledgerRulesWarnings } from "./ledger.ts";
 import { ledgerRoutes } from "./ledgerRoutes.ts";
 import type { LedgerStore } from "./ledgerStore.ts";
@@ -49,6 +52,9 @@ export interface KeeperSetup {
   access?: AccessLists;
   accessStore: AccessStore;
   accessAdminSecret?: string;
+  // the items the server keeps between visits (src/world/items.ts), whose admin route takes the same secret
+  items?: ItemDefinitions;
+  itemStore: ItemStore;
   // copies of every table for the creator's backups, and the secret that opens them
   backups: BackupStore;
   backupSecret?: string;
@@ -72,13 +78,14 @@ export const MOST_SAVE_SLOTS = 16;
 // a page sends one token request per save, board read or access check, so a player at play stays well inside this
 export const PLAYER_LIMITS: BucketLimits = { burst: 30, perSecond: 1, mostCallers: 10_000 };
 
-// What's wrong with the world's own games, ledger, deals, saves or access lists, for a host to stop on rather than serve them.
-export const rulesProblem = (setup: Pick<KeeperSetup, "games" | "ledger" | "deals" | "saves" | "access">): string | null =>
+// What's wrong with the world's own games, ledger, deals, saves, access lists or items, for a host to stop on rather than serve them.
+export const rulesProblem = (setup: Pick<KeeperSetup, "games" | "ledger" | "deals" | "saves" | "access" | "items">): string | null =>
   gamesProblem(setup.games) ??
   ledgerRulesProblem(setup.ledger) ??
   dealsProblem(setup.deals) ??
   savesProblem(setup.saves) ??
-  accessProblem(setup.access ?? {});
+  accessProblem(setup.access ?? {}) ??
+  itemsProblem(setup.items ?? {});
 
 function routes(setup: KeeperSetup): Record<string, Route> {
   const { games, store, nonces } = setup;
@@ -196,6 +203,7 @@ function routes(setup: KeeperSetup): Record<string, Route> {
     ...ledgerRoutes({ rules: setup.ledger, store: setup.ledgerStore, randomBelow, newId, now }, who),
     ...dealRoutes({ deals: setup.deals, store: setup.dealStore, randomBelow, newId, now }, who),
     ...accessRoutes({ lists: setup.access ?? {}, store: setup.accessStore, adminSecret: setup.accessAdminSecret, now }, who),
+    ...itemRoutes({ items: setup.items ?? {}, store: setup.itemStore, adminSecret: setup.accessAdminSecret, now }, who),
     ...backupRoutes({ backups: setup.backups, store, secret: setup.backupSecret, now }),
   };
 }

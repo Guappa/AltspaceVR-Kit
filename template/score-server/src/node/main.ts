@@ -7,6 +7,7 @@ import { GAMES } from "../games.ts";
 import { LEDGER } from "../ledger.ts";
 import { sideQuestKeys, signatureVerifier } from "../roleKeys.ts";
 import { ACCESS } from "../world/access.ts";
+import { ITEMS } from "../world/items.ts";
 import { SAVES } from "../world/saves.ts";
 import { hopsWarning, startServer } from "./server.ts";
 
@@ -33,8 +34,8 @@ if (!Number.isInteger(trustedHops) || trustedHops < 1)
 const trustProxy = process.env.TRUST_PROXY === "1";
 const hopsRisk = hopsWarning(trustProxy, trustedHops);
 if (hopsRisk) console.warn(`Score server: ${hopsRisk}`);
-const problem = rulesProblem({ games: GAMES, ledger: LEDGER, deals: DEALS, saves: SAVES, access: ACCESS });
-if (problem) stop(`${problem}. Fix src/games.ts, src/ledger.ts, src/deals.ts, src/world/saves.ts or src/world/access.ts, then start it again.`);
+const problem = rulesProblem({ games: GAMES, ledger: LEDGER, deals: DEALS, saves: SAVES, access: ACCESS, items: ITEMS });
+if (problem) stop(`${problem}. Fix src/games.ts, src/ledger.ts, src/deals.ts, src/world/saves.ts, src/world/access.ts or src/world/items.ts, then start it again.`);
 
 const running = await startServer({
   worldId: setting("WORLD_ID"),
@@ -45,6 +46,7 @@ const running = await startServer({
   deals: DEALS,
   saves: SAVES,
   access: ACCESS,
+  items: ITEMS,
   accessAdminSecret: process.env.ACCESS_ADMIN_SECRET || undefined,
   backupSecret: process.env.BACKUP_SECRET || undefined,
   verifySignature: signatureVerifier(sideQuestKeys()),

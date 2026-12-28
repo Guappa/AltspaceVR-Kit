@@ -16,6 +16,11 @@
     "adds": "who holds what in this world, with slots, stacks and limits, each change whole or not at all and decided once by the host"
   },
   "wireOwnItems": null,
+  "wireServerItems": {
+    "app": "world files keep what the owner sets up for everyone, and device storage what one device may lose",
+    "doc": "javascript-api/saving-data.md",
+    "adds": "each player's own items on the world's server, which runs every action itself, so they last and a changed page can't add to them"
+  },
   "wireHoldActions": {
     "app": "graphs hear the hand's grab and release, and a trigger zone who stands in it",
     "doc": "visual-scripting/triggers.md",

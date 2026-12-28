@@ -1,23 +1,20 @@
+import { type ItemsOptions, outcomeOf } from "../../math/items/actions.ts";
+import { itemsAfter } from "../../math/items/changes.ts";
+import type { Holdings } from "../../math/items/holdings.ts";
+import { OWN_HOLDER } from "../../math/items/serverKept.ts";
 import {
   checkRules,
   type HoldingsListener,
   type ItemEvent,
   type Items,
   type ItemsAnswer,
-  type ItemsOptions,
   listenersOf,
-  outcomeOf,
   refuse,
 } from "./actions.ts";
-import { itemsAfter } from "./changes.ts";
-import type { Holdings } from "./holdings.ts";
-
-// the holder this page's player goes by here, the same in every visit, so a save fits the next one
-export const OWN_HOLDER = "me";
 
 // Items only this page's player has, kept by their own page: nobody else sees them, and a save is the world's to make.
 export function wireOwnItems(options: ItemsOptions): Items {
-  checkRules(options.rules);
+  checkRules(options);
   const starts = options.starts ?? {};
   let holdings = starts;
   const holdingsHeard = listenersOf<Parameters<HoldingsListener>>();

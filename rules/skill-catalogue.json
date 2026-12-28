@@ -102,7 +102,7 @@
     },
     {
       "name": "make-an-inventory",
-      "description": "Use when players carry, collect, use, equip, trade or drop things in a world or game: a backpack, bag, hotbar or equipment slots, chests and ground items, stackable items, consumables such as potions and ammo, a wallet with several currencies, item categories and carry limits. Also when two players both get the same item, items double or vanish after a trade, a used item is used twice, or a dropped item isn't there for late joiners. Asked as: an inventory system for my game, pick up and drop weapons, open a chest with loot inside, wear a hat from the backpack."
+      "description": "Use when players carry, collect, use, equip, trade or drop things in a world or game: a backpack, bag, hotbar or equipment slots, chests and ground items, stackable items, consumables such as potions and ammo, a wallet with several currencies, item categories and carry limits, a shop with limited stock, or a collection kept between visits. Also when two players both get the same item, items double or vanish after a trade, a used item is used twice, or a dropped item isn't there for late joiners. Asked as: an inventory system for my game, pick up and drop weapons, open a chest with loot inside, wear a hat from the backpack."
     },
     {
       "name": "make-doors-and-lifts",
@@ -276,6 +276,18 @@
       "ask": "a collection of things only one player carries for a visit",
       "skill": "make-an-inventory",
       "feature": "wireOwnItems",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "a shop with limited stock where bought hats are still there next visit",
+      "skill": "make-an-inventory",
+      "feature": "wireServerItems",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "a wallet and items players can't cheat, kept between visits",
+      "skill": "make-an-inventory",
+      "feature": "wireServerItems",
       "entry": "altspacevr-kit/features"
     },
     {
@@ -1456,6 +1468,10 @@
       "adds": "who holds what in this world, with slots, stacks and limits, each change whole or not at all and decided once by the host"
     },
     "wireOwnItems": null,
+    "wireServerItems": {
+      "app": "world files keep what the owner sets up for everyone, and device storage what one device may lose",
+      "adds": "each player's own items on the world's server, which runs every action itself, so they last and a changed page can't add to them"
+    },
     "wireHoldActions": {
       "app": "graphs hear the hand's grab and release, and a trigger zone who stands in it",
       "adds": "one timed hold for everything in the world, seen by everyone and carried out once by the host"

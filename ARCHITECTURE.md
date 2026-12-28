@@ -166,9 +166,8 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   and what each player may see. `playerGroups.ts` moves the page's player to their group's place with its respawn point
   and settings. `holdActions.ts` is the page's half of a timed hold: which action is within reach, who works on it and
   the host's check; `unity/Editor/HoldGraph.cs` builds the graph that times it and fills the bar.
-  `items/` is who holds what: `holdings.ts` the kinds, containers and stacks with their packed form, `changes.ts` the pure
-  rules that do a list of changes whole or not at all, `actions.ts` the world's named actions and the calls both keepers
-  give, `ownItems.ts` the player's own page as keeper, `roomItems.ts` the host as keeper on `net/hostedRecord.ts`, and
+  `items/` is who keeps what players hold, over the pure rules in `math/items/`: `actions.ts` the calls every keeper gives, `ownItems.ts` the player's own page as keeper, `serverItems.ts` the world's score server
+  as keeper, one request at a time with whatever was asked meanwhile in the next, `roomItems.ts` the host as keeper on `net/hostedRecord.ts`, and
   `record.ts` what it shares: the holdings, how far each player's asks are served, so a repeated one is served once, and
   the latest asks in full, from which pages hear what was done. A page sends its asks one at a time and shows them all done meanwhile.
   `sharedThings/` keeps a small state for each of a world's named things in one record: `namedThings.ts` what they share
@@ -194,6 +193,9 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
 
 ## Audio, scene policies and page controls
 
+- `math/items/` is the item rules a page and a score server run alike: `holdings.ts` the kinds, containers and stacks with
+  their packed form, `changes.ts` a list of changes done whole or not at all, `actions.ts` the world's named actions, and
+  `serverKept.ts` what a server keeps, for whom and between whom. `math/plainData.ts` compares and measures plain JSON.
 - `math/shuffleBag.ts` draws without replacement and avoids a repeated boundary choice. `math/paths.ts` projects
   onto a path and spaces authoring points along paths and closed outlines.
 - `sdk/audioStream.ts` binds scene-built native streams and acknowledges their graph envelopes. It decodes nothing
@@ -218,7 +220,7 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   belongs to the world that plays it. Examples are invented. The drop-and-merge template is a genre's mechanics with
   every size and score the world's.
 - The score server's `src/kit/` is a byte-for-byte copy of the pure files its replay and deals need (`math/circles`,
-  `math/hash`, `math/random` and its `messages`, `net/session/game` and `replay`, `features/dropAndMerge/game`); a test
+  `math/hash`, `math/random`, `math/items` with `plainData` and `readers`, their `messages`, `net/session/game` and `replay`, `features/dropAndMerge/game`); a test
   fails when they differ. The shared `src/world/` may also import `altspacevr-kit/math` from the server's kit dependency,
   pinned to the page's release tag; `check:world` checks the tags and byte-identical world copies.
 - The page decides when something changes and Unity carries it in between. Every call crosses the app's bridge

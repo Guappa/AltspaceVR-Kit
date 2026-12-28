@@ -1,3 +1,7 @@
+import { ACTION_CHARACTERS, DETAILS_BYTES } from "../kit/math/items/actions.ts";
+import { MOST_ASKS_AT_ONCE } from "../kit/math/items/serverKept.ts";
+import { isPlainObject, jsonBytes } from "../kit/math/plainData.ts";
+import { isCount } from "../kit/math/readers.ts";
 import type { AccessChange } from "./accessStore.ts";
 import { isRefused, type Refused, refuse } from "./refusals.ts";
 import type { RunClaim } from "./runs.ts";
@@ -168,15 +172,13 @@ export function readDealRequest(body: unknown): DealRequest | Refused {
   return isRefused(named) ? named : { token: named.token, game: named.game, dealId: named.id };
 }
 
-const isIndex = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
-
 export function readSeatRequest(body: unknown): SeatRequest | Refused {
   const deal = readDealRequest(body);
   if (isRefused(deal)) return deal;
   const { seat, count } = body as Fields;
-  if (!isIndex(seat)) return refuse("bad-request", "seat");
+  if (!isCount(seat)) return refuse("bad-request", "seat");
   if (count === undefined) return { ...deal, seat };
-  return isIndex(count) ? { ...deal, seat, count } : refuse("bad-request", "count");
+  return isCount(count) ? { ...deal, seat, count } : refuse("bad-request", "count");
 }
 
 function readSaveIdentity({ saveId, basedOn }: Fields): SaveIdentity | Refused {
@@ -224,6 +226,53 @@ export function readAccessChange(body: unknown): AccessChange | Refused {
   if (until !== undefined && until !== null && !(Number.isSafeInteger(until) && (until as number) > 0)) return refuse("bad-request", "until");
   if (eventId !== undefined && eventId !== null && !matches(eventId, EVENT_ID)) return refuse("bad-request", "eventId");
   return { list, account, action: action as AccessChange["action"], until: (until as number | undefined) ?? null, eventId: (eventId as string | undefined) ?? null };
+}
+
+export interface ItemAskRequest {
+  number: number;
+  action: string;
+  details: Record<string, unknown>;
+}
+
+export interface ItemsRequest extends Signed {
+  items: string;
+  visit: string;
+  settled: number;
+  asks: ItemAskRequest[];
+}
+
+function readItemAsk(value: unknown): ItemAskRequest | null {
+  if (!isPlainObject(value)) return null;
+  const { number, action, details } = value;
+  if (!isCount(number) || typeof action !== "string" || action.length > ACTION_CHARACTERS) return null;
+  return isPlainObject(details) && jsonBytes(details) <= DETAILS_BYTES ? { number, action, details } : null;
+}
+
+export function readItemsRequest(body: unknown): ItemsRequest | Refused {
+  const fields = signed(body);
+  if (isRefused(fields)) return fields;
+  const { token, items, visit, settled, asks } = fields as Fields & Signed;
+  if (typeof items !== "string") return refuse("bad-request", "items");
+  if (!matches(visit, RUN_ID)) return refuse("bad-request", "visit");
+  if (!isCount(settled)) return refuse("bad-request", "settled");
+  if (!Array.isArray(asks) || asks.length > MOST_ASKS_AT_ONCE) return refuse("bad-request", "asks");
+  const read = asks.map(readItemAsk).filter((ask) => ask !== null);
+  // counted up by one page, so how far they are served says which of them were
+  const isInOrder = read.every((ask, index) => ask.number > (read[index - 1]?.number ?? settled));
+  return read.length === asks.length && isInOrder ? { token, items, visit, settled, asks: read } : refuse("bad-request", "asks");
+}
+
+export interface ForgetRequest {
+  account: string;
+  // null for everything kept for the account
+  items: string | null;
+}
+
+export function readForgetRequest(body: unknown): ForgetRequest | Refused {
+  if (!isPlainObject(body)) return refuse("bad-request", "body");
+  const { account, items = null } = body;
+  if (!matches(account, ACCOUNT)) return refuse("bad-request", "account");
+  return items === null || typeof items === "string" ? { account, items } : refuse("bad-request", "items");
 }
 
 export interface BackupPageRequest {

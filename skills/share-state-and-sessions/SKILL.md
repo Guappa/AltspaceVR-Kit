@@ -22,7 +22,7 @@ for content).
   (`altspacevr-kit/net`) keeps it: players `ask`, the host's `serve` answers with the next value or the same one to turn
   the press down, `step` changes it with time, and a new host carries it on. Times in it are on the room's clock, its
   `now()`. Rounds ([run-game-rounds](../run-game-rounds/SKILL.md)) and what players
-  carry ([make-an-inventory](../make-an-inventory/SKILL.md)) build on it. *Needs an app test.*
+  carry ([make-an-inventory](../make-an-inventory/SKILL.md), which can also keep items on a server) build on it. *Needs an app test.*
 - What only one player's page notices (a hold that filled, something that reached its target) goes to the host through
   `wireHostNotices` (`altspacevr-kit/net`), which sends it again until the host answers and counts it once.
 - **Private instances and `GetRoomInfo`:** a separate room for a party, and which room this is, whether this player

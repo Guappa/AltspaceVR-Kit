@@ -1,6 +1,6 @@
 ---
 name: make-an-inventory
-description: "Use when players carry, collect, use, equip, trade or drop things in a world or game: a backpack, bag, hotbar or equipment slots, chests and ground items, stackable items, consumables such as potions and ammo, a wallet with several currencies, item categories and carry limits. Also when two players both get the same item, items double or vanish after a trade, a used item is used twice, or a dropped item isn't there for late joiners. Asked as: an inventory system for my game, pick up and drop weapons, open a chest with loot inside, wear a hat from the backpack."
+description: "Use when players carry, collect, use, equip, trade or drop things in a world or game: a backpack, bag, hotbar or equipment slots, chests and ground items, stackable items, consumables such as potions and ammo, a wallet with several currencies, item categories and carry limits, a shop with limited stock, or a collection kept between visits. Also when two players both get the same item, items double or vanish after a trade, a used item is used twice, or a dropped item isn't there for late joiners. Asked as: an inventory system for my game, pick up and drop weapons, open a chest with loot inside, wear a hat from the backpack."
 metadata:
   category: "interaction"
   sdk-checked: "4.0.50"
@@ -22,13 +22,15 @@ An item players keep in the app's own inventory and take to any world is somethi
 | --- | --- | --- |
 | The player's own page | Things only that player has and nobody competes for: a solo game, a collection, one visit | `wireOwnItems({ rules, actions, starts })` |
 | The room's host | Anything players take from each other or see on each other: a round, chests, trading | `wireRoomItems(scene, store, room, { path, tag, rules, actions, starts })` |
+| The world's own server | Things that last between visits and must hold against a changed page: a collection, a wallet, a shop | `wireServerItems(scene, { url, name, ...ITEMS.name })`: [server-kept.md](server-kept.md) |
 
-- Neither needs a server. Both take the same rules and actions and give the same calls, so a world can start on the
-  first and move to the second.
-- One world may use both: a round's gear with the host, each player's own collection on their page.
+- The first two need no server. All three take the same rules and actions and give the same calls, so a world can start
+  on one and move to another.
+- One world may use several: a round's gear with the host, each player's collection on the server.
+- The types and pure helpers (`ItemRules`, `slotsOf`, `countOf`, `roomFor`, `packHoldings`) come from `altspacevr-kit/math`.
 - What the host keeps lasts as long as the room and every page can read it, so it holds no secrets. Don't put a hidden
   card or an unopened prize in it.
-- To keep items for the next visit, save `packHoldings(items.holdings())` from `wireOwnItems` with the world's other
+- To keep items for the next visit where cheating doesn't matter, save `packHoldings(items.holdings())` from `wireOwnItems` with the world's other
   progress and wire with `starts: readHoldings(saved) ?? {}` ([share-state-and-sessions](../share-state-and-sessions/SKILL.md),
   Saves). It keeps items of kinds the world has since dropped, so a changed item list takes nothing away.
 - In a room `starts` is the same on every page, never one player's save. What a player brings along from a save is the

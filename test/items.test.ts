@@ -1,23 +1,20 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
+import { type ItemEvent, type Items, wireOwnItems, wireRoomItems } from "../src/features/index.ts";
 import {
   countOf,
   type Holdings,
   type ItemActions,
   type ItemChange,
-  type ItemEvent,
   type ItemPlace,
   type ItemRules,
-  type Items,
   itemsAfter,
   OWN_HOLDER,
   packHoldings,
   readHoldings,
   roomFor,
   slotsOf,
-  wireOwnItems,
-  wireRoomItems,
-} from "../src/features/index.ts";
+} from "../src/math/index.ts";
 import { arcadeRoom, BUILD, playerOf } from "./support/arcadeRoom.ts";
 import { advance, asScene, closeRooms, crash, type FakePage, join, logLines, type Network, runAs } from "./support/fakeRoom.ts";
 
@@ -395,7 +392,7 @@ describe("items the room's host keeps", () => {
     const hall = await hallOf(2);
     const kit: ItemChange[] = hall.pages.map(({ uid }) => ({ do: "add", to: bag(uid), kind: "bow", count: 1 }));
     const guest = await runAs(hall.pages[1]!, () => hall.items[1]!.change(kit));
-    assert.equal(!guest.sent && guest.refusal, "notHost");
+    assert.equal(!guest.sent && guest.refusal, "notKeptHere");
     assert.equal(await runAs(hall.pages[1]!, () => hall.items[1]!.reset()), false);
     assert.deepEqual(await runAs(hall.pages[0]!, () => hall.items[0]!.change(kit)), { sent: true });
     await advance(500);

@@ -1,7 +1,15 @@
 import { isCount, isNumber } from "../math/readers.ts";
 import { errorCode } from "../sdk/errors.ts";
 import { TEXT } from "../text.ts";
-import { type Fields, failure, fieldsOf, type ServerAnswer, type ServerLinkOptions, serverLink } from "./serverLink.ts";
+import {
+  askedAgain,
+  type Fields,
+  failure,
+  fieldsOf,
+  type ServerAnswer,
+  type ServerLinkOptions,
+  serverLink,
+} from "./serverLink.ts";
 
 // saves made this close together go up as one, so a burst of changes costs the server one write
 export const SAVE_AFTER_MS = 2_000;
@@ -21,15 +29,6 @@ const FINAL_SAVE_REFUSALS: ReadonlySet<string> = new Set([
   "save-implausible",
   "too-many-slots",
 ]);
-const PASSING_RUN_FAULTS: ReadonlySet<string> = new Set([
-  "unreachable",
-  "server-error",
-  "server-fault",
-  "rate-limited",
-  "player-rate-limited",
-  "keys-unreachable",
-]);
-
 export interface ScoreServerOptions extends ServerLinkOptions {
   // shows the player one short line, for a save that didn't keep
   tell(message: string): void;
@@ -343,17 +342,8 @@ export function scoreServer(scene: Pick<BS.Scene, "GetRoleToken" | "localUser">,
     return { ok: true, value: save };
   };
 
-  const submitRun = async (run: RunSubmission): Promise<ServerAnswer<RunCounted>> => {
-    const submit = (): Promise<ServerAnswer<RunCounted>> =>
-      link.read("/run", { ...run, name: scene.localUser?.name ?? "" }, readRunCounted);
-    let answer = await submit();
-    for (const wait of RUN_AGAIN_MS) {
-      if (answer.ok || !PASSING_RUN_FAULTS.has(answer.reason)) return answer;
-      await new Promise((resolve) => setTimeout(resolve, wait));
-      answer = await submit();
-    }
-    return answer;
-  };
+  const submitRun = (run: RunSubmission): Promise<ServerAnswer<RunCounted>> =>
+    askedAgain(RUN_AGAIN_MS, () => link.read("/run", { ...run, name: scene.localUser?.name ?? "" }, readRunCounted));
 
   return {
     async startRun() {

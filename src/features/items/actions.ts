@@ -1,30 +1,10 @@
+import { DETAILS_BYTES, type ItemsOptions, itemRulesProblems } from "../../math/items/actions.ts";
+import type { ItemChange, ItemRefusal } from "../../math/items/changes.ts";
+import type { Holdings } from "../../math/items/holdings.ts";
+import { MATH_TEXT } from "../../math/messages.ts";
+import { jsonBytes } from "../../math/plainData.ts";
 import { errorCode } from "../../sdk/errors.ts";
 import { TEXT } from "../../text.ts";
-import { type ItemChange, type ItemRefusal, type ItemsResult, itemsAfter, type Refused } from "./changes.ts";
-import { entryOf, type Holdings, type ItemRules } from "./holdings.ts";
-
-export interface ItemAsk {
-  by: string;
-  // the app's word that the world's owner asks
-  owner: boolean;
-  // what the player's page sent along; check it, as a changed page sends what it likes
-  details: Readonly<Record<string, unknown>>;
-  holdings: Holdings;
-  // milliseconds on the clock of whoever keeps the items
-  now: number;
-}
-
-// runs on the asking page and again where the items are kept, so it works from the ask alone and changes nothing itself
-export type ItemAction = (ask: ItemAsk) => readonly ItemChange[] | { refuse: string };
-export type ItemActions = Readonly<Record<string, ItemAction>>;
-
-export interface ItemsOptions {
-  rules: ItemRules;
-  // everything players may do with items, by name; a page can ask for nothing else
-  actions: ItemActions;
-  // what is held before anyone does anything, and after reset()
-  starts?: Holdings;
-}
 
 export interface ItemEvent {
   by: string;
@@ -38,7 +18,7 @@ export type ItemsAnswer =
   | { sent: true }
   | {
       sent: false;
-      refusal: ItemRefusal | "notAllowed" | "tooMuch" | "notHost" | "notReady" | "ownerUnknown" | "watchOnly";
+      refusal: ItemRefusal | "notAllowed" | "tooMuch" | "notKeptHere" | "notReady" | "ownerUnknown" | "watchOnly";
       explanation: string;
     };
 export type HoldingsListener = (holdings: Holdings, previous: Holdings | null) => void;
@@ -64,35 +44,18 @@ export const refuse = (
   explanation: string,
 ): Extract<ItemsAnswer, { sent: false }> => ({ sent: false, refusal, explanation });
 
-export function outcomeOf({ rules, actions }: ItemsOptions, action: string, ask: ItemAsk): ItemsResult | Refused<"notAllowed"> {
-  const rule = entryOf(actions, action);
-  if (!rule) return { ok: false, refusal: "badRequest", explanation: TEXT.items.unknownAction(action) };
-  try {
-    const wanted = rule(ask);
-    return "refuse" in wanted
-      ? { ok: false, refusal: "notAllowed", explanation: wanted.refuse }
-      : itemsAfter(rules, ask.holdings, wanted);
-  } catch (error) {
-    // the host may run it on newer holdings than its writer thought of, and the player still needs an answer
-    console.warn(TEXT.items.actionFailed(action, errorCode(error)));
-    return { ok: false, refusal: "notAllowed", explanation: TEXT.items.turnedDown };
-  }
+export function checkRules({ rules }: ItemsOptions): void {
+  const problems = itemRulesProblems(rules);
+  if (problems.length > 0) throw new Error(TEXT.items.badRules(problems));
 }
 
-const isLimit = (value: number | undefined): boolean => value === undefined || (Number.isSafeInteger(value) && value > 0);
+type Details = Record<string, unknown>;
 
-export function checkRules({ kinds, containers }: ItemRules): void {
-  const limits: [what: string, value: number | undefined][] = [
-    ...Object.entries(kinds).map(([name, { most }]): [string, number | undefined] => [`${name}'s most`, most]),
-    ...Object.entries(containers).flatMap(([name, { slots, mostOf = {} }]): [string, number | undefined][] => [
-      [`${name}'s slots`, slots],
-      ...Object.entries(mostOf).map(([kind, most]): [string, number] => [`${name}'s mostOf ${kind}`, most]),
-    ]),
-  ];
-  const problems = limits
-    .filter(([, value]) => !isLimit(value))
-    .map(([what, value]) => TEXT.items.badNumber(what, String(value)));
-  if (problems.length > 0) throw new Error(TEXT.items.badRules(problems));
+// The details as the keeper will read them, or why they can't be sent.
+export function sendable(action: string, details: Details): { ok: true; details: Details } | { ok: false; explanation: string } {
+  const bytes = jsonBytes(details);
+  if (bytes > DETAILS_BYTES) return { ok: false, explanation: MATH_TEXT.items.detailsTooLong(action, bytes, DETAILS_BYTES) };
+  return { ok: true, details: JSON.parse(JSON.stringify(details)) as Details };
 }
 
 export interface Listeners<Heard extends unknown[]> {

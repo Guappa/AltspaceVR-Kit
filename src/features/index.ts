@@ -20,33 +20,10 @@ export * from "./rounds/rounds.ts";
 export * from "./playerGroups.ts";
 export * from "./holdActions.ts";
 export * from "./followers.ts";
-export type {
-  HoldingsListener,
-  ItemAction,
-  ItemActions,
-  ItemAsk,
-  ItemEvent,
-  Items,
-  ItemsAnswer,
-  ItemsOptions,
-} from "./items/actions.ts";
-export * from "./items/changes.ts";
-export {
-  type ContainerRule,
-  countOf,
-  type Holdings,
-  type ItemKind,
-  type ItemPlace,
-  type ItemRules,
-  type ItemStack,
-  type PackedHoldings,
-  packHoldings,
-  readHoldings,
-  type Slots,
-  slotsOf,
-} from "./items/holdings.ts";
-export { OWN_HOLDER, wireOwnItems } from "./items/ownItems.ts";
+export type { HoldingsListener, ItemEvent, Items, ItemsAnswer } from "./items/actions.ts";
+export { wireOwnItems } from "./items/ownItems.ts";
 export { type RoomItemsOptions, wireRoomItems } from "./items/roomItems.ts";
+export { type ServerItems, type ServerItemsOptions, wireServerItems } from "./items/serverItems.ts";
 export * from "./sharedThings/givingWay.ts";
 export * from "./sharedThings/delayedSwitches.ts";
 export * from "./tables/record.ts";

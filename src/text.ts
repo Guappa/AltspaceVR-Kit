@@ -621,37 +621,12 @@ export const TEXT = {
       `Hold actions: the host turned down ${player}'s "${name}", as it was no longer there to do or the hold was shorter than it takes.`,
   },
   items: {
-    refusals: {
-      full: "There is no room for it. Make some and try again.",
-      atLimit: "You can't carry more of these.",
-      notAccepted: "That doesn't go there.",
-      notEnough: "There isn't enough left.",
-      nothingThere: "There is nothing there now. Someone may have got to it first.",
-    },
-    unknownKind: (kind: string): string =>
-      `Items: there is no kind "${kind}", so nothing changed. Name it in the kinds of the item rules, spelled the same.`,
-    unknownContainer: (container: string): string =>
-      `Items: there is no container "${container}", so nothing changed. Name it in the containers of the item rules, spelled the same.`,
-    unknownSlot: (container: string, slot: string): string =>
-      `Items: "${container}" has no slot ${slot}, so nothing changed. Slots count from 0 up to its number of slots.`,
-    unnamedPlace: (change: string): string =>
-      `Items: a place in ${change} has no holder or container name, so nothing changed. Check what the action takes from the player's details.`,
-    badCount: (count: string): string => `Items: a count of ${count} isn't a whole number of 1 or more, so nothing changed.`,
     badRules: (problems: readonly string[]): string =>
       `Items: the item rules have a problem, so nothing was wired: ${problems.join(" ")}`,
-    badNumber: (what: string, value: string): string =>
-      `${what} is ${value}; give it a whole number of 1 or more, or leave it out.`,
-    unknownAction: (action: string): string =>
-      `Items: there is no action "${action}", so nothing changed. Name it in actions, spelled the same.`,
-    detailsTooLong: (action: string, bytes: number, limit: number): string =>
-      `Items: the details of "${action}" take ${bytes} bytes, over the ${limit} one request may carry, so it wasn't sent. Send a slot or a name and let the action look up the rest.`,
     tooMuch: "The room can't keep track of more items. Use up or clear some and try again.",
     nearlyFull: (bytes: number, limit: number): string =>
       `Items: what everyone holds takes ${bytes} of the ${limit} bytes one shared record can carry, and changes past that are refused. Clear what nobody needs, use shorter names, or add a chest's contents only when it is opened.`,
-    notHost: "Only the page that runs the room changes items outside an action. Do it where room.isHost() is true.",
-    turnedDown: "That can't be done now. Look again at what you have and try once more.",
-    actionFailed: (action: string, reason: string): string =>
-      `Items: the action "${action}" threw an error (${reason}), so it was turned down. Check that it handles an empty slot, a missing detail and a holder with nothing.`,
+    notKeptHere: "Only the page that runs the room changes items outside an action. Do it where room.isHost() is true.",
     listenerFailed: (reason: string): string =>
       `Items: a listener given to subscribe or onAction threw an error (${reason}). The items are right, but what that listener shows may not be; fix it there.`,
     startsTooLarge: (bytes: number, limit: number): string =>
@@ -659,6 +634,10 @@ export const TEXT = {
     ownerUnknown: "The app hasn't said yet whether you own this world, and only its owner may do that. Try again in a moment.",
     notReady: "The app hasn't said who you are yet. Try again in a moment.",
     watchOnly: "This page is out of date and only watches the room. Reload it to join in.",
+    keptOnServer:
+      "The world's server keeps these items, so no page changes them outside an action. Give what the page did as an action the world's rules allow, and let only the owner do it where that is meant.",
+    waitingForServer: "Your things haven't come from the server yet. Try again in a moment.",
+    serverSilent: "The server didn't answer. What you have shows again once it does.",
     unanswered: "The room didn't answer, so nothing changed. Try again.",
   },
   givingWay: {

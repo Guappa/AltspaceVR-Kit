@@ -72,6 +72,9 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS access_entries (list TEXT NOT NULL, account TEXT NOT NULL, until INTEGER, PRIMARY KEY (list, account))",
   "CREATE INDEX IF NOT EXISTS access_entries_account ON access_entries (account)",
   "CREATE TABLE IF NOT EXISTS access_events (event TEXT PRIMARY KEY, seen_at INTEGER NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS player_items (items TEXT NOT NULL, player TEXT NOT NULL, held TEXT NOT NULL, served TEXT NOT NULL DEFAULT '[]', PRIMARY KEY (items, player))",
+  "CREATE INDEX IF NOT EXISTS player_items_player ON player_items (player)",
+  "CREATE TABLE IF NOT EXISTS shared_items (items TEXT NOT NULL, holder TEXT NOT NULL, held TEXT NOT NULL, PRIMARY KEY (items, holder))",
   "CREATE INDEX IF NOT EXISTS access_events_seen_at ON access_events (seen_at)",
 ];
 
