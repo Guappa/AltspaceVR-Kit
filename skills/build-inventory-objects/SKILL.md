@@ -9,6 +9,9 @@ metadata:
 
 # Build inventory objects
 
+These are objects players own in the app and bring to any world. What players carry within one world's game (a backpack,
+chests, ammo) is [make-an-inventory](../make-an-inventory/SKILL.md).
+
 ## Everyone sees the same item
 
 Players expect an item to look and sound the same for everyone, so build it shared by default, and keep a change on one

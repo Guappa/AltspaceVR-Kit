@@ -10,6 +10,12 @@
     "adds": "each player's place, respawn point and settings by the group they are in, and a warning when two groups can hear each other"
   },
   "drawn": null,
+  "wireRoomItems": {
+    "app": "space state holds values every page may write, and players keep objects of their own in the app's inventory",
+    "doc": "multiplayer/overview.md",
+    "adds": "who holds what in this world, with slots, stacks and limits, each change whole or not at all and decided once by the host"
+  },
+  "wireOwnItems": null,
   "wireHoldActions": {
     "app": "graphs hear the hand's grab and release, and a trigger zone who stands in it",
     "doc": "visual-scripting/triggers.md",

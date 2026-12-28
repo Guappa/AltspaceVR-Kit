@@ -101,6 +101,10 @@
       "description": "Use when a world's page address should show a landing page in an ordinary browser (a website for the world, what people see when they open its link): a page hidden inside the app so the world's boards are untouched, link previews for Discord and search, a header player for the page's tracks with play, pause, next and mute, and a picture gallery with a lightbox."
     },
     {
+      "name": "make-an-inventory",
+      "description": "Use when players carry, collect, use, equip, trade or drop things in a world or game: a backpack, bag, hotbar or equipment slots, chests and ground items, stackable items, consumables such as potions and ammo, a wallet with several currencies, item categories and carry limits. Also when two players both get the same item, items double or vanish after a trade, a used item is used twice, or a dropped item isn't there for late joiners. Asked as: an inventory system for my game, pick up and drop weapons, open a chest with loot inside, wear a hat from the backpack."
+    },
+    {
       "name": "make-doors-and-lifts",
       "description": "Use when adding doors players open, lifts and elevators that carry them between floors, moving platforms they stand on (a deck, a moving floor, a turntable), or rides and shows everyone sees at the same moment (a tour past scenery, a sky show), including a ride that stays comfortable (constant speed, a cage, a fade for long drops, the world moving past a rider who stands still). Also when other riders lag behind on a moving platform, or trail it on other players' screens."
     },
@@ -249,6 +253,38 @@
       "skill": "run-game-rounds",
       "feature": "wirePlayerGroups",
       "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "a backpack with stackable items and a hotbar",
+      "skill": "make-an-inventory",
+      "feature": "wireRoomItems",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "an inventory system for my game",
+      "skill": "make-an-inventory",
+      "feature": "wireRoomItems",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "two players both got the same item from a chest",
+      "skill": "make-an-inventory",
+      "feature": "wireRoomItems",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "a collection of things only one player carries for a visit",
+      "skill": "make-an-inventory",
+      "feature": "wireOwnItems",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "equip a hat from the backpack so it shows on my avatar",
+      "skill": "make-an-inventory"
+    },
+    {
+      "ask": "drop a weapon on the ground for someone else to pick up",
+      "skill": "make-an-inventory"
     },
     {
       "ask": "hold a button to revive a teammate",
@@ -1415,6 +1451,11 @@
       "adds": "each player's place, respawn point and settings by the group they are in, and a warning when two groups can hear each other"
     },
     "drawn": null,
+    "wireRoomItems": {
+      "app": "space state holds values every page may write, and players keep objects of their own in the app's inventory",
+      "adds": "who holds what in this world, with slots, stacks and limits, each change whole or not at all and decided once by the host"
+    },
+    "wireOwnItems": null,
     "wireHoldActions": {
       "app": "graphs hear the hand's grab and release, and a trigger zone who stands in it",
       "adds": "one timed hold for everything in the world, seen by everyone and carried out once by the host"

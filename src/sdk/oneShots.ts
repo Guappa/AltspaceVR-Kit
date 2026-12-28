@@ -18,11 +18,14 @@ export function senderOf(scene: BS.Scene, fromId: string): BS.UserData | undefin
 // the app drops a longer one-shot without a word, so whatever sends one measures it against this first
 export const ONE_SHOT_BYTES = 4089;
 
-export function oneShotBytes(message: object): number {
+// what a value takes as JSON in UTF-8, which is how the app counts it
+export function jsonBytes(value: string | object): number {
   let bytes = 0;
-  for (const character of JSON.stringify(message)) {
+  for (const character of JSON.stringify(value)) {
     const code = character.codePointAt(0)!;
     bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
   }
   return bytes;
 }
+
+export const oneShotBytes = (message: object): number => jsonBytes(message);

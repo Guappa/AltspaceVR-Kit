@@ -44,6 +44,8 @@ all three have run only in the kit's own tests, with a pretend room.
   ([build-a-board-game](../build-a-board-game/SKILL.md), hidden hands).
 - Say a role in words and a shape as well as a colour, and let the owner start with fewer players (`ownerMinPlayers`) to
   try the game alone.
+- What players carry in a round, and what they leave behind when they are out, is
+  [make-an-inventory](../make-an-inventory/SKILL.md).
 - A round isn't a table: turns and seats are in [build-a-board-game](../build-a-board-game/SKILL.md).
 
 ### Check the end of a round

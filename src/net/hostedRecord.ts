@@ -22,9 +22,13 @@ export interface HostedRecordOptions<Value extends object, Request extends objec
   initial: Value;
   // checks what another page wrote; null when it can't be used
   read(stored: unknown): Value | null;
+  // the form the room stores and `read` takes back, for a value with a shorter one; left out, the value as it is
+  pack?(value: Value): unknown;
   readRequest(message: Record<string, unknown>): Request | null;
   // whether the value already shows what the request asks for, so it needs sending no more
   answered(request: Request, value: Value): boolean;
+  // a request that is sent no more, answered or not
+  dropped?(request: Request): void;
   // the value the request leads to; the same value turns it down
   serve(value: Value, request: Request, asker: Asker, now: number): Value;
   // the host's own step, twice a second; the same value changes nothing
@@ -80,7 +84,8 @@ export async function wireHostedRecord<Value extends object, Request extends obj
   // how far this page's clock is ahead of the room's; clocks count as equal until the host is heard live
   let aheadMs = 0;
   // one text rather than an object, which would reach the other pages a leaf at a time and lose its nulls
-  let stored = JSON.stringify({ serial, value });
+  const packed = (next: Value): string => JSON.stringify({ serial, value: options.pack ? options.pack(next) : next });
+  let stored = packed(value);
   let ownsHere: boolean | null = null;
   let disposed = false;
   const tenure = hostTenure(room);
@@ -116,7 +121,7 @@ export async function wireHostedRecord<Value extends object, Request extends obj
     const next = rule(value, now());
     if (next === value) return false;
     serial += 1;
-    stored = JSON.stringify({ serial, value: next });
+    stored = packed(next);
     void owned.write(key, stored);
     show(next, true);
     return true;
@@ -130,6 +135,7 @@ export async function wireHostedRecord<Value extends object, Request extends obj
     tag: options.tag,
     read: options.readRequest,
     answered: (request) => options.answered(request, value),
+    dropped: (request) => options.dropped?.(request),
     needsAdmin: true,
     ownership,
   });

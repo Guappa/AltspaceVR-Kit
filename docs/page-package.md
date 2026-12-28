@@ -1135,7 +1135,43 @@ others go on.
 `wireHostedRecord(scene, store, game, { path, tag, feature, initial, read, readRequest, answered, serve, step })`
 (`altspacevr-kit/net`) is what the rounds stand on. The value travels as one text, so it arrives whole and keeps its nulls. `serve` and
 `step` return the same object to change nothing. `now()` is the room's clock, which the host says every 3 s under `${tag}:clock`, so times compare across
-pages whose devices disagree.
+pages whose devices disagree. `pack` gives the value a shorter stored form, which `read` takes back, and `dropped` hears of each request
+that is sent no more.
+
+## Items players hold
+
+Who holds what, as `skills/make-an-inventory` lays out.
+
+```ts
+import { type ItemActions, type ItemRules, wireRoomItems } from "altspacevr-kit/features";
+
+const rules: ItemRules = {
+  kinds: { potion: { most: 5 }, coin: {} },
+  containers: { backpack: { slots: 12 }, purse: {} },
+};
+const actions: ItemActions = {
+  drink: ({ by }) => [{ do: "take", from: { holder: by, container: "backpack" }, kind: "potion", count: 1 }],
+};
+const items = await wireRoomItems(scene, store, game, { path: "game.items", tag: "game-items", rules, actions });
+items.onAction(({ by, action, refused }) => {
+  if (refused) showMessage(refused);
+  else if (action === "drink") heal(by);
+});
+drinkButton.onPress(() => {
+  const answer = items.act("drink");
+  if (!answer.sent) showMessage(answer.explanation);
+});
+```
+
+`wireOwnItems({ rules, actions, starts })` gives the same calls with the player's own page as the keeper, under the
+holder `OWN_HOLDER`, with no room and no shared state. `act` answers at once with the page's own check; in a room the
+host decides, and a refusal it gives later comes to the asker alone through `onAction`. `change` and `reset` work only
+where the items are kept: on the host in a room, always on an own page. `itemsAfter(rules, holdings, changes)`,
+`roomFor`, `slotsOf` and `countOf` are the pure rules, for menus and tests; `packHoldings` and `readHoldings` are for saves.
+
+A refusal is `full`, `atLimit`, `notAccepted`, `notEnough`, `nothingThere`, `notAllowed` (the action's own words),
+`tooMuch` (the shared record can't grow), `notHost`, `notReady`, `watchOnly`, or `badRequest`, a slip in the world's code or a
+request no menu makes, whose explanation is for the creator. Rules with a limit that isn't a whole number of 1 or more throw at wiring.
 
 ## Hold actions
 

@@ -8,6 +8,11 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- What players hold: stackable items, ammo, currencies, equipment slots, chests and things on the ground, with the new skill
+  `make-an-inventory`. A world names its item kinds, containers and actions; the kit moves items whole or not at all, so
+  none double or vanish. `wireRoomItems` lets the room's host keep them for everyone, `wireOwnItems` the player's own page;
+  neither needs a server. Menus, prices and spawning stay the world's. Untested in the app.
+- `wireHostedRecord` takes `pack`, a shorter stored form, and `dropped`, which hears of a request that is sent no more.
 - Areas far apart can switch off whole, graphs included, on each player's copy while they are elsewhere: give an area in
   `wireAreaTravel` its `scenery`, or use `wireAreaScenery` alone. The far area is on before the player moves, and the old one goes
   off only once they have arrived. In a trial with two areas the editor's frame went from about 15 to 8 ms; memory stays the
