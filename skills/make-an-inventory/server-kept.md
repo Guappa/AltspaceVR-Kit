@@ -68,10 +68,12 @@ A page can call any action at any time with any details, so the action is the wh
 - The player sees what an action does at once, except one with a partner, which shows when the server has answered.
   Either way `onAction` says how it ended; `refused` is set when the server turned it down.
 - `change` and `reset` do nothing here. Everything goes through an action.
-- Another player's gift, or the same account on a second device, shows after the next action or `refresh()`. Send a
+- Another player's gift, or the same account on a second device, shows after the next answer or `refresh()`. When the page turns
+  down a press from a copy over 5 seconds old, it fetches a new one by itself, so the next press goes by that. Send a
   one-shot after a gift and let the other page call `refresh()`.
-- Asks made close together go up as one request. A lost answer is asked for again and counted once. When the server
-  stays silent, the page puts back what it showed, says so through `onAction` and tries for a fresh copy by itself.
+- The first ask goes at once and what follows within two seconds goes up as one request. A lost answer is asked for again and counted once. When the server
+  stays silent, the page puts back what it showed, says so through `onAction` and tries for a fresh copy by itself, as it does while
+  the space is still loading.
 - SDK Play mode has no role token, so nothing arrives there. Try the menu with `wireOwnItems({ ...ITEMS.keepsakes })`;
   shared holders work in it, partners don't.
 

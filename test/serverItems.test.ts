@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { type ItemEvent, type ServerItems, wireServerItems } from "../src/features/index.ts";
-import { RUN_AGAIN_MS, SAVE_AGAIN_MS } from "../src/features/scoreServer.ts";
+import { ASK_EVERY_MS, ITEMS_AGAIN_MS, REFRESH_AGAIN_MS, STALE_AFTER_MS } from "../src/features/items/serverItems.ts";
 import { countOf, type ItemPlace, OWN_HOLDER, type ServerKept, slotsOf } from "../src/math/index.ts";
 import { TEXT } from "../src/text.ts";
 import { ROLE_TOKEN_ISSUER } from "../template/score-server/src/core/claims.ts";
@@ -26,7 +26,7 @@ const SHELF: ItemPlace = { holder: "shop", container: "shelf" };
 type Way = (path: string, deliver: () => Promise<Response>) => Promise<Response | null>;
 
 interface World {
-  open(player: string, way?: Way, role?: string): ServerItems;
+  open(player: string, way?: Way, role?: string, isLoaded?: () => boolean): ServerItems;
   post(player: string, path: string, body: Body, bearer?: string): Promise<Body>;
   // the same storage under a server started afresh
   restart(items?: Record<string, ServerKept>): void;
@@ -72,14 +72,19 @@ function world(items: Record<string, ServerKept> = { ...EXAMPLE_ITEMS }): World 
     return response;
   };
   return {
-    open(player, way = (_path, deliver) => deliver(), role = "visitor") {
+    open(player, way = (_path, deliver) => deliver(), role = "visitor", isLoaded = () => true) {
       const send = async (url: string, { body }: { body: string }): Promise<Response> => {
         const { pathname } = new URL(url);
         const response = await way(pathname, () => request(pathname, body));
         if (!response) throw new TypeError("fetch failed");
         return response;
       };
-      const scene = { GetRoleToken: async (nonce = "") => ({ token: JSON.stringify(claimsOf(player, nonce, role)) }) };
+      const scene = {
+        async GetRoleToken(nonce = "") {
+          if (!isLoaded()) throw new Error("the space is still loading");
+          return { token: JSON.stringify(claimsOf(player, nonce, role)) };
+        },
+      };
       const page = wireServerItems(scene as never, {
         url: "https://scores.test",
         fetch: send as never,
@@ -115,14 +120,24 @@ afterEach(() => {
 });
 
 const QUIET_TURNS = 5;
-const settled = async (): Promise<void> => {
-  for (let quiet = 0; quiet < QUIET_TURNS; quiet = answering === 0 ? quiet + 1 : 0)
+const quiet = async (): Promise<void> => {
+  for (let turns = 0; turns < QUIET_TURNS; turns = answering === 0 ? turns + 1 : 0)
     await new Promise((resolve) => setImmediate(resolve));
 };
 const passed = async (milliseconds: number): Promise<void> => {
   mock.timers.tick(milliseconds);
-  await settled();
+  await quiet();
 };
+// long enough for what waits its turn to go up and be answered
+const settled = async (): Promise<void> => {
+  await quiet();
+  await passed(ASK_EVERY_MS);
+};
+async function refreshed(page: ServerItems): Promise<void> {
+  const fresh = page.refresh();
+  await settled();
+  assert.ok((await fresh).ok);
+}
 async function ready(page: ServerItems): Promise<ServerItems> {
   await settled();
   assert.ok(page.account());
@@ -194,7 +209,7 @@ describe("items the world's server keeps", () => {
     );
     assert.deepEqual([hats(ann), hats(ben)], [0, 0], "ben's page hears of it when it asks");
     assert.ok(!("ben" in ann.holdings()), "what ben holds stays ben's");
-    await ben.refresh();
+    await refreshed(ben);
     assert.equal(hats(ben), 1);
   });
 
@@ -215,7 +230,7 @@ describe("items the world's server keeps", () => {
     assert.equal(coins(page), 70);
     losing = false;
     page.act("daily");
-    await passed(RUN_AGAIN_MS[0]!);
+    await passed(ITEMS_AGAIN_MS[0]!);
     assert.equal(coins(page), 70);
     assert.deepEqual([heard.length, heard[0], typeof heard[1]], [2, null, "string"]);
     page.dispose();
@@ -237,14 +252,14 @@ describe("items the world's server keeps", () => {
     isDown = true;
     page.act("daily");
     await settled();
-    for (const wait of RUN_AGAIN_MS) await passed(wait);
+    for (const wait of ITEMS_AGAIN_MS) await passed(wait);
     assert.deepEqual([coins(page), heard], [60, [TEXT.items.serverSilent]]);
     assert.equal(page.act("daily").sent, false);
     isDown = false;
-    await passed(SAVE_AGAIN_MS);
+    await passed(REFRESH_AGAIN_MS);
     assert.ok(late.length > 0);
     for (const deliver of late) await deliver();
-    await page.refresh();
+    await refreshed(page);
     assert.equal(coins(page), 60, "the late copies changed nothing");
     assert.ok(page.act("daily").sent);
     await settled();
@@ -261,7 +276,7 @@ describe("items the world's server keeps", () => {
     desktop.act("daily");
     await settled();
     assert.deepEqual([coins(desktop), hats(desktop), heard.map((refused) => refused === null)], [20, 1, [false, true]]);
-    await headset.refresh();
+    await refreshed(headset);
     assert.equal(coins(headset), 20);
   });
 
@@ -276,6 +291,44 @@ describe("items the world's server keeps", () => {
     assert.ok(page.act("daily").sent);
     await settled();
     assert.equal(coins(page), 80);
+  });
+
+  it("come once the space has loaded, though the app gives no token before", async () => {
+    const shop = world();
+    let isLoaded = false;
+    const page = shop.open("ann", undefined, "visitor", () => isLoaded);
+    await settled();
+    assert.equal(page.act("daily").sent, false);
+    isLoaded = true;
+    await passed(REFRESH_AGAIN_MS);
+    await ready(page);
+    assert.ok(page.act("daily").sent);
+  });
+
+  it("are asked for again when a press is refused from an old copy", async () => {
+    const shop = world();
+    const [ann, olga] = [await ready(shop.open("ann")), await ready(shop.open("olga", undefined, "owner"))];
+    ann.act("buyHat");
+    await settled();
+    await refreshed(olga);
+    ann.act("give", { slot: 0, to: "olga" });
+    await settled();
+    assert.equal(olga.act("wear", { slot: 0 }).sent, false);
+    await passed(STALE_AFTER_MS);
+    assert.equal(olga.act("wear", { slot: 0 }).sent, false);
+    await settled();
+    assert.ok(olga.act("wear", { slot: 0 }).sent);
+  });
+
+  it("still go up when the page is done with them, and take nothing more", async () => {
+    const shop = world();
+    const page = await ready(shop.open("ann"));
+    page.act("buyHat");
+    page.act("daily");
+    page.dispose();
+    assert.equal(page.act("daily").sent, false);
+    await settled();
+    assert.equal(coins(await ready(shop.open("ann"))), 20);
   });
 
   it("send many quick asks in a few requests, in order", async () => {
@@ -294,7 +347,7 @@ describe("items the world's server keeps", () => {
     requests = 0;
     for (let press = 0; press < 45; press += 1) assert.ok(page.act("find").sent);
     assert.equal(coins(page), 45);
-    await settled();
+    for (let turn = 0; turn < 4; turn += 1) await settled();
     assert.equal(requests, 4);
     page.dispose();
     assert.equal(coins(await ready(shop.open("ann"))), 45);
@@ -348,7 +401,7 @@ describe("a page that was changed to cheat", () => {
     await shop.post("eve", "/items", ask("raid", { who: "ann" }));
     const planted = await shop.post("eve", "/items", ask("plant", { who: "ann" }, 2));
     assert.deepEqual((planted.held as Record<string, unknown>).me, { purse: [["coin", 60]] });
-    await ann.refresh();
+    await refreshed(ann);
     assert.equal(coins(ann), 60);
     const eve = await ready(shop.open("eve"));
     const answer = eve.act("plant", { who: "ann" });
@@ -377,7 +430,17 @@ describe("a page that was changed to cheat", () => {
     assert.equal((await shop.post("eve", "/items", { ...ask("daily"), items: "toString" })).refused, "unknown-items");
   });
 
-  it("can't fill the server", async () => {
+  it("can't fill the server with refusals", async () => {
+    const shop = world();
+    let answer: Body = {};
+    for (let start = 1; start <= 81; start += 20) {
+      const asks = Array.from({ length: 20 }, (_ask, index) => ({ number: start + index, action: "nothing", details: {} }));
+      answer = await shop.post("eve", "/items", { ...ask("daily"), asks });
+    }
+    assert.equal((refusedIn(answer) as unknown[]).length, 20);
+  });
+
+  it("can't fill the server with items", async () => {
     const hoard: ServerKept = {
       rules: { kinds: { note: { most: 1 } }, containers: { box: {} } },
       actions: {
@@ -408,7 +471,7 @@ describe("the server's items as the creator keeps them", () => {
     await settled();
     assert.equal((await shop.post("ann", "/items/forget", { account: "ann" })).refused, "admin-refused");
     assert.deepEqual(await shop.post("ann", "/items/forget", { account: "ann" }, ADMIN_SECRET), { forgotten: 1 });
-    await ann.refresh();
+    await refreshed(ann);
     assert.deepEqual([coins(ann), hats(ann)], [60, 0]);
   });
 
@@ -418,7 +481,7 @@ describe("the server's items as the creator keeps them", () => {
     assert.equal(visitor.act("restock").sent, false);
     assert.ok(owner.act("restock").sent);
     await settled();
-    await visitor.refresh();
+    await refreshed(visitor);
     assert.equal(slotsOf(visitor.holdings(), SHELF).length, 2);
   });
 

@@ -40,7 +40,7 @@ export const failure = (reason: string, message: string): Failure => ({ ok: fals
 export const fieldsOf = (value: unknown): Fields | null =>
   typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Fields) : null;
 
-export const mayPass = (answer: Failure): boolean => PASSING_FAULTS.has(answer.reason);
+const mayPass = (answer: Failure): boolean => PASSING_FAULTS.has(answer.reason);
 
 // Asks again after each wait while a fault may pass, for a request the server does only once however often it arrives.
 export async function askedAgain<Value>(

@@ -1,6 +1,6 @@
 import { type ItemsOptions, outcomeOf } from "../kit/math/items/actions.ts";
 import { entryOf, type Holdings, packHoldings } from "../kit/math/items/holdings.ts";
-import { OWN_HOLDER, partnerDetail, type ServerKept, serverKeptProblems, sharedHolders } from "../kit/math/items/serverKept.ts";
+import { MOST_ASKS_AT_ONCE, OWN_HOLDER, partnerDetail, type ServerKept, serverKeptProblems, sharedHolders } from "../kit/math/items/serverKept.ts";
 import { MATH_TEXT } from "../kit/math/messages.ts";
 import { jsonBytes, sameStoredValue } from "../kit/math/plainData.ts";
 import type { Held, ItemStore, ServedVisit } from "./itemStore.ts";
@@ -12,6 +12,7 @@ export type ItemDefinitions = Readonly<Record<string, ServerKept>>;
 export const MOST_HELD_BYTES = 64 * 1024;
 // page loads remembered a player; a copy of an ask from before these is long past
 const MOST_VISITS = 8;
+const EXPLANATION_CHARACTERS = 300;
 
 const TOO_MUCH = "The server can't keep more of these. Use up or clear some and try again.";
 const NO_PARTNER = "They can't take part: they haven't been here to get things of their own yet.";
@@ -109,8 +110,10 @@ export function serveItems({ name, kept, store }: ItemsSetup, asker: ItemsAsker,
   for (const ask of asks) {
     if (ask.number <= served) continue;
     const explanation = serve(ask);
-    if (explanation !== null) refusals.push([ask.number, explanation]);
+    if (explanation !== null) refusals.push([ask.number, explanation.slice(0, EXPLANATION_CHARACTERS)]);
   }
+  // one request's worth: a page asks again only for the asks of its last request
+  const turnedDownLast = refusals.slice(-MOST_ASKS_AT_ONCE);
   const number = Math.max(served, asks.at(-1)?.number ?? 0);
   const isNews = known === null || number > (last?.number ?? 0);
   if (isNews) {
@@ -119,7 +122,7 @@ export function serveItems({ name, kept, store }: ItemsSetup, asker: ItemsAsker,
     const others = (known?.served ?? []).filter((entry) => entry.visit !== visit);
     store.keep(name, {
       player,
-      served: [...others, { visit, number, turnedDown: refusals }].slice(-MOST_VISITS),
+      served: [...others, { visit, number, turnedDown: turnedDownLast }].slice(-MOST_VISITS),
       players: [
         ...(known === null || hasChanged(OWN_HOLDER) ? [{ holder: player, held: heldBy(holdings, OWN_HOLDER) }] : []),
         ...partners.map((holder) => ({ holder, held: heldBy(holdings, holder) })),
@@ -127,5 +130,5 @@ export function serveItems({ name, kept, store }: ItemsSetup, asker: ItemsAsker,
       shared: shared.filter(hasChanged).map((holder) => ({ holder, held: heldBy(holdings, holder) })),
     });
   }
-  return { held: only(holdings, visible), turnedDown: refusals };
+  return { held: only(holdings, visible), turnedDown: turnedDownLast };
 }
