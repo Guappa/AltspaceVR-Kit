@@ -1,9 +1,21 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { type RoleBook, type RoundOptions, type Rounds, wireRounds } from "../src/features/index.ts";
-import { PRESS_KEPT_MS } from "../src/net/index.ts";
+import { PRESS_KEPT_MS, wireBuilds, wireRoom } from "../src/net/index.ts";
 import { arcadeRoom, playerOf } from "./support/arcadeRoom.ts";
-import { advance, asScene, closeRooms, crash, type FakePage, join, type Network, runAs } from "./support/fakeRoom.ts";
+import {
+  advance,
+  asScene,
+  closeRooms,
+  comeBack,
+  crash,
+  dropOut,
+  type FakePage,
+  join,
+  Network,
+  PATHS,
+  runAs,
+} from "./support/fakeRoom.ts";
 import { BUILD } from "./support/arcadeRoom.ts";
 
 const PATH = "field.round";
@@ -164,6 +176,41 @@ describe("who is in a round", () => {
     await advance(20_000);
     assert.equal(world.rounds[2]!.view().players.find(({ uid }) => uid === world.pages[0]!.uid)!.out, true);
     assert.equal(world.rounds[2]!.view().phase, "playing");
+  });
+
+  it("shows a host who was cut off the room's round, in a world that wires its rounds before its builds", async () => {
+    const network = new Network(BUILD);
+    const rounds: Rounds[] = [];
+    network.wireHost = async (page) => {
+      rounds.push(await wire(page, {}));
+      page.builds = await wireBuilds(page.store, page.game, { buildsPath: "field.builds", build: page.build });
+      page.handover = await wireRoom(asScene(page.scene), page.store, page.game, page.link, {
+        hostPath: PATHS.host,
+        alivePath: PATHS.alive,
+        builds: page.builds,
+        resetGame: () => Promise.resolve(),
+      });
+    };
+    const pages: FakePage[] = [];
+    for (const index of [0, 1, 2, 3]) {
+      pages.push(await join(network, playerOf(index), BUILD));
+      await advance(6000);
+    }
+    const world = { network, pages, rounds };
+    for (const index of [0, 1, 2, 3]) await act(world, index, (one) => one.join());
+    await advance(1000);
+    await act(world, 1, (one) => one.start());
+    await advance(1000);
+    network.stateError = (page) => (page.group === "main" ? null : "rate_limited");
+    await dropOut(network, pages[0]!);
+    await advance(45_000);
+    assert.equal(rounds[0]!.view().id, 2, "alone, it ended the round and opened the next");
+    await comeBack(network, pages[0]!);
+    await advance(1000);
+    assert.deepEqual(
+      views(world).map(({ id, phase }) => `${phase} ${id}`),
+      Array(4).fill("playing 1"),
+    );
   });
 
   it("agrees on the time left whatever the pages' own clocks say", async () => {

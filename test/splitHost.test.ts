@@ -43,6 +43,12 @@ const handsOver = (page: FakePage): Promise<void> =>
     void page.handover.handOver();
   });
 
+const keepsCoins = (page: FakePage, coins: number): Promise<void> =>
+  runAs(page, () => {
+    page.board.coins = coins;
+    void page.owned.write(page.coinsKey, coins);
+  });
+
 function slowToCountAsSent(page: FakePage, ms: number): void {
   const sendNow = page.scene.OneShot.bind(page.scene);
   page.scene.OneShot = (message) => {
@@ -702,6 +708,22 @@ describe("a reset during a slow connection", () => {
       assert.deepEqual(hostsSeen(network), [guest.uid, guest.uid]);
       assert.equal(network.valueAt(PATHS.host), guest.uid);
       assert.deepEqual(linesSince(back, "Host: this player ("), []);
+    });
+
+  for (const secondsAway of [2, 3, 15, 45])
+    it(`shows the room's game, not its own, once the old host's page is back after ${secondsAway} s of refused writes`, async () => {
+      const { network, host, guest } = await hostedRoom();
+      await keepsCoins(host, 50);
+      await advance(1000);
+      network.stateError = (page) => (page.group === "main" ? null : "rate_limited");
+      await dropOut(network, host);
+      await keepsCoins(host, 7);
+      await advance(secondsAway * 1000);
+      await comeBack(network, host);
+      await advance(1000);
+      assert.deepEqual(hostsSeen(network), [guest.uid, guest.uid]);
+      assert.equal(network.valueAt(PATHS.coins), 50);
+      assert.equal(host.board.coins, 50);
     });
 
   it("settles at once when the host who is back runs a newer build than the player who took over", async () => {

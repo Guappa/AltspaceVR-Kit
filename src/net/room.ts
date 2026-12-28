@@ -228,14 +228,13 @@ export async function wireRoom(
   let handingOver = false;
   // whom the game goes to while the message saying so is on its way; undefined once this page has followed or got the game back
   let handingTo: string | null | undefined;
-  const passHost = async (host: string | null, contested = false): Promise<void> => {
+  const passHost = async (host: string | null): Promise<void> => {
     if (!game.isHost() || handingOver) return;
     handingOver = true;
     handingTo = host;
     try {
       await scene.OneShot({ tag: handoverTag, host });
       if (handingTo !== undefined) takeHost(host, true);
-      if (contested) store.catchUp();
       await store.write(hostPath, host, "Host", () => game.host === host);
     } catch (error) {
       handingTo = undefined;
@@ -351,12 +350,12 @@ export async function wireRoom(
     if (host === me && me) hostedHere = true;
     if (namedOnArrival && host === me) split.cameBack();
     namedBeforeKnown = namedOnArrival && !me;
-    const contested = game.isHost() && !handedOver;
-    if (game.isHost() && host !== null) lostRole(host, handedOver);
+    const wasHost = game.isHost();
+    if (wasHost && host !== null) lostRole(host, handedOver);
     if (host !== null) console.log(TEXT.room.hostRuns(host === me ? TEXT.room.thisPlayer : game.nameOf(host), host));
     game.host = host;
-    // another page ran the game too, so what this one last knew gives way to what the room holds
-    if (contested) store.catchUp();
+    // a host skips what the room tells it, even the state it is handed on returning, so on losing the role it hears all of it
+    if (wasHost) store.catchUp();
     if (refusedClaim) awakeSince = now;
     resumingUntil = 0;
   };
@@ -383,7 +382,7 @@ export async function wireRoom(
     if (handingOver) return true;
     console.warn(TEXT.room.splitEnded(game.nameOf(successor), successor));
     const onlyCameBack = split.returningTo(successor);
-    void passHost(successor, true).then(() => {
+    void passHost(successor).then(() => {
       // a page that only came back to its old name never carried the game on, so its newer build may still take the role
       if (onlyCameBack && !game.isHost()) hostedHere = false;
     });
@@ -392,7 +391,7 @@ export async function wireRoom(
   link.onHeartbeat((uid) => {
     // a refused page still running the game would run it beside this one for good, so the better build ends the split
     if (game.isHost() && refused.has(uid) && game.room().has(uid) && mayPassTo(uid)) {
-      void passHost(uid, true);
+      void passHost(uid);
       return;
     }
     if (gaveWay(uid)) return;
