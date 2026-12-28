@@ -6,7 +6,7 @@
     },
     {
       "name": "author-creator-graphs",
-      "description": "Use when asked to build, debug or profile a Unity Visual Scripting graph: a button affects the wrong object, an event never fires, a node is unresolved or a port is missing. Trace control and values on the right instance."
+      "description": "Use when asked to build, debug or profile a Unity Visual Scripting graph: a button affects the wrong object, an event never fires, a node is unresolved or a port is missing. Also when many graphs together cost frame time: let graphs rest while no player is near. Trace control and values on the right instance."
     },
     {
       "name": "build-a-board-game",
@@ -34,7 +34,7 @@
     },
     {
       "name": "build-game-props-and-effects",
-      "description": "Use when a game needs aimed props, things players build during play, a transition for every visible change of state (Animator states, particle effects ending, tints), shots and hit effects, or pools of enemies and particles and what they cost. Asked as: a blaster or bow that shoots, hit effects, waves of enemies."
+      "description": "Use when a game needs aimed props, things players build during play, a transition for every visible change of state (Animator states, particle effects ending, tints), shots and hit effects, holding a player still in a pose for a moment (freeze tag, a stun, knocked out, caught), or pools of enemies and particles and what they cost. Asked as: a blaster or bow that shoots, hit effects, waves of enemies."
     },
     {
       "name": "build-inventory-objects",
@@ -122,11 +122,11 @@
     },
     {
       "name": "make-scene-transitions",
-      "description": "Use when players travel between areas or worlds: fades to black, loading covers and indicators, travel effects and walk-through portals. Also when a teleport leaves a held object behind, or it flies after the player and drags them into a wall. Asked as: fade to black when players teleport, a portal to another area."
+      "description": "Use when players travel between areas or worlds: fades to black, loading covers and indicators, travel effects and walk-through portals. Also when a teleport leaves a held object behind, or it flies after the player and drags them into a wall, or far-apart areas should switch off while the player is elsewhere. Asked as: fade to black when players teleport, a portal to another area."
     },
     {
       "name": "make-sounds",
-      "description": "Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, comfortable volumes for music, ambience and effects (the world is too loud or too quiet), a sound settings panel where each player turns sounds up, down or off, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas; an equaliser or audio visualiser that moves to the music. Also when players hear different random sounds for the same event."
+      "description": "Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, comfortable volumes for music, ambience and effects (the world is too loud or too quiet), a sound settings panel where each player turns sounds up, down or off, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas; players' voices, such as a stage or podium the whole room hears (a megaphone area) and an echo on voices in a cave or church; an equaliser or audio visualiser that moves to the music. Also when players hear different random sounds for the same event."
     },
     {
       "name": "measure-performance",
@@ -162,7 +162,7 @@
     },
     {
       "name": "share-state-and-sessions",
-      "description": "Use when a world shares more than a simple game: cancellable multiplayer session readiness and stale session records; keys only the owner may write; owner-only admin panels (an admin panel that shows to everyone), room-admin tools and players the owner grants; server-run matches, private instances, world state, XP rewards, saved progress kept through a balance change, a device backup of saves, world files, leaderboards whose views show the same numbers, saves players can't cheat or fake, play credits or coins staked and won, server-dealt secrets, VIP areas, supporters-only content and paying members; a clock every player agrees on, verifying who hosts and takes over when the host leaves, a player press the host decides on, keeping bots out and limiting each player request rate."
+      "description": "Use when a world shares more than a simple game: cancellable multiplayer session readiness and stale session records; keys only the owner may write; owner-only admin panels (an admin panel that shows to everyone), room-admin tools and players the owner grants; server-run matches, private instances, world state, XP rewards, saved progress kept through a balance change, a device backup of saves, world files, leaderboards whose views show the same numbers, saves players can't cheat or fake, play credits or coins staked and won, server-dealt secrets, VIP areas, supporters-only content and paying members; a clock every player agrees on, a shared game without a host (players clean, dig or build something together), who runs the game, takes over when the host leaves, a player press the host decides on, keeping bots out and limiting each player request rate."
     },
     {
       "name": "show-the-outdoors-through-windows",
@@ -209,6 +209,10 @@
     {
       "ask": "karaoke night with a playlist players vote on",
       "skill": "add-fire-v-player"
+    },
+    {
+      "ask": "let graphs rest while no player is near",
+      "skill": "author-creator-graphs"
     },
     {
       "ask": "my Visual Scripting button affects the wrong object",
@@ -397,6 +401,10 @@
     {
       "ask": "the bundle is too big to upload",
       "skill": "build-for-each-device"
+    },
+    {
+      "ask": "freeze tag: hold a player still in a pose",
+      "skill": "build-game-props-and-effects"
     },
     {
       "ask": "a blaster that shoots with hit effects",
@@ -739,8 +747,22 @@
       "entry": "altspacevr-kit/features"
     },
     {
+      "ask": "switch off areas players aren't in",
+      "skill": "make-scene-transitions",
+      "feature": "wireAreaScenery",
+      "entry": "altspacevr-kit/features"
+    },
+    {
       "ask": "a held object flies after me when I teleport",
       "skill": "make-scene-transitions"
+    },
+    {
+      "ask": "a podium the whole room hears",
+      "skill": "make-sounds"
+    },
+    {
+      "ask": "an echo on voices in a cave",
+      "skill": "make-sounds"
     },
     {
       "ask": "an equaliser that moves to the music",
@@ -991,7 +1013,25 @@
       "entry": "altspacevr-kit/net"
     },
     {
+      "ask": "players clean or build something together",
+      "skill": "share-state-and-sessions",
+      "feature": "wireSharedProgress",
+      "entry": "altspacevr-kit/net"
+    },
+    {
+      "ask": "a shared game without a host",
+      "skill": "share-state-and-sessions",
+      "feature": "wireSharedProgress",
+      "entry": "altspacevr-kit/net"
+    },
+    {
       "ask": "who runs the game when the host leaves",
+      "skill": "share-state-and-sessions",
+      "feature": "wireObjectHost",
+      "entry": "altspacevr-kit/net"
+    },
+    {
+      "ask": "the newest version of the page takes over as host",
       "skill": "share-state-and-sessions",
       "feature": "wireRoom",
       "entry": "altspacevr-kit/net"
@@ -1401,6 +1441,10 @@
       "app": "Teleporter and Portal Pair move each player who walks in",
       "adds": "one area for the whole room, which the host changes and late joiners and respawns land in"
     },
+    "wireAreaScenery": {
+      "app": "a graph or the page switches any object on and off",
+      "adds": "only the area a player stands in runs on their copy, ready before they arrive and off once they are known to have left"
+    },
     "musicPlayer": {
       "app": "a jukebox snippet drops in ready-made, and Audio Stream plays an address, a station or a hosted playlist",
       "adds": "track lists the page picks from, shuffling, skipping and crossfades"
@@ -1443,6 +1487,10 @@
     "wireRequests": {
       "app": "one-shots carry a message and name its sender",
       "adds": "presses that are sent again until the host answers, and a limit for each sender"
+    },
+    "wireSharedProgress": {
+      "app": "space state keeps values for the room and hands them to late joiners",
+      "adds": "values that end the same on every page whoever wrote last, and a new round no late write can undo"
     },
     "wireRoom": {
       "app": "a synced object always has one owner, and Matches name a host",

@@ -99,6 +99,11 @@
     "doc": "building-in-unity/easy-prefabs.md",
     "adds": "one area for the whole room, which the host changes and late joiners and respawns land in"
   },
+  "wireAreaScenery": {
+    "app": "a graph or the page switches any object on and off",
+    "doc": "javascript-api/gameobject-api.md",
+    "adds": "only the area a player stands in runs on their copy, ready before they arrive and off once they are known to have left"
+  },
   "musicPlayer": {
     "app": "a jukebox snippet drops in ready-made, and Audio Stream plays an address, a station or a hosted playlist",
     "doc": "components/audio.md#audio-stream",
@@ -150,6 +155,11 @@
     "app": "one-shots carry a message and name its sender",
     "doc": "multiplayer/overview.md#one-shots",
     "adds": "presses that are sent again until the host answers, and a limit for each sender"
+  },
+  "wireSharedProgress": {
+    "app": "space state keeps values for the room and hands them to late joiners",
+    "doc": "multiplayer/overview.md#space-state",
+    "adds": "values that end the same on every page whoever wrote last, and a new round no late write can undo"
   },
   "wireRoom": {
     "app": "a synced object always has one owner, and Matches name a host",

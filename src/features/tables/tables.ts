@@ -1,3 +1,4 @@
+import { untilInRoom } from "../../net/arrival.ts";
 import type { RoomBuilds } from "../../net/builds.ts";
 import { guardOwned, type OwnedKey, PREDECESSOR_WRITE_MS } from "../../net/owned.ts";
 import { wireRequests } from "../../net/requests.ts";
@@ -80,6 +81,7 @@ export async function wireTables<State, Action>(
   builds: RoomBuilds,
   options: TableOptions<State, Action>,
 ): Promise<Tables<State, Action>> {
+  await untilInRoom(scene, store);
   const rules: TableRules = { ...TABLE_RULES, ...options.rules, seats: options.seats };
   const turns: TableTurns<State, Action> = tableTurns(options.game, rules);
   const tables = [...Array(options.count).keys()];

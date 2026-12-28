@@ -112,6 +112,10 @@ export const TEXT = {
     keyRefused: (feature: string, path: string, problem: string): string =>
       `${feature}: "${path}" is not a key the app accepts (${problem}), so this write is dropped here and on every page, and further writes to it are dropped without another line. Build the part from keyPart(text), which turns text too long for a part into the same short hash on every page, and keep the original in the value.`,
   },
+  sharedProgress: {
+    unusable: (feature: string, path: string, round: number, value: number): string =>
+      `${feature}: "${path}" can't take ${value} in round ${round}, so nothing changed. The value must be a finite number: look for a division by zero or a missing number where it is worked out. A round past ${Number.MAX_SAFE_INTEGER} means a page wrote a false round, and only a fresh room clears that.`,
+  },
   stateKeys: {
     emptyPart: "a dotted part is empty, from a doubled or trailing dot or an empty name",
     prototypePart: (part: string): string =>
@@ -642,6 +646,16 @@ export const TEXT = {
       `Player groups: ${first} and ${second} are ${Math.round(gap)} m apart at their nearest spots, under the ${needed} m the world asks for, so their players may hear each other. Move one group farther off.`,
     stepFailed: (group: string, what: string, reason: string): string =>
       `Player groups: ${what} didn't change on the way to ${group} (${reason}). Turn on "Scripts may move players" in the world's altvr.app settings if players stay where they are, and check that no setting is locked; rejoining tries again.`,
+  },
+  areaScenery: {
+    badAreas: (problems: readonly string[]): string =>
+      `Area scenery: the areas have ${problems.length === 1 ? "a problem" : `${problems.length} problems`}, so nothing was wired: ${problems.join(" ")}`,
+    zoneInside: (area: string): string =>
+      `${area}'s zone sits inside scenery that gets switched off, so it could never report a player arriving; move the zone out of it in the scene.`,
+    sceneryInside: (area: string): string =>
+      `${area}'s scenery sits inside another area's, so it would go off with that one; move them side by side in the scene.`,
+    switchFailed: (area: string, on: boolean, reason: string): string =>
+      `Area scenery: ${area} didn't switch ${on ? "on, so players who go there may see nothing" : "off, so it still costs frame time"} (${reason}). Check the BS Object Id on its scenery object; the next move between areas tries again.`,
   },
   visibility: {
     badOptions: (problems: readonly string[]): string =>

@@ -28,3 +28,13 @@ In the same kind of disposable project, copy `GraphProbe.cs` and the probes to `
 app would send with the SDK's own Play mode space state, and leaves with exit code zero and `GRAPH_CHECK_PASSED` in the
 log, or one with `GRAPH_CHECK_FAILED` and the step that failed. They check a graph's own timing and movement, not a
 headset, the app, the page or two real players.
+
+# Switched areas trial
+
+`AreaSceneryProbe` builds two heavy areas 300 m apart, and `areaSceneryPage.ts` runs the kit's area travel between them in Play
+mode. In the same kind of disposable project with an empty `.kit-graph-test` file at its root, copy the three `AreaScenery*.cs` files to
+`Assets/` and `template/WebRoot/index.html` to `Assets/WebRoot/`, then from the kit's root bundle the page:
+`npx esbuild test/unity/areaSceneryPage.ts --bundle --outfile=<fixture>/Assets/WebRoot/script.js`. Run Unity with `-batchmode -projectPath
+<fixture> -executeMethod AreaSceneryProbe.Run`, without `-quit` or `-nographics`. The log's `[AREA]` lines give the frame each area
+switched in, when the player moved, and each step's frame time and memory (1 everything on, 2 one area on). It ends with
+`[AREA] DONE`. A batch editor draws to a texture only, so the times hold the processor's work, not a headset's.

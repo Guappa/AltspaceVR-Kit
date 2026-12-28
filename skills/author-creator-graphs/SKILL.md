@@ -1,6 +1,6 @@
 ---
 name: author-creator-graphs
-description: "Use when asked to build, debug or profile a Unity Visual Scripting graph: a button affects the wrong object, an event never fires, a node is unresolved or a port is missing. Trace control and values on the right instance."
+description: "Use when asked to build, debug or profile a Unity Visual Scripting graph: a button affects the wrong object, an event never fires, a node is unresolved or a port is missing. Also when many graphs together cost frame time: let graphs rest while no player is near. Trace control and values on the right instance."
 metadata:
   category: "interaction"
   sdk-checked: "4.0.50"
@@ -66,6 +66,11 @@ change. Decide whether another visitor should see the change.
    If a unit itself is undefined, stop before saving. Check compile errors and the defining package on
    an isolated copy. Don't substitute a node by display name.
 
+## Many graphs in one world
+
+Every graph with a per-frame event runs on every player's device, near or not. Once a world has dozens, let each rest while nobody
+needs it: [resting-graphs.md](resting-graphs.md).
+
 ## Change and verify
 
 - Keep a baseline of the owner, bindings and affected connections. Check the copy doesn't still point to
@@ -83,6 +88,7 @@ change. Decide whether another visitor should see the change.
 ## SDK docs
 
 - [visual-scripting/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md)
+- [reference/performance.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)
 - [visual-scripting/triggers.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/triggers.md)
 - [building-in-unity/layers.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)
 - [building-in-unity/seats.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/seats.md)

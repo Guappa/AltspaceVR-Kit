@@ -1,6 +1,6 @@
 ---
 name: make-scene-transitions
-description: "Use when players travel between areas or worlds: fades to black, loading covers and indicators, travel effects and walk-through portals. Also when a teleport leaves a held object behind, or it flies after the player and drags them into a wall. Asked as: fade to black when players teleport, a portal to another area."
+description: "Use when players travel between areas or worlds: fades to black, loading covers and indicators, travel effects and walk-through portals. Also when a teleport leaves a held object behind, or it flies after the player and drags them into a wall, or far-apart areas should switch off while the player is elsewhere. Asked as: fade to black when players teleport, a portal to another area."
 metadata:
   category: "interaction"
   sdk-checked: "4.0.50"
@@ -34,6 +34,8 @@ metadata:
   Carrying needs the world setting in [configure-world-settings](../configure-world-settings/SKILL.md) (Scripts may
   move players). Players who belong in different places at once (a lobby, two teams, those who are out) are in
   [run-game-rounds](../run-game-rounds/SKILL.md), Player groups.
+- Areas that can't be seen from one another can each switch off whole, graphs included, while this player is elsewhere, and be
+  ready before the view opens on arrival: [switched-areas.md](switched-areas.md).
 - Back at spawn unexpectedly? Compare a normal join, [fall recovery](../keep-players-in-bounds/SKILL.md) and
   deliberate travel. For each, note the last input or trigger, whether the room or session changed, and any host
   decision to carry the player. Compare the player's world position, facing and remaining motion just before and

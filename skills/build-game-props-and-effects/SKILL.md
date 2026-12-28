@@ -1,6 +1,6 @@
 ---
 name: build-game-props-and-effects
-description: "Use when a game needs aimed props, things players build during play, a transition for every visible change of state (Animator states, particle effects ending, tints), shots and hit effects, or pools of enemies and particles and what they cost. Asked as: a blaster or bow that shoots, hit effects, waves of enemies."
+description: "Use when a game needs aimed props, things players build during play, a transition for every visible change of state (Animator states, particle effects ending, tints), shots and hit effects, holding a player still in a pose for a moment (freeze tag, a stun, knocked out, caught), or pools of enemies and particles and what they cost. Asked as: a blaster or bow that shoots, hit effects, waves of enemies."
 metadata:
   category: "interaction"
   sdk-checked: "4.0.50"
@@ -129,6 +129,11 @@ metadata:
 - A file of several meshes keeps each mesh's own name only if the export copies take the originals' names; Unity finds
   a particle's mesh by that name.
 
+## A player held still
+
+Freeze tag, a stun, being knocked out or caught, a still pose for a photo: [hold-a-player.md](hold-a-player.md) holds a player in a
+pose with a hidden seat, wherever they are, and sets them down safely.
+
 ## Pools, enemies and particles
 
 - Every pre-placed object is paid at load, switched off or not: Meta measured scene activation on Quest 2 growing
@@ -161,5 +166,7 @@ metadata:
 
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
 
+- [building-in-unity/seats.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/seats.md)
+- [multiplayer/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md)
 - [components/rendering.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/rendering.md)
 - [reference/performance.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)

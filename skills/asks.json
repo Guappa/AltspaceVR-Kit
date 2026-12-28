@@ -4,6 +4,7 @@
     { "ask": "karaoke night with a playlist players vote on" }
   ],
   "author-creator-graphs": [
+    { "ask": "let graphs rest while no player is near" },
     { "ask": "my Visual Scripting button affects the wrong object" },
     { "ask": "a port is missing from a graph node" }
   ],
@@ -64,6 +65,7 @@
     { "ask": "the bundle is too big to upload" }
   ],
   "build-game-props-and-effects": [
+    { "ask": "freeze tag: hold a player still in a pose" },
     { "ask": "a blaster that shoots with hit effects" },
     { "ask": "waves of enemies without the frame rate dropping" }
   ],
@@ -179,9 +181,12 @@
   "make-scene-transitions": [
     { "ask": "fade to black when players teleport", "feature": "travelVeil" },
     { "ask": "a portal to another area", "feature": "wireAreaTravel" },
+    { "ask": "switch off areas players aren't in", "feature": "wireAreaScenery" },
     { "ask": "a held object flies after me when I teleport" }
   ],
   "make-sounds": [
+    { "ask": "a podium the whole room hears" },
+    { "ask": "an echo on voices in a cave" },
     { "ask": "an equaliser that moves to the music" },
     { "ask": "an audio visualiser with bars" },
     { "ask": "add footstep and door sounds" },
@@ -249,7 +254,10 @@
     { "ask": "give players XP", "feature": "wireXpRewards" },
     { "ask": "players can overwrite keys only the host should write", "feature": "guardOwned" },
     { "ask": "a player presses a button and the host decides", "feature": "wireRequests" },
-    { "ask": "who runs the game when the host leaves", "feature": "wireRoom" },
+    { "ask": "players clean or build something together", "feature": "wireSharedProgress" },
+    { "ask": "a shared game without a host", "feature": "wireSharedProgress" },
+    { "ask": "who runs the game when the host leaves", "feature": "wireObjectHost" },
+    { "ask": "the newest version of the page takes over as host", "feature": "wireRoom" },
     { "ask": "let the app decide which player hosts", "feature": "wireObjectHost" },
     { "ask": "cancellable multiplayer session readiness", "feature": "waitForLocalSession" },
     { "ask": "reject stale session records", "feature": "sessionPresent" }

@@ -10,7 +10,17 @@ import {
   wireGivingWay,
 } from "../src/features/index.ts";
 import { arcadeRoom, BUILD, playerOf } from "./support/arcadeRoom.ts";
-import { advance, asScene, closeRooms, crash, type FakePage, join, type Network, runAs } from "./support/fakeRoom.ts";
+import {
+  advance,
+  asScene,
+  closeRooms,
+  crash,
+  type FakePage,
+  join,
+  type Network,
+  runAs,
+  startLoading,
+} from "./support/fakeRoom.ts";
 
 afterEach(closeRooms);
 
@@ -208,5 +218,19 @@ describe("delayed switches for a whole area", () => {
     late.subscribe((name, { isOn }, live) => heard.push(`${name} ${isOn} ${live}`));
     assert.ok(heard.includes("lamps false false"));
     assert.equal(heard.length, 3);
+  });
+
+  it("keep the room's state when a page wires them in the loading screen", async () => {
+    const yard = await yardOf(1, wireSwitches);
+    await act(yard, 0, (switches) => switches.turn("lamps", "off"));
+    await advance(12_000);
+    const page = await startLoading(yard.network, playerOf(1), BUILD, { loadsMs: 8000, valuesAfterMs: 500 });
+    const early = await runAs(page, () => wireSwitches(page));
+    await advance(20_000);
+    assert.equal(early.view("lamps").isOn, false);
+    assert.equal(yard.features[0]!.view("lamps").isOn, false);
+    await act(yard, 0, (switches) => switches.turn("lamps", "on"));
+    await advance(1000);
+    assert.equal(early.view("lamps").isOn, true);
   });
 });

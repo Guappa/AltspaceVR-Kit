@@ -1,6 +1,6 @@
 ---
 name: make-sounds
-description: "Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, comfortable volumes for music, ambience and effects (the world is too loud or too quiet), a sound settings panel where each player turns sounds up, down or off, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas; an equaliser or audio visualiser that moves to the music. Also when players hear different random sounds for the same event."
+description: "Use when a world needs sound effects (footsteps, doors), music, voices or ambience: generating with ElevenLabs and sending previews, loudness, comfortable volumes for music, ambience and effects (the world is too loud or too quiet), a sound settings panel where each player turns sounds up, down or off, replacing or importing sound, rolloff, mixers, ducking, voice priority and Quest cost. Also a music player with a playlist, shuffled tracks and crossfades; mute named sound groups for everyone; sound variation with a shuffle bag, minimum gaps and cooldowns so cues never overlap or repeat too soon; ambience placed along paths or around areas or objects, normalized overlapping emitters and blending between areas; players' voices, such as a stage or podium the whole room hears (a megaphone area) and an echo on voices in a cave or church; an equaliser or audio visualiser that moves to the music. Also when players hear different random sounds for the same event."
 metadata:
   category: "sound"
   sdk-checked: "4.0.50"
@@ -310,6 +310,11 @@ Use Get Local User State for live listener position, never page pose-update. See
    at a junction with one source enabled, then all copies. Test on Quest with the world's voice budget.
 
 
+## Players' voices
+
+A stage, podium or question spot the whole room hears, with a switch, and an echo on voices that belongs to one room (a cave, a
+church, a tunnel): [player-voices.md](player-voices.md).
+
 ## Visualising sound
 
 An equaliser or any shape that moves to the music is a graph, with no page code:
@@ -329,6 +334,8 @@ An equaliser or any shape that moves to the music is a graph, with no page code:
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
 
 - [components/audio.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/audio.md)
+- [components/special.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/special.md)
+- [javascript-api/scene-settings.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md)
 - [browser/bs-browser.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/browser/bs-browser.md)
 - [javascript-api/saving-data.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/saving-data.md)
 - [reference/performance.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)

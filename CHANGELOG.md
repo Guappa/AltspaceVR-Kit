@@ -6,26 +6,12 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
-### Changed
-
-- **Breaking:** F, J and L count as the app's own desktop keys: F drops a player into free fall once they turn that
-  shortcut on, and J and L sway the hips. A control scheme that binds one now throws. The kit's schemes act on 4 instead
-  of F, and `twin-stick` turns on U and O instead of J and L. Move a world's own bindings, and any on-screen help that
-  names these keys, to others.
-- The page package's docs say what two players in the SDK's local multiplayer saw with `wireObjectHost` when the host
-  left, froze or lost the connection. The app, a headset and `wireMatchHost` in a real match are still untested.
-
 ### Added
 
-- The rules every agent reads first now say to build for VR first with a PC way wherever it applies, and to support seated,
-  one-handed, colour-blind and hard-of-hearing players where the design allows. Skill `design-for-comfort-and-access` says
-  how: a plan of each action's VR, PC and one-handed way, a check for colour-blind players, and what to do when a design
-  can't fit a point. Its access points now follow the design instead of being absolute; the flash limit always holds.
-- Claude outside Claude Code (a normal chat, Cowork or a cloud session) now tells the creator, before any setup, to use
-  Claude Code in the world's folder, and how to get there. Other agents skip this. It is in the steps for an agent given
-  the kit's link, the skill `onboard-a-new-creator` and the README's quick start.
-- Skill `write-the-page-script`, `taken-buttons.md`: how to check in the app whether a key or controller button is
-  already taken, where the known ones are listed, and which of them a page can block.
+- Areas far apart can switch off whole, graphs included, on each player's copy while they are elsewhere: give an area in
+  `wireAreaTravel` its `scenery`, or use `wireAreaScenery` alone. The far area is on before the player moves, and the old one goes
+  off only once they have arrived. In a trial with two areas the editor's frame went from about 15 to 8 ms; memory stays the
+  same. Untested in the app and on a headset. Skill `make-scene-transitions`, `switched-areas.md`.
 - Games in rounds, with the new skill `run-game-rounds`. `wireRounds` runs them for any world: players join, roles or teams
   are dealt in any number, secret or open, players go out, and the world's own rule or the last side left decides.
   `drawn(seed, name, items, count, fits)` picks the same things on every page, with limits such as one per area.
@@ -44,12 +30,62 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   Untested in the app.
 - `wireHostedRecord` keeps one shared value the host decides on: players ask, the host answers, and the next host carries
   it on, its times on one clock for the room. Untested in the app.
+
+## [0.79.0] - 2026-12-27
+
+### Changed
+
+- The kit now teaches an order for who runs a shared game: nobody where the values can merge, else the page of the player
+  using the thing, and only then a host, the app's object ownership (`wireObjectHost`) before the kit's vote
+  (`wireRoom`). It is in `share-state-and-sessions`, Who runs a game. `wireRoom` works as before, and no world has to change.
+- **Breaking:** F, J and L count as the app's own desktop keys: F drops a player into free fall once they turn that
+  shortcut on, and J and L sway the hips. A control scheme that binds one now throws. The kit's schemes act on 4 instead
+  of F, and `twin-stick` turns on U and O instead of J and L. Move a world's own bindings, and any on-screen help that
+  names these keys, to others.
+- **Breaking:** `wireMatchHost` returns a promise. A world that calls it before its player is in the room must now await
+  it before reading who hosts. Called with the player already in the room, it needs no change.
+- The page package's docs say what two players in the SDK's local multiplayer saw with `wireObjectHost` when the host
+  left, froze or lost the connection. The app, a headset and `wireMatchHost` in a real match are still untested.
+
+### Added
+
+- `wireSharedProgress` (`altspacevr-kit/net`): things players clean, dig, build or collect together, shared with no host. Late
+  joiners, two players at once, a lost connection and a wrong clock all end on the same values. Skill
+  `share-state-and-sessions`, `shared-progress.md`, says what it doesn't suit. Untested in the app.
+- Unity package: `Tools/AltspaceVR-Kit/Measure graph cost` lists what each kind of script graph costs a frame in Play mode, costliest
+  first. Skill `author-creator-graphs`, `resting-graphs.md`: how a graph rests while no player is near and still hears its events.
+- Skill `make-sounds`, `player-voices.md`: a place the whole room hears, with a switch, and an echo on voices that belongs to one
+  room. Both work in the app; not measured on a headset.
+- Skill `build-game-props-and-effects`, `hold-a-player.md`: hold a player still in a pose for a moment (freeze tag, a stun, knocked
+  out, caught) with a hidden seat. Works in the app with two players.
+- The rules every agent reads first now say to build for VR first with a PC way wherever it applies, and to support seated,
+  one-handed, colour-blind and hard-of-hearing players where the design allows. Skill `design-for-comfort-and-access` says
+  how: a plan of each action's VR, PC and one-handed way, a check for colour-blind players, and what to do when a design
+  can't fit a point. Its access points now follow the design instead of being absolute; the flash limit always holds.
+- Claude outside Claude Code (a normal chat, Cowork or a cloud session) now tells the creator, before any setup, to use
+  Claude Code in the world's folder, and how to get there. Other agents skip this. It is in the steps for an agent given
+  the kit's link, the skill `onboard-a-new-creator` and the README's quick start.
+- Skill `write-the-page-script`, `taken-buttons.md`: how to check in the app whether a key or controller button is
+  already taken, where the known ones are listed, and which of them a page can block.
 - `roomJoined(scene)` tells a page started in the loading screen when the room's values are there to read. The page
   package's docs show how a world starts in two steps, so saves, shared values and web sound no longer wait for the
   world to load. Untested in the app.
 
 ### Fixed
 
+- A page that calls `wireRoom` from the loading screen no longer runs a second game beside the room's host. Until the
+  player is in the room, the app answers as an empty room does, so the page named itself host, and when the room's
+  values came late it kept the role. The two hosts then undid each other's records: another player's arcade game went
+  back to its start screen in the middle of play. `wireRoom` now waits until the player is in the room. Nothing
+  changes in a world's own code, and a page whose player is already in waits for nothing. A player who gets in more than
+  20 s after the world loads can still end up beside the room's host. Untested in the app.
+- `wireObjectHost` and `wireMatchHost` wait the same way. A page calling `wireObjectHost` from the loading screen heard no
+  host there, and on arrival it took the object from the one running the room. A match's host still loading ran the game
+  before it had the room's values. Untested in the app.
+- `wireTables` and `wireAreaTravel` start counting once the player is in the room, so a slow load can't make them act on
+  what the last group left behind.
+- `roomJoined` no longer takes an empty snapshot for an empty room before the player is in it, and it resolves once the
+  store's watchers have heard the room's values rather than just before.
 - A page that starts after the app handed over the room no longer misses what the room holds. It found single values but
   no objects, so a mount's rider, a machine's or table's state, the players' builds and the alive stamp stayed unknown
   until they next changed. That could leave two hosts, or reset the game of a player who was alone and came straight

@@ -37,6 +37,9 @@ metadata:
 
 ## Drawing only what can be seen from where you stand
 
+For rooms and views near each other. Areas a player only reaches by a jump can switch off whole, graphs and colliders too:
+[switched-areas.md](../make-scene-transitions/switched-areas.md).
+
 Occlusion culling can't use doors, open archways or long sightlines, so the page also switches off, on the local client,
 whatever can't be seen from where the local player stands. It is measured, never guessed. A world uses one of two
 systems: merged view groups (this section) for a house of a few rooms whose static props are merged anyway and whose

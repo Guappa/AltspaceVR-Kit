@@ -7,10 +7,12 @@ const PASSED_ON_AFTER_MS = 1000;
 export interface ObjectOwner {
   // the page the app never answers when it asks whether it owns the object
   unanswered: FakePage | null;
+  // what the app tells a page still loading, which no document says
+  ownsWhileLoading: boolean;
 }
 
 export function hostByObject(network: Network): ObjectOwner {
-  const control: ObjectOwner = { unanswered: null };
+  const control: ObjectOwner = { unanswered: null, ownsWhileLoading: false };
   let owner: FakePage | null = null;
   let goneSince: number | null = null;
   const inRoom = (page: FakePage | null): boolean => page !== null && !page.dead && page.group === "main";
@@ -27,6 +29,7 @@ export function hostByObject(network: Network): ObjectOwner {
     DoIOwn(): Promise<boolean> {
       passOn();
       if (control.unanswered === this.page) return new Promise(() => {});
+      if (this.page.loading) return Promise.resolve(control.ownsWhileLoading);
       return Promise.resolve(owner === this.page && inRoom(this.page));
     }
     TakeOwnership(): Promise<void> {

@@ -10,6 +10,7 @@ export * from "./requests.ts";
 export * from "./room.ts";
 export * from "./schema.ts";
 export * from "./sharedEvents.ts";
+export * from "./sharedProgress.ts";
 export * from "./snapshotLink.ts";
 export * from "./updates.ts";
 export type * from "./session/game.ts";

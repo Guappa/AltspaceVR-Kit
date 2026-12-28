@@ -1,6 +1,6 @@
 ---
 name: share-state-and-sessions
-description: "Use when a world shares more than a simple game: cancellable multiplayer session readiness and stale session records; keys only the owner may write; owner-only admin panels (an admin panel that shows to everyone), room-admin tools and players the owner grants; server-run matches, private instances, world state, XP rewards, saved progress kept through a balance change, a device backup of saves, world files, leaderboards whose views show the same numbers, saves players can't cheat or fake, play credits or coins staked and won, server-dealt secrets, VIP areas, supporters-only content and paying members; a clock every player agrees on, verifying who hosts and takes over when the host leaves, a player press the host decides on, keeping bots out and limiting each player request rate."
+description: "Use when a world shares more than a simple game: cancellable multiplayer session readiness and stale session records; keys only the owner may write; owner-only admin panels (an admin panel that shows to everyone), room-admin tools and players the owner grants; server-run matches, private instances, world state, XP rewards, saved progress kept through a balance change, a device backup of saves, world files, leaderboards whose views show the same numbers, saves players can't cheat or fake, play credits or coins staked and won, server-dealt secrets, VIP areas, supporters-only content and paying members; a clock every player agrees on, a shared game without a host (players clean, dig or build something together), who runs the game, takes over when the host leaves, a player press the host decides on, keeping bots out and limiting each player request rate."
 metadata:
   category: "page"
   sdk-checked: "4.0.50"
@@ -15,9 +15,9 @@ what and the server's data, and writes the state a graph then plays (the kit's r
 for content).
 
 - **Protected keys:** space state the world's owner and moderators alone may write (scores, settings, bans). The kit's
-  host election still guards keys any hosting player writes.
+  `guardOwned` keeps the keys a hosting player writes.
 - **Matches:** a server-chosen host and roster for a round. A world set up to be played in matches runs its rounds on
-  that host and needs no election of its own.
+  that host and needs no vote of its own.
 - **One value the host decides:** a lift's floor, a vote's tally, a stage's booking. `wireHostedRecord`
   (`altspacevr-kit/net`) keeps it: players `ask`, the host's `serve` answers with the next value or the same one to turn
   the press down, `step` changes it with time, and a new host carries it on. Times in it are on the room's clock, its
@@ -47,6 +47,28 @@ for content).
   nothing; the host's limit is what holds.
 - **Agents in the app:** an app started with `-mcp` plays as an agent; check the AI Agents page for how worlds and
   spaces treat one before testing with it.
+
+## Who runs a game
+
+Take the first that fits. Each step down adds a page that can stall, leave or start too early, and work to survive it.
+
+1. **Nobody.** Shape the shared values so it doesn't matter who writes them or in what order, and every page works the
+   game out from them: a door is one value anyone sets, a vote is a key per player, and work done together only ever adds
+   up. The kit's `wireSharedProgress` does the last, late joiners and new rounds included ([shared-progress.md](shared-progress.md)).
+2. **The player using the thing.** One player's game at a machine, a prop in a hand or a board someone draws on runs on
+   that player's own page, which alone writes its state while the others show it. A synced object already works so
+   ([who owns it](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md#who-owns-it)); for
+   anything else a key names the player as `{ uid, session }`, and the thing is free again once `sessionPresent` (below)
+   says they left. When two take it at once the last write stands, and the other page sees the key and stops.
+3. **A host**, only where one page must decide for all: roles or cards dealt once, enemies that move by themselves, one
+   winner out of two presses, a shop where players spend from one purse. Pick it in this order:
+   - the match's own host in a world set up for Matches (`wireMatchHost`);
+   - the owner of a hidden synced object (`wireObjectHost`), which the app passes on when they leave;
+   - the kit's vote (`wireRoom`), where a newer build must take the game over from an older one, or a game left behind must
+     be reset for you. A world that already runs on it can stay on it.
+
+The kit's features that take a `HostedRoom` (stations, mounts, switched looks, area travel, sound groups) need a host
+whatever the world's own game does. `wireTables` picks a host for each table by itself.
 
 ## Owner-only and room-admin tools
 
