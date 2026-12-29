@@ -65,7 +65,8 @@ only hides it: the mirror then shows no room at all.
 - Once every room has its probe and the scene is baked, run `Tools/AltspaceVR-Kit/Lighting/Make reflections follow the player's room`
   (`AltspaceVRKit.Environments.RoomReflections.Build()`). It adds one object, `RoomReflections`, with one graph that looks four times a second which probe's box the
   player's head is in and puts that probe's picture in the default, on that player's own device. Nothing is synced.
-- Where boxes overlap, the probe with the higher Importance wins, then the smaller box.
+- Where boxes overlap, the probe with the higher Importance wins, then the smaller box. In a doorway, between two boxes, the
+  last room holds until the player is half a metre out of it, provided its Importance is above the outdoor probe's.
 - Outside every box the default shows the widest probe's picture, usually the outdoors. A custom picture of your own set
   as the scene's default before the run is kept for that instead.
 - Run it again after every bake and after adding, resizing or removing a probe, then save the scene.
@@ -76,9 +77,10 @@ working in Play mode (SDK 4.0.50).
 
 ## Check it
 
-- `KitRuleReport.Report()` ([test-in-play-mode](../test-in-play-mode/SKILL.md)), rule `room-reflections`, names shiny surfaces with no
-  probe, with probes off, mirroring a neighbouring probe, or standing indoors under an outdoor probe; indoor probes without
-  Box Projection or without a picture; and a default picture that follows no one or an old set of probes. A shiny thing
+- `KitRuleReport.Report()` ([test-in-play-mode](../test-in-play-mode/SKILL.md)), names under
+  `room-reflections` shiny surfaces with no probe, with probes off, mirroring a neighbouring probe, or standing indoors under
+  an outdoor probe; under `indoor-probes` those without Box Projection; under `probe-pictures` those without a picture; and under
+  `default-reflection` a default picture that follows no one or an old set of probes. A shiny thing
   that moves is checked where it stands in the scene.
 - Then look: carry a ball on URP Lit at Metallic 1 and Smoothness 1 from room to room in Play mode. It shows only what it
   reflects. That ball reads the probes. For the default picture use a second one with its Reflection Probes set to Off,

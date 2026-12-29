@@ -39,7 +39,11 @@ namespace AltspaceVRKit.SceneChecks
         const string TextureSizesId = "texture-sizes";
         const string ClickLayersId = "click-layers";
         const string RoomReflectionsId = "room-reflections";
-        static readonly string[] RuleIds = { FarSceneryId, UnbakedLightsId, WalkableCollidersId, LightsPerObjectId, TextureSizesId, ClickLayersId, RoomReflectionsId };
+        const string IndoorProbesId = "indoor-probes";
+        const string ProbePicturesId = "probe-pictures";
+        const string DefaultReflectionId = "default-reflection";
+        static readonly string[] RuleIds = { FarSceneryId, UnbakedLightsId, WalkableCollidersId, LightsPerObjectId, TextureSizesId, ClickLayersId, RoomReflectionsId,
+            IndoorProbesId, ProbePicturesId, DefaultReflectionId };
         // clicks look only at these layers (the SDK's Docs/building-in-unity/layers.md, Click), named by the SDK's Setup
         static readonly string[] ClickLayerNames = { "UI", "Menu" };
         const string ButtonKind = "button";
@@ -72,7 +76,7 @@ namespace AltspaceVRKit.SceneChecks
             GuardStatus.Write(scene, checkedNow: true);
             var sections = new[] { Inspect(FarScenery, scene), Inspect(UnbakedLights, scene), Inspect(WalkableColliders, scene),
                 Inspect(LightsPerObject, scene), Inspect(TextureSizes, scene), Inspect(ClickLayers, scene),
-                Inspect(RoomReflections, scene) };
+                Inspect(RoomReflections, scene), Inspect(IndoorProbes, scene), Inspect(ProbePictures, scene), Inspect(DefaultReflection, scene) };
             var sceneGuid = SceneGuid(scene);
             var saved = !string.IsNullOrEmpty(sceneGuid);
             if (saved)
@@ -430,21 +434,34 @@ namespace AltspaceVRKit.SceneChecks
             return section;
         }
 
-        static Section RoomReflections(Scene scene)
+        static Section RoomReflections(Scene scene) => ReflectionSection(new Section
         {
-            var section = new Section
-            {
-                Id = RoomReflectionsId,
-                Rule = "Glass, metal and polish mirroring the room they stand in",
-                Note = "Read from material settings, a shader's own source and the probes' boxes, not from a picture. A Shader Graph shader without Metallic " +
-                       "and Smoothness settings isn't seen as shiny, and indoors means a roof and three walls within 30 m.",
-            };
-            var probes = Shipped<ReflectionProbe>(scene).Where(probe => probe.enabled).ToList();
-            var renderers = Shipped<Renderer>(scene).Where(renderer => renderer.enabled && (renderer is MeshRenderer || renderer is SkinnedMeshRenderer)).ToList();
-            foreach (var (target, detail) in RoomReflectionCheck.Find(probes, renderers))
+            Id = RoomReflectionsId,
+            Rule = "Glass, metal and polish mirroring the room they stand in",
+            Note = "Read from material settings, a shader's own source and the probes' boxes, not from a picture. A Shader Graph shader without Metallic " +
+                   "and Smoothness settings isn't seen as shiny, and indoors means a roof and three walls within 30 m.",
+        }, RoomReflectionCheck.Surfaces(ShippedProbes(scene), ShippedMeshes(scene)));
+
+        static Section IndoorProbes(Scene scene) => ReflectionSection(new Section { Id = IndoorProbesId, Rule = "Box projection on indoor reflection probes" },
+            RoomReflectionCheck.IndoorBoxes(ShippedProbes(scene), ShippedMeshes(scene)));
+
+        static Section ProbePictures(Scene scene) => ReflectionSection(new Section { Id = ProbePicturesId, Rule = "Reflection probes holding a picture" },
+            RoomReflectionCheck.MissingPictures(ShippedProbes(scene)));
+
+        static Section DefaultReflection(Scene scene) => ReflectionSection(new Section { Id = DefaultReflectionId, Rule = "The default reflection following the player's room" },
+            RoomReflectionCheck.DefaultPicture(ShippedProbes(scene)));
+
+        static Section ReflectionSection(Section section, IEnumerable<(Component target, string detail)> findings)
+        {
+            foreach (var (target, detail) in findings)
                 section.Add(target.gameObject, ColliderRoles.PathOf(target.transform), $"{detail} Skill: light-a-world.");
             return section;
         }
+
+        static List<ReflectionProbe> ShippedProbes(Scene scene) => Shipped<ReflectionProbe>(scene).Where(probe => probe.enabled).ToList();
+
+        static List<Renderer> ShippedMeshes(Scene scene) =>
+            Shipped<Renderer>(scene).Where(renderer => renderer.enabled && (renderer is MeshRenderer || renderer is SkinnedMeshRenderer)).ToList();
 
         // only the lightmaps the inspected scene's objects point at, as LightmapSettings also holds those of additively loaded scenes
         static IEnumerable<Texture> UsedLightmaps(IReadOnlyCollection<Component> components)

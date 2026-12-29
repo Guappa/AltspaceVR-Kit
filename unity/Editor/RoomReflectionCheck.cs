@@ -26,30 +26,33 @@ namespace AltspaceVRKit.SceneChecks
         static readonly Vector3[] Sides = { Vector3.left, Vector3.right, Vector3.forward, Vector3.back };
         static readonly Regex ReadsReflections = new Regex(@"unity_SpecCube|GlossyEnvironmentReflection|_GlossyEnvironmentCubeMap");
 
-        public static List<(Component target, string detail)> Find(IReadOnlyCollection<ReflectionProbe> probes, IReadOnlyCollection<Renderer> renderers)
+        // each kind of finding is a rule of its own, so accepting one on a probe never hides another
+        public static IEnumerable<(Component target, string detail)> Surfaces(IReadOnlyCollection<ReflectionProbe> probes, IReadOnlyCollection<Renderer> renderers)
         {
             // an editor in the background keeps the probes it had before
             ReflectionProbe.UpdateCachedState();
             var walls = Walls(renderers);
-            var found = new List<(Component, string)>();
-            var outdoors = new HashSet<ReflectionProbe>();
-            foreach (var probe in probes)
-            {
-                if (!IsIndoors(walls, probe.transform.position)) outdoors.Add(probe);
-                else if (!probe.boxProjection)
-                    found.Add((probe, "stands indoors with Box Projection off, so reflections slide along with the player instead of staying on the walls. Turn it on and fit the box to the room."));
-                if (probe.mode != ReflectionProbeMode.Realtime && probe.texture == null)
-                    found.Add((probe, "holds no picture, so everything in its box reflects black. Bake the scene."));
-            }
+            var outdoors = new HashSet<ReflectionProbe>(probes.Where(probe => !IsIndoors(walls, probe.transform.position)));
             var shaders = new Dictionary<Shader, bool>();
             foreach (var renderer in renderers.Where(renderer => renderer.sharedMaterials.Any(material => Mirrors(material, shaders))))
             {
                 var problem = WrongPicture(renderer, probes, outdoors, walls);
-                if (problem != null) found.Add((renderer, problem));
+                if (problem != null) yield return (renderer, problem);
             }
-            if (probes.Count > 0) found.AddRange(DefaultPicture(probes));
-            return found;
         }
+
+        public static IEnumerable<(Component target, string detail)> IndoorBoxes(IReadOnlyCollection<ReflectionProbe> probes, IReadOnlyCollection<Renderer> renderers)
+        {
+            var plain = probes.Where(probe => !probe.boxProjection).ToList();
+            if (plain.Count == 0) yield break;
+            var walls = Walls(renderers);
+            foreach (var probe in plain.Where(probe => IsIndoors(walls, probe.transform.position)))
+                yield return (probe, "stands indoors with Box Projection off, so reflections slide along with the player instead of staying on the walls. Turn it on and fit the box to the room.");
+        }
+
+        public static IEnumerable<(Component target, string detail)> MissingPictures(IEnumerable<ReflectionProbe> probes) =>
+            probes.Where(probe => probe.mode != ReflectionProbeMode.Realtime && probe.texture == null)
+                .Select(probe => ((Component)probe, "holds no picture, so everything in its box reflects black. Bake the scene."));
 
         static string WrongPicture(Renderer renderer, IReadOnlyCollection<ReflectionProbe> probes, HashSet<ReflectionProbe> outdoors, MeshSurfaces walls)
         {
@@ -64,15 +67,17 @@ namespace AltspaceVRKit.SceneChecks
             var room = RoomReflections.RoomAt(probes, spot);
             if (room != null && room != shown)
                 return $"stands in the box of {room.name} but mirrors {shown.name}. Give {room.name} the higher Importance, or set the renderer's Anchor Override to it.";
-            if (outdoors.Contains(shown) && IsIndoors(walls, spot))
+            if (outdoors.Contains(shown) && IsIndoors(walls, spot, renderer.transform))
                 return $"stands indoors but mirrors {shown.name}, whose picture is taken outdoors. Give the room its own box-projected probe, of higher Importance, and bake.";
             return null;
         }
 
-        static IEnumerable<(Component, string)> DefaultPicture(IReadOnlyCollection<ReflectionProbe> probes)
+        public static IEnumerable<(Component target, string detail)> DefaultPicture(IEnumerable<ReflectionProbe> all)
         {
+            var probes = all.Where(RoomReflections.CanFollow).ToList();
+            if (probes.Count == 0) yield break;
             const string Remedy = "Run Tools/AltspaceVR-Kit/Lighting/Make reflections follow the player's room.";
-            var follower = RoomReflections.Existing();
+            var follower = RoomReflections.Existing(probes[0].gameObject.scene);
             if (follower == null || !follower.isActiveAndEnabled)
             {
                 yield return (RoomReflections.InOrder(probes).First(), "nothing keeps the scene's default reflection on the room a player stands in, so on PC the shaders that read " +
@@ -110,9 +115,9 @@ namespace AltspaceVRKit.SceneChecks
                 .Select(renderer => renderer.GetComponent<MeshFilter>())
                 .Where(filter => filter != null && filter.sharedMesh != null));
 
-        static bool IsIndoors(MeshSurfaces walls, Vector3 spot)
+        static bool IsIndoors(MeshSurfaces walls, Vector3 spot, Transform item = null)
         {
-            bool Meets(Vector3 direction) => walls.Along(spot, direction).Any(distance => distance <= FarthestWall);
+            bool Meets(Vector3 direction) => walls.Along(spot, direction, item).Any(distance => distance <= FarthestWall);
             return Meets(Vector3.up) && Sides.Count(Meets) >= WallsOfARoom;
         }
     }

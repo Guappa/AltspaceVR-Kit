@@ -49,7 +49,8 @@ public sealed class RoomReflectionsProbe : GraphProbe
         // the SDK's own player comes first otherwise, and falls out of the rooms as there is no floor
         BSScene.Instance().users.Insert(0, player);
 
-        foreach (var (spot, room) in new[] { (Hall, "Hall"), (Study, "Study"), (new Vector3(10, 1.5f, 0), "Yard"), (Nowhere, "Yard"), (Hall, "Hall") })
+        foreach (var (spot, room) in new[] { (Hall, "Hall"), (Study, "Study"), (new Vector3(10, 1.5f, 0), "Yard"), (new Vector3(4.3f, 1.5f, 0), "Yard"), (Nowhere, "Yard"), (Hall, "Hall"),
+                     (new Vector3(4.3f, 1.5f, 0), "Hall"), (new Vector3(4.8f, 1.5f, 0), "Yard"), (Hall, "Hall") })
         {
             head.position = spot;
             yield return settle;

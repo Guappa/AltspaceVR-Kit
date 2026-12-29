@@ -82,9 +82,16 @@ namespace AltspaceVRKit.SceneChecks.Tests
             return ball;
         }
 
-        static string FoundOn(Component target) => string.Join("\n", RoomReflectionCheck.Find(
-            Object.FindObjectsByType<ReflectionProbe>(FindObjectsSortMode.None), Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
-            .Where(finding => finding.target == target).Select(finding => finding.detail));
+        static string FoundOn(Component target)
+        {
+            var probes = Object.FindObjectsByType<ReflectionProbe>(FindObjectsSortMode.None);
+            var renderers = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None);
+            return string.Join("\n", RoomReflectionCheck.Surfaces(probes, renderers).Concat(RoomReflectionCheck.IndoorBoxes(probes, renderers))
+                .Concat(RoomReflectionCheck.MissingPictures(probes)).Concat(RoomReflectionCheck.DefaultPicture(probes))
+                .Where(finding => finding.target == target).Select(finding => finding.detail));
+        }
+
+        ScriptMachine Follower() => RoomReflections.Existing(fixture);
 
         [Test]
         public void MetalInARoomWithoutItsOwnProbeIsNamed()
@@ -147,8 +154,8 @@ namespace AltspaceVRKit.SceneChecks.Tests
             var room = Room();
             StringAssert.Contains("was made before", FoundOn(machine));
             Assert.AreEqual(machine.gameObject, RoomReflections.Build().gameObject, "building again keeps the one holder");
-            Assert.IsEmpty(FoundOn(RoomReflections.Existing()));
-            CollectionAssert.AreEqual(new[] { yard, room }, RoomReflections.ListedProbes(RoomReflections.Existing()));
+            Assert.IsEmpty(FoundOn(Follower()));
+            CollectionAssert.AreEqual(new[] { yard, room }, RoomReflections.ListedProbes(Follower()));
             Assert.AreEqual(yard.texture, RenderSettings.customReflectionTexture, "the widest place shows outside every room");
         }
 
@@ -163,6 +170,56 @@ namespace AltspaceVRKit.SceneChecks.Tests
             Assert.IsNull(RoomReflections.RoomAt(probes, new Vector3(0, 100, 0)));
             yard.importance = 2;
             Assert.AreEqual(yard, RoomReflections.RoomAt(probes, Inside));
+        }
+
+        [Test]
+        public void ALargeShinyThingOutdoorsIsNotItsOwnRoom()
+        {
+            Yard();
+            var tank = Ball(Outside);
+            tank.transform.localScale = Vector3.one * 3f;
+            Assert.IsEmpty(FoundOn(tank));
+        }
+
+        [Test]
+        public void ProbesNoBakeCanFillAreLeftOut()
+        {
+            var yard = Yard();
+            var unused = Room();
+            unused.customBakedTexture = null;
+            unused.enabled = false;
+            var hidden = Room();
+            hidden.customBakedTexture = null;
+            hidden.gameObject.SetActive(false);
+            Probe("Live", Outside, Vector3.one, 1, false).mode = ReflectionProbeMode.Realtime;
+            CollectionAssert.AreEqual(new[] { yard }, RoomReflections.ListedProbes(RoomReflections.Build()));
+        }
+
+        [Test]
+        public void ItsOwnEarlierPickIsPickedAnewButTheCreatorsStays()
+        {
+            var yard = Yard();
+            RoomReflections.Build();
+            Object.DestroyImmediate(yard.gameObject);
+            yard = Yard();
+            RoomReflections.Build();
+            Assert.AreEqual(yard.texture, RenderSettings.customReflectionTexture);
+            var own = new Cubemap(16, TextureFormat.RGBA32, false);
+            made.Add(own);
+            RenderSettings.customReflectionTexture = own;
+            RoomReflections.Build();
+            RoomReflections.Build();
+            Assert.AreEqual(own, RenderSettings.customReflectionTexture);
+        }
+
+        [Test]
+        public void AHolderSwitchedOffIsSwitchedOnAgain()
+        {
+            var yard = Yard();
+            RoomReflections.Build().gameObject.SetActive(false);
+            StringAssert.Contains("nothing keeps", FoundOn(yard));
+            Assert.IsTrue(RoomReflections.Build().isActiveAndEnabled);
+            Assert.IsEmpty(FoundOn(yard));
         }
     }
 }

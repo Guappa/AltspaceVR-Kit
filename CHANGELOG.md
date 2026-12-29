@@ -11,8 +11,9 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - Every room mirrors itself by default. On PC some shaders, players' own mirror items among them, never read a room's reflection probe,
   only the scene's one default picture. Tools > AltspaceVR-Kit > Lighting > Make reflections follow the player's room builds a graph
   that keeps that picture on the room the player stands in, on their own device. Run it after a bake. Untested in the app.
-- `KitRuleReport` has a rule `room-reflections`: it names glass, metal and polish that mirrors another room, the outdoors
-  or nothing, indoor probes without Box Projection or a picture, and a default picture that doesn't follow the player.
+- `KitRuleReport` has four new rules: `room-reflections` names glass, metal and polish that mirrors another room, the outdoors
+  or nothing, `indoor-probes` those without Box Projection, `probe-pictures` those without a picture, and `default-reflection` a
+  default picture that doesn't follow the player.
 
 ### Changed
 

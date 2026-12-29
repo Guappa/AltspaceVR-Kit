@@ -177,9 +177,9 @@ namespace AltspaceVRKit.ScenePlacement
             return best;
         }
 
-        // how far along the line from `start` each face meets it
-        public List<float> Along(Vector3 start, Vector3 direction) =>
-            meshes.Where(mesh => Meets(mesh.bounds, start, direction)).SelectMany(mesh => Hits(mesh.corners, mesh.triangles, start, direction)).ToList();
+        // how far along the line from `start` each face meets it, less those of `piece` when one is given
+        public List<float> Along(Vector3 start, Vector3 direction, Transform piece = null) =>
+            meshes.Where(mesh => (piece == null || !mesh.filter.transform.IsChildOf(piece)) && Meets(mesh.bounds, start, direction)).SelectMany(mesh => Hits(mesh.corners, mesh.triangles, start, direction)).ToList();
 
         // a flat wall's box has no depth, so it is grown a little before the line is tried on it
         static bool Meets(Bounds bounds, Vector3 start, Vector3 direction)
