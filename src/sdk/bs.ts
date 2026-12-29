@@ -54,6 +54,8 @@ declare global {
       readonly Rigidbody: { readonly componentType: "Rigidbody" };
       readonly Light: { readonly componentType: "Light" };
       readonly SyncedObject: { readonly componentType: "SyncedObject" };
+      readonly AssetBundle: { readonly componentType: "AssetBundle" };
+      readonly KitItem: { readonly componentType: "KitItem" };
     }
 
     const CT: ComponentTypes;
@@ -339,6 +341,8 @@ declare global {
       OpenPage(url: string): Promise<void>;
       // moves the local player, turned to `yaw` degrees, their own movement stopped when `stop` holds
       TeleportTo(position: Vector3, yaw: number, stop: boolean): Promise<void>;
+      // null on a miss, or a command code, the hit object's id, the point and the normal, all joined by `¶`; the mask is Unity's, a bit per layer
+      Raycast(origin: Vector3, direction: Vector3, distance: number, layerMask?: number): Promise<string | null>;
       // pushes the local player, refused unless the world lets any script change physics
       AddPlayerForce(force: Vector3, mode: number): Promise<void>;
     }
@@ -371,6 +375,8 @@ declare global {
       GetComponent(type: ComponentTypes["Rigidbody"]): Rigidbody | null;
       GetComponent(type: ComponentTypes["Light"]): Light | null;
       GetComponent(type: ComponentTypes["SyncedObject"]): SyncedObject | null;
+      GetComponent(type: ComponentTypes["AssetBundle"]): AssetBundle | null;
+      GetComponent(type: ComponentTypes["KitItem"]): KitItem | null;
       // only components on objects that carry a BS Object Id come back
       GetComponentAsync<Kind>(type: abstract new () => Kind): Promise<Kind | null>;
       GetComponentsInChildrenAsync<Kind>(type: abstract new () => Kind, includeInactive: boolean): Promise<Kind[]>;
@@ -489,6 +495,7 @@ declare global {
       androidUrl: string;
       isScene: boolean;
       legacyShaderFix: boolean;
+      On(event: "progress", handler: (event: CustomEvent<{ progress: number }>) => void): void;
     }
 
     // instantiates a prefab from a loaded bundle by its path, `*` for the bundle's first
@@ -496,6 +503,14 @@ declare global {
       constructor(path?: string, resetTransform?: boolean);
       path: string;
       resetTransform: boolean;
+      // true after a failed load too
+      isLoaded: boolean;
+    }
+
+    // the page's <bs-snippet> element
+    interface SnippetElement extends HTMLElement {
+      // set once the asset's object exists, back to null once it is removed
+      gameObject?: GameObject | null;
     }
 
     interface SnippetContext {

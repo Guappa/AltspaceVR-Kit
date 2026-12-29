@@ -2,8 +2,16 @@
 
 If the rooms are already in the scene, [switching off scenery](../make-scene-transitions/switched-areas.md)
 leaves them loaded. Use an asset snippet when the page needs to bring a separate prefab in and remove it.
-Start with a doorway the player can wait outside. Keep the spawn, its floor, return controls and shared state
-in the part that stays loaded. A walk-through boundary needs both floors at once.
+Start with a doorway the player can wait outside. Keep the spawn, its floor, each area's trigger zone, return controls
+and shared state in the part that stays loaded, and a safety floor below where the area will stand. A walk-through
+boundary needs both floors at once.
+
+The kit does steps 5 and 6 and the checks below: `onDemandAreas` (`altspacevr-kit/features`;
+[page package](../../docs/page-package.md), Areas loaded on demand). Give its `part(area)` to that area's `onDemand` in
+`wireAreaScenery` or `wireAreaTravel`, and it loads before anyone is moved there and leaves once they have arrived
+elsewhere, beside areas that are only switched. The loader it comes from loaded, checked and removed areas in the app on a
+Quest 3S with one player (measured on SDK 4.0.50). *Needs an app test:* what the kit added to it, tested in simulated rooms
+only: the join with those two, and the floor check that looks past players and dropped props.
 
 1. **Find what holds the player up.** Trace the spawn to its zone, the section that owns the collider under it
    and the neighbours needed along the route. A section every zone loads may supply scenery but no floor. Check
@@ -17,12 +25,30 @@ in the part that stays loaded. A walk-through boundary needs both floors at once
    With an older plain bundle, choose the right build for the device and check which
    [prefab path comes first][prefab-selection]. Test each platform separately.
 4. Give each area a unique ID, revision, approved asset address, pose, required neighbours, landing marker,
-   expected floor and return point. Keep any permanent areas separate from the one being swapped.
+   expected floor and return point. Keep any permanent areas separate from the one being swapped. The marker, the floor and
+   **every object above them, the prefab's root too,** need a BS Object Id: the page finds them by walking up their parents,
+   so one gap hides a prefab that loaded well.
 5. On selection set the name, title, asset and pose on a fresh
    [`bs-snippet`](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/snippets.md#runtime-behaviour)
    before appending it. Leave off the script. Keep that exact element and a new request ID, even on a return
    to the same address. Combine repeated presses for the same pending choice. Ignore stale replies and remove
    the cancelled request's own element, never the new one.
+6. The address is read at each load, so one place can come in versions (a season, a quality level) with no change to
+   the scene. Take the old version out before the new one comes in.
+
+## Host the files
+
+- The Builder makes the bundle but doesn't host it
+  ([Encrypted Bundles, Hosting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/encrypted-bundles.md#hosting)): put it at an https
+  address of your own that ends in `.bee`.
+- **The host must answer range requests.** The app reads a bundle in parts and refuses a host that sends the whole file
+  instead ("Host must support HTTP range requests (206)", seen on SDK 4.0.50). Check before you build on a host:
+  `curl -s -o /dev/null -w "%{http_code}" -H "Range: bytes=0-99" <address>` must print 206, not 200.
+- Cloudflare's own serving of a Worker's files is known to answer 200 (not tried here). Copy the kit's `template/area-files/` from its repository at the pinned tag:
+  a small Worker that answers the ranges, tried with a world in the app. Its README says how to set it up.
+- The SDK's web server in Play mode answered 200 as well (measured on SDK 4.0.50): there, load from the real host or
+  read the file from disk.
+- Putting a file online is publishing it: ask the creator first.
 
 ## When can the player cross?
 
@@ -38,7 +64,8 @@ in the part that stays loaded. A walk-through boundary needs both floors at once
   the landing, sample the centre and edges. Match the first solid hit to the expected floor on this instance,
   checking position, normal and support across the player's footprint. Check body and head clearance at the
   landing and along the exit. A [scene query](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md)
-  gives a hit ID, point and normal. Check the collider itself too: is it enabled, solid rather than a trigger,
+  gives a hit ID, point and normal. Aim it only at [layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md) players stand on and never pick things up from,
+  or another player or a dropped prop on the landing hides a good floor; put the floor on one of those. Check the collider itself too: is it enabled, solid rather than a trigger,
   and on a layer the player stands on? Inspect the prefab in the Editor, then verify the hit belongs to
   that floor on the live instance. If you can't tell, keep the player on the near side.
 - Keep the entrance shut on failure, a duplicate marker, missing evidence or a stalled load. Offer Retry or
@@ -47,8 +74,40 @@ in the part that stays loaded. A walk-through boundary needs both floors at once
   doesn't prove the destination is ready on that device.
 - **After entry**, check what actually supports the player. Before a swap, get them out of any seat, bring them
   back and verify they're grounded on the persistent floor. Only then detach handlers and remove that area's
-  element. Check the native root, colliders and listeners are gone and the host remains. Don't assume memory
-  was reclaimed.
+  element. Check the native root, colliders and listeners are gone and the host remains.
+  In Play mode the page's own object table kept 3 small entries for each removed area over 23 loads: compare names under this
+  request's object, not the table's length.
+- What players hold or sit on that belongs to the area goes with it. Keep seats, vehicles and everything that can be
+  held or is synced in the part that stays loaded.
+- With `wireAreaTravel` everyone's spawn point follows the room's area, so each page loads that area even while its player
+  stands elsewhere: plan memory for two areas at once.
+
+## How heavy may an area be?
+
+Measured in the app on one Quest 3S, one player, nobody else in the room (SDK 4.0.50):
+
+- **Memory comes back.** With areas of about 100 MB of textures each, graphics memory read 1,069 MB before, 1,176 and 1,169 with one
+  loaded, and 1,069 after 20 loads and removals. In a later run of four heavier areas 16 MB was still held a minute after
+  the last removal, so watch it over a long session.
+- **Loading barely shows.** 72 fps held, the longest hitch 2 late frames in a row (28 ms). Files of about 2 MB took 1.0 to 1.5 s with
+  their download, then about 0.5 s for a removal and a load together.
+- **Triangles cost GPU time.** Same materials, 130 draw calls, a frame of 13.9 ms:
+
+  | Triangles in view | GPU time at 640 MHz | Lowest fps |
+  | --- | --- | --- |
+  | 250,000 | 4.1 ms | 72 |
+  | 500,000 (2 s only) | 6.4 ms | 72 |
+  | 750,000 | 8.0 ms | 71 |
+  | 1,000,000 | 10.5 ms | 70 |
+
+**A starting plan, not a measurement:** about 300,000 triangles in view, 500,000 at most. It assumes avatars need about half of
+the frame, which nobody has measured here, and the budget in the SDK's
+[performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page still counts for everything in view together. Measure your own
+area on the headset ([measure-performance](../measure-performance/SKILL.md)).
+
+*Needs an app test:* two players and a late joiner, voices and synced objects in a loaded area; held things, seats and
+vehicles when one is removed; baked light, reflection probes and occlusion inside a bundle; a failed, stalled or cancelled
+load; walking through a door as the area loads; long sessions, a warm headset, and any headset but the Quest 3S.
 
 ## Try to break it
 

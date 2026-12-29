@@ -48,6 +48,10 @@ after screenshots from the same viewpoints for every change, up close for anythi
   captured sessions from the headset
   ([OVR Metrics Tool](https://developers.meta.com/horizon/documentation/unity/ts-ovrmetricstool/)). A pass fails on
   stale frames in the busy moments, not on an average frame rate.
+- **Compare GPU times at one clock.** The headset raises its GPU clock for a heavier scene, so the heavier one can look
+  cheaper than it is: multiply each time by its clock before comparing. Over ADB, `adb logcat` prints a `VrApi` line each second with
+  the frame rate, late frames, GPU time and clock, and `adb shell dumpsys meminfo <app>` shows the app's memory (used on a
+  Quest 3S).
 - The host owns its URP asset, MSAA, foveation, render scale, multiview, SRP Batcher and quality settings. Leave those
   switches to the app; the project's URP assets decide which shader variants ship, not the host's rendering setup
   ([SDK build times](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md#build-times)).

@@ -8,22 +8,31 @@ export interface SceneryArea {
   zone: BS.GameObject;
   // the object holding all that may be switched off while this page's player is elsewhere; the zone and the arrival's floor stay outside it
   scenery?: BS.GameObject;
+  // what is brought in and taken out instead of switched, as `onDemandAreas(...).part(area)`; the zone stays in the scene
+  onDemand?: AreaPart;
+}
+
+export interface AreaPart {
+  // resolves once the part is there to stand on, or gone; rejects with the reason when it isn't
+  switchTo(on: boolean): Promise<void>;
 }
 
 export interface AreaScenery<Area extends string> {
   // where this page's own player stands, null between areas
   standing(): Area | null;
-  // switches the area's scenery on; resolves once the app has done it, so await it before moving the player there; it stays on until they next change area
+  // switches the area's scenery on; resolves once the app has done it, so await it before moving the player there; it stays on until they next change area, which also cancels a load
   ready(area: Area): Promise<void>;
+  // as `ready`, but kept through changes of area until setRespawnArea, for the area the spawn point is about to move to
+  readyRespawn(area: Area): Promise<void>;
   // the one area kept on wherever the player stands, as a respawn lands there without warning
   setRespawnArea(area: Area): void;
-  // leaves all scenery on
+  // leaves all scenery on, and what was loaded on demand as it is
   dispose(): void;
 }
 
 type SceneryScene = Pick<BS.Scene, "objects">;
 
-interface SceneryRoot {
+interface PartState {
   isOn: boolean;
   ready: Promise<void>;
 }
@@ -71,6 +80,20 @@ function watchStanding<Area extends string>(
   };
 }
 
+// Two areas may share one root, which then is one part.
+function sceneryParts<Area extends string>(areas: Readonly<Record<Area, SceneryArea>>): Map<Area, AreaPart> {
+  const byRoot = new Map<BS.GameObject, AreaPart>();
+  const parts = new Map<Area, AreaPart>();
+  for (const area of Object.keys(areas) as Area[]) {
+    const root = areas[area].scenery;
+    if (!root) continue;
+    const part = byRoot.get(root) ?? { switchTo: (on) => root.SetActive(on) };
+    byRoot.set(root, part);
+    parts.set(area, part);
+  }
+  return parts;
+}
+
 // Switches each area's scenery on this page alone: on where its player stands or would respawn, off once they are known to be elsewhere.
 export function wireAreaScenery<Area extends string>(
   scene: SceneryScene,
@@ -79,34 +102,48 @@ export function wireAreaScenery<Area extends string>(
   const problems = sceneryProblems(scene, areas);
   if (problems.length > 0) throw new Error(TEXT.areaScenery.badAreas(problems));
   const names = Object.keys(areas) as Area[];
-  const roots = new Map<BS.GameObject, SceneryRoot>();
+  const scenery = sceneryParts(areas);
+  const partsOf = (area: Area): AreaPart[] => [scenery.get(area), areas[area].onDemand].filter((part) => part !== undefined);
+  const states = new Map<AreaPart, PartState>();
   let standing: Area | null = null;
   let lastStood: Area | null = null;
   let respawnArea: Area | null = null;
+  let nextRespawnArea: Area | null = null;
   const prepared = new Set<Area>();
   let isDisposed = false;
 
-  const turn = (area: Area, on: boolean): void => {
-    const root = areas[area].scenery;
-    if (!root || roots.get(root)?.isOn === on) return;
-    const state: SceneryRoot = { isOn: on, ready: root.SetActive(on) };
-    roots.set(root, state);
+  const failure = (area: Area, part: AreaPart, on: boolean, reason: string): string => {
+    if (part !== areas[area].onDemand) return TEXT.areaScenery.switchFailed(area, on, reason);
+    return on ? TEXT.areaScenery.loadFailed(area, reason) : TEXT.areaScenery.removeFailed(area, reason);
+  };
+  const turn = (area: Area, part: AreaPart, on: boolean): void => {
+    if (states.get(part)?.isOn === on) return;
+    const state: PartState = { isOn: on, ready: part.switchTo(on) };
+    states.set(part, state);
     state.ready.catch((error: unknown) => {
+      // a later switch has already replaced this one, as leaving does to a load under way
+      if (states.get(part) !== state) return;
       // forgotten, so the next change tries again
-      if (roots.get(root) === state) roots.delete(root);
-      console.warn(TEXT.areaScenery.switchFailed(area, on, errorCode(error)));
+      states.delete(part);
+      console.warn(failure(area, part, on, errorCode(error)));
     });
   };
   const showAll = (): void => {
-    for (const area of names) turn(area, true);
+    for (const [area, part] of scenery) turn(area, part, true);
+  };
+  const bringOn = async (area: Area): Promise<void> => {
+    const parts = partsOf(area);
+    for (const part of parts) turn(area, part, true);
+    await Promise.all(parts.map((part) => states.get(part)?.ready));
   };
   const refresh = (): void => {
     // until a zone reports the player, any area could be the one underfoot
     if (lastStood === null || isDisposed) return;
-    const wanted = names.filter((area) => area === lastStood || area === respawnArea || prepared.has(area));
-    const wantedRoots = new Set(wanted.map((area) => areas[area].scenery));
-    for (const area of wanted) turn(area, true);
-    for (const area of names) if (!wantedRoots.has(areas[area].scenery)) turn(area, false);
+    const kept = [lastStood, respawnArea, nextRespawnArea];
+    const wanted = names.filter((area) => kept.includes(area) || prepared.has(area));
+    const wantedParts = new Set(wanted.flatMap(partsOf));
+    for (const area of wanted) for (const part of partsOf(area)) turn(area, part, true);
+    for (const area of names) for (const part of partsOf(area)) if (!wantedParts.has(part)) turn(area, part, false);
   };
 
   showAll();
@@ -119,14 +156,22 @@ export function wireAreaScenery<Area extends string>(
   });
   return {
     standing: () => standing,
-    async ready(area) {
+    ready(area) {
       prepared.add(area);
-      turn(area, true);
-      const root = areas[area].scenery;
-      if (root) await roots.get(root)?.ready;
+      return bringOn(area);
+    },
+    async readyRespawn(area) {
+      nextRespawnArea = area;
+      try {
+        await bringOn(area);
+      } catch (error) {
+        if (nextRespawnArea === area) nextRespawnArea = null;
+        throw error;
+      }
     },
     setRespawnArea(area) {
       respawnArea = area;
+      nextRespawnArea = null;
       refresh();
     },
     dispose() {

@@ -1,10 +1,10 @@
 ---
 name: build-a-large-world
-description: "Use when a world is bigger than a few hundred metres (a map several kilometres across), loads and unloads rooms on demand, or replaces an area without reloading the world. Also when an asset snippet (bs-snippet) says loaded but the landing isn't solid. Covers ready-made features (a video player, a leaderboard, a jukebox) added without writing script."
+description: "Use when a world is bigger than a few hundred metres (a map several kilometres across), loads and unloads rooms on demand, or replaces an area without reloading the world. Also when an asset snippet (bs-snippet) says loaded but the landing isn't solid, or a host must support HTTP range requests (206) for a .bee file. Covers ready-made features (a video player, a leaderboard, a jukebox) added without writing script."
 metadata:
   category: "world"
   sdk-checked: "4.0.50"
-  sdk-checked-on: "2026-12-28"
+  sdk-checked-on: "2026-12-29"
 ---
 
 # Build a large world
@@ -15,7 +15,8 @@ metadata:
 - **Areas far apart** needn't all run at once: switch off the ones the player isn't in
   ([switched-areas.md](../make-scene-transitions/switched-areas.md)).
 - **Areas brought in on demand**: a page can add a separate room as an asset snippet, check its floor before anyone
-  crosses, and take it out again ([rooms-on-demand.md](rooms-on-demand.md)).
+  crosses, and take it out again with the kit's `onDemandAreas`; where to host the file and how heavy an area may be are
+  there too ([rooms-on-demand.md](rooms-on-demand.md)).
 - **Snippets** are ready-made features hosted on altvr.app (a video player, a leaderboard, a jukebox) added in Unity
   with no JavaScript; check for one before building the same feature. For the community Fire-V-Player (shared YouTube
   playlists and karaoke), see [add-fire-v-player](../add-fire-v-player/SKILL.md). To build a snippet of your own for
@@ -30,5 +31,7 @@ The SDK's own pages are the source of truth for component fields, limits and API
 - [building-in-unity/large-worlds.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/large-worlds.md)
 - [building-in-unity/snippets.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/snippets.md)
 - [building-in-unity/encrypted-bundles.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/encrypted-bundles.md)
+- [building-in-unity/layers.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)
+- [reference/performance.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)
 - [javascript-api/scene-settings.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md)
 - [javascript-api/scene-events.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-events.md)

@@ -8,6 +8,7 @@ export * from "./sharedEvents.ts";
 export * from "./travelVeil.ts";
 export * from "./areaTravel/areaScenery.ts";
 export * from "./areaTravel/areaTravel.ts";
+export * from "./areaTravel/onDemandAreas.ts";
 export * from "./scoreServer.ts";
 export type { ServerAnswer, ServerLinkOptions } from "./serverLink.ts";
 export * from "./creditLedger.ts";

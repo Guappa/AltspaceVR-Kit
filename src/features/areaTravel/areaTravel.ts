@@ -84,6 +84,7 @@ function travelOptionsProblems<Area extends string>(options: AreaTravelOptions<A
   const names = entries.map(([area]) => area);
   if (entries.length === 0) found.push(problems.noAreas);
   else if (!names.includes(options.initial)) found.push(problems.unknownInitial(options.initial, names));
+  else if (options.areas[options.initial].onDemand) found.push(problems.initialOnDemand(options.initial));
   for (const [area, { arrival, zone }] of entries) {
     const { point, yaw } = arrival;
     if (![point.x, point.y, point.z, yaw].every(isNumber)) found.push(problems.badArrival(area));
@@ -136,19 +137,27 @@ export async function wireAreaTravel<Area extends string>(
   const scenery = wireAreaScenery(scene, options.areas);
   scenery.setRespawnArea(options.initial);
 
+  let spawnMissed = false;
+  const moveSpawn = async (area: Area): Promise<void> => {
+    const { arrival, onDemand } = options.areas[area];
+    // a respawn comes without warning, so the spawn point never moves to a floor that isn't there yet
+    if (onDemand) await scenery.readyRespawn(area);
+    if (onDemand && (disposed || record.area !== area)) return;
+    await spawn.set(arrival.point, arrival.yaw);
+    if (record.area === area) scenery.setRespawnArea(area);
+  };
   const placeSpawn = (area: Area): void => {
     if (!canMove) return;
-    const { point, yaw } = options.areas[area].arrival;
-    void spawn
-      .set(point, yaw)
-      .then(() => {
-        if (record.area === area) scenery.setRespawnArea(area);
-      })
-      .catch((error: unknown) => console.warn(TEXT.areaTravel.spawnFailed(area, errorCode(error))));
+    spawnMissed = false;
+    void moveSpawn(area).catch((error: unknown) => {
+      if (disposed || record.area !== area) return;
+      spawnMissed = true;
+      console.warn(TEXT.areaTravel.spawnFailed(area, errorCode(error)));
+    });
   };
 
-  const carryTo = (area: Area): void => {
-    const { arrival, veil: look } = options.areas[area];
+  const carryTo = (area: Area, stillWanted = (): boolean => true): void => {
+    const { arrival, veil: look, onDemand } = options.areas[area];
     const decided = current();
     // the veil can hold a move a while, so it runs only if the decision it serves is still the latest
     const due = (): boolean => mayMove() && sameDecision(current(), decided) && record.area === area;
@@ -157,8 +166,18 @@ export async function wireAreaTravel<Area extends string>(
       await scenery.ready(area);
       if (due()) await scene.TeleportTo(toVector3(arrival.point), arrival.yaw, true);
     };
-    const carried = options.veil && look ? options.veil.carry(look, move) : move();
-    void carried.catch((error: unknown) => console.warn(TEXT.areaTravel.moveFailed(area, errorCode(error))));
+    const carry = (): Promise<unknown> => (options.veil && look ? options.veil.carry(look, move) : move());
+    // a download can take a while, so it ends before the view closes; a failed one has said so itself
+    const carryOnceLoaded = async (): Promise<void> => {
+      const isReady = await scenery.ready(area).then(
+        () => true,
+        () => false,
+      );
+      if (isReady && due() && stillWanted()) await carry();
+    };
+    void (onDemand ? carryOnceLoaded() : carry()).catch((error: unknown) =>
+      console.warn(TEXT.areaTravel.moveFailed(area, errorCode(error))),
+    );
   };
 
   const mayMove = (): boolean => !disposed && settled && canMove && !room.watchOnly;
@@ -168,7 +187,7 @@ export async function wireAreaTravel<Area extends string>(
     const moved = next.area !== record.area;
     record = next;
     decider = host;
-    if (moved) placeSpawn(next.area);
+    if (moved || spawnMissed) placeSpawn(next.area);
   };
 
   // a reset is as fresh as its decision and believed only from a host word; only a joiner compares clocks, since the reset may predate its join
@@ -319,9 +338,12 @@ export async function wireAreaTravel<Area extends string>(
   scene.On("one-shot", hear);
 
   // the doorway carries on every entry while open, whatever decision is current, unless the player already stands there
+  let inDoorway = false;
   const doorway = options.doorway
     ? watchLocalPresence(options.doorway, (inside) => {
-        if (inside && record.doorwayOpen && scenery.standing() !== record.area && mayMove()) carryTo(record.area);
+        inDoorway = inside;
+        if (inside && record.doorwayOpen && scenery.standing() !== record.area && mayMove())
+          carryTo(record.area, () => inDoorway && record.doorwayOpen);
       })
     : null;
 

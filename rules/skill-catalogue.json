@@ -18,7 +18,7 @@
     },
     {
       "name": "build-a-large-world",
-      "description": "Use when a world is bigger than a few hundred metres (a map several kilometres across), loads and unloads rooms on demand, or replaces an area without reloading the world. Also when an asset snippet (bs-snippet) says loaded but the landing isn't solid. Covers ready-made features (a video player, a leaderboard, a jukebox) added without writing script."
+      "description": "Use when a world is bigger than a few hundred metres (a map several kilometres across), loads and unloads rooms on demand, or replaces an area without reloading the world. Also when an asset snippet (bs-snippet) says loaded but the landing isn't solid, or a host must support HTTP range requests (206) for a .bee file. Covers ready-made features (a video player, a leaderboard, a jukebox) added without writing script."
     },
     {
       "name": "build-a-snippet",
@@ -430,7 +430,9 @@
     },
     {
       "ask": "load and unload rooms on demand",
-      "skill": "build-a-large-world"
+      "skill": "build-a-large-world",
+      "feature": "onDemandAreas",
+      "entry": "altspacevr-kit/features"
     },
     {
       "ask": "replace an area without reloading the world",
@@ -438,6 +440,12 @@
     },
     {
       "ask": "the asset snippet says loaded but the landing has no floor",
+      "skill": "build-a-large-world",
+      "feature": "onDemandAreas",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "the host must support range requests for my .bee file",
       "skill": "build-a-large-world"
     },
     {
@@ -1572,6 +1580,10 @@
     "wireAreaTravel": {
       "app": "Teleporter and Portal Pair move each player who walks in",
       "adds": "one area for the whole room, which the host changes and late joiners and respawns land in"
+    },
+    "onDemandAreas": {
+      "app": "an asset snippet's element loads one prefab when the page adds it and drops it when the element goes",
+      "adds": "proof that the area's own floor is there before anyone is moved, a reason when it isn't, and areas that come and go with where the player stands"
     },
     "wireAreaScenery": {
       "app": "a graph or the page switches any object on and off",

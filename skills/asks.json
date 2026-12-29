@@ -58,9 +58,10 @@
   "build-a-large-world": [
     { "ask": "my world is several kilometres across" },
     { "ask": "drop in a ready-made jukebox without writing script" },
-    { "ask": "load and unload rooms on demand" },
+    { "ask": "load and unload rooms on demand", "feature": "onDemandAreas" },
     { "ask": "replace an area without reloading the world" },
-    { "ask": "the asset snippet says loaded but the landing has no floor" }
+    { "ask": "the asset snippet says loaded but the landing has no floor", "feature": "onDemandAreas" },
+    { "ask": "the host must support range requests for my .bee file" }
   ],
   "build-a-landscape": [
     { "ask": "an outdoor landscape with hills and mesas" },

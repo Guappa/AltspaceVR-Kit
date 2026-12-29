@@ -184,4 +184,95 @@ describe("area scenery", () => {
       /lake's zone sits inside scenery/,
     );
   });
+
+  describe("with an area loaded on demand", () => {
+    function fakePart() {
+      const part = {
+        asked: [] as boolean[],
+        settle: (_problem?: Error): void => {},
+        switchTo(on: boolean): Promise<void> {
+          part.asked.push(on);
+          if (!on) return Promise.resolve();
+          return new Promise((done, fail) => (part.settle = (problem) => (problem ? fail(problem) : done())));
+        },
+      };
+      return part;
+    }
+    function lodgeAndCave() {
+      const { scene, zones, roots, areas, on } = lodgeAndLake();
+      const cave = fakePart();
+      const caveZone = fakeZone("cave");
+      const scenery = wireAreaScenery(scene, { ...areas, cave: { zone: caveZone.zone, onDemand: cave } });
+      return { scenery, zones, roots, on, cave, caveZone };
+    }
+
+    it("loads it only when asked, and takes it out once the player has arrived elsewhere", async () => {
+      const { scenery, zones, on, cave, caveZone } = lodgeAndCave();
+      assert.deepEqual(cave.asked, []);
+      zones.lodge.enter();
+      cave.asked.length = 0;
+      let isReady = false;
+      const waiting = scenery.ready("cave").then(() => {
+        isReady = true;
+      });
+      await nextTurn();
+      assert.equal(isReady, false);
+      cave.settle();
+      await waiting;
+      zones.lodge.leave();
+      caveZone.enter();
+      assert.deepEqual(on(), { lodge: false, lake: false });
+      caveZone.leave();
+      assert.deepEqual(cave.asked, [true]);
+      zones.lodge.enter();
+      assert.deepEqual(cave.asked, [true, false]);
+    });
+
+    it("says why a load failed and tries again when asked", async () => {
+      const { scenery, zones, cave } = lodgeAndCave();
+      zones.lodge.enter();
+      cave.asked.length = 0;
+      const warned = await warningsOf(async () => {
+        const waiting = scenery.ready("cave");
+        cave.settle(new Error("no floor"));
+        await assert.rejects(waiting, /no floor/);
+      });
+      assert.match(warned.join(), /cave didn't load \(no floor\)/);
+      const again = scenery.ready("cave");
+      cave.settle();
+      await again;
+      assert.deepEqual(cave.asked, [true, true]);
+    });
+
+    it("cancels a load quietly when the player goes somewhere else, unless the spawn point is moving there", async () => {
+      const { scenery, zones, cave } = lodgeAndCave();
+      zones.lodge.enter();
+      cave.asked.length = 0;
+      const warned = await warningsOf(async () => {
+        const waiting = scenery.ready("cave");
+        zones.lake.enter();
+        cave.settle(new Error("cancelled"));
+        await assert.rejects(waiting, /cancelled/);
+      });
+      assert.deepEqual(warned, []);
+      assert.deepEqual(cave.asked, [true, false]);
+      const respawning = scenery.readyRespawn("cave");
+      zones.lodge.enter();
+      cave.settle();
+      await respawning;
+      scenery.setRespawnArea("cave");
+      zones.lake.enter();
+      assert.deepEqual(cave.asked, [true, false, true]);
+      scenery.setRespawnArea("lodge");
+      assert.deepEqual(cave.asked, [true, false, true, false]);
+    });
+
+    it("leaves it as it is once disposed", () => {
+      const { scenery, zones, cave } = lodgeAndCave();
+      zones.lodge.enter();
+      cave.asked.length = 0;
+      scenery.dispose();
+      assert.deepEqual(cave.asked, []);
+    });
+  });
 });

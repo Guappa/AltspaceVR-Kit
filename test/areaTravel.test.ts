@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { type AreaTravel, type AreaTravelOptions, type TravelArea, wireAreaTravel } from "../src/features/index.ts";
+import {
+  type AreaPart,
+  type AreaTravel,
+  type AreaTravelOptions,
+  type TravelArea,
+  wireAreaTravel,
+} from "../src/features/index.ts";
 import { type Vec3, vec } from "../src/math/index.ts";
 import { ROOM_SETTLE_MS } from "../src/net/index.ts";
 import { arcadeRoom, BUILD, playerOf } from "./support/arcadeRoom.ts";
@@ -74,6 +80,7 @@ async function board(
   extra: Partial<AreaTravelOptions<AreaName>> = {},
   arrivesIn?: AreaName,
   sceneryOf?: (area: AreaName) => Pick<BS.GameObject, "name" | "SetActive">,
+  onDemand: Partial<Record<AreaName, AreaPart>> = {},
 ): Promise<Traveller> {
   const zones = Object.fromEntries(AREA_NAMES.map((area) => [area, fakeZone(area)])) as Record<
     AreaName,
@@ -96,7 +103,13 @@ async function board(
   const areas = Object.fromEntries(
     AREA_NAMES.map((area) => [
       area,
-      { arrival: ARRIVALS[area], zone: zones[area].zone, veil: LOOK, scenery: sceneryOf?.(area) as BS.GameObject | undefined },
+      {
+        arrival: ARRIVALS[area],
+        zone: zones[area].zone,
+        veil: LOOK,
+        scenery: sceneryOf?.(area) as BS.GameObject | undefined,
+        onDemand: onDemand[area],
+      },
     ]),
   ) as Record<AreaName, TravelArea>;
   const options = { path: PATH, tag: TAG, areas, initial: "hall" as const, doorway: doorway.zone, ...extra };
@@ -728,6 +741,94 @@ describe("area travel", () => {
     await advance(500);
     assert.equal(guest.travel.view().area, "yard");
     assert.deepEqual(isOn, { hall: true, yard: false, roof: true });
+  });
+
+  describe("into an area loaded on demand", () => {
+    // the roof loads for as long as `loadMs` says, or fails
+    async function plazaWithLoadedRoof(extra: Partial<AreaTravelOptions<AreaName>> = {}) {
+      const { network, travellers } = await plaza(1);
+      const page = await join(network, playerOf(1), BUILD);
+      const roof = { loadMs: 5000, failure: null as string | null, isThere: false };
+      const switchTo = async (on: boolean): Promise<void> => {
+        if (on) await new Promise((done) => setTimeout(done, roof.loadMs));
+        if (on && roof.failure) throw new Error(roof.failure);
+        roof.isThere = on;
+      };
+      const guest = await board(page, extra, undefined, undefined, { roof: { switchTo } });
+      guest.stand("hall");
+      await advance(ROOM_SETTLE_MS + 1000);
+      return { host: travellers[0]!, guest, roof };
+    }
+
+    it("moves the spawn point and the player only once it stands, whatever zones they walk through", async () => {
+      const { host, guest, roof } = await plazaWithLoadedRoof();
+      guest.spawns.length = 0;
+      await decide(host, "roof", { carry: true });
+      await advance(2000);
+      await runAs(guest.page, () => guest.stand("yard"));
+      await advance(2000);
+      assert.deepEqual([guest.moves, guest.spawns], [[], []]);
+      await advance(2000);
+      assert.deepEqual([guest.moves, guest.spawns], [["roof"], ["roof"]]);
+      await runAs(guest.page, () => guest.stand("roof"));
+      await decide(host, "hall");
+      await advance(1000);
+      assert.equal(roof.isThere, true);
+      await runAs(guest.page, () => guest.stand("hall"));
+      await advance(1000);
+      assert.equal(roof.isThere, false);
+    });
+
+    it("closes the view only once it has loaded", async () => {
+      const closedAt: number[] = [];
+      const veil = {
+        carry: (_look: unknown, move: () => Promise<void>) => {
+          closedAt.push(elapsed());
+          return move();
+        },
+      };
+      const { host, guest } = await plazaWithLoadedRoof({ veil: veil as never });
+      const decidedAt = elapsed();
+      await decide(host, "roof", { carry: true });
+      await advance(7000);
+      assert.deepEqual(guest.moves, ["roof"]);
+      assert.equal(closedAt.length, 1);
+      assert.ok(closedAt[0]! - decidedAt >= 5000);
+    });
+
+    it("moves nobody when it won't load, and the next decision tries both again", async () => {
+      const { host, guest, roof } = await plazaWithLoadedRoof();
+      guest.spawns.length = 0;
+      roof.failure = "no floor";
+      const from = elapsed();
+      await decide(host, "roof", { carry: true });
+      await advance(7000);
+      assert.deepEqual([guest.moves, guest.spawns], [[], []]);
+      assert.ok(linesSince(from, "Area scenery: roof didn't load (no floor)").length > 0);
+      roof.failure = null;
+      await decide(host, "roof", { carry: true });
+      await advance(7000);
+      assert.deepEqual([guest.moves, guest.spawns], [["roof"], ["roof"]]);
+    });
+
+    it("leaves a player who walked out of the doorway while it loaded where they are", async () => {
+      const { host, guest } = await plazaWithLoadedRoof();
+      await decide(host, "roof");
+      await runAs(host.page, () => host.travel.openDoorway(true));
+      await advance(500);
+      await runAs(guest.page, () => guest.walkThroughDoorway());
+      await advance(7000);
+      assert.deepEqual(guest.moves, []);
+    });
+
+    it("can't be where a room starts", async () => {
+      const { network } = await plaza(1);
+      const part = { switchTo: () => Promise.resolve() };
+      await assert.rejects(
+        board(network.page(playerOf(0).uid), {}, undefined, undefined, { hall: part }),
+        /initial is "hall", which loads on demand/,
+      );
+    });
   });
 
   it("names every problem in its options at once", async () => {

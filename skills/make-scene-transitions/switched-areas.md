@@ -7,7 +7,7 @@ often where the time goes. In a trial with two areas 300 m apart (500 objects an
 one area switched off took the editor's frame from 13 to 17 ms down to 7 to 9 ms (measured on SDK 4.0.50, Play mode on a PC).
 
 It frees no memory: both areas stay loaded, the memory in use was the same before and after in that trial. A world short of memory needs smaller
-textures and meshes, not this. *Needs an app test:* the travel itself, several real players in different areas, and what it
+textures and meshes, or [areas loaded on demand](../build-a-large-world/rooms-on-demand.md); one world can use both. *Needs an app test:* the travel itself, several real players in different areas, and what it
 saves on Quest.
 
 Use it for areas a player reaches by a jump or a closed way. Rooms seen from one another only stop drawing

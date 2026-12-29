@@ -566,6 +566,8 @@ export const TEXT = {
         `${area}'s arrival point or yaw isn't a finite number; give its point in metres and its yaw in degrees.`,
       noZone: (area: string): string =>
         `${area} has no presence zone; find the trigger zone covering it in the scene and pass it as zone.`,
+      initialOnDemand: (initial: string): string =>
+        `initial is "${initial}", which loads on demand, so a player who joins would land where no floor is yet; start in an area that is part of the scene.`,
       badSettle: (value: unknown): string =>
         `settleMs is ${String(value)}, and it must be a finite number of milliseconds, 0 or more; leave it out for the room's own settle time.`,
     },
@@ -682,6 +684,31 @@ export const TEXT = {
       `${area}'s scenery sits inside another area's, so it would go off with that one; move them side by side in the scene.`,
     switchFailed: (area: string, on: boolean, reason: string): string =>
       `Area scenery: ${area} didn't switch ${on ? "on, so players who go there may see nothing" : "off, so it still costs frame time"} (${reason}). Check the BS Object Id on its scenery object; the next move between areas tries again.`,
+    loadFailed: (area: string, reason: string): string =>
+      `Area scenery: ${area} didn't load (${reason}), so nobody should be moved there. Players stay where they are; ask for the area again to retry.`,
+    removeFailed: (area: string, reason: string): string =>
+      `Area scenery: ${area} wasn't taken out cleanly (${reason}), so it may still use memory. Rejoining the world clears it.`,
+  },
+  onDemandAreas: {
+    badAreas: (problems: readonly string[]): string =>
+      `Areas on demand: the areas have ${problems.length === 1 ? "a problem" : `${problems.length} problems`}, so nothing was wired: ${problems.join(" ")}`,
+    noLanding: (area: string): string =>
+      `${area} has no landing points, so its floor could never be checked; give the points where players arrive.`,
+    badPoint: (area: string): string =>
+      `${area} has a position or landing point that isn't a finite number; give each in metres.`,
+    otherVersion: (area: string): string =>
+      `Areas on demand: another version of ${area} is still in the world, so the new one wasn't loaded over it. Move the player out, remove the area, then load it again.`,
+    missingFloor: (floor: string): string =>
+      `its floor "${floor}" is missing or there more than once; the prefab needs exactly one, with a BS Object Id on it and on every object above it`,
+    noFooting: (missed: number, points: number): string =>
+      `${missed} of ${points} landing points don't have the area's own floor under them; check the points, the floor's collider and that it is on a layer players stand on, not one they pick things up from`,
+    refused: "the app refused it; the app's log says why",
+    nothingCame: (asset: string | null, marker: string): string =>
+      `nothing usable came from ${asset}; check that the address opens, that its host answers range requests, and that the prefab holds one "${marker}", with a BS Object Id on it and on every object above it, the prefab's root included`,
+    stalled: "the download stopped moving; check the connection and try again",
+    cancelled: "it was cancelled before it finished",
+    appAnswered: (reason: string): string => `the app answered ${reason}; try again, and read the app's log if it keeps failing`,
+    stillHeld: "the app still holds its objects after the removal",
   },
   visibility: {
     badOptions: (problems: readonly string[]): string =>

@@ -1095,6 +1095,47 @@ areas.standing(); // "town", or null between areas
 An area made ready stays on until the player next changes area. Wiring throws for a zone inside scenery, which could never report
 a player arriving, and for scenery inside another area's; it sees only as far as every object between them has a BS Object Id.
 
+### Areas loaded on demand
+
+An area too heavy to stay loaded comes in as its own encrypted bundle, on this page alone; how to build and host one and how heavy it
+may be is in `skills/build-a-large-world/rooms-on-demand.md`.
+
+```ts
+import { onDemandAreas, wireAreaScenery } from "altspacevr-kit/features";
+
+const loaded = onDemandAreas(scene, {
+  page: document,
+  areas: {
+    cave: {
+      title: "Cave", asset: () => "https://files.example/cave.bee", position: vec(300, 0, 0),
+      marker: "CaveMarker", floor: "CaveFloor", landing: [vec(300, 0, 0), vec(300.4, 0, 0), vec(299.6, 0, 0)],
+    },
+  },
+  onChange: (area) => showProgress(loaded.view(area)),
+});
+const areas = wireAreaScenery(scene, {
+  town: { zone: townZone, scenery: townScenery },
+  cave: { zone: caveZone, onDemand: loaded.part("cave") },
+});
+areas.setRespawnArea("town");
+await areas.ready("cave"); // rejects with the reason when it didn't load; then the world's own teleport
+```
+
+`view(area)` is `absent`, `loading` with its progress from 0 to 1, `ready`, `removing` or `failed` with a reason to show. Ready means the
+one `marker` under this request's own object and, under every `landing` point, this copy's own `floor` within 0.3 m of the point's height, found by a
+ray that sees only layers players stand on and never pick things up from. A prefab gets 5 s to show itself after the app calls
+it loaded, and a download with no progress for 60 s is given up. An area with no landing points throws at wiring.
+
+An area with an `onDemand` part is absent until something asks for it. `ready(area)` loads it, the player's arrival in another area takes it out, and
+changing area while it loads cancels it. Once a part is given to an area, leave its `load` and `remove` to that wiring. `dispose()`
+leaves it as it is. Without the wiring, call `load(area)` and `remove(area)` yourself, the player moved out first. `asset()` is
+read at each load; a call for another version while one still stands is refused with a warning.
+
+In `wireAreaTravel` the same `onDemand` goes beside an area's `arrival`. Each page loads the room's area, then moves its spawn point there, and a
+carry waits for the load before its veil closes. A failed load moves neither the player nor the spawn point, and the host's next decision tries
+both again. The doorway carries only a player still in it once the area is there. The `initial` area can't be on demand, since players join before the page
+could load it.
+
 ## Rounds, draws and player groups
 
 A game in rounds, as `skills/run-game-rounds` lays out.

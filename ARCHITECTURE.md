@@ -160,7 +160,8 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   decision or doorway change leads to and the pure rule for when a page carries its player, `areaTravel.ts` the wiring
   (the record as a key the host owns, carries only on the host's one-shot, once per decision and once for a joiner
   after the room settles, the spawn point following the area, the doorway, `travelVeil` round each carry), and
-  `areaScenery.ts` which area this page's player stands in and the switching of each area's scenery by it.
+  `areaScenery.ts` which area this page's player stands in and the switching of each area's parts by it: its scenery, and
+  what `onDemandAreas.ts` loads as an asset snippet, called ready only once `areaLanding.ts` finds its own floor.
   `rounds/` is a game in rounds: `record.ts` the round and the requests for it, `rules.ts` the pure rules (dealing roles
   to players and parties, who is out, when it ends, what time changes), `rounds.ts` the wiring on `net/hostedRecord.ts`
   and what each player may see. `playerGroups.ts` moves the page's player to their group's place with its respawn point

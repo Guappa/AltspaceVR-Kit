@@ -111,6 +111,11 @@
     "doc": "building-in-unity/easy-prefabs.md",
     "adds": "one area for the whole room, which the host changes and late joiners and respawns land in"
   },
+  "onDemandAreas": {
+    "app": "an asset snippet's element loads one prefab when the page adds it and drops it when the element goes",
+    "doc": "building-in-unity/snippets.md#runtime-behaviour",
+    "adds": "proof that the area's own floor is there before anyone is moved, a reason when it isn't, and areas that come and go with where the player stands"
+  },
   "wireAreaScenery": {
     "app": "a graph or the page switches any object on and off",
     "doc": "javascript-api/gameobject-api.md",
