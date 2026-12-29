@@ -10,9 +10,11 @@ The kit does steps 5 and 6 and the checks below: `onDemandAreas` (`altspacevr-ki
 [page package](../../docs/page-package.md), Areas loaded on demand). Give its `part(area)` to that area's `onDemand` in
 `wireAreaScenery` or `wireAreaTravel`, and it loads before anyone is moved there and leaves once they have arrived
 elsewhere, beside areas that are only switched. The loader it comes from loaded, checked and removed areas in the app on a
-Quest 3S with one player (measured on SDK 4.0.50). *Needs an app test:* what the kit added to it, tested in simulated rooms
-only: the join with those two, and the floor check that looks past players and dropped props. It can't tell a trigger from a
-solid floor, so check that collider in the Editor.
+Quest 3S with one player (measured on SDK 4.0.50). The kit's own passed in Play mode with one player and the files read from
+disk: loading, visiting, removing, cancelling, a missing file, ten loads in a row, waiting switched off, a walk over 24
+pieces that load ahead and leave behind, and a loose prop on the landing, which the floor check looks past.
+*Needs an app test:* the kit's own in the app and on a headset, and its join with those two, tested in simulated rooms only.
+The floor check can't tell a trigger from a solid floor, so check that collider in the Editor.
 
 1. **Find what holds the player up.** Trace the spawn to its zone, the section that owns the collider under it
    and the neighbours needed along the route. A section every zone loads may supply scenery but no floor. Check
@@ -112,8 +114,8 @@ the frame, which nobody has measured here, and the budget in the SDK's
 area on the headset ([measure-performance](../measure-performance/SKILL.md)).
 
 *Needs an app test:* two players and a late joiner, voices and synced objects in a loaded area; held things, seats and
-vehicles when one is removed; baked light, reflection probes and occlusion inside a bundle; a failed, stalled or cancelled
-load; walking through a door as the area loads; long sessions, a warm headset, and any headset but the Quest 3S.
+vehicles when one is removed; baked light, reflection probes and occlusion inside a bundle; a stalled load, and a failed or
+cancelled one; walking through a door as the area loads; long sessions, a warm headset, and any headset but the Quest 3S.
 
 ## Try to break it
 

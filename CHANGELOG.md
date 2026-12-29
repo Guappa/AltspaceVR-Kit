@@ -11,7 +11,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - `onDemandAreas` brings an area in from its own file while players are in the world, checks its floor before anyone is moved there, and
   takes it out again so its memory comes back. Given to an area's `onDemand` in `wireAreaScenery` or `wireAreaTravel`, it
   loads before the player goes there and leaves once they are elsewhere, beside areas that are only switched. The loader it
-  comes from ran in the app on a Quest 3S with one player; this version is tested in simulated rooms only.
+  comes from ran in the app on a Quest 3S with one player; this version passed in the editor's Play mode.
+  Its join with those two is tested in simulated rooms only.
   A loaded area can wait switched off (`standBy`, `wake`), as at a doorway where a player is still deciding.
 - Skill `build-a-large-world`: `rooms-on-demand.md` now says where to host an area's file, what an area costs on a Quest 3S in
   memory, frame time and triangles, and what is untested. `template/area-files/` is a small Cloudflare Worker that hosts them.
