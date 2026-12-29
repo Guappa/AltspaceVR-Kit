@@ -169,7 +169,8 @@
     { "ask": "patchy shading after taking an object out of the bake" },
     { "ask": "a shadow that doesn't match its object" },
     { "ask": "shadows left where something used to stand" },
-    { "ask": "a shiny floor that reflects the room around it" }
+    { "ask": "a shiny floor that reflects the room around it" },
+    { "ask": "a mirror or glass reflects the outdoors instead of the room" }
   ],
   "make-doors-and-lifts": [
     { "ask": "a door that opens" },

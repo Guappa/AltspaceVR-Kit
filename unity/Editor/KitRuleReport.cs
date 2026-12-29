@@ -38,7 +38,8 @@ namespace AltspaceVRKit.SceneChecks
         const string LightsPerObjectId = "lights-per-object";
         const string TextureSizesId = "texture-sizes";
         const string ClickLayersId = "click-layers";
-        static readonly string[] RuleIds = { FarSceneryId, UnbakedLightsId, WalkableCollidersId, LightsPerObjectId, TextureSizesId, ClickLayersId };
+        const string RoomReflectionsId = "room-reflections";
+        static readonly string[] RuleIds = { FarSceneryId, UnbakedLightsId, WalkableCollidersId, LightsPerObjectId, TextureSizesId, ClickLayersId, RoomReflectionsId };
         // clicks look only at these layers (the SDK's Docs/building-in-unity/layers.md, Click), named by the SDK's Setup
         static readonly string[] ClickLayerNames = { "UI", "Menu" };
         const string ButtonKind = "button";
@@ -70,7 +71,8 @@ namespace AltspaceVRKit.SceneChecks
             var scene = SceneManager.GetActiveScene();
             GuardStatus.Write(scene, checkedNow: true);
             var sections = new[] { Inspect(FarScenery, scene), Inspect(UnbakedLights, scene), Inspect(WalkableColliders, scene),
-                Inspect(LightsPerObject, scene), Inspect(TextureSizes, scene), Inspect(ClickLayers, scene) };
+                Inspect(LightsPerObject, scene), Inspect(TextureSizes, scene), Inspect(ClickLayers, scene),
+                Inspect(RoomReflections, scene) };
             var sceneGuid = SceneGuid(scene);
             var saved = !string.IsNullOrEmpty(sceneGuid);
             if (saved)
@@ -425,6 +427,22 @@ namespace AltspaceVRKit.SceneChecks
                                                                             $"Put the collider the page listens on on {string.Join(" or ", ClickLayerNames)} " +
                                                                             "(the SDK's layers page, Click). Skill: write-the-page-script.");
             }
+            return section;
+        }
+
+        static Section RoomReflections(Scene scene)
+        {
+            var section = new Section
+            {
+                Id = RoomReflectionsId,
+                Rule = "Glass, metal and polish mirroring the room they stand in",
+                Note = "Read from material settings, a shader's own source and the probes' boxes, not from a picture. A Shader Graph shader without Metallic " +
+                       "and Smoothness settings isn't seen as shiny, and indoors means a roof and three walls within 30 m.",
+            };
+            var probes = Shipped<ReflectionProbe>(scene).Where(probe => probe.enabled).ToList();
+            var renderers = Shipped<Renderer>(scene).Where(renderer => renderer.enabled && (renderer is MeshRenderer || renderer is SkinnedMeshRenderer)).ToList();
+            foreach (var (target, detail) in RoomReflectionCheck.Find(probes, renderers))
+                section.Add(target.gameObject, ColliderRoles.PathOf(target.transform), $"{detail} Skill: light-a-world.");
             return section;
         }
 

@@ -70,6 +70,8 @@ built yet.
 - The creator starts Unity; never launch the interactive editor from a shell (a headless run on a disposable copy is fine).
 - Bake with the creator's yes (unless the session start says `askBeforeBake` is off), once per batch: finish every move first, bake the whole scene, check the bake. Bakery is
   opt-in (`Tools/AltspaceVR-Kit/Lighting`); [light-a-world](../skills/light-a-world/SKILL.md) has the method.
+- Every room mirrors itself: one box-projected probe per room, and a default reflection that follows the player
+  ([light-a-world](../skills/light-a-world/SKILL.md)).
 - Every object has one owner, a generator or hand edits. Generate the base structure once; place the rest by hand; model
   in Blender only what Unity can't make. An accepted generated area is edited in place, never regenerated for a small
   change ([generate-geometry](../skills/generate-geometry/SKILL.md)).

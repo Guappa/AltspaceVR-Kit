@@ -179,7 +179,14 @@ namespace AltspaceVRKit.ScenePlacement
 
         // how far along the line from `start` each face meets it
         public List<float> Along(Vector3 start, Vector3 direction) =>
-            meshes.SelectMany(mesh => Hits(mesh.corners, mesh.triangles, start, direction)).ToList();
+            meshes.Where(mesh => Meets(mesh.bounds, start, direction)).SelectMany(mesh => Hits(mesh.corners, mesh.triangles, start, direction)).ToList();
+
+        // a flat wall's box has no depth, so it is grown a little before the line is tried on it
+        static bool Meets(Bounds bounds, Vector3 start, Vector3 direction)
+        {
+            bounds.Expand(0.01f);
+            return bounds.IntersectRay(new Ray(start, direction));
+        }
 
         // how far along the line each triangle meets it, either face (Moller-Trumbore)
         static IEnumerable<float> Hits(Vector3[] corners, int[] triangles, Vector3 start, Vector3 direction)

@@ -129,7 +129,7 @@ metadata:
 - `Tools/AltspaceVR-Kit/Check this scene against the kit's rules`, or `KitRuleReport.Report()` through MCP (it returns
   the text), reads the active scene against the kit's rules: scenery past the far plane, Baked lights still needing a
   bake, walkable mesh colliders and colliders off their role's layer, objects past Quest's per-object light limit,
-  textures over the Builder's Android size, and objects marked for the page as a button with no collider on a layer
+  textures over the Builder's Android size, glass and metal that mirror another room, and objects marked for the page as a button with no collider on a layer
   clicks reach ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md), Click). The agent runs it after save batches, builds and Play: it changes nothing, and no
   build, Play mode or CI waits on it. Like any check it only reads, and a scene too large for it to return in seconds
   follows [drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md), Keeping the editor responsive.

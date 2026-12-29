@@ -1,6 +1,6 @@
 ---
 name: light-a-world
-description: "Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes (a box probe fitted to each room, outdoors with or without box projection; a shiny floor that reflects the sky indoors), light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects or an object that glows itself (a TV that glows behind it, a fixed backlight, backlit signs and panels, LED strips and coves, glowing frames). Also shadows that don't match their objects or stay where something used to stand, probe layout, light leaks, checking a bake, albedo ranges, flicker or strobe limits for comfort, and patchy shading after taking an object out of the bake."
+description: "Use when lighting a world or a room is too dark after baking: baked and realtime lights, the per-object light limit on Quest, light probes for moving and small things, Bakery settings in code, baking, lightmap resolution, reflection probes (a box probe fitted to each room, outdoors with or without box projection; a shiny floor that reflects the sky indoors, glass or a mirror showing another room or the outdoors), light the page tints or dims per player (start colours in the scene, tint zones), and soft glows from lit or backlit objects or an object that glows itself (a TV that glows behind it, a fixed backlight, backlit signs and panels, LED strips and coves, glowing frames). Also shadows that don't match their objects or stay where something used to stand, probe layout, light leaks, checking a bake, albedo ranges, flicker or strobe limits for comfort, and patchy shading after taking an object out of the bake."
 metadata:
   category: "lighting"
   sdk-checked: "4.0.46"
@@ -66,8 +66,8 @@ probes do the same for shine, giving glossy things a reflection without renderin
   matte baked scenery, modelling a bevel you can see instead
   ([optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md)).
 - **Always render reflection probes** stays on: each bake makes a new LightingDataAsset and only Bakery's probe render puts
-  the reflection cubemaps back into it. The scene's default reflection is a custom cubemap; we recommend the neutral
-  gradient under Reflection probes below.
+  the reflection cubemaps back into it. The scene's default reflection is set
+  by the kit's tool under Reflection probes below, run after the bake.
 - On a new PC ([Bakery manual](https://geom.io/bakery/wiki/index.php?title=Manual)) run Bakery > Utilities > Detect optimal settings once and pick "Set recommended as default": the legacy CUDA
   and OptiX 6 bakers fail on current GPUs. RTX mode is required on RTX 30-series and newer GPUs and is bake-time only; the baked maps work for every player.
 - The detected hardware flags live per project in `Assets/Bakery/ftGlobalStorage.asset`, so a new world starts with
@@ -416,90 +416,21 @@ choice in a surface shader over the baked maps; the page itself writes only ligh
 
 ## Reflection probes
 
-A Lit metal surface shows only what it reflects. In a world baked with Bakery and drawn with Simple Lit, the default
-reflection stays Unity's black cube until something sets it, so generated PBR props (Tripo's metal maps) render black;
-a capture of the sky or the landscape tints them blue or green instead. We recommend the neutral gradient they were judged
-against (dark below, warm white above) as the scene's default reflection, which only Lit materials read, at about
-0.6 of a viewer's strength for props seen in shade. Simple Lit ignores metal and only shines under realtime or mixed
-lights, so metal on it reads flat. A prop that comes out white, washed out or see-through has a geometry or material
-fault, not a lighting one (see Generated models in [generate-models](../generate-models/SKILL.md)).
+Every room mirrors itself, by default, in every world: its glass, metal and polish, and the mirror items players bring.
+Two things make that so, and a world needs both ([reflections.md](reflections.md) has the whole method):
 
-Reflection probes are the cheapest way to make a world look finished: a baked probe is a cubemap captured once at bake
-time, so every glossy floor, tabletop, window, metal fitting and polished prop shows the room around it for one texture
-read, with no live camera. Without a probe in range a surface reflects the scene's default reflection (the sky, or the
-gradient above), so an indoor floor glows with sky colour and metal looks pasted on; with one, the shine matches the
-room, objects look grounded and the baked light reads as real.
+1. **A baked probe per room with Box Projection on**, its box fitted to the walls, floor and ceiling. Outdoors one plain
+   probe usually does.
+2. **The scene's default reflection kept on the player's room.** On PC some shaders never read a probe, only that one
+   default picture for the whole world. `Tools/AltspaceVR-Kit/Lighting/Make reflections follow the player's room` builds the graph that
+   switches it as the player walks. Run it after every bake.
 
-### A box probe for each room
-
-Lay out reflection probes by room, one baked box-projected probe per room:
-
-- Put the probe in the centre of the room, and size its box so each face just touches the walls, the floor and the
-  ceiling: the box is the room. Box projection treats the captured cubemap as lying on that box rather than infinitely
-  far away, so a wall's reflection grows as a player walks up to it and a floor reflects the doorway where it really is
-  ([box projection](https://docs.unity3d.com/6000.2/Documentation/Manual/AdvancedRefProbe.html)). A box smaller than the
-  room bends reflections inward and leaves the edges in the next probe; a larger one makes them slide as players move.
-- Turn on Box Projection on the probe (the URP asset already has it on; see
-  [start-a-world](../start-a-world/SKILL.md)). Box Size and Box Offset set the box; the probe's own position is where the
-  cubemap is captured
-  ([Reflection Probe inspector](https://docs.unity3d.com/6000.2/Documentation/Manual/class-ReflectionProbe.html)). In a
-  tall room keep the box on the walls and move the capture point down toward a standing player's eye height with Box
-  Offset, so reflections are seen from where players look.
-- An L-shaped or open-plan room takes one box per rectangular part, each fitted to its own walls and meeting the next at
-  the opening. A corridor gets its own long box.
-- Type Baked, so the probe costs nothing at run time. Realtime probes re-render the scene six times per refresh and are
-  for nothing a Quest world needs; a reflection that must show something moving belongs on a cheap trick (an animated
-  texture), not a live probe.
-- Resolution 128 for most rooms, 256 where a large mirror-like surface (a polished floor, a glossy bar top, a still pool)
-  shows it sharply, 64 for rough surfaces and small side rooms. Higher costs memory and download for detail a rough or
-  normal-mapped surface blurs away; judge each room by what its shiniest large surface shows.
-- Keep HDR on where bright lamps or windows should glint; a room lit softly loses little without it.
-- Shadow Distance and Clipping Planes: the near plane low enough that furniture beside the probe isn't clipped, the far
-  plane past the box's farthest corner. Clear Flags Skybox where windows show sky.
-- Culling Mask: the room's static geometry and props, without players, page panels, sky effects or anything that moves.
-  Only objects marked Reflection Probe Static are captured by a baked probe; mark the walls, floor, ceiling and fixed
-  furniture.
-- Intensity 1 in a room whose baked light is right; a probe that reads too bright is a lighting fault to fix in the bake,
-  not with Intensity.
-- Importance above any larger outer probe the box sits inside, because where boxes overlap Unity takes the
-  higher-Importance probe alone instead of a blend of the two; keep the Blend Distance short (well under half the box),
-  or no surface gets the room's full reflection
-  ([reflection probes](https://docs.unity.com/en-us/engine/6000.0/manual/lighting-overview/lighting/reflection-probes/introduction)).
-- Keep boxes from overlapping beyond a doorway: Meta finds probe blending too costly for Quest's frame budget
-  ([Forward+ on Quest](https://developers.meta.com/horizon/documentation/unity/unity-forward-plus-rendering/)), and the
-  app keeps blending on, so each overlap costs every pixel inside it.
-- A renderer takes its probe from where its bounds' centre sits, so a floor or wall mesh running through several rooms
-  shows one room's reflection everywhere: split it at the doorways.
-- Check what the probes hold with a ball on URP Lit at Metallic 1 and Smoothness 1, moved from room to room: it shows only
-  what it reflects, so a room where it shows the sky most likely has no probe over it.
-- Rebake after moving anything a probe sees: the cubemap keeps the old room (Bakery renders the probes as part of its
-  bake, under Settings live in code above).
-
-### Outdoors
-
-Outdoors there are no walls to fit, so choose by the look:
-
-- Without box projection the cubemap sits at infinity: right for sky, distant hills and water, and for shiny props in
-  open ground, where reflections should not shift as players move. One probe at eye height in the middle of the play
-  area, its box covering the area, is usually enough.
-- With box projection, fit the box to what encloses the space: a courtyard's facades, a street's buildings, a clearing's
-  tree line. Nearby walls then reflect where they stand on wet paving or glass; a box larger than the enclosure makes
-  them drift, smaller bends them.
-- Try both, look at the shiniest ground and the biggest glass from where players walk, and keep the one where
-  reflections stay put. A large open world mixes both: plain probes over open ground, box probes in its plazas, each
-  plaza's Importance above the open one.
-
-Every window pane shares one glass material: a light tint at low alpha with plain alpha blending. Preserve Specular
-Lighting (premultiplied alpha) adds reflections at full strength, and a pane outside every probe box takes whichever
-probe's blend zone reaches it, so such panes read milky and brown beside clear ones.
-
-Reflection probes capture everything their culling mask includes. Sky effects (the aurora) sit on a user layer every probe culls out (the SDK's
-[layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md) page); a probe that sees them paints their colours into glossy surfaces all over the interior, and the old colours stay
-in the live build until a rebuild.
+Then run `KitRuleReport.Report()`: its `room-reflections` rule names glass, metal and polish that mirrors another place.
 
 ## SDK docs
 
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
 
+- [shaders/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md)
 - [reference/performance.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)
 - [components/player-setup.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/player-setup.md)

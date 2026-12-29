@@ -184,7 +184,8 @@ uploading, then look at it at Safe in the app.
 
 - Pick the replacement for what the look depends on. A metal or mirror finish needs PBR, the only built-in shader with
   reflections: under Standard Lit a fully metallic, fully smooth ball came out plain white. PBR reflects the nearest
-  probe on Quest but only the sky on PC ([shader lighting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md#lighting)), and a
+  probe on Quest but only the scene's default reflection on PC, which a world can keep on the player's room
+  ([light-a-world](../light-a-world/SKILL.md), Reflection probes; [shader lighting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md#lighting)), and a
   Reflection Probe or mirror on the item is Full Trust only
   ([what content may use](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/what-content-may-use.md)), so an item for
   checking a world's probes shows them on PC only at Balanced and up.
