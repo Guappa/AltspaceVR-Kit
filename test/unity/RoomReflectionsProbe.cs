@@ -46,7 +46,8 @@ public sealed class RoomReflectionsProbe : GraphProbe
         var player = new GameObject("Player").AddComponent<UserData>();
         player.isLocal = true;
         player.Head = head;
-        BSScene.Instance().users.Add(player);
+        // the SDK's own player comes first otherwise, and falls out of the rooms as there is no floor
+        BSScene.Instance().users.Insert(0, player);
 
         foreach (var (spot, room) in new[] { (Hall, "Hall"), (Study, "Study"), (new Vector3(10, 1.5f, 0), "Yard"), (Nowhere, "Yard"), (Hall, "Hall") })
         {

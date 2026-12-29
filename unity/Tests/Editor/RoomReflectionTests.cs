@@ -16,12 +16,14 @@ namespace AltspaceVRKit.SceneChecks.Tests
         readonly List<Object> made = new List<Object>();
         Scene fixture;
         Scene previous;
-        bool hadGraph;
+        static readonly string GraphFolder = System.IO.Path.GetDirectoryName(RoomReflections.GraphPath).Replace('\\', '/');
+        bool hadGraph, hadFolder;
 
         [SetUp]
         public void Open()
         {
             hadGraph = AssetDatabase.LoadAssetAtPath<ScriptGraphAsset>(RoomReflections.GraphPath) != null;
+            hadFolder = AssetDatabase.IsValidFolder(GraphFolder);
             previous = SceneManager.GetActiveScene();
             fixture = FixtureScene.Open();
             SceneManager.SetActiveScene(fixture);
@@ -36,6 +38,7 @@ namespace AltspaceVRKit.SceneChecks.Tests
         {
             FixtureScene.Close(fixture, previous);
             if (!hadGraph) AssetDatabase.DeleteAsset(RoomReflections.GraphPath);
+            if (!hadFolder) AssetDatabase.DeleteAsset(GraphFolder);
             foreach (var item in made) Object.DestroyImmediate(item);
             made.Clear();
         }
