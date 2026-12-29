@@ -117,12 +117,14 @@ export function wireAreaScenery<Area extends string>(
     return on ? TEXT.areaScenery.loadFailed(area, reason) : TEXT.areaScenery.removeFailed(area, reason);
   };
   const turn = (area: Area, part: AreaPart, on: boolean): void => {
-    if (states.get(part)?.isOn === on) return;
-    const state: PartState = { isOn: on, ready: part.switchTo(on) };
-    states.set(part, state);
-    state.ready.catch((error: unknown) => {
+    const state = states.get(part);
+    // what the world itself loaded ahead of a visit is its own to remove
+    if (state?.isOn === on || (!on && !state && part === areas[area].onDemand)) return;
+    const next: PartState = { isOn: on, ready: part.switchTo(on) };
+    states.set(part, next);
+    next.ready.catch((error: unknown) => {
       // a later switch has already replaced this one, as leaving does to a load under way
-      if (states.get(part) !== state) return;
+      if (states.get(part) !== next) return;
       // forgotten, so the next change tries again
       states.delete(part);
       console.warn(failure(area, part, on, errorCode(error)));

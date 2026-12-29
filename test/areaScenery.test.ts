@@ -210,7 +210,6 @@ describe("area scenery", () => {
       const { scenery, zones, on, cave, caveZone } = lodgeAndCave();
       assert.deepEqual(cave.asked, []);
       zones.lodge.enter();
-      cave.asked.length = 0;
       let isReady = false;
       const waiting = scenery.ready("cave").then(() => {
         isReady = true;
@@ -240,7 +239,6 @@ describe("area scenery", () => {
     it("keeps the newer of two spawn moves to one area when the older is cancelled late", async () => {
       const { scenery, zones, cave } = lodgeAndCave();
       zones.lodge.enter();
-      cave.asked.length = 0;
       const older = scenery.readyRespawn("cave");
       const cancelOlder = cave.settle;
       scenery.setRespawnArea("lodge");
@@ -253,10 +251,16 @@ describe("area scenery", () => {
       assert.deepEqual(cave.asked, [true, false, true]);
     });
 
+    it("leaves alone what it didn't bring in", () => {
+      const { zones, cave } = lodgeAndCave();
+      zones.lodge.enter();
+      zones.lake.enter();
+      assert.deepEqual(cave.asked, []);
+    });
+
     it("says why a load failed and tries again when asked", async () => {
       const { scenery, zones, cave } = lodgeAndCave();
       zones.lodge.enter();
-      cave.asked.length = 0;
       const warned = await warningsOf(async () => {
         const waiting = scenery.ready("cave");
         cave.settle(new Error("no floor"));
@@ -272,7 +276,6 @@ describe("area scenery", () => {
     it("cancels a load quietly when the player goes somewhere else, unless the spawn point is moving there", async () => {
       const { scenery, zones, cave } = lodgeAndCave();
       zones.lodge.enter();
-      cave.asked.length = 0;
       const warned = await warningsOf(async () => {
         const waiting = scenery.ready("cave");
         zones.lake.enter();
@@ -295,7 +298,6 @@ describe("area scenery", () => {
     it("leaves it as it is once disposed", () => {
       const { scenery, zones, cave } = lodgeAndCave();
       zones.lodge.enter();
-      cave.asked.length = 0;
       scenery.dispose();
       assert.deepEqual(cave.asked, []);
     });

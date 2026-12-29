@@ -1126,8 +1126,12 @@ one `marker` under this request's own object and, under every `landing` point, t
 ray that sees only layers players stand on and never pick things up from. A prefab gets 5 s to show itself after the app calls
 it loaded, and a download with no progress for 60 s is given up. An area with no landing points throws at wiring.
 
+`standBy(area)` switches a loaded area off, so it is neither drawn nor run but is quick to bring back, and `wake(area)` switches it on
+and is true once its floor is proven again. Its view is `ready` with `isWaiting` meanwhile, and its memory stays in use. Load an area and
+let it wait while a player decides at a doorway, then wake it under a closed view; `load` and an area's `ready` wake it too.
+
 An area with an `onDemand` part is absent until something asks for it. `ready(area)` loads it, the player's arrival in another area takes it out, and
-changing area while it loads cancels it. Once a part is given to an area, leave its `load` and `remove` to that wiring. `dispose()`
+changing area while it loads cancels it. The wiring takes out only what it brought in: an area the world itself loaded to wait is the world's to remove until `ready` has been called for it. `dispose()`
 leaves it as it is. Without the wiring, call `load(area)` and `remove(area)` yourself, the player moved out first. `asset()` is
 read at each load; a call for another version while one still stands is refused with a warning.
 

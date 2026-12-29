@@ -707,6 +707,9 @@ export const TEXT = {
       `nothing usable came from ${asset}; check that the address opens, that its host answers range requests, and that the prefab holds one "${marker}", with a BS Object Id on it and on every object above it, the prefab's root included`,
     stalled: "the download stopped moving; check the connection and try again",
     cancelled: "it was cancelled before it finished",
+    notReady: "it isn't loaded; load it first",
+    switchFailed: (area: string, reason: string): string =>
+      `Areas on demand: ${area} didn't switch (${reason}), so nobody should be moved there. Try again, or remove the area and load it afresh.`,
     appAnswered: (reason: string): string => `the app answered ${reason}; try again, and read the app's log if it keeps failing`,
     stillHeld: "the app still holds the objects of its last copy after the removal; rejoining the world clears them",
     listenerFailed: (area: string, reason: string): string =>

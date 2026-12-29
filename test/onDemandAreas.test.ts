@@ -70,6 +70,7 @@ function fakeApp() {
       kitItem,
       gameObject: null as unknown,
       isRemoved: false,
+      isOn: true,
       setAttribute: (name: string, value: string) => (attributes[name] = value),
       getAttribute: (name: string) => attributes[name] ?? null,
       progress: (share: number) => onProgress({ detail: { progress: share } }),
@@ -79,6 +80,9 @@ function fakeApp() {
           name: "snippet",
           unityId: HOLDER_ID,
           parent: "0",
+          SetActive: async (isOn: boolean) => {
+            element.isOn = isOn;
+          },
           GetComponent: (type: string) => (type === "KitItem" ? kitItem : bundle),
         };
         objects[HOLDER_ID] = holder;
@@ -152,7 +156,7 @@ describe("areas on demand", () => {
       if (app.clock === 1000) elements[0]!.fill();
     };
     assert.equal(await loading, true);
-    assert.deepEqual(areas.view("town"), { state: "ready", loadMs: 1000 });
+    assert.deepEqual(areas.view("town"), { state: "ready", loadMs: 1000, isWaiting: false });
   });
 
   it("asks for one area once however often it is pressed", async () => {
@@ -323,6 +327,53 @@ describe("areas on demand", () => {
   it("gives one part per area, so zones that share an area share it", () => {
     const { areas } = fakeApp();
     assert.equal(areas.part("town"), areas.part("town"));
+  });
+
+  async function loadedTown() {
+    const town = fakeApp();
+    const { app, areas, elements } = town;
+    app.onTick = () => {
+      elements[0]!.appear();
+      elements[0]!.fill();
+    };
+    await areas.load("town");
+    app.onTick = () => {};
+    return { ...town, element: elements[0]! };
+  }
+  const isWaiting = (view: AreaLoad): boolean => view.state === "ready" && view.isWaiting;
+
+  it("switches a ready area off while it waits and proves its floor again on waking", async () => {
+    const { app, areas, element } = await loadedTown();
+    assert.equal(await areas.standBy("town"), true);
+    assert.deepEqual([element.isOn, isWaiting(areas.view("town"))], [false, true]);
+    assert.equal(await areas.wake("town"), true);
+    assert.deepEqual([element.isOn, isWaiting(areas.view("town"))], [true, false]);
+    await areas.standBy("town");
+    app.hitId = 0;
+    assert.equal(await areas.wake("town"), false);
+    assert.deepEqual([element.isOn, isWaiting(areas.view("town"))], [false, true]);
+  });
+
+  it("ends up as last asked when it is woken and sent to wait at once", async () => {
+    const { areas, element } = await loadedTown();
+    await Promise.all([areas.standBy("town"), areas.wake("town"), areas.standBy("town")]);
+    assert.deepEqual([element.isOn, isWaiting(areas.view("town"))], [false, true]);
+  });
+
+  it("wakes a waiting area for whoever loads it or switches its part on", async () => {
+    const { areas, element, elements } = await loadedTown();
+    for (const ask of [() => areas.load("town"), () => areas.part("town").switchTo(true)]) {
+      await areas.standBy("town");
+      await ask();
+      assert.deepEqual([element.isOn, isWaiting(areas.view("town")), elements.length], [true, false, 1]);
+    }
+  });
+
+  it("neither switches off nor wakes an area that isn't loaded, and removes one that waits", async () => {
+    const { areas } = await loadedTown();
+    await areas.standBy("town");
+    assert.equal(await areas.remove("town"), true);
+    assert.deepEqual([await areas.standBy("town"), await areas.wake("town")], [false, false]);
   });
 
   it("won't take an area whose floor could never be checked", () => {

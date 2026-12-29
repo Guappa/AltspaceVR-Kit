@@ -17,14 +17,19 @@ export interface OnDemandArea extends AreaLanding {
 export type AreaLoad =
   | { state: "absent" }
   | { state: "loading"; progress: number }
-  | { state: "ready"; loadMs: number }
+  // while it waits it is switched off: it keeps its memory, but is neither drawn nor run
+  | { state: "ready"; loadMs: number; isWaiting: boolean }
   | { state: "removing" }
   | { state: "failed"; reason: string };
 
 export interface OnDemandAreas<Area extends string> {
   view(area: Area): AreaLoad;
-  // true once the floor is proven underfoot; a second call joins the load under way, and one for another version of an area still there is refused
+  // true once the floor is proven underfoot; a second call joins the load under way or wakes a waiting area, and one for another version still there is refused
   load(area: Area): Promise<boolean>;
+  // switches a ready area off until it is woken, the player out first; false when it isn't ready
+  standBy(area: Area): Promise<boolean>;
+  // switches it on again; true once its floor is proven underfoot, so await it before moving the player there
+  wake(area: Area): Promise<boolean>;
   // move the player out first: the floor goes too. True once the app has dropped the area's objects
   remove(area: Area): Promise<boolean>;
   // this area as an area's `onDemand` in wireAreaScenery or wireAreaTravel, which then load and remove it
@@ -49,6 +54,8 @@ interface Request {
   element: BS.SnippetElement | null;
   // what went wrong, null once the area is ready
   problem: Promise<string | null>;
+  // switching off and on run one after another, so the last one asked for is how the area ends up
+  lastSwitch: Promise<unknown>;
 }
 
 const CHECK_MS = 250;
@@ -182,20 +189,77 @@ export function onDemandAreas<Area extends string>(scene: LandingScene, options:
       void takeOut(area, element);
       return fail(area, problem);
     }
-    show(area, { state: "ready", loadMs: timing.now() - startedAt });
+    show(area, { state: "ready", loadMs: timing.now() - startedAt, isWaiting: false });
     return null;
   };
 
-  const loadProblem = (area: Area): Promise<string | null> => {
+  // runs `act` with the area's object once every switch before it is done; `act` answers what went wrong
+  const switchReady = (
+    area: Area,
+    act: (holder: BS.GameObject, view: AreaLoad & { state: "ready" }, isCurrent: () => boolean) => Promise<string | null>,
+  ): Promise<string | null> => {
+    const request = requests.get(area);
+    if (!request) return Promise.resolve(TEXT.onDemandAreas.notReady);
+    const isCurrent = (): boolean => requests.get(area) === request;
+    const inTurn = async (): Promise<string | null> => {
+      const view = views.get(area);
+      const holder = request.element?.gameObject;
+      if (!isCurrent() || !holder || view?.state !== "ready") return TEXT.onDemandAreas.notReady;
+      const problem = await act(holder, view, isCurrent).catch((error: unknown) =>
+        TEXT.onDemandAreas.appAnswered(errorCode(error)),
+      );
+      return isCurrent() ? problem : TEXT.onDemandAreas.cancelled;
+    };
+    const turn = request.lastSwitch.then(inTurn);
+    request.lastSwitch = turn;
+    return turn;
+  };
+
+  const standByProblem = (area: Area): Promise<string | null> =>
+    switchReady(area, async (holder, view, isCurrent) => {
+      if (view.isWaiting) return null;
+      await holder.SetActive(false);
+      if (isCurrent()) show(area, { ...view, isWaiting: true });
+      return null;
+    });
+
+  const wakeProblem = (area: Area): Promise<string | null> =>
+    switchReady(area, async (holder, view, isCurrent) => {
+      if (!view.isWaiting) return null;
+      await holder.SetActive(true);
+      const deadline = timing.now() + PREFAB_GRACE_MS;
+      let problem = await landingProblem(scene, areas[area], holder);
+      while (problem !== null && isCurrent() && timing.now() < deadline) {
+        await timing.wait(CHECK_MS);
+        problem = await landingProblem(scene, areas[area], holder);
+      }
+      if (!isCurrent()) return problem;
+      if (problem === null) show(area, { ...view, isWaiting: false });
+      else await holder.SetActive(false);
+      return problem;
+    });
+
+  // a failed switch leaves the view as it was, so only the console can say why
+  const wentWell = (area: Area, problem: string | null): boolean => {
+    if (problem !== null && requests.has(area)) console.warn(TEXT.onDemandAreas.switchFailed(area, problem));
+    return problem === null;
+  };
+
+  const loadProblem = async (area: Area): Promise<string | null> => {
     const asset = areas[area].asset();
     const current = requests.get(area);
     if (current && current.asset !== asset) {
       const refusal = TEXT.onDemandAreas.otherVersion(area);
       console.warn(refusal);
-      return Promise.resolve(refusal);
+      return refusal;
     }
-    if (current) return current.problem;
-    const request: Request = { asset, element: null, problem: Promise.resolve(null) };
+    if (current) return (await current.problem) ?? wakeProblem(area);
+    const request: Request = {
+      asset,
+      element: null,
+      problem: Promise.resolve(null),
+      lastSwitch: Promise.resolve(),
+    };
     requests.set(area, request);
     request.problem = run(area, request);
     return request.problem;
@@ -226,6 +290,8 @@ export function onDemandAreas<Area extends string>(scene: LandingScene, options:
     async load(area) {
       return (await loadProblem(area)) === null;
     },
+    standBy: async (area) => wentWell(area, await standByProblem(area)),
+    wake: async (area) => wentWell(area, await wakeProblem(area)),
     remove,
     part: (area) => parts.get(area)!,
   };

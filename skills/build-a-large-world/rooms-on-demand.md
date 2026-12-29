@@ -36,6 +36,11 @@ solid floor, so check that collider in the Editor.
    the cancelled request's own element, never the new one.
 6. The address is read at each load, so one place can come in versions (a season, a quality level) with no change to
    the scene. Take the old version out before the new one comes in.
+7. **Let it wait switched off** when the player is told of the area before they go (a doorway with a "Travel" button): load it, `standBy`,
+   and `wake` it under a closed view just before the move. Waiting costs memory but no drawing. In Play mode with one player none
+   of a waiting area's 54 visible parts were drawn, and editor texture memory read 689 MB before, 801 while it waited and 689 once it was
+   gone (measured on SDK 4.0.50, with the loader the kit's comes from). Remove it when the player picks another place, walks away or
+   takes too long. *Needs an app test:* what it saves on a headset.
 
 ## Host the files
 
