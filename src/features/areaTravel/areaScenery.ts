@@ -108,7 +108,7 @@ export function wireAreaScenery<Area extends string>(
   let standing: Area | null = null;
   let lastStood: Area | null = null;
   let respawnArea: Area | null = null;
-  let nextRespawnArea: Area | null = null;
+  let nextRespawn: { area: Area } | null = null;
   const prepared = new Set<Area>();
   let isDisposed = false;
 
@@ -139,7 +139,7 @@ export function wireAreaScenery<Area extends string>(
   const refresh = (): void => {
     // until a zone reports the player, any area could be the one underfoot
     if (lastStood === null || isDisposed) return;
-    const kept = [lastStood, respawnArea, nextRespawnArea];
+    const kept = [lastStood, respawnArea, nextRespawn?.area];
     const wanted = names.filter((area) => kept.includes(area) || prepared.has(area));
     const wantedParts = new Set(wanted.flatMap(partsOf));
     for (const area of wanted) for (const part of partsOf(area)) turn(area, part, true);
@@ -150,7 +150,8 @@ export function wireAreaScenery<Area extends string>(
   const stopWatching = watchStanding(areas, (area) => {
     standing = area;
     if (area === null) return;
-    if (area !== lastStood) prepared.clear();
+    // the first report only says where the player already was, so what was asked for before it stays
+    if (lastStood !== null && area !== lastStood) prepared.clear();
     lastStood = area;
     refresh();
   });
@@ -161,17 +162,18 @@ export function wireAreaScenery<Area extends string>(
       return bringOn(area);
     },
     async readyRespawn(area) {
-      nextRespawnArea = area;
+      const move = { area };
+      nextRespawn = move;
       try {
         await bringOn(area);
       } catch (error) {
-        if (nextRespawnArea === area) nextRespawnArea = null;
+        if (nextRespawn === move) nextRespawn = null;
         throw error;
       }
     },
     setRespawnArea(area) {
       respawnArea = area;
-      nextRespawnArea = null;
+      nextRespawn = null;
       refresh();
     },
     dispose() {

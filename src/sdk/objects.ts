@@ -26,6 +26,10 @@ export async function lookUp(scene: BS.Scene, name: string): Promise<BS.GameObje
   const cached = indexes.get(scene);
   let index = cached ?? buildIndex(scene);
   if (!index.byName.has(name) && cached && Object.keys(scene.objects ?? {}).length !== cached.size) index = buildIndex(scene);
+  // an area taken out and loaded again comes back as new objects under the same names
+  const isStale = (object: BS.GameObject): boolean => object.unityId !== undefined && !scene.objects?.[object.unityId];
+  const indexed = index.byName.get(name);
+  if (indexed && isStale(indexed)) index = buildIndex(scene);
   const known = index.byName.get(name);
   return known ?? scene.Find(name);
 }

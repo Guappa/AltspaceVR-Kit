@@ -708,7 +708,9 @@ export const TEXT = {
     stalled: "the download stopped moving; check the connection and try again",
     cancelled: "it was cancelled before it finished",
     appAnswered: (reason: string): string => `the app answered ${reason}; try again, and read the app's log if it keeps failing`,
-    stillHeld: "the app still holds its objects after the removal",
+    stillHeld: "the app still holds the objects of its last copy after the removal; rejoining the world clears them",
+    listenerFailed: (area: string, reason: string): string =>
+      `Areas on demand: the world's onChange failed for ${area} (${reason}), so what it shows may be out of date; the area itself goes on. Check that what onChange writes to exists before the first load.`,
   },
   visibility: {
     badOptions: (problems: readonly string[]): string =>

@@ -138,6 +138,7 @@ export async function wireAreaTravel<Area extends string>(
   scenery.setRespawnArea(options.initial);
 
   let spawnMissed = false;
+  let spawnMoves = 0;
   const moveSpawn = async (area: Area): Promise<void> => {
     const { arrival, onDemand } = options.areas[area];
     // a respawn comes without warning, so the spawn point never moves to a floor that isn't there yet
@@ -149,13 +150,17 @@ export async function wireAreaTravel<Area extends string>(
   const placeSpawn = (area: Area): void => {
     if (!canMove) return;
     spawnMissed = false;
+    spawnMoves += 1;
+    const move = spawnMoves;
     void moveSpawn(area).catch((error: unknown) => {
-      if (disposed || record.area !== area) return;
+      if (disposed || move !== spawnMoves) return;
       spawnMissed = true;
       console.warn(TEXT.areaTravel.spawnFailed(area, errorCode(error)));
     });
   };
 
+  // the carry waiting for an area to load, which later calls for the same one join, so its end moves the player once
+  let waitingCarry: { area: Area; decided: Decided; wantedBy: (() => boolean)[] } | null = null;
   const carryTo = (area: Area, stillWanted = (): boolean => true): void => {
     const { arrival, veil: look, onDemand } = options.areas[area];
     const decided = current();
@@ -169,11 +174,18 @@ export async function wireAreaTravel<Area extends string>(
     const carry = (): Promise<unknown> => (options.veil && look ? options.veil.carry(look, move) : move());
     // a download can take a while, so it ends before the view closes; a failed one has said so itself
     const carryOnceLoaded = async (): Promise<void> => {
+      if (waitingCarry?.area === area && sameDecision(waitingCarry.decided, decided)) {
+        waitingCarry.wantedBy.push(stillWanted);
+        return;
+      }
+      const waiting = { area, decided, wantedBy: [stillWanted] };
+      waitingCarry = waiting;
       const isReady = await scenery.ready(area).then(
         () => true,
         () => false,
       );
-      if (isReady && due() && stillWanted()) await carry();
+      if (waitingCarry === waiting) waitingCarry = null;
+      if (isReady && due() && waiting.wantedBy.some((isWanted) => isWanted())) await carry();
     };
     void (onDemand ? carryOnceLoaded() : carry()).catch((error: unknown) =>
       console.warn(TEXT.areaTravel.moveFailed(area, errorCode(error))),

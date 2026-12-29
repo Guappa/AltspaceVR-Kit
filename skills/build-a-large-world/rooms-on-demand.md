@@ -11,7 +11,8 @@ The kit does steps 5 and 6 and the checks below: `onDemandAreas` (`altspacevr-ki
 `wireAreaScenery` or `wireAreaTravel`, and it loads before anyone is moved there and leaves once they have arrived
 elsewhere, beside areas that are only switched. The loader it comes from loaded, checked and removed areas in the app on a
 Quest 3S with one player (measured on SDK 4.0.50). *Needs an app test:* what the kit added to it, tested in simulated rooms
-only: the join with those two, and the floor check that looks past players and dropped props.
+only: the join with those two, and the floor check that looks past players and dropped props. It can't tell a trigger from a
+solid floor, so check that collider in the Editor.
 
 1. **Find what holds the player up.** Trace the spawn to its zone, the section that owns the collider under it
    and the neighbours needed along the route. A section every zone loads may supply scenery but no floor. Check
@@ -45,7 +46,7 @@ only: the join with those two, and the floor check that looks past players and d
   instead ("Host must support HTTP range requests (206)", seen on SDK 4.0.50). Check before you build on a host:
   `curl -s -o /dev/null -w "%{http_code}" -H "Range: bytes=0-99" <address>` must print 206, not 200.
 - Cloudflare's own serving of a Worker's files is known to answer 200 (not tried here). Copy the kit's `template/area-files/` from its repository at the pinned tag:
-  a small Worker that answers the ranges, tried with a world in the app. Its README says how to set it up.
+  a small Worker that answers the ranges, tried in the app with files of about 2 MB and one player. Its README says how to set it up and what limits it.
 - The SDK's web server in Play mode answered 200 as well (measured on SDK 4.0.50): there, load from the real host or
   read the file from disk.
 - Putting a file online is publishing it: ask the creator first.

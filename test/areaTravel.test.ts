@@ -821,6 +821,16 @@ describe("area travel", () => {
       assert.deepEqual(guest.moves, []);
     });
 
+    it("moves a player once, however many times they were called there while it loaded", async () => {
+      const { host, guest } = await plazaWithLoadedRoof();
+      await decide(host, "roof", { carry: true });
+      await runAs(host.page, () => host.travel.openDoorway(true));
+      await advance(500);
+      for (let entry = 0; entry < 3; entry++) await runAs(guest.page, () => guest.walkThroughDoorway());
+      await advance(7000);
+      assert.deepEqual(guest.moves, ["roof"]);
+    });
+
     it("can't be where a room starts", async () => {
       const { network } = await plaza(1);
       const part = { switchTo: () => Promise.resolve() };

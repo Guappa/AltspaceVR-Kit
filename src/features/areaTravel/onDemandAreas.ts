@@ -79,10 +79,16 @@ export function onDemandAreas<Area extends string>(scene: LandingScene, options:
   const views = new Map<Area, AreaLoad>();
   const requests = new Map<Area, Request>();
   const removals = new Map<Area, Promise<boolean>>();
+  // copies the app hadn't let go of in time
+  const leftovers = new Map<Area, BS.GameObject>();
 
   const show = (area: Area, view: AreaLoad): void => {
     views.set(area, view);
-    options.onChange?.(area);
+    try {
+      options.onChange?.(area);
+    } catch (error) {
+      console.warn(TEXT.onDemandAreas.listenerFailed(area, errorCode(error)));
+    }
   };
 
   const addElement = (area: Area, asset: string): BS.SnippetElement => {
@@ -94,11 +100,13 @@ export function onDemandAreas<Area extends string>(scene: LandingScene, options:
     return element;
   };
 
-  // tells when the download last moved
-  const followDownload = (area: Area, request: Request, holder: BS.GameObject): (() => number) => {
+  // tells when the download last moved, null until there is one to follow
+  const followDownload = (area: Area, request: Request, holder: BS.GameObject): (() => number) | null => {
+    const bundle = holder.GetComponent(BS.CT.AssetBundle);
+    if (!bundle) return null;
     let furthest = 0;
     let movedAt = timing.now();
-    holder.GetComponent(BS.CT.AssetBundle)?.On("progress", ({ detail }) => {
+    bundle.On("progress", ({ detail }) => {
       if (requests.get(area) !== request || detail.progress <= furthest) return;
       furthest = detail.progress;
       movedAt = timing.now();
@@ -122,7 +130,7 @@ export function onDemandAreas<Area extends string>(scene: LandingScene, options:
         const problem = await landingProblem(scene, areas[area], holder);
         if (problem === null || isPastGrace(shownAt)) return problem;
       }
-      if (element.getAttribute("data-bs-state") === "failed") return TEXT.onDemandAreas.refused;
+      if (["failed", "skipped"].includes(element.getAttribute("data-bs-state") ?? "")) return TEXT.onDemandAreas.refused;
       if (holder?.GetComponent(BS.CT.KitItem)?.isLoaded) loadedAt ??= timing.now();
       if (shownAt === null && isPastGrace(loadedAt)) return TEXT.onDemandAreas.nothingCame(request.asset, marker);
       if (timing.now() - (movedAt?.() ?? askedAt) > STALL_MS) return TEXT.onDemandAreas.stalled;
@@ -131,10 +139,37 @@ export function onDemandAreas<Area extends string>(scene: LandingScene, options:
     return TEXT.onDemandAreas.cancelled;
   };
 
+  const isHeld = (holder: BS.GameObject | null | undefined): boolean =>
+    holder?.unityId !== undefined && Boolean(scene.objects?.[holder.unityId]);
+
+  const takeOut = (area: Area, element: BS.SnippetElement): Promise<boolean> => {
+    const holder = element.gameObject;
+    element.remove();
+    const untilGone = async (): Promise<boolean> => {
+      const deadline = timing.now() + REMOVAL_MS;
+      while (isHeld(holder) && timing.now() < deadline) await timing.wait(CHECK_MS);
+      removals.delete(area);
+      if (holder && isHeld(holder)) leftovers.set(area, holder);
+      return !isHeld(holder);
+    };
+    const removal = untilGone();
+    removals.set(area, removal);
+    return removal;
+  };
+
+  const fail = (area: Area, problem: string): string => {
+    requests.delete(area);
+    show(area, { state: "failed", reason: problem });
+    return problem;
+  };
+
   const run = async (area: Area, request: Request): Promise<string | null> => {
     const leaving = removals.get(area);
     if (leaving) await leaving;
     if (requests.get(area) !== request) return TEXT.onDemandAreas.cancelled;
+    // two copies in one place would cost twice the memory, and the old floor would hide the new one
+    if (isHeld(leftovers.get(area))) return fail(area, TEXT.onDemandAreas.stillHeld);
+    leftovers.delete(area);
     const startedAt = timing.now();
     const element = addElement(area, request.asset);
     request.element = element;
@@ -143,23 +178,12 @@ export function onDemandAreas<Area extends string>(scene: LandingScene, options:
       TEXT.onDemandAreas.appAnswered(errorCode(error)),
     );
     if (requests.get(area) !== request) return TEXT.onDemandAreas.cancelled;
-    if (problem === null) {
-      show(area, { state: "ready", loadMs: timing.now() - startedAt });
-      return null;
+    if (problem !== null) {
+      void takeOut(area, element);
+      return fail(area, problem);
     }
-    requests.delete(area);
-    element.remove();
-    show(area, { state: "failed", reason: problem });
-    return problem;
-  };
-
-  const takeOut = async (element: BS.SnippetElement): Promise<boolean> => {
-    const holder = element.gameObject;
-    element.remove();
-    const isGone = (): boolean => holder?.unityId === undefined || !scene.objects?.[holder.unityId];
-    const deadline = timing.now() + REMOVAL_MS;
-    while (!isGone() && timing.now() < deadline) await timing.wait(CHECK_MS);
-    return isGone();
+    show(area, { state: "ready", loadMs: timing.now() - startedAt });
+    return null;
   };
 
   const loadProblem = (area: Area): Promise<string | null> => {
@@ -177,19 +201,25 @@ export function onDemandAreas<Area extends string>(scene: LandingScene, options:
     return request.problem;
   };
 
-  const remove = (area: Area): Promise<boolean> => {
+  const remove = async (area: Area): Promise<boolean> => {
     const element = requests.get(area)?.element;
     requests.delete(area);
-    if (!element) return removals.get(area) ?? Promise.resolve(true);
+    if (!element) return (await removals.get(area)) ?? true;
+    const removal = takeOut(area, element);
     show(area, { state: "removing" });
-    const removal = takeOut(element).then((isGone) => {
-      removals.delete(area);
-      show(area, isGone ? { state: "absent" } : { state: "failed", reason: TEXT.onDemandAreas.stillHeld });
-      return isGone;
-    });
-    removals.set(area, removal);
-    return removal;
+    const isGone = await removal;
+    show(area, isGone ? { state: "absent" } : { state: "failed", reason: TEXT.onDemandAreas.stillHeld });
+    return isGone;
   };
+
+  const partOf = (area: Area): AreaPart => ({
+    async switchTo(on) {
+      const problem = on ? await loadProblem(area) : (await remove(area)) ? null : TEXT.onDemandAreas.stillHeld;
+      if (problem !== null) throw new Error(problem);
+    },
+  });
+  // one part per area, so two zones that share an area are known to share it
+  const parts = new Map((Object.keys(areas) as Area[]).map((area) => [area, partOf(area)] as const));
 
   return {
     view: (area) => views.get(area) ?? { state: "absent" },
@@ -197,11 +227,6 @@ export function onDemandAreas<Area extends string>(scene: LandingScene, options:
       return (await loadProblem(area)) === null;
     },
     remove,
-    part: (area) => ({
-      async switchTo(on) {
-        const problem = on ? await loadProblem(area) : (await remove(area)) ? null : TEXT.onDemandAreas.stillHeld;
-        if (problem !== null) throw new Error(problem);
-      },
-    }),
+    part: (area) => parts.get(area)!,
   };
 }

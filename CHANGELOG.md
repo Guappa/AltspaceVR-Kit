@@ -32,6 +32,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - A host whose connection dropped and came back could keep showing the round, or any other shared record, it had carried on
   alone, until the new host next changed it. With `wireRoom`, a page that stops hosting now always takes on what the room
   holds. Tested in simulated rooms; untested in the app.
+- `findObject` and the lookups beside it could return an object already taken out of the scene once another came in under the same
+  name, as in an area loaded a second time. They now return the one that is there.
 
 ## [0.80.0] - 2026-12-28
 

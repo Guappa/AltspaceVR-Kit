@@ -103,3 +103,13 @@ it("sends a colour to a graph as a clamped hex triple", () => {
   assert.equal(hexColour([1, 0.5, 0, 1]), "#ff8000");
   assert.equal(hexColour([2, -1, 0.2]), "#ff0033");
 });
+
+it("finds the new object under a name whose first one was taken out of the scene", async () => {
+  const named = (unityId: number): BS.GameObject => ({ name: "Lever", unityId }) as BS.GameObject;
+  const objects: Record<number, BS.GameObject> = { 1: named(1) };
+  const scene = { objects } as unknown as BS.Scene;
+  assert.equal(await lookUp(scene, "Lever"), objects[1]);
+  delete objects[1];
+  objects[2] = named(2);
+  assert.equal(await lookUp(scene, "Lever"), objects[2]);
+});

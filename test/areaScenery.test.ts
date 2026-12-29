@@ -228,6 +228,31 @@ describe("area scenery", () => {
       assert.deepEqual(cave.asked, [true, false]);
     });
 
+    it("keeps an area asked for before any zone reported the player", async () => {
+      const { scenery, zones, cave } = lodgeAndCave();
+      const waiting = scenery.ready("cave");
+      zones.lodge.enter();
+      cave.settle();
+      await waiting;
+      assert.deepEqual(cave.asked, [true]);
+    });
+
+    it("keeps the newer of two spawn moves to one area when the older is cancelled late", async () => {
+      const { scenery, zones, cave } = lodgeAndCave();
+      zones.lodge.enter();
+      cave.asked.length = 0;
+      const older = scenery.readyRespawn("cave");
+      const cancelOlder = cave.settle;
+      scenery.setRespawnArea("lodge");
+      const newer = scenery.readyRespawn("cave");
+      cancelOlder(new Error("cancelled"));
+      await assert.rejects(older, /cancelled/);
+      zones.lake.enter();
+      cave.settle();
+      await newer;
+      assert.deepEqual(cave.asked, [true, false, true]);
+    });
+
     it("says why a load failed and tries again when asked", async () => {
       const { scenery, zones, cave } = lodgeAndCave();
       zones.lodge.enter();

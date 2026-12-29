@@ -304,6 +304,27 @@ describe("areas on demand", () => {
     await assert.rejects(part.switchTo(true), /refused/);
   });
 
+  it("won't bring a second copy while the app still holds the last one", async () => {
+    const { app, areas, elements } = fakeApp();
+    app.onTick = () => {
+      if (elements[0]!.isRemoved) return;
+      elements[0]!.appear();
+      elements[0]!.fill();
+    };
+    await areas.load("town");
+    app.isStuck = true;
+    const leaving = areas.remove("town");
+    assert.deepEqual(await Promise.all([leaving, areas.load("town")]), [false, false]);
+    assert.equal(await areas.load("town"), false);
+    assert.match(failure(areas.view("town")), /still holds/);
+    assert.equal(elements.length, 1);
+  });
+
+  it("gives one part per area, so zones that share an area share it", () => {
+    const { areas } = fakeApp();
+    assert.equal(areas.part("town"), areas.part("town"));
+  });
+
   it("won't take an area whose floor could never be checked", () => {
     const town = {
       title: "Town",
