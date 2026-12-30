@@ -20,8 +20,8 @@ public sealed class FollowersProbe : GraphProbe
         var dog = new GameObject("Dog");
         dog.transform.position = Yard;
         var builder = Kit("Following.Followers");
-        Call(builder, "Build", dog);
-        var machine = (ScriptMachine)Call(builder, "Build", dog);
+        Call(builder, "Build", dog, System.Type.Missing);
+        var machine = (ScriptMachine)Call(builder, "Build", dog, System.Type.Missing);
         Require(dog.GetComponents<ScriptMachine>().Length == 1, "building twice leaves one machine");
         RequireWhole(machine.nest.macro.graph);
         var bench = new GameObject("Bench");
