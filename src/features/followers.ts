@@ -1,4 +1,5 @@
-import { isCount } from "../math/readers.ts";
+import type { Vec3 } from "../math/geometry.ts";
+import { isCount, isNumber } from "../math/readers.ts";
 import { wireHostNotices } from "../net/hostNotices.ts";
 import { guardOwned, hostTenure, type OwnedKey } from "../net/owned.ts";
 import type { HostedRoom } from "../net/room.ts";
@@ -11,13 +12,17 @@ export const FOLLOWER_WORDS = {
   only: "only ",
   except: "except ",
   place: "place ",
+  spot: "spot ",
+  stand: "stand ",
   reached: "reached:",
   under: "|",
 } as const;
 
-// the nearest in sight of these players, the nearest of everyone but these, or a place counted in the scene's own list
-export type FollowOrder = { only: readonly string[] } | { except: readonly string[] } | { place: number };
-export type FollowerReached = { uid: string } | { place: number };
+// the nearest in sight of these players, the nearest of everyone but these, a place counted in the scene's own list, a point
+// to walk to, or a point to be at once without walking
+export type FollowOrder =
+  { only: readonly string[] } | { except: readonly string[] } | { place: number } | { spot: Vec3 } | { stand: Vec3 };
+export type FollowerReached = { uid: string } | Exclude<FollowOrder, { only: unknown } | { except: unknown }>;
 
 export interface FollowersOptions<Name extends string> {
   tag: string;
@@ -30,6 +35,8 @@ export interface FollowersOptions<Name extends string> {
 export interface Followers<Name extends string> {
   // the host's own; null lets it rest. False when nothing was sent
   order(name: Name, order: FollowOrder | null): boolean;
+  // the order it is under, as this page last knew it
+  orderOf(name: Name): FollowOrder | null;
   dispose(): void;
 }
 
@@ -43,15 +50,41 @@ interface ReachedNotice<Name extends string> {
 const FEATURE = "Followers";
 const TENURE_CHECK_MS = 500;
 
-function orderText(order: FollowOrder | null): string {
+const pointText = ({ x, y, z }: Vec3): string => [x, y, z].map((metres) => Number(metres.toFixed(2)) + 0).join(" ");
+
+export function orderText(order: FollowOrder | null): string {
   if (order === null) return "";
   if ("place" in order) return `${FOLLOWER_WORDS.place}${order.place}`;
+  if ("spot" in order) return FOLLOWER_WORDS.spot + pointText(order.spot);
+  if ("stand" in order) return FOLLOWER_WORDS.stand + pointText(order.stand);
   if ("only" in order) return `${FOLLOWER_WORDS.only}${order.only.join(" ")}`;
   return `${FOLLOWER_WORDS.except}${order.except.join(" ")}`;
 }
 
-const readReached = (text: string): FollowerReached =>
-  text.startsWith(FOLLOWER_WORDS.place) ? { place: Number(text.slice(FOLLOWER_WORDS.place.length)) } : { uid: text };
+function readTarget(text: string): Exclude<FollowerReached, { uid: string }> | null {
+  const [word = "", ...numbers] = text.split(" ");
+  const [x = NaN, y = NaN, z = NaN] = numbers.map(Number);
+  if (`${word} ` === FOLLOWER_WORDS.place) return isCount(x) ? { place: x } : null;
+  if (![x, y, z].every(isNumber)) return null;
+  if (`${word} ` === FOLLOWER_WORDS.spot) return { spot: { x, y, z } };
+  return `${word} ` === FOLLOWER_WORDS.stand ? { stand: { x, y, z } } : null;
+}
+
+const readReached = (text: string): FollowerReached => readTarget(text) ?? { uid: text };
+
+function readOrder(text: string): FollowOrder | null {
+  const uidsAfter = (word: string): string[] => text.slice(word.length).split(" ").filter(Boolean);
+  if (text.startsWith(FOLLOWER_WORDS.only)) return { only: uidsAfter(FOLLOWER_WORDS.only) };
+  if (text.startsWith(FOLLOWER_WORDS.except)) return { except: uidsAfter(FOLLOWER_WORDS.except) };
+  return readTarget(text);
+}
+
+function orderProblem(name: string, order: FollowOrder | null): string | null {
+  if (order === null) return null;
+  if ("place" in order) return isCount(order.place) ? null : TEXT.followers.badPlace(name);
+  const point = "spot" in order ? order.spot : "stand" in order ? order.stand : null;
+  return point === null || [point.x, point.y, point.z].every(isNumber) ? null : TEXT.followers.badSpot(name);
+}
 
 // Orders for characters the scene's follower graph walks: the host gives them, and hears what each one reached.
 export function wireFollowers<Name extends string>(
@@ -113,8 +146,9 @@ export function wireFollowers<Name extends string>(
         console.warn(TEXT.followers.notHost(name));
         return false;
       }
-      if (order !== null && "place" in order && !isCount(order.place)) {
-        console.warn(TEXT.followers.badPlace(name));
+      const problem = orderProblem(name, order);
+      if (problem !== null) {
+        console.warn(problem);
         return false;
       }
       const text = orderText(order);
@@ -122,6 +156,7 @@ export function wireFollowers<Name extends string>(
       void owned.write(keys[name], text);
       return true;
     },
+    orderOf: (name) => readOrder(orders.get(name) ?? ""),
     dispose() {
       disposed = true;
       clearInterval(tenureTimer);

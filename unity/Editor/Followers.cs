@@ -14,7 +14,7 @@ namespace AltspaceVRKit.Following
     {
         // the words src/features/followers.ts shares; a test holds both sides to them
         public const string KeyStart = "followers.";
-        public const string OnlyOrder = "only ", ExceptOrder = "except ", PlaceOrder = "place ";
+        public const string OnlyOrder = "only ", ExceptOrder = "except ", PlaceOrder = "place ", SpotOrder = "spot ", StandOrder = "stand ";
         public const string ReachedMessage = "reached:", UnderOrder = "|";
 
         public const string KeyVariable = "Key", SightVariable = "Sight", ReachVariable = "Reach", PlacesVariable = "Places";
@@ -137,7 +137,11 @@ namespace AltspaceVRKit.Following
             var isPlace = writer.When(walks.assigned, Tests(writer, "StartsWith", Order(writer), PlaceOrder));
             var step = WriteStep(writer);
             WritePlace(writer, isPlace.ifTrue, step);
-            WriteLook(writer, isPlace.ifFalse, step);
+            var isStand = writer.When(isPlace.ifFalse, Tests(writer, "StartsWith", Order(writer), StandOrder));
+            WritePoint(writer, isStand.ifTrue, step, true);
+            var isSpot = writer.When(isStand.ifFalse, Tests(writer, "StartsWith", Order(writer), SpotOrder));
+            WritePoint(writer, isSpot.ifTrue, step, false);
+            WriteLook(writer, isSpot.ifFalse, step);
             return afresh.assign;
         }
 
@@ -166,10 +170,39 @@ namespace AltspaceVRKit.Following
             writer.Flow(isMissing.ifTrue, warn.enter);
             writer.Flow(warn.exit, rest.assign);
             var spot = writer.Set(VariableKind.Object, SpotVariable, writer.Member(typeof(Transform), "position", writer.Member(typeof(GameObject), "transform", writer.Item(places, writer.Get(VariableKind.Flow, "place")))));
+            writer.Flow(isMissing.ifFalse, spot.assign);
+            writer.Flow(spot.assigned, WriteAim(writer, step));
+        }
+
+        // the order itself is what it goes to, as far off as its spot
+        static ControlInput WriteAim(GraphWriter writer, ControlInput step)
+        {
             var nearest = writer.Set(VariableKind.Object, NearestVariable, Apart(writer, writer.Member(typeof(Transform), "position"), writer.Get(VariableKind.Object, SpotVariable)));
             var chosen = writer.Set(VariableKind.Object, ChosenVariable, Order(writer));
-            writer.Chain(isMissing.ifFalse, new[] { spot, nearest, chosen });
+            writer.Flow(nearest.assigned, chosen.assign);
             writer.Flow(chosen.assigned, step);
+            return nearest.assign;
+        }
+
+        // a point the order itself holds, walked to or stood at once
+        static void WritePoint(GraphWriter writer, ControlOutput source, ControlInput step, bool isAtOnce)
+        {
+            var words = writer.Set(VariableKind.Flow, "words", writer.Call(typeof(string), "Split", new[] { typeof(string), typeof(StringSplitOptions) }, Order(writer), " ", StringSplitOptions.None).result);
+            ValueOutput Metres(int word) => writer.Parse(writer.Item(writer.Get(VariableKind.Flow, "words"), word));
+            var point = writer.Call(typeof(Vector3), ".ctor", new[] { typeof(float), typeof(float), typeof(float) }, null, Metres(1), Metres(2), Metres(3)).result;
+            var spot = writer.Set(VariableKind.Object, SpotVariable, point);
+            writer.Chain(source, new[] { words, spot });
+            var aim = WriteAim(writer, step);
+            if (!isAtOnce)
+            {
+                writer.Flow(spot.assigned, aim);
+                return;
+            }
+            var isThere = writer.When(spot.assigned, writer.Same(writer.Get(VariableKind.Object, ReachedVariable), Order(writer)));
+            writer.Flow(isThere.ifTrue, aim);
+            var warp = writer.Call(typeof(NavMeshAgent), "Warp", new[] { typeof(Vector3) }, writer.Get(VariableKind.Object, AgentVariable), writer.Get(VariableKind.Object, SpotVariable));
+            writer.Flow(isThere.ifFalse, warp.enter);
+            writer.Flow(warp.exit, aim);
         }
 
         // the nearest player in sight whom the order allows

@@ -100,6 +100,17 @@ public sealed class FollowersProbe : GraphProbe
         Share(Key, "");
         yield return new WaitForSeconds(0.5f);
         Require(!agent.enabled, "it rests again when its order is taken away");
+        Share(Key, "stand 204 0 4");
+        yield return null;
+        yield return null;
+        Require(Vector3.Distance(dog.position, new Vector3(204f, 0f, 4f)) < 0.3f, $"it stands at a point at once, not at {dog.position}");
+        yield return new WaitForSeconds(0.5f);
+        Require(Reached() == "stand 204 0 4", $"and tells of it, not of \"{Reached()}\"");
+        Share(Key, "spot 196 0 4");
+        yield return new WaitForSeconds(0.5f);
+        Require(dog.position.x < 203.9f && dog.position.x > 197f, $"it walks to a point rather than jumping, now at {dog.position}");
+        yield return new WaitForSeconds(3f);
+        Require(Reached() == "spot 196 0 4", $"and gets there, not \"{Reached()}\"");
         Share(Key, "place 5");
         yield return new WaitForSeconds(1f);
         Require(!agent.enabled, "a place it doesn't have leaves it where it is");

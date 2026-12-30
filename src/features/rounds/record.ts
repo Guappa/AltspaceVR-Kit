@@ -50,6 +50,11 @@ export const EMPTY_ROUND: RoundRecord = {
   winner: null,
 };
 
+const BOT_UID = "bot:";
+// a bot's place in the record of players; a player's own uid from the app never looks like it
+export const botUid = (name: string): string => BOT_UID + name;
+export const isBotUid = (uid: string): boolean => uid.startsWith(BOT_UID);
+
 const isText = (value: unknown): value is string => typeof value === "string" && value.length <= TEXT_LIMIT;
 const fieldsOf = (value: unknown): Record<string, unknown> => (value ?? {}) as Record<string, unknown>;
 const isJoiner = (value: unknown): value is Joiner => {

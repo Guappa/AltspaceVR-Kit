@@ -94,9 +94,7 @@ namespace AltspaceVRKit.Environments
         // Quest never updates a realtime probe
         public static bool CanFollow(ReflectionProbe probe) => probe.enabled && probe.mode != ReflectionProbeMode.Realtime;
 
-        public static ScriptMachine Existing(Scene scene) =>
-            DrawCallScene.Components<ScriptMachine>().FirstOrDefault(machine => machine.gameObject.scene == scene && machine.nest.macro != null &&
-                                                                               AssetDatabase.GetAssetPath(machine.nest.macro) == GraphPath);
+        public static ScriptMachine Existing(Scene scene) => GraphHolder.Carrying(GraphPath, scene);
 
         public static IReadOnlyList<ReflectionProbe> ListedProbes(ScriptMachine machine) =>
             machine.TryGetComponent<Variables>(out var variables) && variables.declarations.IsDefined(ProbesVariable)

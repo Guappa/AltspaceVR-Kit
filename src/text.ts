@@ -597,6 +597,9 @@ export const TEXT = {
         `the counts deal ${dealt} roles when ${playing} play; raise minPlayers or lower a count.`,
       tooFewRoles: (dealt: number, playing: number): string =>
         `the counts deal only ${dealt} roles when ${playing} play; leave the count out of the role that takes everyone left.`,
+      badBots: (fillTo: number, most: number): string =>
+        `bots.fillTo is ${fillTo} and maxPlayers ${most}; fillTo must be a whole number from 1 to maxPlayers.`,
+      sameBotName: "two bots have the same name; give each its own.",
     },
     underWay: "A round is under way. You can join now and play in the next one.",
     ownerUnknown: (needed: number): string =>
@@ -613,6 +616,18 @@ export const TEXT = {
       `Followers: "${name}" got an order from a page that doesn't run the room, so it wasn't sent. Give orders only where room.isHost() is true.`,
     badPlace: (name: string): string =>
       `Followers: "${name}" was sent to a place that isn't a whole number from 0, so it wasn't sent. Places are counted in the order of its Places variable in the scene.`,
+    badSpot: (name: string): string =>
+      `Followers: "${name}" was sent to a point whose x, y or z isn't a number, so it wasn't sent. Check what the point was worked out from.`,
+  },
+  bots: {
+    eyesUnreached: (reason: string): string =>
+      `Bots: the scene's bot graph wasn't asked where everyone is (${reason}), so the bots wait. The page asks again by itself; if this goes on, rejoin.`,
+    eyesSilent: (seconds: number): string =>
+      `Bots: the scene's bot graph hasn't answered for ${seconds} seconds, so the bots don't think. Check that the scene holds one active object made with Tools > AltspaceVR-Kit > Make selection bots, and that "eyes" is that object.`,
+    bodyUnseen: (name: string): string =>
+      `Bots: the scene's bot graph doesn't report "${name}", so it doesn't think. Its name under bodies must be its object's name in the scene, and the object must be active and in the Bodies list on the Bots object.`,
+    thinkFailed: (name: string, reason: string): string =>
+      `Bots: the world's own think or begin failed for "${name}" (${reason}). It keeps its last order and thinks again at its next turn; the other bots go on.`,
   },
   holdActions: {
     graphUnreached: (graph: string, reason: string): string =>

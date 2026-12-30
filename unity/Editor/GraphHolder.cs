@@ -1,9 +1,12 @@
 using System;
 using System.IO;
+using System.Linq;
+using AltspaceVRKit.SceneChecks;
 using BS;
 using Unity.VisualScripting;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace AltspaceVRKit
 {
@@ -28,6 +31,11 @@ namespace AltspaceVRKit
             machine.nest.macro = asset;
             return machine;
         }
+
+        // the machine in the scene that runs the graph kept at this path, null when nothing does
+        public static ScriptMachine Carrying(string path, Scene scene) =>
+            DrawCallScene.Components<ScriptMachine>().FirstOrDefault(machine => machine.gameObject.scene == scene && machine.nest.macro != null &&
+                                                                               AssetDatabase.GetAssetPath(machine.nest.macro) == path);
 
         public static T Need<T>(GameObject holder) where T : Component
         {

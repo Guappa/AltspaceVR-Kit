@@ -5,6 +5,7 @@ import type { Store } from "../../sdk/store.ts";
 import { TEXT } from "../../text.ts";
 import {
   EMPTY_ROUND,
+  isBotUid,
   type Joiner,
   type RoundPhase,
   type RoundRecord,
@@ -17,7 +18,8 @@ import {
 import * as rule from "./rules.ts";
 
 export type { Joiner, RoundPhase, RoundPlayer, RoundRecord } from "./record.ts";
-export { lastSideStanding, type RoleBook, type RoleRule, type Verdict } from "./rules.ts";
+export { botUid } from "./record.ts";
+export { lastSideStanding, type RoleBook, type RoleRule, type RoundBots, type Verdict } from "./rules.ts";
 
 export interface RoundOptions extends Partial<rule.RoundRules> {
   // the space-state key of the round's record
@@ -32,6 +34,7 @@ export interface RoundOptions extends Partial<rule.RoundRules> {
 export interface PlayerShown extends Joiner {
   number: number;
   out: boolean;
+  isBot: boolean;
   // null while this page's player isn't to know
   role: string | null;
   side: string | null;
@@ -78,6 +81,7 @@ export const ROUND_DEFAULTS = {
   gatherSeconds: 20,
   resultSeconds: 20,
   roundSeconds: null,
+  bots: null,
   timeUp: { winner: null },
 } as const;
 const ABSENT_SECONDS = 15;
@@ -99,7 +103,12 @@ function viewOf(round: RoundRecord, rules: rule.RoundRules, uid: string | undefi
   };
   const players = round.players.map(({ role, ...player }) => {
     const known = isKnown(role, player.uid);
-    return { ...player, role: known ? role : null, side: known ? rule.sideOf(rules.roles, role) : null };
+    return {
+      ...player,
+      isBot: isBotUid(player.uid),
+      role: known ? role : null,
+      side: known ? rule.sideOf(rules.roles, role) : null,
+    };
   });
   const isPlaying = round.phase === "playing" && mine !== undefined;
   return {
@@ -141,6 +150,7 @@ export async function wireRounds(scene: BS.Scene, store: Store, room: HostedRoom
     const uids = [...round.joined, ...round.players].map(({ uid }) => uid);
     return new Set(
       uids.filter((uid) => {
+        if (isBotUid(uid)) return true;
         if (present.has(uid)) missingSince.delete(uid);
         else if (!missingSince.has(uid)) missingSince.set(uid, now);
         return present.has(uid) || now - missingSince.get(uid)! < absentSeconds * 1000;

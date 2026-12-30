@@ -1,6 +1,6 @@
 import { type RandomBelow, shuffled } from "../../math/random.ts";
 import { TEXT } from "../../text.ts";
-import { EMPTY_ROUND, type Joiner, type RoundPlayer, type RoundRecord } from "./record.ts";
+import { botUid, EMPTY_ROUND, isBotUid, type Joiner, type RoundPlayer, type RoundRecord } from "./record.ts";
 
 export interface RoleRule {
   // the side the role wins with; its own name when left out
@@ -18,6 +18,12 @@ export interface Verdict {
   winner: string | null;
 }
 
+// bots take the places left over as a round begins, up to `fillTo` players in all
+export interface RoundBots {
+  names: readonly string[];
+  fillTo: number;
+}
+
 export interface RoundRules {
   roles: RoleBook;
   // a party counts as one, as it takes one role between them
@@ -28,6 +34,8 @@ export interface RoundRules {
   // how long the room waits for more once enough have joined; null waits for someone to press start
   gatherSeconds: number | null;
   resultSeconds: number;
+  // they count toward neither minPlayers nor keeping a round open; null plays with people only
+  bots: RoundBots | null;
   // null plays on until the round is decided
   roundSeconds: number | null;
   // what the round comes to when its time is up
@@ -63,6 +71,10 @@ export function roundProblems(rules: RoundRules): string[] {
   if (roles.length === 0) return [problems.noRoles];
   const areCounts = [minPlayers, maxPlayers, ownerMinPlayers].every((count) => Number.isInteger(count) && count >= 1);
   if (!areCounts || minPlayers > maxPlayers) return [problems.badPlayers(minPlayers, maxPlayers, ownerMinPlayers)];
+  const { bots } = rules;
+  if (bots && !(Number.isInteger(bots.fillTo) && bots.fillTo >= 1 && bots.fillTo <= maxPlayers))
+    return [problems.badBots(bots.fillTo, maxPlayers)];
+  if (bots && new Set(bots.names).size < bots.names.length) return [problems.sameBotName];
   const sharesTheRest = roles.some(({ count }) => count === undefined);
   for (let players = minPlayers; players <= maxPlayers; players++) {
     const counts = roles.map((role) => countOf(role, players) ?? 0);
@@ -107,6 +119,11 @@ export function seated(
   return taken;
 }
 
+const botJoiners = ({ bots }: RoundRules, taken: number): Joiner[] =>
+  (bots?.names ?? [])
+    .slice(0, Math.max(0, (bots?.fillTo ?? 0) - taken))
+    .map((name) => ({ uid: botUid(name), name, party: null }));
+
 // Each rule returns the same round when it has nothing to change, which is how the host knows a request was turned down.
 
 export function begin(
@@ -118,8 +135,9 @@ export function begin(
   below: RandomBelow,
 ): RoundRecord {
   const isOpen = round.phase === "waiting" || round.phase === "gathering";
-  const playing = seated(round, rules, present, least);
-  if (!isOpen || unitsIn(playing).length < least) return round;
+  const people = seated(round, rules, present, least);
+  if (!isOpen || unitsIn(people).length < least) return round;
+  const playing = [...people, ...botJoiners(rules, people.length)];
   const units = shuffled(unitsIn(playing), below);
   const roles = rolesFor(rules.roles, units.length, below);
   const numbers = shuffled(
@@ -197,7 +215,7 @@ export function pass(
     return isEnough && (isFull || isUp(rules.gatherSeconds)) ? begin(round, rules, present, rules.minPlayers, now, below) : round;
   }
   // a round left behind by players who are all gone would keep the next visitors waiting
-  if (!round.players.some(({ uid }) => around.has(uid))) return nextRound(round, now);
+  if (!round.players.some(({ uid }) => !isBotUid(uid) && around.has(uid))) return nextRound(round, now);
   if (round.phase === "result") return isUp(rules.resultSeconds) ? nextRound(round, now) : round;
   const decided = judged(round, rules, now);
   return decided === round && isUp(rules.roundSeconds) ? finish(round, rules.timeUp, now) : decided;

@@ -21,8 +21,8 @@ Run `GraphInspectionProbe.CheckDenseConnections` to verify every endpoint when b
 
 # Graph checks
 
-One probe for each of these graphs the kit builds: `HoldGraphProbe`, `MovingPartsProbe`, `FollowersProbe` and
-`RoomReflectionsProbe`.
+One probe for each of these graphs the kit builds: `HoldGraphProbe`, `MovingPartsProbe`, `FollowersProbe`,
+`BotsProbe` and `RoomReflectionsProbe`.
 In the same kind of disposable project, copy `GraphProbe.cs` and the probes to `Assets/` and create an empty
 `.kit-graph-test` file at the project root. For each, run Unity with `-batchmode -nographics -projectPath <fixture>
 -executeMethod <probe>.Run`, without `-quit`: it builds the graph in a new scene, enters Play mode, plays the events the
