@@ -376,6 +376,13 @@ describe("bots in a round", () => {
     assert.deepEqual([rounds.view().phase, rounds.view().id], ["waiting", 2]);
   });
 
+  it("don't play on once every person is out", async () => {
+    const world = await playing(2, { bots, decide: () => null });
+    for (const index of [0, 1]) await act(world, index, (rounds) => rounds.leave());
+    await advance(1000);
+    assert.equal(world.rounds[0]!.view().phase, "result");
+  });
+
   it("leave a full round to the players, and are refused more places than it has", async () => {
     const world = await playing(4, { bots });
     assert.ok(world.rounds[0]!.view().players.every(({ isBot }) => !isBot));

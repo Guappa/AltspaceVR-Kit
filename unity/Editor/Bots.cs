@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using AltspaceVRKit.SceneColliders;
 using BS;
 using BS.VisualScripting;
 using Unity.VisualScripting;
@@ -22,8 +23,11 @@ namespace AltspaceVRKit.Following
         const string AnswerVariable = "Answer", HolderName = "Bots";
         const string GraphPath = "Assets/Followers/BotGraph.asset";
         const string PlaceFormat = "F2";
-        // what a player stands on or walks into and never picks up; neither a player's body nor a loose prop is on these layers
-        const int DefaultWalls = (1 << 0) | (1 << 1) | (1 << 2) | (1 << 3) | (1 << 4) | (0b111111 << 6);
+        // what a player stands on or walks into: every solid layer but the one left for the bots' own bodies
+        const int BodyLayer = ColliderRoles.BoundsLayer;
+        const int DefaultWalls = 0b11111 | (0b11111111111111 << 6) & ~(1 << BodyLayer);
+        // a bot must find a player as far off as the page tells it that it sees one; SIGHT_METRES in bots.ts
+        public const float SightMetres = 25f;
 
         [MenuItem("Tools/AltspaceVR-Kit/Make selection bots")]
         static void BuildOnSelection()
@@ -37,14 +41,14 @@ namespace AltspaceVRKit.Following
             var bodies = Bodies(machine);
             Debug.Log($"Bots: {machine.name} now tells the page about {string.Join(", ", bodies.Select(body => body.name))}. Pass it to the page as wireBots' eyes, and bake a NavMesh for the ground they walk.", machine);
             foreach (var body in bodies.Where(StandsInSight(machine)))
-                Debug.LogWarning($"Bots: {body.name} has a collider on a layer that counts as a wall, so other bots can't see it. Move its colliders to a layer outside {machine.name}'s {WallsVariable} variable.", body);
+                Debug.LogWarning($"Bots: {body.name} has a collider on a layer that counts as a wall, so other bots can't see it. Move its colliders to {LayerMask.LayerToName(BodyLayer)} or another layer outside {machine.name}'s {WallsVariable} variable.", body);
         }
 
         // bots made in an earlier run stay in the list
         public static ScriptMachine Build(IEnumerable<GameObject> characters)
         {
             var added = characters.ToList();
-            foreach (var character in added) Followers.Build(character);
+            foreach (var character in added) Followers.Build(character, SightMetres);
             var existing = GraphHolder.Carrying(GraphPath, added[0].scene);
             var bodies = (existing == null ? added : Bodies(existing).Concat(added)).Distinct().ToList();
             var twin = bodies.GroupBy(body => body.name).FirstOrDefault(named => named.Count() > 1);

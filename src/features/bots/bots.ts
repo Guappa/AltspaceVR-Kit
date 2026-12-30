@@ -29,7 +29,7 @@ export interface Bot<Name extends string, Memory> {
   readonly order: FollowOrder | null;
   // how long it has been under that order, so one that can't get there is noticed
   readonly orderSeconds: number;
-  // what it got to under that order, null while it is on its way
+  // what it got to under that order; a player, who may walk off, only at the first turn after it got to them
   readonly reached: FollowerReached | null;
   // the world's own notes, kept by the page that runs the bots; the next host begins new ones
   readonly memory: Memory;
@@ -69,7 +69,10 @@ export interface Bots<Name extends string> {
 interface Mind<Memory> {
   memory: Memory;
   thinksAt: number;
-  orderedAt: number;
+}
+
+interface Errand {
+  since: number;
   reached: FollowerReached | null;
 }
 
@@ -89,6 +92,8 @@ const EYE_HEIGHT = 1.5;
 const LOOKED_FOR = 4;
 const BEAT_MS = 250;
 const SILENT_SECONDS = 5;
+// a slow scene gets this long before the question counts as lost and is asked again
+const ANSWER_WAIT_MS = 2000;
 // a host that takes over first lets the bots rest this long, as only a new order is told of again when it is reached
 const TAKE_OVER_MS = 1000;
 // a new point this close to the last one isn't worth telling the whole room about
@@ -120,6 +125,8 @@ export function wireBots<Name extends string, Memory>(
   const { sightMetres = SIGHT_METRES, eyeHeight = EYE_HEIGHT } = options;
   const names = Object.keys(options.bodies) as Name[];
   const minds = new Map<Name, Mind<Memory>>();
+  // what each got to under the order this page gave it as host; none for an order left by the host before it
+  const errands = new Map<Name, Errand>();
   const unseen = new Set<Name>();
   let shown: ReadonlySet<Name> | null = null;
   let places: Look | null = null;
@@ -132,16 +139,16 @@ export function wireBots<Name extends string, Memory>(
     tag: options.tag,
     followers: options.bodies,
     onReached(name, reached) {
-      const mind = minds.get(name);
-      if (!mind) return;
-      mind.reached = reached;
-      mind.thinksAt = 0;
+      const [errand, mind] = [errands.get(name), minds.get(name)];
+      if (errand) errand.reached = reached;
+      if (mind) mind.thinksAt = 0;
     },
   });
   const give = (name: Name, order: FollowOrder | null): boolean => {
+    const before = orderText(followers.orderOf(name));
     if (!followers.order(name, order)) return false;
-    const mind = minds.get(name);
-    if (mind) Object.assign(mind, { orderedAt: Date.now(), reached: null });
+    // the graph passes over an order it is under already, so an arrival under it still stands
+    if (orderText(order) !== before) errands.set(name, { since: Date.now(), reached: null });
     return true;
   };
 
@@ -176,11 +183,12 @@ export function wireBots<Name extends string, Memory>(
     }
   };
   const start = (name: Name, now: number): void => {
-    const isTakenOver = followers.orderOf(name) !== null;
+    const isTakenOver = !errands.has(name) && followers.orderOf(name) !== null;
     if (isTakenOver) followers.order(name, null);
+    if (!errands.has(name)) errands.set(name, { since: now, reached: null });
     // spread over a far turn, so a room full of bots never thinks all at once
     const wait = (names.indexOf(name) / names.length) * farSeconds * 1000 + (isTakenOver ? TAKE_OVER_MS : 0);
-    guarded(name, () => minds.set(name, { memory: options.begin(name), thinksAt: now + wait, orderedAt: now, reached: null }));
+    guarded(name, () => minds.set(name, { memory: options.begin(name), thinksAt: now + wait }));
   };
   // asks with the lines for the bots whose turn it is, from where everyone was a beat ago
   const ask = (look: Look | null, now: number): void => {
@@ -205,9 +213,11 @@ export function wireBots<Name extends string, Memory>(
     const mark = <Other extends string>(other: Seen<Other>): Seen<Other> => ({ ...other, inSight: clear.has(other.name) });
     const isNear = players[0] !== undefined && players[0].metres <= nearMetres;
     mind.thinksAt = turn.askedAt + (isNear ? nearSeconds : farSeconds) * 1000;
-    const { memory, reached } = mind;
+    const errand = errands.get(name)!;
+    const { reached } = errand;
+    if (reached !== null && "uid" in reached) errand.reached = null;
     const order = followers.orderOf(name);
-    const bot = { name, at, order, orderSeconds: (Date.now() - mind.orderedAt) / 1000, reached, memory };
+    const bot = { name, at, order, orderSeconds: (Date.now() - errand.since) / 1000, reached, memory: mind.memory };
     const next = options.think(bot, { players: players.map(mark), bots: bots.map(mark) });
     if (!isSameOrder(order, next)) give(name, next);
   };
@@ -233,6 +243,7 @@ export function wireBots<Name extends string, Memory>(
     showChanges();
     if (!isRunning()) {
       minds.clear();
+      errands.clear();
       places = null;
       askedSince = null;
       return;
@@ -240,16 +251,21 @@ export function wireBots<Name extends string, Memory>(
     for (const name of names) {
       if (shown?.has(name)) continue;
       minds.delete(name);
+      errands.delete(name);
       if (followers.orderOf(name) !== null) followers.order(name, null);
     }
-    if (shown?.size === 0) return;
+    if (shown?.size === 0) {
+      askedSince = null;
+      return;
+    }
     const now = Date.now();
+    const isWaiting = askedSince !== null && now - turn.askedAt < ANSWER_WAIT_MS;
     askedSince ??= now;
     if (!isReported && now - askedSince >= SILENT_SECONDS * 1000) {
       isReported = true;
       console.warn(TEXT.bots.eyesSilent(SILENT_SECONDS));
     }
-    ask(places, now);
+    if (!isWaiting) ask(places, now);
   };
   const timer = setInterval(beat, BEAT_MS);
   showChanges();

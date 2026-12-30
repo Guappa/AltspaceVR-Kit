@@ -28,13 +28,15 @@ public sealed class BotsProbe : GraphProbe
         }
         var (ash, birch) = (Character("Ash", Vector3.zero), Character("Birch", new Vector3(-1.25f, 0f, 3f)));
         var builder = Kit("Following.Bots");
-        Call(builder, "Build", new[] { ash });
-        var machine = (ScriptMachine)Call(builder, "Build", new[] { ash, birch });
+        Call(builder, "Build", (object)new[] { ash });
+        var machine = (ScriptMachine)Call(builder, "Build", (object)new[] { ash, birch });
         Require(GameObject.Find("Bots") == machine.gameObject && machine.GetComponents<ScriptMachine>().Length == 1, "building twice leaves one graph on one object");
         Require(birch.GetComponent<NavMeshAgent>() != null, "each bot is a follower");
+        Require(birch.GetComponent<Variables>().declarations.Get<float>("Sight") == 25f, "and finds a player as far off as it sees one");
         RequireWhole(machine.nest.macro.graph);
         var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
         wall.name = "Wall";
+        wall.layer = 14;
         wall.transform.position = Yard + new Vector3(3f, 1f, 0f);
         wall.transform.localScale = new Vector3(0.2f, 2f, 2f);
         var zone = GameObject.CreatePrimitive(PrimitiveType.Cube);

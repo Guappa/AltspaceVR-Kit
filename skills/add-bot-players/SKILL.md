@@ -25,8 +25,10 @@ Dozens at once, such as waves of enemies on a road, are a simulation on every pa
    the page where every player and bot is and what stands between them.
 3. Leave each follower's `Key` empty, and keep its model on a child object, so the page can hide it while the synced
    object stays on.
-4. `Walls` on `Bots` holds the layers that block a bot's sight. Keep the bots' own colliders off those layers, or they
-   hide each other; the tool names any that don't.
+4. `Walls` on `Bots` holds the layers that block a bot's sight: every solid one but UserLayer9
+   ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)). Put the bots' own colliders there, or they hide each other; the tool names any that aren't.
+5. Keep each follower's `Sight` at least as large as `sightMetres`, or a bot sees a player it then can't find. New bots get
+   25 m, the page's default; a character that was a follower before keeps its own.
 
 ## On the page
 
@@ -58,7 +60,8 @@ const bots = wireBots(scene, store, room, {
 - **Notice when it is stuck.** `orderSeconds` counts how long it has been under an order: give up after a while and pick
   another, since a point off the NavMesh is never reached.
 - **To chase someone, return `{ only: [uid] }`**, not their place at each step: the graph follows a moving player by
-  itself and the room hears one order. Bots aren't players to it, so follow another bot by its `spot`.
+  itself and the room hears one order. `reached` names a player only at the first turn after the bot got to them; look at
+  their `metres` after that. Bots aren't players to it, so follow another bot by its `spot`.
 - Place a bot with `{ stand: point }`, as at the start of a round; `bots.order(name, order)` does it from outside `think`.
 
 | Use | What `think` returns |

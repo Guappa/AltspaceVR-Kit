@@ -46,7 +46,7 @@ namespace AltspaceVRKit.Following
             Debug.Log($"Follower: {follower.name} listens under {KeyStart}{follower.name}. Set its speed on the Nav Mesh Agent and how far it looks in the {SightVariable} variable, and bake a NavMesh for the ground it walks.", follower);
         }
 
-        public static ScriptMachine Build(GameObject follower)
+        public static ScriptMachine Build(GameObject follower, float sight = DefaultSight)
         {
             Undo.RegisterFullObjectHierarchyUndo(follower, "Make follower");
             GraphHolder.NeedStableId(follower);
@@ -61,7 +61,7 @@ namespace AltspaceVRKit.Following
             var variables = GraphHolder.Need<Variables>(follower);
             // left empty, it is made from the object's name, so a copy Unity renames takes orders of its own
             GraphHolder.SetIfNew(variables, KeyVariable, "");
-            GraphHolder.SetIfNew(variables, SightVariable, DefaultSight);
+            GraphHolder.SetIfNew(variables, SightVariable, sight);
             GraphHolder.SetIfNew(variables, ReachVariable, DefaultReach);
             GraphHolder.SetIfNew(variables, PlacesVariable, new AotList());
             variables.declarations.Set(AgentVariable, agent);

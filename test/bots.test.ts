@@ -40,6 +40,7 @@ interface Arena {
   players: Map<string, Vec3>;
   bodies: Map<string, Vec3>;
   isAnswering: boolean;
+  answerMs: number;
   isBlocked: boolean;
   playing: Name[];
   turns: { by: string; bot: Bot<Name, Memory>; around: Surroundings<Name>; at: number }[];
@@ -72,6 +73,7 @@ async function arena(count: number, extra: Partial<Options> = {}): Promise<Arena
       ["Birch", at(200)],
     ]),
     isAnswering: true,
+    answerMs: 30,
     isBlocked: false,
     playing: [...NAMES],
     turns: [],
@@ -87,7 +89,7 @@ async function arena(count: number, extra: Partial<Options> = {}): Promise<Arena
       const [number, ...lines] = text.split(BOT_WORDS.between);
       const clear = lines.map(() => (world.isBlocked ? "0" : "1")).join("");
       const reply = [number, clear, placed(world.players), placed(world.bodies)].join(BOT_WORDS.under);
-      if (world.isAnswering) setTimeout(() => tellAll(hears, reply), 30);
+      if (world.isAnswering) setTimeout(() => tellAll(hears, reply), world.answerMs);
       return Promise.resolve();
     };
     Object.assign(page.scene, { SendToVisualScripting: answer });
@@ -210,6 +212,52 @@ describe("bots", () => {
     assert.equal(turnsOf(world, "Birch").at(-1)!.bot.reached, null, "a new order is on its way again");
   });
 
+  it("are told of a player they got to once each time, as that player may walk off", async () => {
+    const world = await arena(1);
+    const chase = { only: [playerOf(0).uid] };
+    world.next = () => chase;
+    await advance(3000);
+    for (const _time of ["first", "second"]) {
+      world.turns = [];
+      const [text, side] = [`only ${playerOf(0).uid}`, world.sides[0]!];
+      await side.graphSays("Ash", `reached:${playerOf(0).uid}|${text}`);
+      await advance(2000);
+      const told = turnsOf(world, "Ash").filter(({ bot }) => bot.reached !== null);
+      assert.deepEqual(
+        told.map(({ bot }) => bot.reached),
+        [{ uid: playerOf(0).uid }],
+      );
+    }
+  });
+
+  it("keep an order given as they come into play, and an arrival under one given twice", async () => {
+    const world = await arena(1);
+    world.playing = [];
+    await advance(3000);
+    world.playing = ["Ash"];
+    const [side] = world.sides as [Side];
+    const stand = (): Promise<boolean> => runAs(side.page, () => side.bots.order("Ash", { stand: at(1) }));
+    await stand();
+    await advance(200);
+    await side.graphSays("Ash", "reached:stand 1 0 0|stand 1 0 0");
+    await advance(3000);
+    assert.equal(await orderIn(world, "Ash"), "stand 1 0 0");
+    await stand();
+    await advance(1000);
+    assert.deepEqual(turnsOf(world, "Ash").at(-1)!.bot.reached, { stand: at(1) });
+    const written = world.network.writes.filter(({ path }) => path === `${FOLLOWER_WORDS.keyStart}Ash`).map(({ value }) => value);
+    assert.ok(!written.includes(""), "it was never told to rest");
+  });
+
+  it("go on thinking when the scene is slow to answer", async () => {
+    const world = await arena(1);
+    world.answerMs = 600;
+    const before = logLines.length;
+    await advance(10_000);
+    assert.ok(turnsOf(world, "Ash").length >= 8);
+    assert.ok(!logLines.slice(before).some(({ line }) => line.includes("hasn't answered")));
+  });
+
   it("start anew under the next host when the first one leaves", async () => {
     const world = await arena(3);
     world.next = () => ({ spot: at(9) });
@@ -302,5 +350,7 @@ describe("the words the bot graph shares", () => {
     const constants = { look: "LookMessage", between: "Between", under: "Under", clear: "Clear" };
     for (const [word, name] of Object.entries(constants))
       assert.ok(graphSide.includes(`${name} = "${BOT_WORDS[word as keyof typeof BOT_WORDS]}"`), `${name} in Bots.cs`);
+    const pageSide = fs.readFileSync(fileURLToPath(new URL("../src/features/bots/bots.ts", import.meta.url)), "utf8");
+    assert.equal(/SightMetres = (\d+)f/.exec(graphSide)?.[1], /SIGHT_METRES = (\d+);/.exec(pageSide)?.[1]);
   });
 });

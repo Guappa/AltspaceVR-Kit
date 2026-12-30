@@ -165,8 +165,14 @@ export function finish(round: RoundRecord, { winner }: Verdict, now: number): Ro
   return round.phase === "playing" ? { ...round, phase: "result", since: now, winner } : round;
 }
 
+// people who are out would otherwise wait for bots to finish among themselves
+const isLeftToBots = ({ players }: RoundRecord): boolean => {
+  const standing = players.filter(({ out }) => !out);
+  return standing.length > 0 && standing.every(({ uid }) => isBotUid(uid));
+};
+
 function judged(round: RoundRecord, rules: RoundRules, now: number): RoundRecord {
-  const verdict = round.phase === "playing" ? rules.decide(round) : null;
+  const verdict = round.phase === "playing" ? (rules.decide(round) ?? (isLeftToBots(round) ? rules.timeUp : null)) : null;
   return verdict ? finish(round, verdict, now) : round;
 }
 
