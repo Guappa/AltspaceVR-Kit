@@ -1316,6 +1316,31 @@ together. The page of the player whose copy walks it tells the host through `wir
 sends again until the host answers and counts each notice once. One reached under an order that has changed since is dropped,
 and so is the same arrival told again by a player who takes over walking it. The host puts back an order anyone else writes.
 
+## Bots
+
+Characters that decide for themselves by the world's own rules, as `skills/add-bot-players` lays out.
+
+```ts
+import { botsToFill, wireBots } from "altspacevr-kit/features";
+
+const bots = wireBots(scene, store, game, {
+  tag: "park-bots", eyes: botsObject, bodies: { Ash: ashObject, Birch: birchObject },
+  playing: () => botsToFill(["Ash", "Birch"], 6, game.room().size),
+  onPlaying: (name, isPlaying) => models[name].SetActive(isPlaying),
+  begin: () => ({ stop: 0 }),
+  think: (bot, { players }) => (players[0]?.inSight ? { only: [players[0].name] } : null),
+});
+```
+
+It wires the followers itself, so a bot's object isn't given to `wireFollowers` as well. Every 0.25 s the host sends the
+scene one question with the sight lines of the bots whose turn it is; `unity/Editor/Bots.cs`'s graph answers with every
+player's head, every bot's place and which lines are clear, and `BOT_WORDS` holds the words they share. Other pages ask
+nothing. An order is sent only when it changes, a new `spot` only from half a metre away. A new host clears each bot's
+order for a second and calls `begin` again. An error in `think` is warned about by the bot's name and stops no other bot.
+
+`wireRounds` takes `bots: { names, fillTo }`; a bot is a player in `view()` with `isBot`, and `botUid(name)` names it to
+`putOut` and `roleOf`.
+
 ## Mounts and controls
 
 A mount (a horse, a cart, a boat) is scene-built: a synced physics body with an SDK seat on it and a drive graph that

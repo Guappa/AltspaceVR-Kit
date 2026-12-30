@@ -29,6 +29,8 @@ interface Side {
   bots: Bots<Name>;
   looks: string[];
   shown: string[];
+  // the follower graph on this player's copy
+  graphSays(name: Name, message: string): Promise<void>;
 }
 
 interface Arena {
@@ -45,8 +47,10 @@ interface Arena {
 }
 
 const placed = (places: Map<string, Vec3>): string =>
-  [...places].map(([name, { x, y, z }]) => `(${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}) ${name}`).join(";");
-const at = (x: number, y = 0, z = 0): Vec3 => ({ x, y, z });
+  [...places]
+    .map(([name, place]) => `(${[place.x, place.y, place.z].map((metres) => metres.toFixed(2)).join(", ")}) ${name}`)
+    .join(";");
+const at = (across: number, up = 0, along = 0): Vec3 => ({ x: across, y: up, z: along });
 
 type Hear = (event: { detail: string }) => void;
 const listener = (hears: Hear[]): BS.GameObject =>
@@ -54,6 +58,9 @@ const listener = (hears: Hear[]): BS.GameObject =>
     On: (_event: string, handler: Hear) => hears.push(handler),
     Off: (_event: string, handler: Hear) => hears.splice(hears.indexOf(handler), 1),
   }) as unknown as BS.GameObject;
+const tellAll = (hears: readonly Hear[], detail: string): void => {
+  for (const hear of [...hears]) hear({ detail });
+};
 
 async function arena(count: number, extra: Partial<Options> = {}): Promise<Arena> {
   const world: Arena = {
@@ -80,15 +87,16 @@ async function arena(count: number, extra: Partial<Options> = {}): Promise<Arena
       const [number, ...lines] = text.split(BOT_WORDS.between);
       const clear = lines.map(() => (world.isBlocked ? "0" : "1")).join("");
       const reply = [number, clear, placed(world.players), placed(world.bodies)].join(BOT_WORDS.under);
-      if (world.isAnswering) setTimeout(() => [...hears].forEach((hear) => hear({ detail: reply })), 30);
+      if (world.isAnswering) setTimeout(() => tellAll(hears, reply), 30);
       return Promise.resolve();
     };
     Object.assign(page.scene, { SendToVisualScripting: answer });
+    const heardFrom: Record<Name, Hear[]> = { Ash: [], Birch: [] };
     const bots = await runAs(page, () =>
       wireBots<Name, Memory>(asScene(page.scene), page.store, page.game, {
         tag: "arena-bots",
         eyes: listener(hears),
-        bodies: { Ash: listener([]), Birch: listener([]) },
+        bodies: { Ash: listener(heardFrom.Ash), Birch: listener(heardFrom.Birch) },
         playing: () => world.playing,
         onPlaying: (name, isPlaying) => shown.push(`${name} ${isPlaying}`),
         begin: () => ({ turns: 0 }),
@@ -100,7 +108,8 @@ async function arena(count: number, extra: Partial<Options> = {}): Promise<Arena
         ...extra,
       }),
     );
-    world.sides.push({ page, bots, looks, shown });
+    const graphSays = (name: Name, message: string): Promise<void> => runAs(page, () => tellAll(heardFrom[name], message));
+    world.sides.push({ page, bots, looks, shown, graphSays });
   }
   return world;
 }
@@ -184,6 +193,21 @@ describe("bots", () => {
     const written = world.network.writes.filter(({ path }) => path === `${FOLLOWER_WORDS.keyStart}Ash`);
     assert.equal(written.length, 1);
     assert.ok(turnsOf(world, "Ash").at(-1)!.bot.orderSeconds > 5);
+  });
+
+  it("take their next turn as soon as they get there, whoever's copy walks them", async () => {
+    const world = await arena(2);
+    world.next = ({ name }) => (name === "Birch" ? { spot: at(150) } : null);
+    await advance(4000);
+    const sent = Date.now();
+    await world.sides[1]!.graphSays("Birch", "reached:spot 150 0 0|spot 150 0 0");
+    await advance(900);
+    const turn = turnsOf(world, "Birch").find(({ bot }) => bot.reached !== null)!;
+    assert.deepEqual(turn.bot.reached, { spot: at(150) });
+    assert.ok(turn.at - sent < 400, "though nobody is near");
+    world.next = () => ({ spot: at(100) });
+    await advance(3000);
+    assert.equal(turnsOf(world, "Birch").at(-1)!.bot.reached, null, "a new order is on its way again");
   });
 
   it("start anew under the next host when the first one leaves", async () => {

@@ -1,6 +1,10 @@
 {
   "skills": [
     {
+      "name": "add-bot-players",
+      "description": "Use when a world needs bots, computer-run players that act by rules the creator writes: bots that fill empty places in a match, opponents or teammates for a player alone, villagers with a day of their own, animals that wander and flee, guards who react to what they see. Covers which player's page runs them, what happens when that player leaves, how often a bot thinks, what it can see, sending it anywhere, and making room as people join. Asked as: AI bots, computer players, NPCs that decide for themselves."
+    },
+    {
       "name": "add-fire-v-player",
       "description": "Use when a world wants a shared YouTube player everyone watches together (videos, a movie night), a playlist players vote on, or a karaoke night: getting Fire-V-Player, the community player many worlds use, and setting it up from its own guide; what trips an agent up with it (placing it by its settings, not its GameObject, one per world, script-tag examples versus the snippet, second screens, a room that keeps its playlist, its log); keeping any YouTube screen playing on Quest (retries, a fallback) and what an always-on browser costs."
     },
@@ -377,6 +381,30 @@
     {
       "ask": "a guard who walks a patrol",
       "skill": "make-followers"
+    },
+    {
+      "ask": "AI bots that fill the empty places in a match",
+      "skill": "add-bot-players",
+      "feature": "wireBots",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "computer opponents for a player who is alone",
+      "skill": "add-bot-players",
+      "feature": "wireBots",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "NPCs that decide for themselves where to go",
+      "skill": "add-bot-players",
+      "feature": "wireBots",
+      "entry": "altspacevr-kit/features"
+    },
+    {
+      "ask": "animals that wander and run from players they see",
+      "skill": "add-bot-players",
+      "feature": "wireBots",
+      "entry": "altspacevr-kit/features"
     },
     {
       "ask": "the match's host runs a board game",
@@ -1524,6 +1552,10 @@
     "wireFollowers": {
       "app": "a synced object moves in step, and a NavMesh finds the way",
       "adds": "a graph that finds the player or place it is sent to, orders the host gives, and one word when it gets there"
+    },
+    "wireBots": {
+      "app": "a synced object moves in step, and a NavMesh finds the way",
+      "adds": "one page that thinks for every bot by the world's own rules, what each can see, places given up to players, and the next host carrying on"
     },
     "wireHostNotices": {
       "app": "a one-shot reaches everyone there, once and not surely",

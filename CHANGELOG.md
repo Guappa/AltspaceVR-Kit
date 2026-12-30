@@ -17,6 +17,12 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - Skill `build-a-large-world`: `rooms-on-demand.md` now says where to host an area's file, what an area costs on a Quest 3S in
   memory, frame time and triangles, and what is untested. `template/area-files/` is a small Cloudflare Worker that hosts them.
 - Skill `measure-performance`: compare GPU times at one clock, and read frame rate and memory over ADB.
+- `wireBots` runs characters by rules a world writes: the host's page thinks for all of them in steps, seldom when nobody is near, a
+  follower graph walks them, and the next host carries on. `botsToFill` gives their places up as players arrive, and `wireRounds`
+  takes `bots` to fill a round. Tools > AltspaceVR-Kit > Make selection bots builds the scene side. New skill
+  `add-bot-players`. Tested in simulated rooms; untested in the app.
+- `wireFollowers` takes two more orders, `spot` to walk to any point and `stand` to be there at once, and `orderOf` says which order one
+  is under. Run Make selection a follower again on characters from an earlier version to use them.
 - Every room mirrors itself by default. On PC some shaders, players' own mirror items among them, never read a room's reflection probe,
   only the scene's one default picture. Tools > AltspaceVR-Kit > Lighting > Make reflections follow the player's room builds a graph
   that keeps that picture on the room the player stands in, on their own device. Run it after a bake. Untested in the app.

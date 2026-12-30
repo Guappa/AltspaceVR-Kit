@@ -43,7 +43,7 @@ a GitHub issue on the kit naming the missing capability and generic use case, wi
 - Lighting: light-a-wall-from-a-video, light-a-world, switch-the-world-look
 - Sound: make-sounds
 - Performance: build-for-each-device, cull-what-cannot-be-seen, find-visual-glitches, measure-performance, optimize-meshes-and-materials
-- Interaction and games: add-fire-v-player, author-creator-graphs, build-a-board-game, build-game-props-and-effects, capture-photos-and-recordings, make-an-inventory, make-doors-and-lifts, make-followers, make-grabbables-and-seats, make-hold-actions, make-parts-and-switches, make-scene-transitions, port-udon-behaviour, run-game-rounds
+- Interaction and games: add-bot-players, add-fire-v-player, author-creator-graphs, build-a-board-game, build-game-props-and-effects, capture-photos-and-recordings, make-an-inventory, make-doors-and-lifts, make-followers, make-grabbables-and-seats, make-hold-actions, make-parts-and-switches, make-scene-transitions, port-udon-behaviour, run-game-rounds
 - Page script and multiplayer: build-a-snippet, share-state-and-sessions, write-the-page-script
 - Testing and publishing: make-a-landing-page, publish-a-world, test-in-play-mode, test-in-the-app, test-multiplayer-locally
 <!-- /skill-list -->

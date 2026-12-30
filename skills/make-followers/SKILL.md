@@ -32,7 +32,12 @@ The host gives the orders with `order(name, …)`, and `onReached(name, reached)
 | A chaser | `{ except: outOfTheGame }` | Put that player out and give the order again without them |
 | A guide or a patrol | `{ place: 0 }` | The next place, after a pause |
 | A guard | `{ place: n }`, and `{ only: [intruder] }` once an alarm goes | Raise it, then back to the patrol |
+| An errand | `{ spot: { x, y, z } }` | The next errand; any point on the NavMesh does |
+| Sent somewhere at once | `{ stand: { x, y, z } }` | It is there without walking, as at the start of a round |
 | At rest | `null` | |
+
+Characters that decide for themselves, or fill in for missing players, are [add-bot-players](../add-bot-players/SKILL.md),
+which stands on this.
 
 - `onReached` runs once for each arrival, also when another player takes over the walking. Only when the host leaves as it
   arrives can the next host hear it twice, so check that what it does still applies.

@@ -1,4 +1,4 @@
-import type { Vec3 } from "../../math/geometry.ts";
+import { type Vec3, vec } from "../../math/geometry.ts";
 import { errorCode } from "../../sdk/errors.ts";
 import { TEXT } from "../../text.ts";
 
@@ -32,13 +32,13 @@ export interface Eyes {
 
 const PLACED = /^\((-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\) (.+)$/;
 // where the app says a player's head is until their body exists
-const isPlaced = ({ x, y, z }: Vec3): boolean => x !== 0 || y !== 0 || z !== 0;
+const isPlaced = (head: Vec3): boolean => head.x !== 0 || head.y !== 0 || head.z !== 0;
 
 function readPlaces(text: string): Map<string, Vec3> {
   const places = new Map<string, Vec3>();
   for (const entry of text.split(BOT_WORDS.between)) {
-    const [, x, y, z, name] = PLACED.exec(entry) ?? [];
-    if (name !== undefined) places.set(name, { x: Number(x), y: Number(y), z: Number(z) });
+    const [, across, up, along, name] = PLACED.exec(entry) ?? [];
+    if (name !== undefined) places.set(name, vec(Number(across), Number(up), Number(along)));
   }
   return places;
 }

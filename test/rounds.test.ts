@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { type RoleBook, type RoundOptions, type Rounds, wireRounds } from "../src/features/index.ts";
+import { botUid, type RoleBook, type RoundOptions, type Rounds, wireRounds } from "../src/features/index.ts";
 import { PRESS_KEPT_MS, wireBuilds, wireRoom } from "../src/net/index.ts";
 import { arcadeRoom, playerOf } from "./support/arcadeRoom.ts";
 import {
@@ -326,5 +326,61 @@ describe("who is in a round", () => {
     await advance(3000);
     assert.equal(world.network.valueAt(PATH), kept);
     assert.ok((await gapTo()) < 0.5);
+  });
+});
+
+describe("bots in a round", () => {
+  const bots = { names: ["Ash", "Birch", "Cedar"], fillTo: 4 };
+
+  it("take the places left over, with roles and numbers like anyone's", async () => {
+    const world = await playing(2, { bots });
+    const { players } = world.rounds[1]!.view();
+    assert.deepEqual(
+      players
+        .filter(({ isBot }) => isBot)
+        .map(({ name }) => name)
+        .sort(),
+      ["Ash", "Birch"],
+    );
+    assert.deepEqual([...players.map(({ number }) => number)].sort(), [1, 2, 3, 4]);
+    assert.equal(players.filter(({ role }) => role === "red").length, 2);
+    await advance(30_000);
+    assert.ok(
+      world.rounds[0]!.view().players.every(({ out }) => !out),
+      "and none is out for not being in the room",
+    );
+  });
+
+  it("don't stand in for the people a round needs", async () => {
+    const world = await field(1, { bots, minPlayers: 2 });
+    await act(world, 0, (rounds) => rounds.join());
+    await advance(1000);
+    assert.equal(world.rounds[0]!.view().phase, "waiting");
+    closeRooms();
+    const alone = await playing(1, { bots, minPlayers: 1 });
+    assert.equal(alone.rounds[0]!.view().players.length, 4);
+  });
+
+  it("are put out like players, and never keep a round open by themselves", async () => {
+    const world = await playing(2, { bots: { names: ["Ash"], fillTo: 3 }, roles: { racer: {} }, decide: () => null });
+    await act(world, 0, (rounds) => rounds.putOut(botUid("Ash")));
+    assert.ok(world.rounds[0]!.view().players.find(({ isBot }) => isBot)!.out);
+    closeRooms();
+    const left = await playing(2, { bots, decide: () => null });
+    const watcher = playerOf(5);
+    await join(left.network, watcher, BUILD);
+    const page = left.network.page(watcher.uid);
+    const rounds = await wire(page, { bots, decide: () => null });
+    for (const { uid } of left.pages) crash(left.network, uid);
+    await advance(40_000);
+    assert.deepEqual([rounds.view().phase, rounds.view().id], ["waiting", 2]);
+  });
+
+  it("leave a full round to the players, and are refused more places than it has", async () => {
+    const world = await playing(4, { bots });
+    assert.ok(world.rounds[0]!.view().players.every(({ isBot }) => !isBot));
+    closeRooms();
+    await assert.rejects(field(1, { bots: { names: ["Ash"], fillTo: 13 } }), /fillTo is 13 and maxPlayers 12/);
+    await assert.rejects(field(1, { bots: { names: ["Ash", "Ash"], fillTo: 3 } }), /same name/);
   });
 });

@@ -1,4 +1,4 @@
-import type { Vec3 } from "../math/geometry.ts";
+import { type Vec3, vec } from "../math/geometry.ts";
 import { isCount, isNumber } from "../math/readers.ts";
 import { wireHostNotices } from "../net/hostNotices.ts";
 import { guardOwned, hostTenure, type OwnedKey } from "../net/owned.ts";
@@ -18,8 +18,7 @@ export const FOLLOWER_WORDS = {
   under: "|",
 } as const;
 
-// the nearest in sight of these players, the nearest of everyone but these, a place counted in the scene's own list, a point
-// to walk to, or a point to be at once without walking
+// `place` counts in the scene's own list, `spot` is walked to, and at `stand` it is at once
 export type FollowOrder =
   { only: readonly string[] } | { except: readonly string[] } | { place: number } | { spot: Vec3 } | { stand: Vec3 };
 export type FollowerReached = { uid: string } | Exclude<FollowOrder, { only: unknown } | { except: unknown }>;
@@ -50,7 +49,7 @@ interface ReachedNotice<Name extends string> {
 const FEATURE = "Followers";
 const TENURE_CHECK_MS = 500;
 
-const pointText = ({ x, y, z }: Vec3): string => [x, y, z].map((metres) => Number(metres.toFixed(2)) + 0).join(" ");
+const pointText = (point: Vec3): string => [point.x, point.y, point.z].map((metres) => Number(metres.toFixed(2)) + 0).join(" ");
 
 export function orderText(order: FollowOrder | null): string {
   if (order === null) return "";
@@ -63,11 +62,12 @@ export function orderText(order: FollowOrder | null): string {
 
 function readTarget(text: string): Exclude<FollowerReached, { uid: string }> | null {
   const [word = "", ...numbers] = text.split(" ");
-  const [x = NaN, y = NaN, z = NaN] = numbers.map(Number);
-  if (`${word} ` === FOLLOWER_WORDS.place) return isCount(x) ? { place: x } : null;
-  if (![x, y, z].every(isNumber)) return null;
-  if (`${word} ` === FOLLOWER_WORDS.spot) return { spot: { x, y, z } };
-  return `${word} ` === FOLLOWER_WORDS.stand ? { stand: { x, y, z } } : null;
+  const [first = NaN, up = NaN, along = NaN] = numbers.map(Number);
+  if (`${word} ` === FOLLOWER_WORDS.place) return isCount(first) ? { place: first } : null;
+  if (![first, up, along].every(isNumber)) return null;
+  const point = vec(first, up, along);
+  if (`${word} ` === FOLLOWER_WORDS.spot) return { spot: point };
+  return `${word} ` === FOLLOWER_WORDS.stand ? { stand: point } : null;
 }
 
 const readReached = (text: string): FollowerReached => readTarget(text) ?? { uid: text };

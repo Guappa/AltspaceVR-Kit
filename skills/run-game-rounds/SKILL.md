@@ -42,6 +42,9 @@ all three have run only in the kit's own tests, with a pretend room.
   true one for rules the page runs. The record itself reaches every page, so a changed page can read it. That is fine
   among friends; roles that must hold against a cheat are dealt by a server
   ([build-a-board-game](../build-a-board-game/SKILL.md), hidden hands).
+- Bots can take the places left over: `bots: { names, fillTo }` deals them roles like anyone, up to `fillTo` in all. They
+  don't count toward `minPlayers`, are put out with `putOut(botUid(name))`, and a round left with only bots is dropped.
+  What walks and thinks for them is [add-bot-players](../add-bot-players/SKILL.md).
 - Say a role in words and a shape as well as a colour, and let the owner start with fewer players (`ownerMinPlayers`) to
   try the game alone.
 - What players carry in a round, and what they leave behind when they are out, is

@@ -79,6 +79,30 @@ describe("followers", () => {
     assert.equal(await orderOf(park, "dog"), "");
   });
 
+  it("go to a point or stand there at once, and every page can read the order back", async () => {
+    const park = await parkOf(2);
+    const [host, guest] = park.walkers as [Walker, Walker];
+    for (const order of [
+      { spot: { x: 1.25, y: 0, z: -3 } },
+      { stand: { x: 0, y: 2, z: 7.5 } },
+      { only: ["ann", "bo"] },
+      { except: [] },
+      { place: 3 },
+      null,
+    ]) {
+      await runAs(host.page, () => host.followers.order("guide", order));
+      await advance(500);
+      assert.deepEqual(guest.followers.orderOf("guide"), order);
+    }
+    await runAs(host.page, () => host.followers.order("guide", { spot: { x: -0.001, y: 1e-9, z: 2.344 } }));
+    await advance(500);
+    assert.equal(await orderOf(park, "guide"), "spot 0 0 2.34");
+    await guest.graphSays("guide", "reached:spot 0 0 2.34|spot 0 0 2.34");
+    await advance(500);
+    assert.deepEqual(park.reached.at(-1)![2], { spot: { x: 0, y: 0, z: 2.34 } });
+    assert.equal(await runAs(host.page, () => host.followers.order("guide", { stand: { x: Number.NaN, y: 0, z: 0 } })), false);
+  });
+
   it("tell the host once what they reached, whoever's copy walks them", async () => {
     const park = await parkOf(3);
     const [host, , walker] = park.walkers as [Walker, Walker, Walker];
@@ -186,6 +210,8 @@ describe("the words the follower graph shares", () => {
       only: "OnlyOrder",
       except: "ExceptOrder",
       place: "PlaceOrder",
+      spot: "SpotOrder",
+      stand: "StandOrder",
       reached: "ReachedMessage",
     };
     for (const [word, name] of Object.entries(constants))

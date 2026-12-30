@@ -46,6 +46,12 @@
     { "ask": "a guide that leads players round", "feature": "wireFollowers" },
     { "ask": "a guard who walks a patrol" }
   ],
+  "add-bot-players": [
+    { "ask": "AI bots that fill the empty places in a match", "feature": "wireBots" },
+    { "ask": "computer opponents for a player who is alone", "feature": "wireBots" },
+    { "ask": "NPCs that decide for themselves where to go", "feature": "wireBots" },
+    { "ask": "animals that wander and run from players they see", "feature": "wireBots" }
+  ],
   "build-a-board-game": [
     { "ask": "the match's host runs a board game", "feature": "wireMatchHost" },
     { "ask": "a chess table", "feature": "wireTables" },

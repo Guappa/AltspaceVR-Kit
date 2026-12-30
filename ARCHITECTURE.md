@@ -175,7 +175,9 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   (a turn count, so a press is served once against the state its player saw), `givingWay.ts` tries, waits and closing
   again, `delayedSwitches.ts` a change some time after the press. `followers.ts` gives orders to the characters
   `unity/Editor/Followers.cs`'s graph walks and hears on the host what they reached, through `net/hostNotices.ts`, which
-  gets one page's notice to the host exactly once; hold actions use it too. `unity/Editor/MovingParts.cs` needs no page.
+  gets one page's notice to the host exactly once; hold actions use it too. `bots/` thinks for characters on the host's page
+  and orders them through `followers.ts`: `eyes.ts` asks `unity/Editor/Bots.cs`'s graph who is where and in sight, `bots.ts`
+  gives each its turn and the world's own rules. `unity/Editor/MovingParts.cs` needs no page.
 - `src/text.ts` holds every sentence the kit writes, to a player or the console, but the maths', which
   `src/math/messages.ts` holds so math imports nothing outside math. Words a player reads that belong to a world come
   in as parameters.
