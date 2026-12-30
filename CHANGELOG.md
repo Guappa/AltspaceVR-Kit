@@ -40,6 +40,12 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - A host whose connection dropped and came back could keep showing the round, or any other shared record, it had carried on
   alone, until the new host next changed it. With `wireRoom`, a page that stops hosting now always takes on what the room
   holds. Tested in simulated rooms; untested in the app.
+- A host the room lost from its player list for a few seconds, without its own page noticing, could go on hosting beside the one the
+  others had chosen until somebody left, so players saw the game jump between two versions or stop. With `wireRoom`, a page that took
+  the game from a host the room had lost now gives it back once it has heard that host for 12 seconds, and the host that goes on
+  writes the records kept through `guardOwned` again, so everyone ends on its values. A player's announced build now stays for a
+  minute after they leave, as one dropped at once kept a returning host from ever hosting again. Tested in simulated
+  rooms; untested in the app.
 - `findObject` and the lookups beside it could return an object already taken out of the scene once another came in under the same
   name, as in an area loaded a second time. They now return the one that is there.
 

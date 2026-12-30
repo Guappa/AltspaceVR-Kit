@@ -148,7 +148,7 @@ export interface RoomBuilds {
   storedCompatibility(): number | null;
   buildOf(uid: string): AnnouncedBuild | undefined;
   newestInRoom(): BuildStamp | null;
-  // drops the entries of players gone since before `reachedRoomAt`, when this page last knew its writes reached the room
+  // drops the entries of players gone for a minute, and since before `reachedRoomAt`, when this page last knew its writes reached the room
   prune(reachedRoomAt: number): Promise<void>;
   onChange(listener: () => void): void;
 }
@@ -156,6 +156,8 @@ export interface RoomBuilds {
 const FEATURE = "Builds";
 // an announcement that never reached space state leaves this page out of everyone else's line, so it goes again
 const ANNOUNCE_RETRY_MS = 5000;
+// a page the room lost for a moment may never hear that its entry went, and without one it can't host again
+const GONE_FOR_MS = 60_000;
 
 export async function wireBuilds(
   store: Store,
@@ -218,7 +220,8 @@ export async function wireBuilds(
       for (const uid of goneSince.keys()) if (!gone.includes(uid)) goneSince.delete(uid);
       for (const uid of gone) if (!goneSince.has(uid)) goneSince.set(uid, Date.now());
       // a page cut off sees everyone else leave, and its write would drop the room's host once the connection is back
-      const left = new Set(gone.filter((uid) => goneSince.get(uid)! <= reachedRoomAt));
+      const goneBy = Math.min(reachedRoomAt, Date.now() - GONE_FOR_MS);
+      const left = new Set(gone.filter((uid) => goneSince.get(uid)! <= goneBy));
       if (left.size === 0) return;
       await store.write(buildsPath, Object.fromEntries(Object.entries(entries).filter(([uid]) => !left.has(uid))), FEATURE);
     },

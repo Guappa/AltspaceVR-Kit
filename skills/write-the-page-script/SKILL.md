@@ -193,8 +193,9 @@ metadata:
   waking from a stall takes the game from a healthy host; a host waking from a long stall rereads the host key first.
 - A leaving host's page can close before it writes the key, then come back to its own name and host too. So its
   successor writes it as well, and a page loading to its own name follows the host it hears (`wireRoom` does both).
-- A host whose connection hangs runs on beside the one the room chose. `wireRoom` has it follow that one within seconds,
-  showing its values, but late writes outside `guardOwned` stand, so guard every record the host keeps.
+- A host whose connection hangs, or that drops out of the others' player list for a few seconds, runs on beside the one
+  the room chose. `wireRoom` ends that within about 13 seconds of its return, on either one's game, but writes outside
+  `guardOwned` stand whoever made them, so guard every record the host keeps.
 - A host election of your own numbers every host: a claim writes the claimer's uid and an epoch one higher than any
   seen, the host stamps it on every message, and pages ignore an older one, or the current one from another uid than the
   key names ([fencing tokens](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html)).

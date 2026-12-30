@@ -155,11 +155,21 @@ export function guardOwned(store: Store, game: HostedRoom, owned: readonly Owned
       return false;
     });
   }
+  const restateAll = (): void => {
+    if (!mayWrite()) return;
+    for (const key of owned) {
+      standing.add(key.path);
+      restoreInTurn(key);
+    }
+  };
+  game.restateOwned ??= new Set();
+  game.restateOwned.add(restateAll);
   return {
     write,
     writeLanded,
     dispose() {
       disposed = true;
+      game.restateOwned?.delete(restateAll);
     },
   };
 }

@@ -20,6 +20,8 @@ export interface HostSplit {
   returningTo(uid: string): boolean;
   // this page got the game by a handover that may have arrived late; it gives the game back to this giver if that one still hosts
   handedOver(giver: string, giverHasLowerId: boolean): void;
+  // this page took the game from a host the room had lost or stopped hearing; it gives the game back if that one never stopped
+  tookOver(from: string): void;
   stampSent(): void;
   stampAnswered(): void;
   // when this host sent the latest stamp the room is known to have answered
@@ -31,7 +33,7 @@ export interface HostSplit {
 }
 
 // a page judges by its own unanswered writes or return, never by another's word, so no page can talk a host that stayed out of it
-export function watchHostSplit(isHost: () => boolean): HostSplit {
+export function watchHostSplit(isHost: () => boolean, room: () => ReadonlySet<string>): HostSplit {
   const rivals = new Map<string, { since: number; heardAt: number }>();
   let unansweredSince: number | null = null;
   let cutOffAt = Number.NEGATIVE_INFINITY;
@@ -40,6 +42,15 @@ export function watchHostSplit(isHost: () => boolean): HostSplit {
   let givenBy: string | null = null;
   let handedOverAt = Number.NEGATIVE_INFINITY;
   let giveBackAfter = HAND_BACK_MS;
+  let tookOverFrom: string | null = null;
+  let backInRoomAt: number | null = null;
+  // a host back in the room that stays quiet has stopped, so if it hosts again later it did not get the game by being missed
+  const forgetStoppedHost = (now: number): void => {
+    if (tookOverFrom === null) return;
+    if (!room().has(tookOverFrom)) backInRoomAt = null;
+    else backInRoomAt ??= now;
+    if (backInRoomAt !== null && now - backInRoomAt >= RETURN_SETTLE_MS && !rivals.has(tookOverFrom)) tookOverFrom = null;
+  };
   const check = (): void => {
     if (!isHost()) {
       rivals.clear();
@@ -47,7 +58,12 @@ export function watchHostSplit(isHost: () => boolean): HostSplit {
       cutOffAt = Number.NEGATIVE_INFINITY;
       returningUntil = Number.NEGATIVE_INFINITY;
       givenBy = null;
-    } else if (unansweredSince !== null && Date.now() - unansweredSince >= CUT_OFF_MS) cutOffAt = Date.now();
+      tookOverFrom = null;
+      return;
+    }
+    const now = Date.now();
+    if (unansweredSince !== null && now - unansweredSince >= CUT_OFF_MS) cutOffAt = now;
+    forgetStoppedHost(now);
   };
   return {
     check,
@@ -61,6 +77,10 @@ export function watchHostSplit(isHost: () => boolean): HostSplit {
       handedOverAt = Date.now();
       // how long another host was heard before this page passed the game on says nothing about hosting it now
       rivals.clear();
+    },
+    tookOver(from) {
+      tookOverFrom = from;
+      backInRoomAt = null;
     },
     stampSent() {
       unansweredSince ??= Date.now();
@@ -92,7 +112,7 @@ export function watchHostSplit(isHost: () => boolean): HostSplit {
         if (since < returningUntil && (successor === nextInLine || settled)) return successor;
         if (settled && cutOffAt >= since - CUT_OFF_RECENT_MS) return successor;
       }
-      if (replaced !== null && heardFor(replaced) >= HAND_BACK_MS) return replaced;
+      for (const former of [replaced, tookOverFrom]) if (former !== null && heardFor(former) >= HAND_BACK_MS) return former;
       // a giver that never stopped hosting is heard at once; one that starts later has no claim to the game
       const stillHosts = givenBy !== null && (rivals.get(givenBy)?.since ?? now) < handedOverAt + RETURN_SETTLE_MS;
       return stillHosts && heardFor(givenBy!) >= giveBackAfter ? givenBy : null;

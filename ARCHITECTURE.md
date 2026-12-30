@@ -91,13 +91,17 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   `RoomHandover.deferSilence()` to give delayed messages the same grace.
   `hostSplit.ts` ends two pages hosting at once. A page whose own alive stamps went unanswered for 3 seconds gives way
   to another host it has heard for 6; a page that took the role from a silent host hands it back after 12 if that host
-  still runs, which settles a room where the other page is on a kit without this. A page that loads to find itself named
+  still runs, which settles a room where the other page is on a kit without this. The same goes for a host the room had
+  lost from its list, whose own page may never notice; one that is back for 10 seconds without a beat has stopped and is
+  forgotten. A page that loads to find itself named
   as host gives way to the next in line at its first beat, or to another after 6 seconds of beats, if it first hears it
   within 10 seconds of a live alive stamp reaching it. A page whose handover arrived late, so that its giver hosts again
   and is heard within 10 seconds, gives the game back after 12 to a giver with the lower player id and after 18 to one
   with the higher, so two that handed it to each other don't both let go. None of them reads a claim from the other
   page. A page that loses the role to a second host calls `Store.catchUp()`, which hands every watcher the room's
-  current value again.
+  current value again, and the one that goes on writes its owned keys again (`HostedRoom.restateOwned`), as either may
+  have missed what the other wrote. `RoomBuilds.prune` keeps a build for a minute after its player leaves, since a page
+  that never noticed it was gone doesn't announce it again.
   `HostedRoom.claimEpisode` belongs to the election and owned-key guards: during a dispute each stranger's write to an
   owned key is put back at most once a second, the last one included, and the dispute ends after a claim window without
   a conflicting claim or beat, or 30 seconds after it began. Following another host also ends it.
