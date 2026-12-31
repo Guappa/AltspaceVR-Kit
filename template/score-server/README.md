@@ -308,7 +308,8 @@ Two worlds whose servers share a `name` need `SCORE_SERVER_NAME` set to a name o
    yours, and `src/world/saveRules.ts` into both the server and the page. Keep your own `wrangler.jsonc`, `src/games.ts`,
    `src/ledger.ts`, `src/deals.ts`, `src/world/saves.ts`, `src/world/access.ts`, `src/world/items.ts` and `src/world/stops.ts`; copy the template's where you have no such file.
 3. Move the `altspacevr-kit` pin in both `package.json` files, then run `npm install`, `npm run typecheck` and
-   `npm run check:world`.
+   `npm run check:world`. Copy the template's `overrides` into the server's `package.json` before that install: they keep
+   `npm run dev` off a `ws` release with known security faults, and can go once `wrangler` brings 8.23.4 or newer itself.
 4. Deploy the server first and publish the page after it. Pages still open on the old build keep saving, as long as a
    changed check still takes the old build's saves.
 

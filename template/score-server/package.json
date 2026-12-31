@@ -30,5 +30,10 @@
     "@types/node": "26.6.12",
     "typescript": "7.0.2",
     "wrangler": "4.172.1"
+  },
+  "overrides": {
+    "miniflare": {
+      "ws": "8.23.4"
+    }
   }
 }
