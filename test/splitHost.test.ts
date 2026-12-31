@@ -229,6 +229,23 @@ describe("a host the room loses for a moment without its page noticing", () => {
   });
 });
 
+describe("two pages that each follow the other", () => {
+  for (const apartMs of [0, 40, 80, 100, 120, 160, 200])
+    it(`end on one host when they check ${apartMs} ms apart`, async () => {
+      const network = new Network(BUILD);
+      const host = await join(network, { uid: "host", name: "Host" }, BUILD);
+      await advance(6000 + apartMs);
+      const guest = await join(network, { uid: "guest", name: "Guest" }, BUILD);
+      await advance(6500);
+      host.game.host = guest.uid;
+      guest.game.host = host.uid;
+      await advance(45_000);
+      const [hosting, ...others] = new Set(hostsSeen(network));
+      assert.deepEqual(others, []);
+      assert.equal(network.valueAt(PATHS.host), hosting);
+    });
+});
+
 describe("a host that leaves and comes back", () => {
   const NEWER = { ...BUILD, id: "second", builtAt: 2 };
   const rejoin = (network: Network, build = BUILD) => join(network, { uid: "host", name: "Host" }, build);

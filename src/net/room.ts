@@ -409,7 +409,12 @@ export async function wireRoom(
       delete game.claimEpisode;
       deferSilence();
     } else takeHost(uid);
-    if (restoring) void store.write(hostPath, uid, "Host", () => game.host === uid);
+    if (!restoring) return;
+    void store.write(hostPath, uid, "Host", () => game.host === uid);
+    // that host may have given way to this page's claim meanwhile, and the key alone never makes a page host again
+    void scene
+      .OneShot({ tag: handoverTag, host: uid })
+      .catch((error: unknown) => console.warn(TEXT.room.handoverMissed(errorCode(error))));
   });
   // kit-feature-exception: the host handover sits under wireRequests, which needs a host to send to
   scene.On("one-shot", (event) => {
