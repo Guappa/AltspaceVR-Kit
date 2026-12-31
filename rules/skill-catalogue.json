@@ -455,7 +455,7 @@
       "entry": "altspacevr-kit/math"
     },
     {
-      "ask": "aim a laser steadily at an arcade screen",
+      "ask": "aim with a steady laser in an arcade match",
       "skill": "build-a-board-game",
       "feature": "wireScreenAim",
       "entry": "altspacevr-kit/features"

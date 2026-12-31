@@ -60,7 +60,7 @@ to import, what the app has for the same need and what the kit adds. Then open t
 - switch-the-world-look: switch between day and night
 - make-sounds: a music player with a shuffled playlist and crossfades; mute named sound groups for everyone; sound cues with minimum gaps and cooldowns; sound variation with a shuffle bag; ambience placed around areas or objects; place ambience emitters along a path; overlapping sound effects from a pool of audio sources; a music player that crossfades radio streams
 - add-bot-players: AI bots that fill the empty places in a match
-- build-a-board-game: the match's host runs a board game; a chess table; a card game where the server deals hidden hands; arcade machines players claim and play; a drop and merge arcade game; players click on an arcade machine's screen; a match everyone watches that the score server replays; circle physics so pieces roll and stack in an arcade game; aim a laser steadily at an arcade screen
+- build-a-board-game: the match's host runs a board game; a chess table; a card game where the server deals hidden hands; arcade machines players claim and play; a drop and merge arcade game; players click on an arcade machine's screen; a match everyone watches that the score server replays; circle physics so pieces roll and stack in an arcade game; aim with a steady laser in an arcade match
 - build-game-props-and-effects: a pool of particle effects for bullets and sparks
 - make-an-inventory: an inventory system for my game; a collection of things only one player carries for a visit; a merchant who buys loot back for coins
 - make-doors-and-lifts: a sky show everyone watches at the same moment

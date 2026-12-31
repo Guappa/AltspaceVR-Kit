@@ -61,7 +61,7 @@
     { "ask": "players click on an arcade machine's screen", "feature": "wireScreenClicks" },
     { "ask": "a match everyone watches that the score server replays", "feature": "wireSessions" },
     { "ask": "circle physics so pieces roll and stack in an arcade game", "feature": "stepWorld" },
-    { "ask": "aim a laser steadily at an arcade screen", "feature": "wireScreenAim" }
+    { "ask": "aim with a steady laser in an arcade match", "feature": "wireScreenAim" }
   ],
   "build-a-large-world": [
     { "ask": "my world is several kilometres across" },
