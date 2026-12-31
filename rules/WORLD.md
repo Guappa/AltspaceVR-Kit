@@ -25,8 +25,8 @@ a GitHub issue on the kit naming the missing capability and generic use case, wi
 - With each request the hooks name the skills that may match: answer yes or no for each, open every yes before acting,
   and name the skills you used in your reply. A skill's method wins over a brief or plan that says otherwise, unless the
   creator asked for that. Briefs for another agent name the skills to open; they never replace a skill's method.
-- Before writing any page feature, look in `SKILL-INDEX.md` (Kit features, Asked for): it says what the app has for it
-  and what the kit's adds. Write the page's own only when neither fits, and say why.
+- Before writing any page feature, look at What the kit already solves, below. Write the page's own only when neither the
+  app's nor the kit's fits, and say why.
 - Menus and boards are the SDK's UI Panel and UI Kit. The kit's `ui` builds on those same controls; offer it for what it
   adds, such as text fitted to a painted face or a menu that circles its spot.
 - Graphs for the scene, the page for content: motion, physics, timing and visuals (what the scene does by itself, on
@@ -47,6 +47,33 @@ a GitHub issue on the kit naming the missing capability and generic use case, wi
 - Page script and multiplayer: build-a-snippet, share-state-and-sessions, write-the-page-script
 - Testing and publishing: make-a-landing-page, publish-a-world, test-in-play-mode, test-in-the-app, test-multiplayer-locally
 <!-- /skill-list -->
+
+## What the kit already solves
+
+The kit has a ready-made solution for each need below, listed under the skill that says how to use it. Building
+anything like one of these? Find its line in `SKILL-INDEX.md` beside this file (Kit features) first: it names the feature
+to import, what the app has for the same need and what the kit adds. Then open the skill.
+
+<!-- solved-list -->
+- build-a-large-world: load and unload rooms on demand
+- design-for-comfort-and-access: let players choose snap or smooth turning
+- switch-the-world-look: switch between day and night
+- make-sounds: a music player with a shuffled playlist and crossfades; mute named sound groups for everyone; sound cues with minimum gaps and cooldowns; sound variation with a shuffle bag; ambience placed around areas or objects; place ambience emitters along a path; overlapping sound effects from a pool of audio sources; a music player that crossfades radio streams
+- add-bot-players: AI bots that fill the empty places in a match
+- build-a-board-game: the match's host runs a board game; a chess table; a card game where the server deals hidden hands; arcade machines players claim and play; a drop and merge arcade game; players click on an arcade machine's screen; a match everyone watches that the score server replays; circle physics so pieces roll and stack in an arcade game; aim with a steady laser in an arcade match
+- build-game-props-and-effects: a pool of particle effects for bullets and sparks
+- make-an-inventory: an inventory system for my game; a collection of things only one player carries for a visit; a merchant who buys loot back for coins
+- make-doors-and-lifts: a sky show everyone watches at the same moment
+- make-followers: a pet that follows its owner
+- make-grabbables-and-seats: custom buttons to steer a cart; steer a cart with a wheel; a horse players can ride; grabbables assigned to one player with release and respawn
+- make-hold-actions: hold a button to revive a teammate
+- make-parts-and-switches: a stuck hatch that takes three pulls to open; a switch that floods the whole area some seconds later
+- make-scene-transitions: fade to black when players teleport; a portal to another area; switch off areas players aren't in
+- run-game-rounds: a game with rounds and secret roles; loot spots picked at random, the same for everyone; eliminated players wait in a lobby where they can't talk to the living
+- share-state-and-sessions: see at which step players give up, so I can rebalance the game; a player press the host must hear exactly once; a player press the host decides on, with the result shared; show a menu only to the owner; a VIP area only supporters can enter; save progress; coins players stake and win; give players XP; players can overwrite keys only the host should write; a player presses a button and the host decides; players clean or build something together; the newest version of the page takes over as host; who runs the game when the host leaves; cancellable multiplayer session readiness; reject stale session records; grant one player a panel nobody else sees
+- write-the-page-script: which keys and controller buttons are free to use; a timed event everyone sees; a countdown that starts at the same time for everyone; show huge numbers like 12.5M or a billion; say hello when someone joins; a menu with buttons; a button that does something when pressed; a settings panel with a slider; an on and off switch in a panel; a panel that floats beside the player; a menu that turns to face players around a spot; buttons in the radial menu; a scoreboard that shows live numbers; a heading on a card that counts something; a card of choices that opens and closes; a shop with items to buy; show what the player is holding; an info board with text that fits; long player names overflow the board; the words run into the board's painted frame; a web page board with rows of cards; menus in my world's own colours; text in the player's language; the game resets when the room was empty; players on different versions of the page in one room; pack shared state into a small record; late joiners see the game as it is now; summon a panel in front that follows you and can be pinned; accessible page sliders; playback transport controls with play pause next previous; buffer trigger-zone reports until the page listens; remember what a player chose in menus; know when this page's player walks into a trigger zone; a page script that reads where a moving object is; a page script that reads the objects a creator marked; a page script that watches and reads shared values; a timed daily challenge everyone sees the same
+- publish-a-world: a board showing what's new in this version; tell players in the room a new version is up; release status display with update notices
+<!-- /solved-list -->
 
 ## Definition of done
 

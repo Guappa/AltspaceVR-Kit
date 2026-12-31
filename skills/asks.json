@@ -16,10 +16,10 @@
     { "ask": "eliminated players wait in a lobby where they can't talk to the living", "feature": "wirePlayerGroups" }
   ],
   "make-an-inventory": [
+    { "ask": "an inventory system for my game", "feature": "wireRoomItems" },
     { "ask": "a merchant who buys loot back for coins", "feature": "wireServerItems" },
     { "ask": "a market stall where players sell to each other", "feature": "wireRoomItems" },
     { "ask": "a backpack with stackable items and a hotbar", "feature": "wireRoomItems" },
-    { "ask": "an inventory system for my game", "feature": "wireRoomItems" },
     { "ask": "two players both got the same item from a chest", "feature": "wireRoomItems" },
     { "ask": "a collection of things only one player carries for a visit", "feature": "wireOwnItems" },
     { "ask": "a shop with limited stock where bought hats are still there next visit", "feature": "wireServerItems" },
@@ -59,7 +59,9 @@
     { "ask": "arcade machines players claim and play", "feature": "wireStations" },
     { "ask": "a drop and merge arcade game", "feature": "dropAndMergeGame" },
     { "ask": "players click on an arcade machine's screen", "feature": "wireScreenClicks" },
-    { "ask": "a match everyone watches that the score server replays", "feature": "wireSessions" }
+    { "ask": "a match everyone watches that the score server replays", "feature": "wireSessions" },
+    { "ask": "circle physics so pieces roll and stack in an arcade game", "feature": "stepWorld" },
+    { "ask": "aim with a steady laser in an arcade match", "feature": "wireScreenAim" }
   ],
   "build-a-large-world": [
     { "ask": "my world is several kilometres across" },
@@ -90,7 +92,8 @@
   "build-game-props-and-effects": [
     { "ask": "freeze tag: hold a player still in a pose" },
     { "ask": "a blaster that shoots with hit effects" },
-    { "ask": "waves of enemies without the frame rate dropping" }
+    { "ask": "waves of enemies without the frame rate dropping" },
+    { "ask": "a pool of particle effects for bullets and sparks", "feature": "effectPool" }
   ],
   "build-inventory-objects": [
     { "ask": "an inventory item that makes a sound when pressed" },
@@ -224,7 +227,9 @@
     { "ask": "sound cues with minimum gaps and cooldowns", "feature": "cueScheduler" },
     { "ask": "sound variation with a shuffle bag", "feature": "shuffleBag" },
     { "ask": "ambience placed around areas or objects", "feature": "wireAmbience" },
-    { "ask": "place ambience emitters along a path", "feature": "pointsAlongPath" }
+    { "ask": "place ambience emitters along a path", "feature": "pointsAlongPath" },
+    { "ask": "overlapping sound effects from a pool of audio sources", "feature": "soundPool" },
+    { "ask": "a music player that crossfades radio streams", "feature": "audioStreamDeck" }
   ],
   "measure-performance": [
     { "ask": "the world stutters on Quest" },
@@ -288,7 +293,8 @@
     { "ask": "the newest version of the page takes over as host", "feature": "wireRoom" },
     { "ask": "let the app decide which player hosts", "feature": "wireObjectHost" },
     { "ask": "cancellable multiplayer session readiness", "feature": "waitForLocalSession" },
-    { "ask": "reject stale session records", "feature": "sessionPresent" }
+    { "ask": "reject stale session records", "feature": "sessionPresent" },
+    { "ask": "grant one player a panel nobody else sees", "feature": "wireGrants" }
   ],
   "show-the-outdoors-through-windows": [
     { "ask": "what players see out the windows" },
@@ -368,7 +374,13 @@
     { "ask": "summon a panel in front that follows you and can be pinned", "feature": "wireFollowingPanel" },
     { "ask": "accessible page sliders", "feature": "pageSlider" },
     { "ask": "playback transport controls with play pause next previous", "feature": "pageTransport" },
-    { "ask": "buffer trigger-zone reports until the page listens", "feature": "zoneReports" }
+    { "ask": "buffer trigger-zone reports until the page listens", "feature": "zoneReports" },
+    { "ask": "remember what a player chose in menus", "feature": "savedChoices" },
+    { "ask": "know when this page's player walks into a trigger zone", "feature": "watchLocalPresence" },
+    { "ask": "a page script that reads where a moving object is", "feature": "watchTransform" },
+    { "ask": "a page script that reads the objects a creator marked", "feature": "bindSceneExport" },
+    { "ask": "a page script that watches and reads shared values", "feature": "createStore" },
+    { "ask": "a timed daily challenge everyone sees the same", "feature": "dailySeed" }
   ],
   "make-a-landing-page": [
     { "ask": "a landing page when someone opens the world link in a browser" },

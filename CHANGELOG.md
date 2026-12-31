@@ -8,6 +8,9 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- The world rules every session loads now list what the kit already solves, by need, and say where to look each one up.
+- 12 features the skill index left out are in it, among them pools of sounds and effects, a player's saved choices, a daily
+  seed and presence in a zone.
 - `npm run check:names`, part of `npm run check`: fails when a skill or doc names a kit file or function the kit doesn't hold.
 
 ### Changed
