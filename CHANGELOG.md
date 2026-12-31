@@ -41,7 +41,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   player, and Play mode has a world owner to test with.
 - Skills no longer send an agent to scripts, functions and tools that exist in no kit release.
 - `template/score-server` installs `ws` 8.23.4, which closes four high-severity advisories. Only `npm run dev` uses it; a deployed server
-  never held it. A server already copied from the template gets it by adding the template's `overrides` to its `package.json` and running `npm install`.
+  never runs it. A server already copied from the template gets it by adding the template's `overrides` to its `package.json` and running `npm install`.
 
 ## [0.81.0] - 2026-12-31
 
