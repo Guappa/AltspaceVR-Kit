@@ -118,7 +118,9 @@ prefab each, built and uploaded into the user's inventory. They carry no page, s
     step is a knock (measured in the app), with a short cooldown, sent to every copy as above.
   - A shake: each frame, take the object's own Transform position minus the holder's head position (**Holder Pose**),
     so a jump, a walk or a teleport cancels out and only the hand's motion is left; from the world position alone a
-    jump set the shake off and a real hand shake didn't. Work out the speed from the distance moved that frame, capped
+    jump set the shake off and a real hand shake didn't. Only the holder's own copy has that pose
+    ([scripts in objects](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/safety-levels/scripts.md)): while someone else
+    holds the item, **Has Pose** is false on the owner's copy and nothing cancels their jump or walk. Work out the speed from the distance moved that frame, capped
     so a teleport isn't a shake, then how fast that speed changes, capped so the jolt of a pickup stays under the line,
     and smooth it (a lerp of about 0.15 a frame). A smoothed change above about 18 is a deliberate shake, where a hand
     shaking about 10 cm three times a second averages about 23 (measured on SDK 4.0.47). Run the detection on the
@@ -138,7 +140,7 @@ prefab each, built and uploaded into the user's inventory. They carry no page, s
     **On Release** set, and test the head-relative motion in the app.
   - Graph reactions run on other players' copies only at Balanced and Full Trust, and scripts in objects are not
     switched on for everyone yet; the Safe version stays silent.
-- Synced values ([your copy and everyone else's](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/inventory-objects.md#your-copy-and-everyone-else39s)) carry
+- Synced values ([your copy and everyone else's](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/inventory-objects.md#your-copy-and-everyone-elses)) carry
   what one copy decided to every copy, with three traps:
   - **On Synced Value Changed** fires only when the value changes, so setting the value it already holds shows nothing.
     An object that picks a random message never picks the one showing (or adds a counter), or the second shake in a

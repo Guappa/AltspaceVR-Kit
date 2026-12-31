@@ -103,7 +103,7 @@ metadata:
 - A loosed projectile is the size of the one the weapon shows loaded, its tip at the shot's start: a longer one reaches
   back past the grip and seems to leave from beside the hand. Measure both against each other after scaling a weapon.
 - A thrown shot (a bottle from a mounted launcher) arcs, so its weapon carries a launch speed in the world's shared shot
-  data, the page tests hits along the curve and lands it on the ground (the kit's `looseLob`), and the aim line is a
+  data, the page tests hits along the curve and lands it on the ground, and the aim line is a
   dotted curve with no script: each dot's hanger rides the barrel at the distance the throw covers by its moment, a
   Rotation Constraint to the still mount holds the hanger level, and the dot hangs gravity's drop below it, so the curve
   stays true at every tilt and turn. The editor evaluates constraints only in Play mode; level the hangers by hand to
@@ -116,8 +116,7 @@ metadata:
   instead of fading, and aim a burst's cone (it looks along +Z) up from the ground.
 - Thousands of particles, collisions against depth or trails are a VFX Graph effect, in worlds only, driven from a
   script graph (Play, Stop, SendEvent, exposed properties set from the graph, never Property Binders, which the world
-  check refuses). It runs on PC and Quest 3, so a world that also targets Quest 2 keeps a Particle System for it behind
-  a platform filter ([build-for-each-device](../build-for-each-device/SKILL.md)). Keep Capacity to what the effect needs
+  check refuses). It runs on PC and Quest 3. Keep Capacity to what the effect needs
   and its Bounds tight so it culls out of view
   ([VFX Graph](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/vfx-graph.md)).
 - Something read from every side (a health bar) is flat plates under the SDK's BS Billboard, turning about Y alone with
@@ -136,7 +135,7 @@ pose with a hidden seat, wherever they are, and sets them down safely.
 
 ## Pools, enemies and particles
 
-- Every pre-placed object is paid at load, switched off or not: Meta measured scene activation on Quest 2 growing
+- Every pre-placed object is paid at load, switched off or not: Meta measured scene activation growing
   linearly with the GameObject count, inactive empties costing as much as active objects, particle systems more than
   mesh renderers, and fewer roots activating faster
   ([Avoiding hitches when loading scenes](https://developers.meta.com/horizon/blog/avoiding-hitches-when-loading-scenes-in-unity/)).

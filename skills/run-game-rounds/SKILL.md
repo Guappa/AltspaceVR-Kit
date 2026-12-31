@@ -78,7 +78,8 @@ all three have run only in the kit's own tests, with a pretend room.
 - Players who shouldn't hear each other stand far apart: a lobby and an arena, two teams' rooms, a stage and its
   backstage, the players who are out. Voices fade with distance, and
   [scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md) say how far they carry and what changes that. Megaphones carry
-  farther, on a setting of their own.
+  farther, on a setting of their own, and so does a walkie-talkie two friends turn on, which the world can't switch off: tell
+  the creator of a hidden-role game.
 - `wirePlayerGroups(scene, { groups, arrivesIn, earshotMetres })` (`altspacevr-kit/features`) moves this page's player with
   `put(name)`: the place, the respawn point and the settings that hold there, behind a `travelVeil` where one is given.
   Without the respawn point a fall or a respawn would put them back among the others. Call it from the round's

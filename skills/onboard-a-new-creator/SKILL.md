@@ -57,7 +57,7 @@ it's needed. Ask once for the whole list, install only what the creator approves
 | Tool | Needed for | Version | Check |
 | --- | --- | --- | --- |
 | uv | When the chosen bridge or its install guide requires it | a current release | `uv --version` |
-| Python and the kit's `tools/requirements.txt` | Generated sound (`sound.py`) and the Blender helpers | 3.11 or newer | `python -c "import numpy"` |
+| Python and the kit's `tools/requirements.txt` | Generated sound (`sound.py`) | 3.11 or newer | `python -c "import numpy"` |
 | ffmpeg | Generated sound | a current release | `ffmpeg -version` |
 | Blender | Building models from scripts | the current LTS | `blender --version` |
 | GitHub CLI | Opening issues and pull requests from the agent | a current release | `gh --version` |

@@ -110,7 +110,7 @@ Measured in the app on one Quest 3S, one player, nobody else in the room (SDK 4.
 
 **A starting plan, not a measurement:** about 300,000 triangles in view, 500,000 at most. It assumes avatars need about half of
 the frame, which nobody has measured here, and the budget in the SDK's
-[performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page still counts for everything in view together. Measure your own
+[performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page counts all the assets a world holds, not what is in view. Measure your own
 area on the headset ([measure-performance](../measure-performance/SKILL.md)).
 
 *Needs an app test:* two players and a late joiner, voices and synced objects in a loaded area; held things, seats and

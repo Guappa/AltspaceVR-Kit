@@ -1,6 +1,6 @@
 ---
 name: build-for-each-device
-description: "Use when a world must look right and fit on every device: a Quest version by default with an optional richer PC version from the same scene, the SDK's BS and Mobile shaders, mirrors, Gaussian splats, the Quest 2 and Quest 3 platform filter, the Builder's checks (leftover APV data, the Bundle Analyzer) and the bundle size limit. Also when it looks different on Quest and PC, or the bundle is too big to upload."
+description: "Use when a world must look right and fit on every device: a Quest version by default with an optional richer PC version from the same scene, the SDK's BS and Mobile shaders, mirrors, Gaussian splats, the platform filter and its lighter version for older headsets, the Builder's checks (leftover APV data, the Bundle Analyzer) and the bundle size limit. Also when it looks different on Quest and PC, or the bundle is too big to upload."
 metadata:
   category: "performance"
   sdk-checked: "4.0.50"
@@ -16,13 +16,15 @@ own part ([publishing](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/b
 version is an extra the creator chooses, made from the same scene. That is about looks: controls that work on PC are the
 default ([design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md), VR first, PC too).
 
-1. **Build and judge the Quest version first.** Every object, texture and light is set up for Quest 2, and the world
-   passes its Quest budget ([measure-performance](../measure-performance/SKILL.md)) before anything is added for PC.
+1. **Build and judge the Quest version first.** Every object, texture and light is set up for Quest 3 and 3S, the lowest
+   headsets to build for, as Meta is
+   [ending updates for Quest 2 and Quest Pro](https://developers.meta.com/horizon/blog/meta-quest-2-quest-pro-end-of-feature-development-what-to-know/).
+   The world passes its Quest budget ([measure-performance](../measure-performance/SKILL.md)) before anything is added for PC.
    Nothing about the PC version may make the Quest version heavier.
 2. **Opt in per object.** A richer PC piece sits beside its Quest piece, each kept to its platform with the SDK's
    [Platform Filter](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/platform-filter.md); an object filtered from a platform is left out of that
-   platform's build, so the Quest download never carries the PC piece. The same filter gives Quest 3 and newer
-   headsets their own version of something heavy. Name each pair alike (`Fountain`, `Fountain PC`) so the pairing
+   platform's build, so the Quest download never carries the PC piece. The same filter can give older headsets
+   a lighter version of something heavy, for a world that still wants to serve them. Name each pair alike (`Fountain`, `Fountain PC`) so the pairing
    reads in the hierarchy.
 3. **Opt in per asset.** A texture or model keeps its Quest settings on the importer's Android tab (size, ASTC,
    [optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md)) and may keep more on the PC side: a

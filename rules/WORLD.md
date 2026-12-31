@@ -83,7 +83,7 @@ built yet.
   hard-of-hearing players. Plan it from the start and tell the creator what the design leaves out
   ([design-for-comfort-and-access](../skills/design-for-comfort-and-access/SKILL.md)).
 - Show the creator every visual change as pictures. Confirm before every upload, with short plain-words patch notes.
-- Hold the headset's frame rate on every headset, Quest 2 included, with savings no player notices.
+- Hold the headset's frame rate on Quest 3 and 3S, the lowest headsets to build for, with savings no player notices.
 - Built-in elements are one continuous form welded into walls and ceiling, never butted pieces or a soft edge against
   a crisp line; installed furniture keeps its real construction.
 - Bought or downloaded assets stay in this world under `Assets/ThirdParty/`.

@@ -178,13 +178,15 @@ no progress bar, so a stuck call looks like a quiet editor.
   are committed ([optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md), Read/Write); rebaked
   occlusion data waits for the next time the editor is closed, or gets reimported from the editor.
 - **Restart Unity after every Builder build**, as [publish-a-world](../publish-a-world/SKILL.md) explains.
-- **First build compiles every shader variant** (one compiler per CPU thread, hours if the URP assets enable unused features;
-  keep light cookies, light layers and additional-light shadows off). It saturates the CPU: lower `UnityShaderCompiler`
+- **First build compiles every shader variant** (one compiler per CPU thread, hours if the URP assets enable unused features).
+  Switch off only what the world doesn't use, as a feature off in the project is gone from the world in the app too
+  ([performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md), Build times). It saturates the CPU: lower `UnityShaderCompiler`
   processes to BelowNormal and keep them off two cores while it runs. Later builds reuse `Library/ShaderCache`. A built
   `asset.world` is a few hundred MB.
-- **The editor previews with the project's PC renderer**, not what Quest runs. Keep screen-space effects off there (SSAO in
-  `Assets/Settings/PC_Renderer.asset` puts crawling grain in every concave corner on top of the baked AO); the client
-  brings its own renderer settings, so they never reach the app anyway.
+- **The editor previews with the project's PC renderer**, not what Quest runs. SSAO in
+  `Assets/Settings/PC_Renderer.asset` puts crawling grain in every concave corner on top of the baked AO. Taking it out
+  also takes it from the world on Windows, where the app draws it
+  ([performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md), Build times), so ask the creator which look they want.
 - **Screenshots** go to `Captures/` (git-ignored) via `output_folder`, never the default `Assets/Screenshots`. Baked lighting
   can be too dark to judge geometry; a temporary realtime point light with `HideFlags.DontSave` helps, removed afterwards.
 - **Let Unity write a new model's `.meta`** ([import-assets](../import-assets/SKILL.md)).

@@ -164,8 +164,9 @@ gap before a new host takes over, any player can change the look the room shows,
 new host carries that look on.
 
 A refusal comes back from `switchTo`, `fire`, `grant` or `revoke` with an explanation the world can show; the host
-logs every request it turns down. SDK Play mode never reports an owner, so test the owner's controls in the published
-world.
+logs every request it turns down. In Play mode the owner is the World owner picked in the
+[local multiplayer](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/local-testing.md) window; confirm the owner's controls once in the
+published world.
 
 ## The environment graph
 
@@ -363,10 +364,9 @@ graph's Particles list, name it in the page's `particles`, and switch it on in t
     player stepping back out walks into snow already falling. Each page hides only its own player's snowfall, so the
     flakes past the hall's windows go too; keep the zone to the interior.
 - The look starts and stops it at the fade's midpoint, and stopping lets the flakes already out finish falling.
-- Play mode shows only head attachments without local multiplayer
-  ([javascript-api/user-multiplayer.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/user-multiplayer.md),
-  Attaching Objects to Users), so in the editor the snow stays where the object sits; test the following in local
-  multiplayer or the app.
+- Play mode attaches the snow to the local player as the app does
+  ([local testing](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/local-testing.md)); what other players see
+  takes local multiplayer or the app.
 - The flakes draw with `BS/Mobile/Particles/Alpha Blended`
   ([shaders/particles-alpha-blended.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/particles-alpha-blended.md)),
   a small soft dot the builder makes once.
@@ -404,7 +404,7 @@ graph's Particles list, name it in the page's `particles`, and switch it on in t
   about a payload format it doesn't read.
 - With several players ([test-multiplayer-locally](../test-multiplayer-locally/SKILL.md)): switch, join a player in
   mid-fade, switch twice quickly, fire an effect and join after it.
-- In the app ([test-in-the-app](../test-in-the-app/SKILL.md)): the owner's switch (Play mode has no owner), snowfall
+- In the app ([test-in-the-app](../test-in-the-app/SKILL.md)): the owner's switch (in Play mode only a picked player stands in for the owner), snowfall
   following a walking player and stopping at a roof, night over the bake from inside and out, and the frame time on
   Quest at the heaviest preset.
 
@@ -412,6 +412,7 @@ graph's Particles list, name it in the page's `particles`, and switch it on in t
 
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.
 
+- [multiplayer/local-testing.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/local-testing.md)
 - [visual-scripting/overview.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md)
 - [visual-scripting/javascript.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/javascript.md)
 - [javascript-api/scene-api.md](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-api.md)

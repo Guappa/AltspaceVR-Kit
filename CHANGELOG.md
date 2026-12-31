@@ -6,6 +6,25 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- `npm run check:names`, part of `npm run check`: fails when a skill or doc names a kit file or function the kit doesn't hold.
+
+### Changed
+
+- The lowest headsets to build for are now Quest 3 and 3S, in the world rules and every skill, as Meta is ending updates for Quest 2
+  and Quest Pro. A world that still wants to serve older headsets gives them a lighter version with the SDK's Platform Filter.
+- Skill `cull-what-cannot-be-seen` is a shorter method that no longer names editor tools the kit never held.
+- Skill `build-a-snippet` starts from the SDK's one `.bee` file for both platforms instead of two plain bundles.
+
+### Fixed
+
+- Skills no longer say what the SDK or the kit's own code contradicts. Among them: switching SSAO off does change the world on Windows,
+  a browser's rolloff has no effect on Quest, the desktop laser isn't limited to about 3 m, `padding` takes a shorthand, the
+  app can stop a player moving, page gravity needs scripts allowed to change physics, held objects can be handed from player to
+  player, and Play mode has a world owner to test with.
+- Skills no longer send an agent to scripts, functions and tools that exist in no kit release.
+
 ## [0.81.0] - 2026-12-31
 
 ### Added

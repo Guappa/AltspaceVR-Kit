@@ -8,7 +8,7 @@
   app's first, then the browser's, then the fallback, matching a tag, the same language of another region, or a
   language's name. The app tells a graph the player's language (Get Local User Language in the
   [visual scripting overview](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md)),
-  which hands it to the page with Inject BullSchript; it can land after the page starts, so pass it to `useLanguage`
+  which hands it to the page with Send Page Message; it can land after the page starts, so pass it to `useLanguage`
   and redraw when that answers true.
 - `say(key, values)` fills a row and formats each number for the language with `Intl`, and `number(value, options)`
   formats the rest (a percentage for odds). `fitted(element, style, measure)` writes a row into a page-board element

@@ -47,21 +47,21 @@ metadata:
   few millimetres inside the part (more for deeper parts), so it never shares a plane with what the part rests on or with
   a neighbour's closing face.
 - Every exported piece is closed wherever a player can see an end: a cut timber gets a flat cap, a sharpened one a real
-  point (not a tiny open ring), since back faces are culled and an open end shows the inside or straight through. The
-  exporters fail on a visible open end; one facing the ground, buried in the model, a flat sheet's rim or a pinhole passes.
+  point (not a tiny open ring), since back faces are culled and an open end shows the inside or straight through. An
+  open end that faces the ground or is buried in the model, a flat sheet's rim and a pinhole are fine.
 - A closed model can still be see-through: a face wound the wrong way (a bore's end cap, the edge of a band) or a thin
   shell with no inner side (a coat a player looks up into) shows its culled back. Build a revolved part's faces with one
   shared winding and turn the sheet as a whole, never face by face from "away from the axis", which says nothing for a
-  flat ring between two radii; when nothing says which side is out, name it. The exporters fail on any part a player can
+  flat ring between two radii; when nothing says which side is out, name it. Check for any part a player can
   see from behind, looking from every direction down to 40 degrees upward and never from under the model's foot. A
   glancing graze narrower than the sight lines, or a back with a surface facing the eye within 2 cm behind it (a small
   solid generated inside out, like a tooth, shows its own far side), is not a hole: leave such parts alone, as turning
-  them or lining them changes how they look. The repair lines thin shells, and leaves out any lining that would lie
-  flush on another surface.
+  them or lining them changes how they look. Line a thin shell with an inner side, except where the
+  lining would lie flush on another surface.
 - Separate parts of one exported model that face the same way (within 10 degrees) stand at least a centimetre apart where
-  they overlap: a staff's leather grip 6 mm off its shaft flickers on Quest. Turn a sleeve's facets half a facet from what
-  it wraps, let a strap or cap overhang its host by a clear margin, or build the two as one surface. The exporters fail on
-  a flush pair a player can see.
+  they overlap: a staff's leather grip 6 mm off its shaft flickers on Quest. A smaller gap is only for what is seen from arm's
+  length alone, and only once the flicker scan (below) is clean from the farthest spot it shows. Turn a sleeve's facets half a facet from what
+  it wraps, let a strap or cap overhang its host by a clear margin, or build the two as one surface.
 - Glass renders both faces (the material's Render Face set to Both): a canopy, tube or jar is seen from inside and from
   behind, and one-sided glass vanishes there just like an open-based chair back.
 - **Within one generated mesh, boxes meet, never overlap**: a jamb running up into a head, or two worktop runs crossing
@@ -210,8 +210,8 @@ A generated world splits in two: a skeleton a generator builds, and props that a
   build fails on a hanger with no beam over it or a beam that anything else passes through.
 - Equipment needs its own finish: painted with the hull's panel texture (its seams and blotches), a console reads as part of
   the wall. A lamp board reads as fitted equipment when it is a framed field of inset dark plates, each with a printed
-  legend, mostly lamps standing proud of the plate and now and then a plate of toggles and knobs instead. Printed marks sit
-  at least 1.5 mm off what they're printed on, clear of the z-fight scan's tolerance. Nothing is mounted where a monitor
+  legend, mostly lamps standing proud of the plate and now and then a plate of toggles and knobs instead. Printed marks keep
+  the clearance above, or lie flush with a depth offset. Nothing is mounted where a monitor
   stands over the board (its bezel's footprint plus a margin), and the rest of the board stays; lamps running under a
   screen read as clipping. The frame fits the blocks it holds, so no empty strip shows inside it.
 - In a textured world, every surface bigger than a hand wears a tiling texture family (panel seams, rivets, grime,
@@ -264,7 +264,7 @@ A generated world splits in two: a skeleton a generator builds, and props that a
   vector that short, and the cross product of a millimetre-sized triangle is. A zero normal renders black, and bloom
   turns those black faces into a white glare over a hand-sized object.
 - Tiny generated parts (a toy's shoe tip, a trim) z-fight where overlapping boxes of different colours share a face
-  level or sit within about 0.1 mm: build them to meet face to face, or keep at least 0.2 mm between overlapping faces.
+  level or sit within about 0.1 mm: build them to meet face to face, never overlapping.
 - A printed face (a screen, a plan) is wound with its right as `(-toward_reader) × up`; the other way round it faces the
   wall and is culled, leaving only its frame.
 

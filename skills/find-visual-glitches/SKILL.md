@@ -14,7 +14,9 @@ time-sliced job ([drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md), Keepi
 
 ## Z-fighting detection
 
-Two scans, both with temporary mesh colliders on a spare layer, removed in a `finally`:
+Start with the kit's `FlickerScan` (Unity package, `AltspaceVRKit.SceneChecks`), which looks from the spots players stand and sit
+([generate-geometry](../generate-geometry/SKILL.md) says how a world sets it up). To find which faces cause a spot it reports, or to
+search a region it can't see into, write two ray scans, both with temporary mesh colliders on a spare layer, removed in a `finally`:
 - **Stacked surfaces**: rays cast back along each sampled triangle's normal find a same-facing surface a few millimetres
   behind (a lens, decal or rug that flickers on Quest's coarser depth buffer).
 - **Coplanar overlap in a region**: every triangle's centre and six interior points cast along the normal within 4 mm,

@@ -38,7 +38,7 @@ sync check and CI fail on a missing or stale kit version stamp and warn on missi
   compare its scopes after every SDK update, since they grow with the SDK's dependencies (the Setup panel's SDK version
   item adds the ones a newer SDK needs, from the version the installation page names). The host
   is a CNAME to `custom.bonto.run`; a DNS filter (a Pi-hole) blocks it unless `greenfield-registry.sdq.st` is on its allow list.
-- **URP**, Linear color space, Forward on Quest (Vulkan), at the URP version the SDK's installation page names. Keep
+- **URP**, Linear color space, Forward on Quest (Vulkan) ([installation](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/getting-started/installation.md)). Keep
   reflection-probe blending and box projection on in every URP asset: the app has them on,
   and a variant stripped in our asset is missing in the app.
 - **The Builder uploads `index.html`, `script.js` and the other files directly in `Assets/WebRoot` of the types

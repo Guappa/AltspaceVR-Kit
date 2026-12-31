@@ -54,7 +54,7 @@ playing at once.
   it, as [Meta's audio guidance](https://developers.meta.com/horizon/documentation/unity/unity-audio/) advises for every
   clip.
 - Spatialise only nearby sounds; plain panning for far or ambient ones. Mono for anything positioned; stereo only for
-  2D stingers, ambience beds and music. Doppler off on every positioned source (`SoundKit` does it): a teleport moves the
+  2D stingers and music (`sound.py` makes ambience beds mono, so they can be placed). Doppler off on every positioned source: a teleport moves the
   listener in one frame and bends the pitch of everything in range.
 - Short, frequent dull effects (groans, footsteps, thuds, foley): Decompress On Load, ADPCM, 22,050 Hz, mono (measured on SDK 4.0.37). Bright
   ones (shots, metal, chimes) keep their sample rate, since 22,050 Hz cuts everything above 11 kHz. Longer sounds and
@@ -137,7 +137,8 @@ app or on a headset):
 - **Sources the page adds need the most care**: no slider in the app reaches them, so set their volume and spatial blend
   as they are created (an optional sound panel, below, can reach them too). Place the source in Unity where you can.
 - Video players and browsers count as music in the mix: start them low too, and give a browser a rolloff, since by default
-  it doesn't fade with distance ([browser](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/browser/bs-browser.md)).
+  it doesn't fade with distance. The rolloff works on PC only: on Quest a browser's sound isn't positioned, so its page's own
+  volume is what keeps it down ([browser](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/browser/bs-browser.md#sound)).
 - A finished world lists each sound's clip loudness, volume and range in the audio manifest, so one that stands out shows
   before anyone hears it.
 
@@ -320,8 +321,9 @@ church, a tunnel): [player-voices.md](player-voices.md).
 An equaliser or any shape that moves to the music is a graph, with no page code:
 
 - Each frame the graph samples the spectrum with the SDK's audio nodes: the listener's spectrum catches whatever the
-  player hears, a video player or a browser's sound included, and an AudioSource's spectrum reads that one source
-  ([Visual Scripting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md)).
+  player hears, a video player's sound included, and an AudioSource's spectrum reads that one source
+  ([Visual Scripting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md)). Don't count on a browser's sound: on Quest it
+  plays outside the world ([browser](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/browser/bs-browser.md#sound)).
 - It groups the samples into a few bands, low to high, and drives one object per band as a level bar along its length
   (its scale on one axis, or a material value), easing toward each new level so it doesn't flicker. Mirror the rows on
   opposite sides from the same bands rather than sampling twice.

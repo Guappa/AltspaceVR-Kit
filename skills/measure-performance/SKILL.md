@@ -9,8 +9,8 @@ metadata:
 
 # Measure performance
 
-Target: the headset's own frame rate on every headset, Quest 2 included (the SDK's [performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page and
-[Meta's guidance](https://developers.meta.com/horizon/documentation/unity/unity-perf/) give each device's), without
+Target: the headset's own frame rate on Quest 3 and 3S, the lowest headsets to build for
+([Meta's guidance](https://developers.meta.com/horizon/documentation/unity/unity-perf/) has the figures), without
 lowering what faster devices show. A missed frame shows the last one again (a stale frame), and an app that keeps
 missing settles at half rate
 ([missed frames](https://developers.meta.com/horizon/documentation/unity/os-missed-frames/)), so a world is judged by
@@ -19,9 +19,9 @@ after screenshots from the same viewpoints for every change, up close for anythi
 
 ## What limits a frame
 
-- **Draw calls first, as a starting guess** until the headset says otherwise (below). Meta's per-frame ranges for a busy
-  app (avatars and networking count as busy): Quest 2 about 80-200, Quest 3 about 200-300; medium 200-300 / 400-600
-  ([Meta's Unity performance guidance](https://developers.meta.com/horizon/documentation/unity/unity-perf/)). A static
+- **Draw calls first, as a starting guess** until the headset says otherwise (below). Meta gives a range per headset and
+  kind of app ([Meta's Unity performance guidance](https://developers.meta.com/horizon/documentation/unity/unity-perf/));
+  read the busy one, as avatars and networking count as busy. A static
   baked interior with hundreds of small props blows past that long before it runs out of triangles. Per-object cost
   is CPU: culling, light lists, state setup.
 - **Then fill rate**: per-pixel shader cost (URP Lit's PBR maths and reflection-probe lookups), transparent overdraw
@@ -33,8 +33,9 @@ after screenshots from the same viewpoints for every change, up close for anythi
   ([Meta's Unity performance guidance](https://developers.meta.com/horizon/documentation/unity/unity-perf/),
   [draw-call analysis](https://developers.meta.com/horizon/documentation/unity/po-draw-call-analysis/)). The order of work
   is in [optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md#draw-calls-the-urp-order).
-- **Triangles usually last.** [Meta's guidance](https://developers.meta.com/horizon/documentation/unity/unity-perf/) and the
-  SDK's [performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page give the per-device triangle budgets. Those figures include every avatar in the room, so a world aims well under them (VRChat's Quest guidance
+- **Triangles usually last.** [Meta's guidance](https://developers.meta.com/horizon/documentation/unity/unity-perf/) gives
+  triangle budgets per headset for a whole frame, every avatar in the room included, so a world aims well under them. The SDK's
+  [performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page gives one rough budget for all the assets a world holds (VRChat's Quest guidance
   is about 250k for the world). Tiny (under 4 px) and long thin triangles cost more on the tiled GPU; near-equilateral
   triangles are cheapest.
 - To know which, the user runs OVR Metrics Tool in the headset: App GPU time over budget means GPU-bound (GPU % reads low at half rate, since the GPU idles between frames; trust App GPU time, and Stale frames show the misses),
@@ -122,7 +123,7 @@ A measurement that sweeps every room is too long for one editor call: split it t
   Compare with the Builder's asset count (`SceneQuickStats.Compute` with the scene path); storage budgets and sharing
   mesh copies live in [optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md#the-builders-budget-warning-and-mesh-memory).
 - **Lettering**: a number or word on a model is one flat face per glyph at the lowest curve resolution, a centimetre
-  proud of its plaque (the export check refuses faces closer than 8 mm, which flicker on Quest); an extruded or
+  proud of its plaque, as closer faces flicker on Quest; an extruded or
   boolean-carved glyph costs several times the triangles for depth nobody sees past arm's length.
 - **What the outside contributes**: temporary mesh colliders on every opaque renderer (removed in a `finally`), rays from a
   grid of standing and seated eye points in every room to sample points on each exterior renderer; glass lets rays through.

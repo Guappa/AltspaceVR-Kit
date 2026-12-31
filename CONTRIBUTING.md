@@ -48,6 +48,8 @@ A skill is `skills/<name>/SKILL.md` in the [Agent Skills](https://agentskills.io
   section, so the fact stays current when the SDK moves. A value you measured in the app may stay, marked
   `(measured on SDK x.y.z)`. A fact another tool owns (Unity, Bakery, Meta) links that tool's own docs.
   `npm run check:facts` fails on an SDK figure, version, port, layer number or menu path that does neither.
+- A skill names a file or function as the kit's only when the kit holds it; what a world writes itself is described, not
+  named. `npm run check:names` fails on one that doesn't exist.
 - Skills link each other as `../<name>/SKILL.md` and never point at a file outside the kit.
 - A provider's setup (accounts, keys, MCP servers) points at that provider's own guide; a skill keeps only what the kit
   needs from it and how to check it works.

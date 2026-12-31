@@ -103,7 +103,7 @@ no different:
 3. The page's QA hooks print `[QA] DONE` with no `[QA] FAIL` in the uploaded test world
    ([test-in-the-app](../test-in-the-app/SKILL.md)).
 4. The multiplayer test matrix passes ([test-multiplayer-locally](../test-multiplayer-locally/SKILL.md)).
-5. A Quest 2 holds its frame rate with no stale frames in the busiest moments
+5. A Quest 3 or 3S holds its frame rate with no stale frames in the busiest moments
    ([measure-performance](../measure-performance/SKILL.md)).
 6. The comfort pass holds ([design-for-comfort-and-access](../design-for-comfort-and-access/SKILL.md)).
 7. The volumes are comfortable with the app's sliders untouched ([make-sounds](../make-sounds/SKILL.md)).

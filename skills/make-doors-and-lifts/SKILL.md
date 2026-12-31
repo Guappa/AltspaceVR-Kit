@@ -19,8 +19,8 @@ what draws (see [cull-what-cannot-be-seen](../cull-what-cannot-be-seen/SKILL.md)
   that graph ([make-parts-and-switches](../make-parts-and-switches/SKILL.md)), which also covers a door that takes several
   tries. What follows is the same by hand.
 - A door anyone may open needs no page: a graph's On Click sets a space state value, and On Space State Value Changed
-  plays the door's Animator (the SDK's Networking samples in the
-  [multiplayer overview](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md)). On arrival,
+  plays the door's Animator (the Networking sample in the SDK's
+  [Visual Scripting overview](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md), Sample Graphs). On arrival,
   the graph re-applies the room's current state after the Animator initializes: its default pose otherwise overrides
   the synced pose for late joiners. A door gated by who may open it (a VIP area, a grant,
   members) has the page decide and write the state, and the same graph plays it.

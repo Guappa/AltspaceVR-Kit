@@ -41,10 +41,9 @@ Unity no longer recommends dynamic batching.
   while sharing a material and combining its geometry can remove draws.
 - We recommend merging in the scene with an editor tool that owns only its own root, as the last step before the bake,
   so the bake, occlusion and the room views all see the merged meshes; merging at build time instead keeps the scene
-  as authored but needs the merge to carry each piece's lightmap UVs and lightmap index. A `Merge Static
-  Props` tool (`StaticPropMerger.cs`) merges static renderers that share a material, a zone (hall, loft, wing ground
-  floor, upper floor, outside) and a cell into one mesh under `MergedProps/Merged<Zone>`, and `Unmerge Static Props`
-  restores the originals for editing ([place-furniture-and-props](../place-furniture-and-props/SKILL.md) moves props
+  as authored but needs the merge to carry each piece's lightmap UVs and lightmap index. The tool, which
+  the world writes, merges static renderers that share a material, a part of the building (a floor, a wing, outside) and
+  a cell into one mesh under its root, and a second command restores the originals for editing ([place-furniture-and-props](../place-furniture-and-props/SKILL.md) moves props
   unmerged). Merge after props are final, then bake: merged objects replace the originals in the lightmaps.
 - The originals' renderers are switched off, never removed: they keep their colliders and seats, and occlusion data
   baked on the saved scene still names them. Pieces merge only with others under the same nearest page-driven ancestor
@@ -74,7 +73,7 @@ Unity no longer recommends dynamic batching.
 ## Colliders: a few primitive shapes per prop
 
 Physics tests primitives far more cheaply than meshes, and a collider only has to stop people walking through something:
-- Props collide as boxes and upright cylinders declared by the generator (`fixtures.solid`, `solid_cylinder`), never as their
+- Props collide as boxes and upright cylinders declared where the prop is placed, never as their
   mesh. Which shape fits which prop (round tables, tables, benches, trunks) is in
   [place-furniture-and-props](../place-furniture-and-props/SKILL.md), Hand-solid scenery.
 - Every collider is a primitive (box, capsule, sphere): the headset works out collisions constantly (teleport arcs,
@@ -103,7 +102,7 @@ receives what: a probe-lit prop costs no lightmap space.
 
 ## Decimate heavy props
 
-- Pipeline (scripts in the session scratchpad; recreate if lost): export each chosen mesh to OBJ in raw Unity coordinates
+- The steps, as scripts the world keeps: export each chosen mesh to OBJ in raw Unity coordinates
   with one `usemtl` group per submesh; Blender `-b` decimate (collapse, triangulate) with identity axes both ways; import,
   rebuild submeshes in order, give each new vertex the normal of the nearest original vertex facing the same way, generate
   lightmap UVs, save under `Meshes/Lite`, swap into every renderer and mesh collider, and log the swap in
@@ -186,15 +185,14 @@ receives what: a probe-lit prop costs no lightmap space.
   early return: a 2x2 pixel block that splits on the branch reads them as garbage, which shows as speckle.
 - When to fake a mirror and when to use the SDK's: [build-for-each-device](../build-for-each-device/SKILL.md).
 - **No loops over scene data in a shader.** Anything that depends only on where a point sits (distance to a road, a path,
-  a shore) is baked once into a world-space map and read with one sample. Measured (measured on SDK 4.0.37): a snow shader walking 50 road
-  segments per vertex and 12 footway segments per ground pixel took a Quest 2 standing idle from about 56 to 23 FPS while
-  a PC ran unchanged; a 680 × 745 RGHalf distance map (10 cm texels, about 2 MB, non-readable) brought it back with
-  pixel-identical snow (a `SnowTrackMap.cs` built from the path segments).
+  a shore) is baked once into a world-space map and read with one sample. A snow shader that walked every road and
+  footway segment per vertex and pixel more than halved a headset's frame rate while a PC ran unchanged; a non-readable RGHalf
+  distance map with 10 cm texels, built from the path segments, brought it back with pixel-identical snow (measured on SDK 4.0.37).
 - A value sampled per vertex is blended across the triangle, so a distance there keeps its sign: a ground triangle
   spanning a road reads +0.9 and -0.9 at its corners, and only the signed blend crosses the rut lines. Drop the sign where
   paths branch (footways meeting at a square): each segment's side disagrees there, and a blend across the flip passes
   through zero.
-- A cost that grows with resolution (Quest 2 worst, PC VR Link down, the desktop window fine) is per-vertex or per-pixel
+- A cost that grows with resolution (headsets worst, PC VR Link down, the desktop window fine) is per-vertex or per-pixel
   work. Editor timing measures the CPU preparing draws and can't see it; decide with an A/B build on the headset or OVR
   Metrics.
 
@@ -245,7 +243,8 @@ receives what: a probe-lit prop costs no lightmap space.
 ## Lightmaps
 
 Supersampling and the rest of the bake settings are in [light-a-world](../light-a-world/SKILL.md).
-Lightmap memory is small next to the texture budget (the SDK's [performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page), so sharper lightmaps are cheap at runtime.
+Lightmaps count towards the world's texture memory like any other texture (the SDK's [performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)
+page), so sharpen them where players look close and check the total after the bake.
 
 ## Optional editor audits
 

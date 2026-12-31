@@ -62,8 +62,7 @@ well; follow its pages for setup on each agent and system, the tool list and the
 Built into the Windows and Quest apps, off by default (Quest setup: the SDK's `reference/ai-agents-mcp.md`). Start the app with
 `Altspace MCP.cmd` in its Steam install folder (not the app's own `.exe` from an agent's
 terminal: it sets `ELECTRON_RUN_AS_NODE`, which leaves spaces stuck on Loading). If the port moved, see
-`greenfield-mcp\endpoint.json` in the app's folder under `LocalLow\SideQuest\`. The agent plays as the user's account
-and speaks as them: ask before using `say` in a space with people.
+`greenfield-mcp\endpoint.json` in the app's folder under `LocalLow\SideQuest\`.
 
 - To load a fresh upload in the app driven by the altspace MCP, run the launcher again with the world's address (`"Altspace MCP.cmd" "https://<world address>/?qa=1"`): a running MCP app goes there instead of starting twice. Check the log for `[DeepLink] Accepted` (Rejected sends it to the public home space: stop) and confirm the room in `get_state`. The fallback is the client's own menu: open it (left
   `menu` button or Esc) and go to the world through the app's own menus ([AI agents](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/ai-agents-mcp.md)), finding each button in a snapshot; confirm the
@@ -98,9 +97,8 @@ Not yet proven in a world; work these out and write them here:
 
 - The Quest app's MCP setup (an `.env` file and a token over `adb forward`) and two players at once (Windows app plus
   Quest, two accounts).
-- The open questions the skills keep a measured workaround for, each a short test once the MCP runs: whether a first distance pull from a player who
-  never held a synced object takes ownership (two clients); and how far the Windows app draws with no Scene Settings
-  clipping plane (cubes at 100, 300 and 1,000 m).
+- An open question the skills keep a measured workaround for, a short test once the MCP runs: whether a first distance pull from a player who
+  never held a synced object takes ownership (two clients).
 
 ## SDK docs
 

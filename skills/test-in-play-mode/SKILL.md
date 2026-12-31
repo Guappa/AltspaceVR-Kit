@@ -51,7 +51,7 @@ metadata:
   callback that queues a player-loop update each editor tick (and removes itself after its time or when Play stops), then
   check back.
 - The page refuses a scene stamped after the page was built ("this page was built for the scene that carries ..."): run
-  the hook-ups, then Stamp Scene Build, then `npm run build`, in that order, every time.
+  the hook-ups, then the world's own stamp step, then `npm run build`, in that order, every time.
 - A new page build restarts the run in the local room on its first load, wiping a seeded game. Play once to let the build
   settle, stop, seed, and play again.
 - For feel-based mechanics, give the world a one-click playground editor menu item: enter Play mode, apply the required
@@ -130,8 +130,8 @@ metadata:
   the text), reads the active scene against the kit's rules: scenery past the far plane, Baked lights still needing a
   bake, walkable mesh colliders and colliders off their role's layer, objects past Quest's per-object light limit,
   textures over the Builder's Android size, glass and metal that mirror another room, and objects marked for the page as a button with no collider on a layer
-  clicks reach ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md), Click). The agent runs it after save batches, builds and Play: it changes nothing, and no
-  build, Play mode or CI waits on it. Like any check it only reads, and a scene too large for it to return in seconds
+  clicks reach ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md), Click). The agent runs it after save batches, builds and Play: it changes nothing, and Play mode
+  and CI never wait on it; an agent's build does ([publish-a-world](../publish-a-world/SKILL.md)). Like any check it only reads, and a scene too large for it to return in seconds
   follows [drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md), Keeping the editor responsive.
 - Everything comes in one console message grouped by rule. Each rule's heading carries its id in parentheses; each
   finding names the object or asset, the measured number against the kit's, and the skill to read, ten per rule with
