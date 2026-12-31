@@ -6,6 +6,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [0.82.0] - 2026-12-31
+
 ### Added
 
 - A world built before the kit went in gets one comparison: the agent reads what the world built itself, says what the app or
