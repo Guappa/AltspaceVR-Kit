@@ -14,6 +14,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - 12 features the skill index left out are in it, among them pools of sounds and effects, a player's saved choices, a daily
   seed and presence in a zone.
 - `npm run check:names`, part of `npm run check`: fails when a skill or doc names a kit file or function the kit doesn't hold.
+- A session's start line, and `npx --no altspacevr-kit-skills status`, say when the page asks for another kit release than the one
+  installed on this computer, as after pulling a moved pin, and how to install it. The update note then counts from the release asked for.
 
 ### Changed
 
@@ -28,6 +30,9 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Fixed
 
+- The kit update note reaches the agent whole from a world many releases behind. Claude Code cut it to a short preview before,
+  which left out the breaking changes and in some worlds the note itself. Breaking changes now come first with all their
+  migration steps, then a few lines from every release.
 - Skills no longer say what the SDK or the kit's own code contradicts. Among them: switching SSAO off does change the world on Windows,
   a browser's rolloff has no effect on Quest, the desktop laser isn't limited to about 3 m, `padding` takes a shorthand, the
   app can stop a player moving, page gravity needs scripts allowed to change physics, held objects can be handed from player to
