@@ -560,22 +560,60 @@ describe("the kit update check at session start", () => {
     assert.ok(fs.existsSync(path.join(root, ".agents/altspacevr-kit/update-check.json")));
   });
 
-  it("keeps every entry's first line and points to the full changelog when the range is long", () => {
-    const filler = [...Array(120).keys()].map(
-      (index) => `  detail line ${index} of a long entry that only the full changelog keeps.`,
-    );
-    const long = changelog.replace(
-      `## [${later[1]}]`,
-      `## [${later[1]}]\n\n- **A long feature:** with its summary.\n${filler.join("\n")}`,
+  describe("when the range is long", () => {
+    // Claude Code replaces hook text past this with a preview that leaves the update out
+    const HOOK_TEXT_LIMIT = 10_000;
+    const filler = (count: number, line: string): string =>
+      [...Array(count).keys()].map((index) => `  ${line} ${index} that only the full changelog keeps.`).join("\n");
+    const startWith = (log: string): string => {
+      const tags = [kitVersion, ...later].map((version) => ({ name: `v${version}` }));
+      return start(
+        pinnedWorld(),
+        fakeFetch(tempFolder(), { [api]: { body: JSON.stringify(tags) }, [raw(later[2]!)]: { body: log } }),
+      );
+    };
+    const longRelease = `## [${later[1]}]\n\n- **A long feature:** with its summary.\n${filler(200, "detail line")}`;
+
+    it("hands over breaking entries whole and a line of each release, within what an agent is shown", () => {
+      const underHeading = "### Breaking\n\n- The keys moved.\n  Migration: move your own keys.\n\n### Fixed";
+      const text = startWith(changelog.replace(`## [${later[1]}]`, longRelease).replace("### Fixed", underHeading));
+      assert.ok(text.length < HOOK_TEXT_LIMIT, String(text.length));
+      assert.match(text, /To migrate: pass the bodies\./);
+      assert.match(text, /- The keys moved\.\n {2}Migration: move your own keys\./);
+      assert.match(text, /- \*\*A long feature:\*\* with its summary\./);
+      assert.match(text, /- Third release adds fireworks\./);
+      assert.match(text, /- First release fixes the stairs\./);
+      assert.doesNotMatch(text, /detail line 5 /);
+      assert.match(text, /read the full ones at https:\/\/github\.com\/example\/AltspaceVR-Kit\/blob\/v/);
+    });
+
+    it("names the releases whose breaking entries don't fit", () => {
+      const text = startWith(changelog.replace("  To migrate: pass the bodies.", filler(200, "migration step")));
+      assert.ok(text.length < HOOK_TEXT_LIMIT, String(text.length));
+      assert.ok(text.includes(`Breaking changes in ${later[1]} did not fit here`), text);
+      assert.doesNotMatch(text, /None\./);
+    });
+
+    it("says so when nothing is breaking", () => {
+      const calm = changelog.replace(`## [${later[1]}]`, longRelease).replace("- **Breaking:** `wireThing`", "- `wireThing`");
+      assert.match(startWith(calm), /Breaking changes after [\d.]+, whole:\n\nNone\./);
+    });
+  });
+
+  it("asks for an install when the page pins a later kit than the installed one, and counts updates from the pin", () => {
+    const root = pinnedWorld();
+    put(
+      root,
+      "page/package.json",
+      JSON.stringify({ dependencies: { "altspacevr-kit": `github:example/AltspaceVR-Kit#v${later[1]}` } }),
     );
     const tags = [kitVersion, ...later].map((version) => ({ name: `v${version}` }));
-    const text = start(
-      pinnedWorld(),
-      fakeFetch(tempFolder(), { [api]: { body: JSON.stringify(tags) }, [raw(later[2]!)]: { body: long } }),
-    );
-    assert.match(text, /- \*\*A long feature:\*\* with its summary\./);
-    assert.doesNotMatch(text, /detail line 5 /);
-    assert.match(text, /read the full ones at https:\/\/github\.com\/example\/AltspaceVR-Kit\/blob\/v/);
+    const preload = fakeFetch(tempFolder(), { [api]: { body: JSON.stringify(tags) }, [raw(later[2]!)]: { body: changelog } });
+    const text = start(root, preload);
+    assert.ok(text.includes(`asks for kit ${later[1]}, but ${kitVersion} is installed here: run npm install in page/`), text);
+    assert.ok(text.includes(`## [${later[2]}]`));
+    assert.ok(!text.includes(`## [${later[1]}]`));
+    assert.doesNotMatch(start(pinnedWorld(), preload), /is installed here/);
   });
 
   it("never writes its cache through a link out of the world", () => {

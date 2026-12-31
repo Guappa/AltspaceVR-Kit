@@ -54,14 +54,15 @@ async function sessionStart(input, agent) {
   const rules = readFileSync(path.join(kitRoot, WORLD_RULES_FILE), "utf8").replace(/\r\n/g, "\n");
   const coreRule = CORE_RULE.exec(rules)?.[1]?.replace(/\s+/g, " ").trim() ?? "";
   const version = kitVersion();
-  const hooksOn = place.root ? skillHooksOn(pageRoot(place.root)) : true;
-  const update = place.root ? await kitUpdateCheck(place.root, pageRoot(place.root), version) : null;
-  const status = statusLine(version, kitStatus(place, version, { hooksOn, sessionAgent: AGENTS[agent].label }));
+  const page = place.root ? pageRoot(place.root) : null;
+  const hooksOn = page ? skillHooksOn(page) : true;
+  const update = page ? await kitUpdateCheck(place.root, page, version) : null;
+  const status = statusLine(version, kitStatus(place, version, { page, hooksOn, sessionAgent: AGENTS[agent].label }));
   const text = [
     hookMessages.showStatus(status),
     restartNote(place, agent),
     hookMessages.sessionStart(coreRule, place.kit === true),
-    place.root && !switchOn(pageRoot(place.root), "askBeforeBake") ? hookMessages.bakeWithoutAsking() : null,
+    page && !switchOn(page, "askBeforeBake") ? hookMessages.bakeWithoutAsking() : null,
     update,
   ]
     .filter(Boolean)

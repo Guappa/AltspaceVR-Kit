@@ -329,8 +329,9 @@ function syncWorld(root, names, version) {
 
 async function printStatus(root) {
   const version = kitVersion();
-  await kitUpdateCheck(root, pageRoot(root), version);
-  const status = kitStatus(placeOf(root), version, { hooksOn: skillHooksOn(pageRoot(root)) });
+  const page = pageRoot(root);
+  await kitUpdateCheck(root, page, version);
+  const status = kitStatus(placeOf(root), version, { page, hooksOn: skillHooksOn(page) });
   console.log(statusReport(version, status));
   if (status.problems.length > 0) process.exit(1);
 }

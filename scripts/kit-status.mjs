@@ -21,6 +21,25 @@ export const laterRelease = (left, right) => {
   return false;
 };
 
+const PINNED_RELEASE = /#v(\d+\.\d+\.\d+)$/;
+
+// the kit release the page's package.json pins, or null for a branch, a local folder or a file that can't be read
+function pinnedRelease(page) {
+  try {
+    const { dependencies, devDependencies } = JSON.parse(readFileSync(path.join(page, "package.json"), "utf8"));
+    const pin = dependencies?.["altspacevr-kit"] ?? devDependencies?.["altspacevr-kit"];
+    return PINNED_RELEASE.exec(pin)?.[1] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// The release the world is written for: a pin moved on another computer runs ahead of the kit installed on this one.
+export function worldRelease(page, version) {
+  const pinned = pinnedRelease(page);
+  return pinned && laterRelease(pinned, version) ? pinned : version;
+}
+
 // the newer release the last check found, while the page still pins an older one
 function knownUpdate(root, version) {
   try {
@@ -61,11 +80,13 @@ function syncedVersion(root, home) {
 }
 
 // The facts, and a fix for each one that is wrong; only a session's start, naming its agent, checks the folder it began in.
-export function kitStatus(place, version, { hooksOn, sessionAgent = null }) {
+export function kitStatus(place, version, { page, hooksOn, sessionAgent = null }) {
   if (!place.root) return { problems: [hookMessages.statusNoWorld(place)], facts: [] };
   const skills = SKILL_HOMES.map((home) => ({ home, kit: syncedVersion(place.root, home) }));
   const wired = agentsWired(place.root);
+  const pinned = pinnedRelease(page);
   const problems = [
+    ...(pinned !== null && pinned !== version ? [hookMessages.statusNotInstalled(pinned, version)] : []),
     ...skills.filter(({ kit }) => kit === null).map(({ home }) => hookMessages.statusNotSynced(home)),
     ...skills.filter(({ kit }) => kit !== null && kit !== version).map(({ home, kit }) => hookMessages.statusSkew(home, kit)),
     ...(hooksOn && wired.length === 0 ? [hookMessages.statusNotWired()] : []),
@@ -76,7 +97,7 @@ export function kitStatus(place, version, { hooksOn, sessionAgent = null }) {
     hookMessages.statusHooks(hooksOn, wired, sessionAgent),
     ...(sessionAgent !== null && place.inRoot ? [hookMessages.statusFolderOk()] : []),
   ];
-  const latest = knownUpdate(place.root, version);
+  const latest = knownUpdate(place.root, worldRelease(page, version));
   return {
     problems,
     facts,
