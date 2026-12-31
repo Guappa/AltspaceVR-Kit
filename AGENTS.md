@@ -28,9 +28,9 @@ Do these in order, whichever agent you are. Every step is reading files, plus co
    conversation can give advice, but the kit works properly only in Claude Code, opened in the world's folder, where its
    skills, rules and hooks load and Claude can reach Unity. Then give them the way there
    ([onboard-a-new-creator](skills/onboard-a-new-creator/SKILL.md), Claude: use Claude Code). If they would rather stay,
-   go to step 7.
-2. Find the world. If the folder you work in already holds one (a Unity project with a `page/` folder), use it and
-   merge the kit into its own agent instructions rather than replacing them
+   go to step 8.
+2. Find the world. If the folder you work in already holds one (a Unity project with the Creator SDK, with or without a
+   `page/` folder), use it and merge the kit into its own agent instructions rather than replacing them
    ([onboard-a-new-creator](skills/onboard-a-new-creator/SKILL.md), Already have a world?). Otherwise start one by
    following [onboard-a-new-creator](skills/onboard-a-new-creator/SKILL.md) from the top.
 3. Install the kit in the world's `page/` at the newest release tag of this repository, and use the same tag for the
@@ -40,17 +40,20 @@ Do these in order, whichever agent you are. Every step is reading files, plus co
    `.agents/skills/` and `.claude/skills/`, the world rules and skill index into `.agents/altspacevr-kit/RULES.md`,
    adds an `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` that point at those rules where the world has none, and wires the
    kit's hooks for Claude Code (`.claude/settings.json`) and Codex (`.codex/hooks.json`), merged with the world's own.
-5. Tell the creator to start a fresh session in the world root before building anything: `cd <world> && claude` or
+5. If the world was built before the kit went in, compare what it built itself with what the app and the kit have, and
+   offer the creator what is worth switching ([onboard-a-new-creator](skills/onboard-a-new-creator/SKILL.md), Offer what
+   the kit has for it). Change nothing they didn't pick.
+6. Tell the creator to start a fresh session in the world root before building anything: `cd <world> && claude` or
    `cd <world> && codex`. Agents read skills, rules files and hooks from the folder a session starts in, when it
    starts, so this session, which synced the kit partway through, and any session started in a parent folder, run
    without some of them.
-6. In that session, read `.agents/altspacevr-kit/RULES.md` whole. The hooks open each session with a status line to
+7. In that session, read `.agents/altspacevr-kit/RULES.md` whole. The hooks open each session with a status line to
    show the creator; without hooks, run `npx --no altspacevr-kit-skills status` in `page/` and show its line instead.
    Before every task, open each skill whose index line or Asked for row matches it (the index links each skill's
    file). Follow the core rule in `rules/WORLD.md`: the app's own feature first, the kit's where it adds something the
    world needs, saying what you use and how it works; the creator chooses. Build on it or around it where it falls
    short, and offer a generic GitHub issue with no personal or world-specific details.
-7. No shell, only this link (a chat, a project that reads the repository)? Read [rules/WORLD.md](rules/WORLD.md) and
+8. No shell, only this link (a chat, a project that reads the repository)? Read [rules/WORLD.md](rules/WORLD.md) and
    [rules/SKILL-INDEX.md](rules/SKILL-INDEX.md) here, open each matching `skills/<name>/SKILL.md` straight from this
    repository, and give the creator steps 3 and 4 to run.
 <!-- /agent-steps -->
@@ -106,7 +109,7 @@ Do these in order, whichever agent you are. Every step is reading files, plus co
 | Skill | Read it when |
 | --- | --- |
 | [drive-unity-with-mcp](skills/drive-unity-with-mcp/SKILL.md) | Use when an agent inspects, edits or tests a Unity project through MCP for Unity or Creator Works MCP: check the project, choose supported tools, recover a pending or timed-out command without running it twice, and keep the editor from hanging: checks that only read, one call at a time, long work time-sliced or headless, batched asset writes, and keeping Editor.log. Also when an MCP call timed out, the editor freezes, a check changes model imports, or GetComponent returns null but AddComponent never runs. |
-| [onboard-a-new-creator](skills/onboard-a-new-creator/SKILL.md) | Use first, when someone new to Unity or world building wants to make an Altspace world, or a computer has never built one (set up this computer): what to install and at which versions, starting the first world, connecting the services the creator chooses, and the check that it all works. |
+| [onboard-a-new-creator](skills/onboard-a-new-creator/SKILL.md) | Use first, when someone new to Unity or world building wants to make an Altspace world, or a computer has never built one (set up this computer): what to install and at which versions, starting the first world, connecting the services the creator chooses, and the check that it all works. Also when the kit goes into a world already built without it: what the kit could replace in it, and what to leave. |
 | [set-up-creation-services](skills/set-up-creation-services/SKILL.md) | Use when a creator starts out or a task needs a service the agent can't reach yet: Unity editor control, a Blender MCP server, generated sound (ElevenLabs), generated 3D models (Tripo) or generated images. Says what the kit needs from each, where the provider's own setup guide is, and how to check the service answers. Also when the agent can't reach one of them. |
 | [start-a-world](skills/start-a-world/SKILL.md) | Use when creating a new Altspace world (an empty world project) or checking the platform's hard limits: Unity version, SDK registry, URP, layers, upload rules, Quest budgets, object-id limits. Also when a page file 404s once the world is published (web files in a subfolder). |
 | [stay-current-with-the-sdk](skills/stay-current-with-the-sdk/SKILL.md) | Use at the start of a working session, before a build, or when the user pastes an SDK changelog: read the SDK docs, check for a newer SDK and, on the creator's yes, bump this world's SDK pin. Also when finding a component without a bridge, checking which SDK package is installed, comparing sources with the same version or checking registry scopes for a custom install. |

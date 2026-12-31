@@ -27,6 +27,9 @@ a GitHub issue on the kit naming the missing capability and generic use case, wi
   creator asked for that. Briefs for another agent name the skills to open; they never replace a skill's method.
 - Before writing any page feature, look at What the kit already solves, below. Write the page's own only when neither the
   app's nor the kit's fits, and say why.
+- A world built before the kit went in gets one comparison of its own code with what the app and the kit have. If its
+  `AGENTS.md` doesn't say that was done, offer it at the end of your reply
+  ([onboard-a-new-creator](../skills/onboard-a-new-creator/SKILL.md), Offer what the kit has for it).
 - Menus and boards are the SDK's UI Panel and UI Kit. The kit's `ui` builds on those same controls; offer it for what it
   adds, such as text fitted to a painted face or a menu that circles its spot.
 - Graphs for the scene, the page for content: motion, physics, timing and visuals (what the scene does by itself, on
