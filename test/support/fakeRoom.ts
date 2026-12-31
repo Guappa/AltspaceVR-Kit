@@ -678,6 +678,20 @@ export async function comeBack(network: Network, page: FakePage): Promise<void> 
     await runAs(page, () => page.scene.emit("user-joined", { uid, id: sessionId, name }));
 }
 
+// the others see the player leave and come back, while the player's own page sees nobody go and gets no fresh copy of the room
+export async function slipOut(network: Network, page: FakePage, ms: number, { stillConnected = false } = {}): Promise<void> {
+  const member = network.members.find((entry) => entry.uid === page.uid)!;
+  if (!stillConnected) cutOff(page);
+  network.members = network.members.filter((entry) => entry !== member);
+  network.announce("user-left", member);
+  await advance(ms);
+  network.members.push(member);
+  network.announce("user-joined", member);
+  page.group = "main";
+  for (const [path, value] of page.queued) network.apply(path, value, page);
+  page.queued = [];
+}
+
 export const hostsSeen = (network: Network): (string | null)[] => network.livePages().map((page) => page.game.host);
 
 export const linesSince = (from: number, ...parts: string[]): LogLine[] =>

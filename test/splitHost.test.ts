@@ -18,6 +18,7 @@ import {
   reconnect,
   runAs,
   SNAPSHOT_TAG,
+  slipOut,
 } from "./support/fakeRoom.ts";
 
 const BUILD = { id: "first", builtAt: 1, compatibility: 1, version: "1.0.0" };
@@ -164,6 +165,67 @@ describe("a connection that hangs through a takeover", () => {
       assert.equal(host.game.host, host.uid);
     }
     assert.equal(network.valueAt(PATHS.host), host.uid);
+  });
+});
+
+describe("a host the room loses for a moment without its page noticing", () => {
+  const room = async (hostUid: string, nextUid: string) => {
+    const network = new Network(BUILD);
+    const host = await join(network, { uid: hostUid, name: hostUid }, BUILD);
+    await advance(6000);
+    const next = await join(network, { uid: nextUid, name: nextUid }, BUILD);
+    const watcher = await join(network, { uid: "watcher", name: "Watcher" }, BUILD);
+    await advance(6000);
+    return { network, host, next, watcher };
+  };
+
+  const assertOneGame = (network: Network): void => {
+    const [hosting, ...others] = new Set(hostsSeen(network));
+    assert.deepEqual(others, []);
+    assert.equal(network.valueAt(PATHS.host), hosting);
+    const coins = network.page(hosting!).board.coins;
+    assert.deepEqual(
+      new Set([network.valueAt(PATHS.coins), ...network.livePages().map((page) => page.board.coins)]),
+      new Set([coins]),
+    );
+  };
+
+  for (const [hostUid, nextUid] of [
+    ["first", "second"],
+    ["second", "first"],
+  ] as const)
+    for (const stillConnected of [false, true])
+      for (const awayMs of [500, 3000, 4000, 15_000])
+        it(`ends on one game when ${hostUid} is away ${awayMs} ms, ${stillConnected ? "missing from the list" : "cut off"}`, async () => {
+          const { network, host, next } = await room(hostUid, nextUid);
+          const slipping = slipOut(network, host, awayMs, { stillConnected });
+          setTimeout(() => void keepsCoins(next, 7), 300);
+          await slipping;
+          await advance(1000);
+          assert.deepEqual([host.game.isHost(), next.game.isHost()], [true, true], "neither page knows of the other's game");
+          await advance(15_000);
+          assertOneGame(network);
+        });
+
+  it("gives way when that happens to its successor right after", async () => {
+    const { network, host, next } = await room("first", "second");
+    await slipOut(network, host, 3000);
+    await slipOut(network, next, 3000);
+    await advance(45_000);
+    assertOneGame(network);
+  });
+
+  it("keeps the game from a former host that came back quietly and beats only later", async () => {
+    const { network, host, next } = await room("first", "second");
+    crash(network, host.uid);
+    await advance(3000);
+    const back = await join(network, { uid: host.uid, name: host.uid }, BUILD);
+    await advance(20_000);
+    for (let second = 0; second < 30; second++) {
+      await runAs(back, () => back.link.beat({ id: "break", elapsedSeconds: 1 }));
+      await advance(1000);
+      assert.equal(next.game.isHost(), true);
+    }
   });
 });
 
@@ -821,7 +883,7 @@ describe("a reset during a slow connection", () => {
   it("still drops the build of a player who left for good", async () => {
     const { network, guest } = await hostedRoom();
     crash(network, guest.uid);
-    await advance(6000);
+    await advance(63_000);
     assert.equal(network.valueAt(`${PATHS.builds}.${guest.uid}`), undefined);
   });
 

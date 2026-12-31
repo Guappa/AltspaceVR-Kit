@@ -12,6 +12,8 @@ import { watchHostSplit } from "./hostSplit.ts";
 export interface HostedRoom {
   host: string | null;
   claimEpisode?: { startedAt: number; activityAt: number };
+  // what the host's guards do once a second host has stopped, as its writes may stand where this page never heard them
+  restateOwned?: Set<() => void>;
   // a page left on a build that can't share the room's game presses nothing; the world's views read it too
   watchOnly: boolean;
   me(): string | undefined;
@@ -195,7 +197,10 @@ export async function wireRoom(
   const loadedAt = Date.now();
   const settled = (): boolean => Date.now() - loadedAt >= ROOM_SETTLE_MS;
   const { claim, follow, abandon, pending, challenged, replaced } = claimsOn(store, game, hostPath);
-  const split = watchHostSplit(() => game.isHost());
+  const split = watchHostSplit(
+    () => game.isHost(),
+    () => game.room(),
+  );
   const absence = watchAbsence(() => game.room(), split.reachedRoomAt);
   let awakeSince = loadedAt;
   let checkedAt = loadedAt;
@@ -353,6 +358,7 @@ export async function wireRoom(
     const wasHost = game.isHost();
     if (wasHost && host !== null) lostRole(host, handedOver);
     if (host !== null) console.log(TEXT.room.hostRuns(host === me ? TEXT.room.thisPlayer : game.nameOf(host), host));
+    if (host === me && game.host !== null && !handedOver) split.tookOver(game.host);
     game.host = host;
     // a host skips what the room tells it, even the state it is handed on returning, so on losing the role it hears all of it
     if (wasHost) store.catchUp();
@@ -414,6 +420,8 @@ export async function wireRoom(
       if (game.isHost() && message.host === game.host && mayPassTo(sender.uid)) void passHost(sender.uid);
       return;
     }
+    // a second host gives way to this one, which ran the game all along
+    if (game.isHost() && message.host === game.me()) for (const restate of game.restateOwned ?? []) restate();
     // a host this page replaced confirms that by handing over to it, and may name nobody else
     const confirms = sender.uid === replaced() && message.host === game.me();
     if (sender.uid !== game.host && sender.uid !== challenged() && !confirms) return;

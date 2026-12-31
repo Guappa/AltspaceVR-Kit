@@ -16,6 +16,7 @@ import {
   PATHS,
   reconnect,
   runAs,
+  slipOut,
 } from "./support/fakeRoom.ts";
 import { hostByObject } from "./support/ownedObject.ts";
 
@@ -70,6 +71,10 @@ async function leavesAndComesBack(network: Network, page: FakePage, random: Rand
   await comeBack(network, page);
 }
 
+async function slipsOut(network: Network, page: FakePage, random: Random): Promise<void> {
+  await slipOut(network, page, 200 + random() * LONGEST_TROUBLE_MS, { stillConnected: random() < 0.5 });
+}
+
 async function freezes(_network: Network, page: FakePage, random: Random): Promise<void> {
   page.stalled = true;
   await advance(random() * LONGEST_TROUBLE_MS);
@@ -86,7 +91,7 @@ async function handsOver(_network: Network, page: FakePage): Promise<void> {
   });
 }
 
-const TROUBLES = [rejoins, rejoins, dropsOut, leavesAndComesBack, freezes, hangs, handsOver];
+const TROUBLES = [rejoins, rejoins, dropsOut, leavesAndComesBack, slipsOut, freezes, hangs, handsOver];
 // how the app treats an owner whose connection hangs isn't known, and it hands the object over by itself
 const OBJECT_TROUBLES = [rejoins, rejoins, dropsOut, leavesAndComesBack, freezes];
 
