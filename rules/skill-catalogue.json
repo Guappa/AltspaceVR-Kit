@@ -259,6 +259,12 @@
       "entry": "altspacevr-kit/features"
     },
     {
+      "ask": "an inventory system for my game",
+      "skill": "make-an-inventory",
+      "feature": "wireRoomItems",
+      "entry": "altspacevr-kit/features"
+    },
+    {
       "ask": "a merchant who buys loot back for coins",
       "skill": "make-an-inventory",
       "feature": "wireServerItems",
@@ -272,12 +278,6 @@
     },
     {
       "ask": "a backpack with stackable items and a hotbar",
-      "skill": "make-an-inventory",
-      "feature": "wireRoomItems",
-      "entry": "altspacevr-kit/features"
-    },
-    {
-      "ask": "an inventory system for my game",
       "skill": "make-an-inventory",
       "feature": "wireRoomItems",
       "entry": "altspacevr-kit/features"
@@ -449,6 +449,18 @@
       "entry": "altspacevr-kit/net"
     },
     {
+      "ask": "circle physics so pieces roll and stack in an arcade game",
+      "skill": "build-a-board-game",
+      "feature": "stepWorld",
+      "entry": "altspacevr-kit/math"
+    },
+    {
+      "ask": "aim a laser steadily at an arcade screen",
+      "skill": "build-a-board-game",
+      "feature": "wireScreenAim",
+      "entry": "altspacevr-kit/features"
+    },
+    {
       "ask": "my world is several kilometres across",
       "skill": "build-a-large-world"
     },
@@ -527,6 +539,12 @@
     {
       "ask": "waves of enemies without the frame rate dropping",
       "skill": "build-game-props-and-effects"
+    },
+    {
+      "ask": "a pool of particle effects for bullets and sparks",
+      "skill": "build-game-props-and-effects",
+      "feature": "effectPool",
+      "entry": "altspacevr-kit/sdk"
     },
     {
       "ask": "an inventory item that makes a sound when pressed",
@@ -951,6 +969,18 @@
       "entry": "altspacevr-kit/math"
     },
     {
+      "ask": "overlapping sound effects from a pool of audio sources",
+      "skill": "make-sounds",
+      "feature": "soundPool",
+      "entry": "altspacevr-kit/sdk"
+    },
+    {
+      "ask": "a music player that crossfades radio streams",
+      "skill": "make-sounds",
+      "feature": "audioStreamDeck",
+      "entry": "altspacevr-kit/sdk"
+    },
+    {
       "ask": "the world stutters on Quest",
       "skill": "measure-performance"
     },
@@ -1191,6 +1221,12 @@
       "skill": "share-state-and-sessions",
       "feature": "sessionPresent",
       "entry": "altspacevr-kit/sdk"
+    },
+    {
+      "ask": "grant one player a panel nobody else sees",
+      "skill": "share-state-and-sessions",
+      "feature": "wireGrants",
+      "entry": "altspacevr-kit/features"
     },
     {
       "ask": "what players see out the windows",
@@ -1509,6 +1545,42 @@
       "entry": "altspacevr-kit/sdk"
     },
     {
+      "ask": "remember what a player chose in menus",
+      "skill": "write-the-page-script",
+      "feature": "savedChoices",
+      "entry": "altspacevr-kit/sdk"
+    },
+    {
+      "ask": "know when this page's player walks into a trigger zone",
+      "skill": "write-the-page-script",
+      "feature": "watchLocalPresence",
+      "entry": "altspacevr-kit/sdk"
+    },
+    {
+      "ask": "a page script that reads where a moving object is",
+      "skill": "write-the-page-script",
+      "feature": "watchTransform",
+      "entry": "altspacevr-kit/sdk"
+    },
+    {
+      "ask": "a page script that reads the objects a creator marked",
+      "skill": "write-the-page-script",
+      "feature": "bindSceneExport",
+      "entry": "altspacevr-kit/sdk"
+    },
+    {
+      "ask": "a page script that watches and reads shared values",
+      "skill": "write-the-page-script",
+      "feature": "createStore",
+      "entry": "altspacevr-kit/sdk"
+    },
+    {
+      "ask": "a timed daily challenge everyone sees the same",
+      "skill": "write-the-page-script",
+      "feature": "dailySeed",
+      "entry": "altspacevr-kit/math"
+    },
+    {
       "ask": "a landing page when someone opens the world link in a browser",
       "skill": "make-a-landing-page"
     },
@@ -1793,6 +1865,48 @@
     "zoneReports": {
       "app": "Collider Events report who enters and leaves",
       "adds": "reports kept until the page is ready to listen"
+    },
+    "soundPool": {
+      "app": "an Audio Source plays a clip where it stands",
+      "adds": "a set number of sources shared by every sound, moved to where each one happens, with doubles merged"
+    },
+    "audioStreamDeck": {
+      "app": "Audio Stream plays an address, a station or a hosted playlist",
+      "adds": "one stream as a deck the kit's music player starts, stops and fades"
+    },
+    "effectPool": {
+      "app": "a Particle System in the scene plays when it is switched on",
+      "adds": "a set number of effects shared by every hit, the oldest reused, each switched off when it ends"
+    },
+    "stepWorld": null,
+    "savedChoices": {
+      "app": "localStorage keeps small things on one device",
+      "adds": "each choice kept with the default it was made against, so a default the world changes still reaches players who left it alone"
+    },
+    "watchLocalPresence": {
+      "app": "trigger-enter and trigger-exit name who touched a zone",
+      "adds": "one inside or outside answer for this page's own player, with body, head and feet counted together and hands left out"
+    },
+    "watchTransform": {
+      "app": "WatchTransform reports an object's moves to the page",
+      "adds": "several watchers on one object, where a second WatchTransform replaces the first"
+    },
+    "bindSceneExport": {
+      "app": "the scene finds an object by name or path",
+      "adds": "a typed table of the objects marked in Unity, bound once all of them have arrived"
+    },
+    "createStore": {
+      "app": "space state holds values the room shares",
+      "adds": "one place that watches, reads and writes them, retries a write that failed and catches up after joining"
+    },
+    "dailySeed": null,
+    "wireScreenAim": {
+      "app": "BS Browser and UI Panel take a player's laser themselves",
+      "adds": "where the laser points on a scene screen that shows a part of the page, smoothed of the hand's shake"
+    },
+    "wireGrants": {
+      "app": "protected space state keeps a list only the owner and moderators change",
+      "adds": "that list passed to what each player sees, now and after every change"
     }
   }
 }

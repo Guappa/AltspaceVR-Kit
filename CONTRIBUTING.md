@@ -63,7 +63,8 @@ A skill is `skills/<name>/SKILL.md` in the [Agent Skills](https://agentskills.io
   the kit adds, or `null` where the SDK's docs name nothing. A feature that adds nothing over the app's does not belong here.
 - After adding a skill or changing a `name`, `description` or ask, run `npm run skills` to rewrite the index in
   `AGENTS.md`, `llms.txt` and `rules/SKILL-INDEX.md` (with its Asked for table), and the agent steps `AGENTS.md` keeps
-  for `README.md` and `llms.txt`; `npm run check` fails when they disagree.
+  for `README.md` and `llms.txt`; `npm run check` fails when they disagree. The first ask of each feature is also its line in
+  the list of what the kit solves in `rules/WORLD.md`, which every session loads: make it short and the plainest one.
 
 ## Code
 

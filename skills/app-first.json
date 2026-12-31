@@ -338,5 +338,57 @@
     "app": "Collider Events report who enters and leaves",
     "doc": "components/physics.md#colliderevents",
     "adds": "reports kept until the page is ready to listen"
+  },
+  "soundPool": {
+    "app": "an Audio Source plays a clip where it stands",
+    "doc": "components/audio.md",
+    "adds": "a set number of sources shared by every sound, moved to where each one happens, with doubles merged"
+  },
+  "audioStreamDeck": {
+    "app": "Audio Stream plays an address, a station or a hosted playlist",
+    "doc": "components/audio.md#audio-stream",
+    "adds": "one stream as a deck the kit's music player starts, stops and fades"
+  },
+  "effectPool": {
+    "app": "a Particle System in the scene plays when it is switched on",
+    "doc": "javascript-api/gameobject-api.md",
+    "adds": "a set number of effects shared by every hit, the oldest reused, each switched off when it ends"
+  },
+  "stepWorld": null,
+  "savedChoices": {
+    "app": "localStorage keeps small things on one device",
+    "doc": "javascript-api/saving-data.md#localstorage",
+    "adds": "each choice kept with the default it was made against, so a default the world changes still reaches players who left it alone"
+  },
+  "watchLocalPresence": {
+    "app": "trigger-enter and trigger-exit name who touched a zone",
+    "doc": "javascript-api/scene-events.md#component--gameobject-events",
+    "adds": "one inside or outside answer for this page's own player, with body, head and feet counted together and hands left out"
+  },
+  "watchTransform": {
+    "app": "WatchTransform reports an object's moves to the page",
+    "doc": "javascript-api/gameobject-api.md#transform-methods",
+    "adds": "several watchers on one object, where a second WatchTransform replaces the first"
+  },
+  "bindSceneExport": {
+    "app": "the scene finds an object by name or path",
+    "doc": "javascript-api/scene-api.md",
+    "adds": "a typed table of the objects marked in Unity, bound once all of them have arrived"
+  },
+  "createStore": {
+    "app": "space state holds values the room shares",
+    "doc": "multiplayer/overview.md#space-state",
+    "adds": "one place that watches, reads and writes them, retries a write that failed and catches up after joining"
+  },
+  "dailySeed": null,
+  "wireScreenAim": {
+    "app": "BS Browser and UI Panel take a player's laser themselves",
+    "doc": "browser/bs-browser.md#interaction",
+    "adds": "where the laser points on a scene screen that shows a part of the page, smoothed of the hand's shake"
+  },
+  "wireGrants": {
+    "app": "protected space state keeps a list only the owner and moderators change",
+    "doc": "javascript-api/scene-api.md#what-protected-means",
+    "adds": "that list passed to what each player sees, now and after every change"
   }
 }

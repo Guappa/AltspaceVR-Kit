@@ -1,4 +1,4 @@
-// Writes the skill index, grouped by category, into AGENTS.md, llms.txt and the index every world syncs, a skill list by name into the world rules every session loads, the kit feature catalogue into the index and the hooks' table, and AGENTS.md's agent steps into README.md and llms.txt; --check fails when one is stale.
+// Writes the skill index, grouped by category, into AGENTS.md, llms.txt and the index every world syncs, the skill names and what the kit solves into the world rules every session loads, the kit feature catalogue into the index and the hooks' table, and AGENTS.md's agent steps into README.md and llms.txt; --check fails when one is stale.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { readAppFirst, readAsks } from "./skill-asks.mjs";
@@ -9,10 +9,12 @@ const LLMS_FILE = "llms.txt";
 const README_FILE = "README.md";
 // synced beside a world's rules and read on demand, with every skill's line, the kit features and the Asked for table
 const RULES_INDEX_FILE = "rules/SKILL-INDEX.md";
-// the world rules every session loads whole carry the skills by name only, since a long file loaded every turn is followed less
+// the world rules every session loads whole carry only skill names and what the kit solves, since a long file loaded every turn is followed less
 const WORLD_RULES_FILE = "rules/WORLD.md";
 const LIST_START = "<!-- skill-list -->";
 const LIST_END = "<!-- /skill-list -->";
+const SOLVED_START = "<!-- solved-list -->";
+const SOLVED_END = "<!-- /solved-list -->";
 // the skills and asks a world's prompt hook matches against, read without the kit's dev tooling
 const CATALOGUE_FILE = "rules/skill-catalogue.json";
 const START = "<!-- skills -->";
@@ -67,13 +69,16 @@ function asksTable(skills, asks, appFirst) {
   ];
 }
 
-// One line per feature: the first ask it answers, what the app itself has for it, what the kit adds and the skill that owns it.
-function featureCatalogue(skills, asks, appFirst) {
+function firstAskPerFeature(skills, asks) {
   const rows = skillsByCategory(skills).flatMap(({ skills: grouped }) =>
     grouped.flatMap((skill) => asks.filter((ask) => ask.skill === skill.name && ask.feature)),
   );
-  const firstAsks = [...new Map(rows.toReversed().map((row) => [row.feature, row])).values()].toReversed();
-  const lines = firstAsks.map(({ ask, feature, entry, skill }) => {
+  return [...new Map(rows.toReversed().map((row) => [row.feature, row])).values()].toReversed();
+}
+
+// One line per feature: the first ask it answers, what the app itself has for it, what the kit adds and the skill that owns it.
+function featureCatalogue(skills, asks, appFirst) {
+  const lines = firstAskPerFeature(skills, asks).map(({ ask, feature, entry, skill }) => {
     const own = appFirst[feature];
     const comparison = own
       ? `The app: [${own.app}](${own.page}). The kit adds: ${own.adds}.`
@@ -95,7 +100,19 @@ function skillList(skills) {
   const lines = skillsByCategory(skills).map(
     ({ title, skills: grouped }) => `- ${title}: ${grouped.map((skill) => skill.name).join(", ")}`,
   );
-  return [LIST_START, ...lines, LIST_END].join("\n");
+  return `\n${lines.join("\n")}\n`;
+}
+
+// Needs in a creator's words rather than export names, since an agent that doesn't know the kit recognises only the need.
+function solvedList(skills, asks) {
+  const firstAsks = firstAskPerFeature(skills, asks);
+  const lines = skillsByCategory(skills).flatMap(({ skills: grouped }) =>
+    grouped.flatMap(({ name }) => {
+      const needs = firstAsks.filter(({ skill }) => skill === name).map(({ ask }) => ask);
+      return needs.length > 0 ? [`- ${name}: ${needs.join("; ")}`] : [];
+    }),
+  );
+  return `\n${lines.join("\n")}\n`;
 }
 
 function hookCatalogue(skills, asks, appFirst) {
@@ -179,9 +196,10 @@ const rulesPath = path.join(root, RULES_INDEX_FILE);
 const currentRules = existsSync(rulesPath) ? readFileSync(rulesPath, "utf8").replace(/\r\n/g, "\n") : "";
 const worldRulesPath = path.join(root, WORLD_RULES_FILE);
 const worldRules = readFileSync(worldRulesPath, "utf8").replace(/\r\n/g, "\n");
-const worldParts = between(worldRules, LIST_START, LIST_END, WORLD_RULES_FILE);
-const nextWorldRules =
-  worldParts.before.slice(0, -LIST_START.length) + skillList(skills) + worldParts.after.slice(LIST_END.length);
+const listParts = between(worldRules, LIST_START, LIST_END, WORLD_RULES_FILE);
+const worldRulesWithSkills = listParts.before + skillList(skills) + listParts.after;
+const solvedParts = between(worldRulesWithSkills, SOLVED_START, SOLVED_END, WORLD_RULES_FILE);
+const nextWorldRules = solvedParts.before + solvedList(skills, asks) + solvedParts.after;
 const cataloguePath = path.join(root, CATALOGUE_FILE);
 const currentCatalogue = existsSync(cataloguePath) ? readFileSync(cataloguePath, "utf8").replace(/\r\n/g, "\n") : "";
 const nextCatalogue = hookCatalogue(skills, asks, appFirst);
