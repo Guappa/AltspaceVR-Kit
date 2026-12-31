@@ -386,7 +386,8 @@ describe("trading on the server", () => {
     await settled();
     await settled();
     ben.act("buyFrom", seen);
-    cat.act("buyFrom", seen);
+    await settled();
+    assert.ok(cat.act("buyFrom", seen).sent, "cat's page still shows the hat for sale");
     await settled();
     await refreshed(ann);
     assert.deepEqual([coins(ann), offered(ann)], [50, 0]);
