@@ -80,7 +80,7 @@ metadata:
   `GetComponentsInChildrenAsync`) starts from such an object; its children without an id are reached through it
   (`Transform.Find`, the children lookups), which works in the app, while SDK Play mode returns null for them until its
   scene roots are refilled ([test-in-play-mode](../test-in-play-mode/SKILL.md)). Read what the app has of the bridge at
-  boot (the kit's `readUnityBridge`) and switch effects on and off without it. A colour sent in the same tick as
+  boot (the kit's `unityBridgeOf`) and switch effects on and off without it. A colour sent in the same tick as
   `SetActive(true)` lands frames later: wait for the colour call's promise before switching the object on.
 - An object switched off in the scene at load never registers its id, and an Animator on it never initializes before
   the page. Anything the page toggles is either left switched on in the scene and switched off by the page as it boots,
@@ -156,7 +156,7 @@ metadata:
   [special components](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/special.md)). The page supplies
   text; on text changes alone, a graph resizes the plaque from TMP's preferred width plus padding. The graph fades the
   label by distance and hides it by state, for example while its object is ridden or in use.
-- Panel styles: a two-value `padding` shorthand (`"64px 72px"`) isn't applied, so set each side. A column of text that
+- Panel styles: a column of text that
   overflows its panel squeezes its lines into each other: give text `flexShrink: 0` and fit the words to the space.
 - A panel picture (a card's `image`, a `backgroundImage`) never comes from the world's `Resources` folder: `res:` loads
   through the app's own Resources, which a world's bundle doesn't add to, so it works in Play mode and shows blank in
@@ -173,7 +173,7 @@ metadata:
   simulates, keeps the books everyone reads and serves every player's actions; the kit's `docs/page-package.md` compares
   the ways to pick it and says what is untested in the app.
 - The kit's vote (`wireRoom`) keeps the host in a space-state key. A host still in the room stays; otherwise every client
-  names the first uid in sort order and only that client writes it. The room's player list fills in over the first
+  names the first in line (the newest compatible page build, then uid order) and only that client writes it. The room's player list fills in over the first
   seconds after loading, so a client doesn't replace a recorded host until about 5 s have passed, or a newcomer takes over
   mid-game. A leaving host hands over in `user-leaving`, and the last player out resets the game there; a crash fires
   neither, so the next election and a stale game left behind must both be handled. A chosen client may never write (a
@@ -250,8 +250,9 @@ metadata:
   sign), and its menu hangs just past the marker from the player (the kit's `beyond`), so walking up to the marker never
   puts the panel in their face. Keep about a metre between neighbouring zones, including those across a slope or a road;
   let a zone trim its radius to keep that gap rather than trusting the layout. Track every zone the player is in, newest
-  last, falling back to the newest still occupied on leaving one. The desktop client's laser presses a page panel only
-  from within about 3 m.
+  last, falling back to the newest still occupied on leaving one. A panel meant to be pressed from
+  close by, or from further than the app's default, sets its own Pointer Range
+  ([UI panels](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/ui-system.md)).
 - For page-controlled animation, put a `BSObjectId` on the object with the enabled `Animator` and its controller.
   Find it with `await scene.Find(name)`, then get the handle with `await object.GetComponentAsync(BS.Unity.Animator)`.
   This is the asynchronous Unity component bridge, not `GetComponent(BS.CT...)`. Await its calls: `SetBool(name, value)`

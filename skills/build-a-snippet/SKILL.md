@@ -39,9 +39,15 @@ you don't own. To swap rooms on one world's page with an asset snippet, follow
   Register every name whose element's `script` resolves to this script's own URL, not only the default slug, so a
   creator's renamed or self-hosted copy still mounts. Register on `bs-loaded` when `BS.snippets` isn't there yet, and
   skip a name `BS.snippets.isRegistered` already holds.
-- In `mount`, place `ctx.root` from the `position` and `rotation` attributes, then load the look under it:
-  `ctx.root.AddComponent(new BS.AssetBundle(windowsUrl, "", "", androidUrl, "", "", false, false))` and
-  `new BS.KitItem("*")`. Resolve the bundle URLs against the script's own URL, so a copy hosted elsewhere loads its own.
+- The look is one `.bee` file from the Builder's Snippet bundles tab, which holds the prefab for Windows and Quest
+  ([Encrypted Bundles](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/encrypted-bundles.md)). A snippet that is only a
+  prefab needs no script: its tag's `asset` is that file.
+- A script snippet loads its look as an asset snippet: in `mount` the script adds a `bs-snippet` element of its own with
+  `asset`, `position` and `rotation`, and removes it in `unmount`. Resolve the address against the script's own URL, so a copy
+  hosted elsewhere loads its own. The prefab arrives later than the element, so wait for it before sending it keys
+  ([rooms-on-demand.md](../build-a-large-world/rooms-on-demand.md), When can the player cross?). *Needs an app test:* a script
+  snippet driving a `.bee` look this way; the snippets this skill comes from load two plain bundles, one per platform, with
+  `BS.AssetBundle`, the older form.
 - The bundle is a prefab made by an editor builder script, never by hand, so it rebuilds the same way every time:
   meshes, materials, text, and Visual Scripting graphs that listen for the script's keys (`abc.question`, `abc.chime`).
   A builder finds its objects from the scene root (`GameObject.Find` misses inactive ones) and deletes the old copy by
@@ -165,8 +171,8 @@ The rules for any page's shared state are in [share-state-and-sessions](../share
 
 ## Release
 
-- Host the script and both bundles on a static host (GitHub Pages works), one folder per snippet; the builder exports
-  `<name>-windows.bundle` and `<name>-android.bundle` straight there.
+- Host the script and its `.bee` file at an https address, one folder per snippet. The host must answer range requests for the
+  `.bee`: check it first ([rooms-on-demand.md](../build-a-large-world/rooms-on-demand.md), Host the files).
 - The host and the app's web view both cache the script: the demo world's page loads it with `?v=<release>` and bumps
   that on every release. After pushing, fetch the script with a throwaway query until it holds the change.
 - Keep a demo world per snippet whose release scene holds only the snippet object (slug set, at the origin) and a test

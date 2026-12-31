@@ -47,7 +47,7 @@ box behind a flat panel:
 - **Stations** (`wireStations` in `altspacevr-kit/features`) put the session on machines: a player claims one through
   the host, plays, leaves or plays again, and the host frees it after the game over, when the player leaves the world,
   goes silent, or stands away from it for a while (the world passes `near`, a zone round the machine read with the
-  kit's `presence`). One machine a player; the records are keys the host owns.
+  kit's `watchLocalPresence`). One machine a player; the records are keys the host owns.
 - **Draw on the page texture**: the template's canvas sits in a page-screen region and takes presses through
   `wireScreenClicks`, whose `across` is the aim ([write-the-page-script](../write-the-page-script/SKILL.md), page
   screens). The page moves no scene object per frame.
@@ -86,7 +86,7 @@ the game as a `TableGame`: `fresh`, `readState`, `readAction`, a pure `act` that
   that passes runs the game's `timeUp` and passes the turn on, a player who leaves on their turn gets the same, and one
   who lets `freeAfterMissedTurns` turns in a row run out is stood up so the table plays on.
 - **Each table has its own host**, elected from its seated players, or with nobody seated the players near it (the
-  world passes `near`, a zone round the table read with the kit's `presence`). A table nobody is at stays with the room's
+  world passes `near`, a zone round the table read with the kit's `watchLocalPresence`). A table nobody is at stays with the room's
   line of hosts. One page never hosts every busy table, and a host that stalls is taken over from by the next player
   at that table alone, who carries the turn and its clock on; the other tables never notice.
 - **Hidden hands, two honest ways.** Everything a table keeps is in space state, which every page reads, and a page

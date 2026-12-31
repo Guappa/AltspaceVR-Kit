@@ -76,11 +76,6 @@ Before trusting a run, check the delay reaches the relay (the overlay's round-tr
 the relay talks over the loopback address and not every such tool shapes loopback traffic. If it doesn't rise, test lag
 in the app with two clients on separate machines or a phone hotspot instead.
 
-## To explore
-
-Not yet proven in a world: driving the extra players from an agent, and which of a world's shared-state tests can run
-here unattended. Work it out and write it here.
-
 ## SDK docs
 
 The SDK's own pages are the source of truth for component fields, limits and APIs; read the page before relying on an API fact here.

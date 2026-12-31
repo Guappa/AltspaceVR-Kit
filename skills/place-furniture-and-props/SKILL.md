@@ -94,7 +94,7 @@ metadata:
   and the canopy or roof; rocks get one or a few boxes inside their outline; a fence gets a thin box per straight run at
   its rails' height and thickness; a curved bench a handful of straight blocks, each no more than about 5 cm off the
   curve. A shelf and everything on it is one box, a console one box.
-- A table collides only as a slab about 5 cm thick matching its top (the generator's `TABLE_SLAB`), on the blocking
+- A table collides only as a slab about 5 cm thick matching its top, on the blocking
   layer below, and nothing under it needs a collider. For a round top we recommend two thin boxes crossed at 45
   degrees, an octagon within a few centimetres of its edge; more boxes fit closer, and a capsule that wide swells into
   a ball.

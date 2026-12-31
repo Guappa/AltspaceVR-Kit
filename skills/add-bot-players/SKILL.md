@@ -25,7 +25,8 @@ Dozens at once, such as waves of enemies on a road, are a simulation on every pa
    the page where every player and bot is and what stands between them.
 3. Leave each follower's `Key` empty, and keep its model on a child object, so the page can hide it while the synced
    object stays on.
-4. `Walls` on `Bots` holds the layers that block a bot's sight: every solid one but UserLayer9
+4. `Walls` on `Bots` holds the layers that block a bot's sight: every solid one but UserLayer9, Grabbable and
+   Invisible
    ([layers](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/layers.md)). Put the bots' own colliders there, or they hide each other; the tool names any that aren't.
 5. Keep each follower's `Sight` at least as large as `sightMetres`, or a bot sees a player it then can't find. New bots get
    25 m, the page's default; a character that was a follower before keeps its own.

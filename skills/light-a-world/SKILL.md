@@ -55,7 +55,7 @@ probes do the same for shine, giving glossy things a reflection without renderin
 
 ## Settings live in code
 
-- A world's bake settings live in its `Assets/<World>/Editor/BakerySettingsGuard.cs`, which restores them after every script
+- The world keeps its bake settings in an editor script of its own (the settings guard below), which restores them after every script
   reload (Bakery's window otherwise writes its defaults over them), on opening the scene and before every bake. Change them
   there, not in the window.
 - The app has no Bakery scripts or shaders ([Bakery manual](https://geom.io/bakery/wiki/index.php?title=Manual)), so: Project Settings > Bakery > **Use LightingDataAsset map/renderer link** stays
@@ -225,9 +225,8 @@ Look at the result before judging it, in this order:
   darker than that bakes as a hole that returns no bounce, brighter glows under a strong light. The validator is a
   Built-in pipeline view; in URP check the same with the Rendering Debugger's material validation
   ([Rendering Debugger](https://docs.unity.com/en-us/engine/6000.0/manual/analysis/graphics-performance-profiling/in-urp/understand-performance/rendering-debugger)).
-  A colour set from code on a material is an sRGB value, as Unity treats colour properties, so the kit's soot (0.05) and
-  dark stone (0.09) above sit under that range on purpose, judged beside a fire; check any other dark material against
-  the range before keeping it.
+  A colour set from code on a material is an sRGB value, as Unity treats colour properties, so a
+  soot black beside a fire may sit under that range on purpose; check any other dark material against the range before keeping it.
 
 ## Realtime lights
 
@@ -240,30 +239,26 @@ A Baked light only stops drawing once a bake has marked it baked. A rebuild that
 them drawn live, in the editor (a slow, doubly lit Scene view) and in any build made before the next bake, so a rebuild
 that touched lights is baked before it ships.
 
-Only the main directional light casts realtime shadows on Quest, so a light's shadows come from where it sits and what its
-cone covers. A fire in a recessed firebox is three lights under the object the fire switch turns off (`FireOn`):
-- `FireLight`, the room: a spot at flame height deep in the firebox, its cone spanning the opening: the upper edge through
-  the lintel's lower front edge, the lower edge a little past the hearth lip, with a wide falloff (92 degrees outer, 56
-  inner) so the floor at the hearth's foot fades into a soft shadow instead of a hard cut, as under a real fire's tall
-  flames. A cone whose lower edge only grazes the lip leaves the floor in front on its faded rim and the hearth top outside
-  it: both stay dark. The floor and walls beside the fireplace stay dark, the room in front is lit.
-- `HearthLight`: a spot pointing straight down just in front of the opening, 0.75 m range, for the hearth top. The range
-  ends before the floor below the lip. A point light in front of the lintel instead lit the stone above the opening
-  brighter than the fire itself.
-- `FireboxGlow`: a strong point light at flame height among the logs (around 9 on its own flicker clip) for the firebox walls.
-  A near-black soot material (base colour 0.05) barely responds; 0.09 reads as stone. Without shadows it also lights the
-  chimney's outer faces through 0.6 m of stone, so its range (0.85 m) stops short of them, the wall logs and the floor.
-- Quest lights a few additional lights per object (the SDK's [performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md) page gives the number), and the hall floor is one mesh several candles also touch: give the
-  short fire lights ranges that stop above the floor, so they don't take the floor's slots from `FireLight`.
+Only the main directional light casts realtime shadows on Quest ([performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md)), so
+a light's shadows come from where it sits and what its cone covers. A fire in a recessed firebox is three lights under the object
+the fire switch turns off:
+- **The room:** a spot at flame height deep in the firebox, its cone spanning the opening, from the lintel's lower front edge to a
+  little past the hearth's lip. A wide falloff fades the floor at the hearth's foot into a soft shadow; a cone that only grazes
+  the lip leaves the hearth dark.
+- **The hearth:** a spot straight down just in front of the opening, its range ending above the floor. A point light there lights
+  the stone above the opening brighter than the fire.
+- **The firebox:** a strong point light among the logs. Without shadows it also lights the chimney's outer faces through the stone,
+  so its range stops short of them. Near-black walls barely respond: use a dark stone.
 
-What doesn't work: one point light at the opening lights the walls behind the fireplace's plane and the floor under the hearth lip;
-a wide spot at the opening darkens the firebox; a shadow decal on the floor has straight edges that read as a painted
-rectangle, since it can't follow the light. Flicker clips override the inspector intensity in the app but not in the
-editor: keep the inspector value at the clip's mean, or every editor render shows a different fire than the app. Find which
-light reaches a spot by switching them off one at a time and measuring the region against a fire-off shot; judge every change
-by region brightness and by looking at the game view, not the Scene view (its 1 m grid sits at floor height). GameObject
-layers can't be used to limit lights (the client owns them for physics); rendering layers work in the app but add shader
-variants.
+Quest lights only a few additional lights per object (the same page has the number), and a floor is often one mesh that candles
+touch too: end the short fire lights above the floor, so they don't take its slots.
+
+What doesn't work: one point light at the opening lights the walls beside the fireplace and the floor under the hearth; a wide spot
+there darkens the firebox; a shadow decal on the floor has straight edges and can't follow the light. Flicker clips override
+the inspector intensity in the app but not in the editor: keep the inspector value at the clip's mean, or every editor render shows
+a different fire than the app. Find which light reaches a spot by switching them off one at a time, and judge by region brightness
+in the game view, not the Scene view. GameObject layers can't be used to limit lights (the client owns them for physics); rendering
+layers work in the app but add shader variants.
 
 A room lit mostly by realtime lights in many colours (a lounge of colour-changing lamps) splits its floor, walls and
 ceiling into pieces small enough that no lit piece's bounds is reached by more of them than Quest's per-object limit

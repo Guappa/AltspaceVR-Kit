@@ -75,10 +75,10 @@ are for every style; how surfaces, trees and rocks are made follows the style:
   on a single post; a span laid along a curve's direction swings across the road. Turning copies apart is for natural
   pieces only: turned fences and lamps point anywhere. A lamp's arm reaches over open ground, never toward a wall.
 - Wind is a vertex shader, not animation: each vertex bends by a share stored in the mesh (0 at the roots, 1 at the
-  crown's top), phased by world position so neighbours sway out of step. From SDK 4.0.46 several BS/Mobile shaders
+  crown's top), phased by world position so neighbours sway out of step. Several BS/Mobile shaders
   carry it, with a mask that picks the channel holding the share
   ([Mobile Shaders](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/shaders/overview.md), Scroll and Wind);
-  keep the sway small against the mesh (the page says why). On URP, a copy of Simple Lit (a `Sway.shader`) reads the
+  keep the sway small against the mesh (the page says why). On URP, a copy of Simple Lit reads the
   share from the second UV channel; keep the copy's stereo macros (`UNITY_SETUP_INSTANCE_ID`,
   `UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO`) in the edited vertex function and check it in a headset: a shader that drops
   them shows in one eye only, which flat Play mode never shows. Either bends vertices without a transform clip or an

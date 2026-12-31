@@ -183,7 +183,7 @@ host. A world where that matters (competitive scores, rewards other players see)
 altspace.js bot (altvr.app/bots; Node 22 with the WebRTC add-on, so a VM or server, not Workers) signs in as a
 moderator, joins each live room, runs the game headless as the permanent host and writes protected keys no player can,
 with pages as viewers that fall back to hosting among themselves when it's down. Costs: a server, one bot per room
-instance, a visible extra member, and a headless host runtime in the kit. Start with a spike: a bot joins a test world,
+instance, a visible extra member, and a headless host the world writes itself, as the kit has none and this is untried. Start with a spike: a bot joins a test world,
 reads the state, writes a protected key and sends a one-shot.
 
 ## Scores and saves players can't fake

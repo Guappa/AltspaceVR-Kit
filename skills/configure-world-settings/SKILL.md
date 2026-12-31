@@ -18,7 +18,9 @@ them. Read Settings before building something a setting already does.
 - **Gravity from the page** (`scene.Gravity`) is space-wide: every body on that player's machine falls that way, not
   only the player, and the app puts it back to normal when the player leaves
   ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md), Scene
-  Physics Methods). A page that wants it sets it at every load, as nothing keeps it between visits. Gravity for one
+  Physics Methods). It works only while Scripts may change physics is Any
+  script; otherwise the app puts gravity back
+  ([Migrating](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/settings/migrating.md)). A page that wants it sets it at every load, as nothing keeps it between visits. Gravity for one
   area is a Settings Zone, or Player Physics below, never `scene.Gravity`.
 - **Player size:** a world makes players small or large with the SDK's own setting, never by scaling the scene around
   them. For everyone, set `playerScale` on the scene's Scene Settings object; for one player (a shrinking potion, a
@@ -63,8 +65,9 @@ them. Read Settings before building something a setting already does.
 - **Developer tools for everyone** stay off in a published world: anyone could run their own code in its page. The
   owner and moderators can open them anyway, so test with those accounts
   ([Every Setting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/settings/all-settings.md)).
-- **Signed changes:** with Scripts may change physics set to signed, only your own server can change a player's
-  physics, by a change it signs and the page carries.
+- **Signed changes:** with Scripts may change physics set to signed, only zones and your own server can change a
+  player's physics, the server by a change it signs and the page carries
+  ([settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/settings/overview.md)).
 - Migrating: the Migrating page maps the old page-side settings calls to where each now lives.
 
 ## SDK docs

@@ -55,8 +55,8 @@ metadata:
   actually look, in the pose they see (over a counter at a leaning shopkeeper means from above). Repaint edge faces by
   direction ("facing", or "inward" towards an axis), since a box wide enough to hold them also holds the part beside.
 - When a handful of faces still resist the rules after a round or two, paint them by hand instead of adding more boxes:
-  recolour them in the built blend (Edit Mode, face select, a material slot, Assign), save, and run
-  `tools/hand_paint.py` on the model's config. It stores them as "paint" points that every rebuild reapplies.
+  recolour them in the built blend (Edit Mode, face select, a material slot, Assign), save, and
+  record the painted faces beside the model's settings, so the world's build script reapplies them on every rebuild.
 - Give skin "even": its faces otherwise keep the shade of whatever texture lay under them, so skin painted over a
   white shirt comes out pale.
 

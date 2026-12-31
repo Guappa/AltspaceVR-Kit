@@ -1,7 +1,10 @@
 # Hold a player still in a pose
 
-For freeze tag, a stun, being knocked out until a teammate comes, being caught, or a still pose for a photo or a story scene. The app
-has no freeze. A hidden [seat](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/seats.md) does it: the player
+For freeze tag, a stun, being knocked out until a teammate comes, being caught, or a still pose for a photo or a story scene. The app's
+Lock Player Position node ([Visual Scripting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/visual-scripting/overview.md)) and
+`SetCanMove` ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md)) stop a player
+moving, and are enough where the pose doesn't matter. For a pose everyone sees, use a hidden
+[seat](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/seats.md): the player
 sits in the air on a seat nobody sees, in the pose it holds, and everyone sees them on it. It holds two people's players in the app
 (SDK 4.0.50); hits under lag and at the same moment were tried only in SDK local multiplayer.
 

@@ -28,8 +28,8 @@ link the guide.
 
 ## Choosing it
 
-- Check the SDK's own snippets first (see [build-a-large-world](../build-a-large-world/SKILL.md)): Fire-V-Player is
-  one of them, added the same way, and the list shows what else is ready-made.
+- Check the ready-made snippets first (see [build-a-large-world](../build-a-large-world/SKILL.md)): Fire-V-Player is the
+  community's, added the same way.
 - Pick it when players should queue, vote on and watch YouTube together, or sing in turns. For a single video file the
   world owns, the SDK's own video player is simpler.
 - It runs on its author's server by default, so the world's player depends on that server. A world that needs to
