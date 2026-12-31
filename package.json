@@ -60,6 +60,7 @@
     "scripts/kit-switches.mjs",
     "scripts/kit-status.mjs",
     "scripts/kit-updates.mjs",
+    "scripts/release-notes.mjs",
     "scripts/skill-words.mjs",
     "scripts/world-links.mjs",
     "template/AGENTS.md",

@@ -409,3 +409,17 @@ describe("syncing the kit's skills into a world", () => {
     assert.match(stale.stderr, /\.agents\/skills\/start-a-world\/SKILL\.md/);
   });
 });
+
+describe("the scripts a world installs", () => {
+  it("import only scripts the package ships", () => {
+    const { files } = JSON.parse(fs.readFileSync("package.json", "utf8")) as { files: string[] };
+    const shipped = files.filter((file) => /^scripts\/.+\.mjs$/.test(file));
+    const missing = shipped.flatMap((file) =>
+      [...fs.readFileSync(file, "utf8").matchAll(/from "\.\/([\w-]+\.mjs)"/g)]
+        .map((match) => `scripts/${match[1]}`)
+        .filter((imported) => !shipped.includes(imported))
+        .map((imported) => `${file} imports ${imported}`),
+    );
+    assert.deepEqual(missing, []);
+  });
+});

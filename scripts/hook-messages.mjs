@@ -12,6 +12,19 @@ const unityStep = (unity) =>
 
 const skillLines = (entries) => entries.map(({ name, file, when }) => `- ${name} (${file}): ${when}`).join("\n");
 
+function releaseText(from, latest, notes, changelogPage) {
+  if (!notes.shortened) return `Releases after ${from}, from the ${latest} CHANGELOG:\n\n${notes.whole}`;
+  const unnamed =
+    notes.missing.length > 0
+      ? `\n\nBreaking changes in ${notes.missing.join(", ")} did not fit here: read them in the full CHANGELOG before you answer.`
+      : "";
+  const breaking = notes.breaking || (notes.missing.length > 0 ? "" : "None.");
+  return (
+    `Breaking changes after ${from}, whole:\n\n${breaking}${unnamed}\n\n` +
+    `What's new after ${from}, shortened, not every entry; read the full ones at ${changelogPage} before summarizing:\n\n${notes.news}`
+  );
+}
+
 export const hookMessages = {
   sessionStart: (coreRule, inKit) =>
     `${PREFIX}: ${coreRule} The world rules, the kit feature catalogue and the skill index are in ${inKit ? KIT_RULES_FILES : RULES_FILE}.`,
@@ -80,15 +93,14 @@ export const hookMessages = {
     "Before ending this turn, run KitRuleReport.Report() and the console audit, then report what they found in plain " +
     `words, or say plainly which check you could not run and why.${stale.length > 0 ? ` The lighting is stale too: ${stale.join(". ")}; say so, and don't call the work done until it is baked.` : ""}`,
 
-  kitUpdate: ({ installed, latest, bump, unity, changes, fullChanges }) =>
-    `${PREFIX}: a kit update is out. This world's page has ${installed}; the latest release is ${latest}. Early in this ` +
+  kitUpdate: ({ from, latest, bump, unity, notes, changelogPage }) =>
+    `${PREFIX}: a kit update is out. This world is on ${from}; the latest release is ${latest}. Early in this ` +
     "session, tell the creator in plain words for someone who doesn't code: there is a kit update, what's new across " +
     "every version between theirs and the latest (summarize the releases below, all of them), and whether anything is " +
     "Breaking, each breaking change named with its migration steps. Then offer to update and follow their answer. " +
     `The update is: in page/, ${bump}; ${unityStep(unity)}` +
     "then in page/, npx --no altspacevr-kit-skills; then the world's checks; then a fresh session so the new skills " +
-    `and hooks load.${fullChanges ? ` The entries below are shortened to their first lines; read the full ones at ${fullChanges} before summarizing.` : ""}` +
-    `\n\nReleases after ${installed}, from the ${latest} CHANGELOG:\n\n${changes}`,
+    `and hooks load.\n\n${releaseText(from, latest, notes, changelogPage)}`,
 
   statusLine: (version, items) => `${PREFIX} ${version}: ${items.join("; ")}.`,
 
@@ -103,6 +115,9 @@ export const hookMessages = {
       : place.below.length > 0
         ? `session started outside the world folder: restart in ${place.below.join(" or ")}`
         : `no world here: ${place.from} is not a folder the kit has synced into; run npx --no altspacevr-kit-skills in the world's page/`,
+
+  statusNotInstalled: (pinned, version) =>
+    `page/package.json asks for kit ${pinned}, but ${version} is installed here: run npm install in page/, then npx --no altspacevr-kit-skills`,
 
   statusNotSynced: (home) => `skills not synced into ${home}: run npx --no altspacevr-kit-skills in page/`,
 
