@@ -1,6 +1,6 @@
 ---
 name: onboard-a-new-creator
-description: "Use first, when someone new to Unity or world building wants to make an Altspace world, or a computer has never built one (set up this computer): what to install and at which versions, starting the first world, connecting the services the creator chooses, and the check that it all works."
+description: "Use first, when someone new to Unity or world building wants to make an Altspace world, or a computer has never built one (set up this computer): what to install and at which versions, starting the first world, connecting the services the creator chooses, and the check that it all works. Also when the kit goes into a world already built without it: what the kit could replace in it, and what to leave."
 metadata:
   category: "start"
   sdk-checked: "4.0.50"
@@ -97,6 +97,11 @@ Keep an existing working bridge unless a required step needs a different capabil
 
 ## Already have a world?
 
+A world is any Unity project with the Creator SDK, also one with no `page/` folder whose script sits inside
+`Assets/WebRoot/index.html`. Give such a world a `page/` for the kit and leave its script where it is. The kit's build
+writes `Assets/WebRoot/script.js`: where the world wrote that file by hand, don't build until that code has moved into
+`page/src/`, and say so in its `AGENTS.md`.
+
 Try the Kit on a disposable working copy first. Keep the existing Unity and SDK pins, assets, scene, page entry point,
 and per-project AI connection. Compare the template with the project's agent instructions and merge what applies
 instead of replacing those instructions, the package manifest, or ProjectSettings. Add the page dependency and sync
@@ -107,6 +112,41 @@ Before adding the kit's Unity package, check for old copies of the kit's editor 
 CS0436 type conflicts and duplicate menu items. Compare any local edits, keep a recoverable copy and get approval
 before removing duplicates. Open the working copy in its existing editor version, check the scene and any bridge
 target, then run the saved-scene checklist.
+
+## Offer what the kit has for it
+
+Do this once for a world built without the kit: right after the kit goes in, or when the creator asks what the kit could
+do for a world they already have. It only reads. Nothing changes until the creator picks.
+
+1. Read the world's own page code whole, scripts inside `index.html` included, and its graphs and scene where you can
+   reach them. List each thing it does itself, and say what you couldn't see.
+2. Look each one up in What the kit already solves (`rules/WORLD.md`, synced as `RULES.md`) and its line under Kit
+   features in `SKILL-INDEX.md`, then open the skill of each match. Compare what the creator's code handles with what the
+   feature handles, not the names. Where the app's own feature does the job, that is the one to offer.
+   Look hardest at what players share and who runs the room. Faults there stay hidden until several players meet a bad
+   moment, and it is where the kit's code has been hardened most
+   ([share-state-and-sessions](../share-state-and-sessions/SKILL.md), Who runs a game). Follow the creator's code through
+   each of these: the page in charge freezes while its player is still in the room; a dropped connection comes back and
+   two pages think they are in charge; a player joins before the values or the player list have arrived; two press at
+   once; a press or a write gets lost; a device's clock is minutes off; the room was left empty halfway.
+3. Give each a verdict:
+   - **Worth switching:** their version has a fault or gap players can meet, you can point at it in their code, and the
+     app's or the kit's closes it.
+   - **Their choice:** theirs works, and switching leaves them less code to look after, or for syncing, code hardened for
+     the cases above. Name what the kit's own docs still mark **Needs an app test**.
+   - **Leave it:** nothing fits, it already uses the app's own feature or somebody's snippet, or theirs does more.
+
+   Most of a working world is often Leave it. Having a kit feature for something is no reason to switch.
+4. Show the creator a short list in plain words, the most useful first: what they built, what the app or the kit has for
+   it, what they or their players would gain, and what it costs (work, testing again, saves or shared values that would
+   change). Say what you would leave in one line, and what you only read and didn't see run. With nothing worth
+   switching, say that in a sentence. Ask which they want, if any.
+5. Write in the world's `AGENTS.md` that this was done, what they picked and what stays theirs, so no later session
+   asks again.
+6. Convert only what they picked, in the fresh session, one thing at a time with a commit each. Keep how it looks and
+   plays, and players' saves. Take the old code out as the new goes in: two versions writing the same shared value
+   fight. Test it with two players before the next one
+   ([test-multiplayer-locally](../test-multiplayer-locally/SKILL.md)).
 
 ## First-run check
 

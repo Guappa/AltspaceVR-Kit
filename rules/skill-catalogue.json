@@ -142,7 +142,7 @@
     },
     {
       "name": "onboard-a-new-creator",
-      "description": "Use first, when someone new to Unity or world building wants to make an Altspace world, or a computer has never built one (set up this computer): what to install and at which versions, starting the first world, connecting the services the creator chooses, and the check that it all works."
+      "description": "Use first, when someone new to Unity or world building wants to make an Altspace world, or a computer has never built one (set up this computer): what to install and at which versions, starting the first world, connecting the services the creator chooses, and the check that it all works. Also when the kit goes into a world already built without it: what the kit could replace in it, and what to leave."
     },
     {
       "name": "optimize-meshes-and-materials",
@@ -994,6 +994,10 @@
     },
     {
       "ask": "set up this computer to build worlds",
+      "skill": "onboard-a-new-creator"
+    },
+    {
+      "ask": "I already built my world, what could the kit replace in it",
       "skill": "onboard-a-new-creator"
     },
     {

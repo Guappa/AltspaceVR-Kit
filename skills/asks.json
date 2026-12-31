@@ -237,7 +237,8 @@
   ],
   "onboard-a-new-creator": [
     { "ask": "I'm new to Unity, where do I start" },
-    { "ask": "set up this computer to build worlds" }
+    { "ask": "set up this computer to build worlds" },
+    { "ask": "I already built my world, what could the kit replace in it" }
   ],
   "optimize-meshes-and-materials": [
     { "ask": "too many draw calls" },

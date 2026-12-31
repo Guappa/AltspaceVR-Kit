@@ -8,6 +8,8 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
+- A world built before the kit went in gets one comparison: the agent reads what the world built itself, says what the app or
+  the kit has for it, what is worth switching and what to leave, and converts only what the creator picks.
 - The world rules every session loads now list what the kit already solves, by need, and say where to look each one up.
 - 12 features the skill index left out are in it, among them pools of sounds and effects, a player's saved choices, a daily
   seed and presence in a zone.
