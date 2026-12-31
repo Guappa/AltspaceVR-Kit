@@ -544,7 +544,7 @@ is `{ ok, value }` or `{ ok: false, reason, message }`, as the score server's ar
 
 For a fixed stream or hosted M3U/HLS playlist use the native Audio Stream directly. For a page-owned list with
 track selection and transport, bind one or two scene-built streams, each with the native envelope graph described
-in [make-sounds](../skills/make-sounds/SKILL.md#native-deck-envelope):
+in [make-sounds](../skills/make-sounds/streamed-music.md#native-deck-envelope):
 
 ```ts
 import { audioStreamDeck } from "altspacevr-kit/sdk";
@@ -604,7 +604,7 @@ distance/height tuning and a dead zone, and preserves a pinned pose. Read the re
 for assignment/identity changes, `respawn()` for an assignee's home request, and `dispose()` to revoke the grant.
 Its boolean respawn result means dispatch, not successful ownership or motion. The existing game/host record
 supplies the assignment; native Synced Object arbitrates hands and the graph releases, takes ownership and moves
-the body. Build and verify the [grabbable graph method](../skills/make-grabbables-and-seats/SKILL.md#grabbables-assigned-to-one-player)
+the body. Build and verify the [grabbable graph method](../skills/make-grabbables-and-seats/assigned-grabbables.md)
 before using it in a world. No scene objects or graphs are created by these page adapters.
 
 ## Readiness, buffered zones and page controls
@@ -798,7 +798,7 @@ Verifying on your server).
 ## XP rewards
 
 A world grants XP by event keys, each paid by a rule set on altvr.app
-([share-state-and-sessions](../skills/share-state-and-sessions/SKILL.md), XP rewards). The page names every key once and
+([share-state-and-sessions](../skills/share-state-and-sessions/xp-rewards.md), XP rewards). The page names every key once and
 grants through the scene's one Grant XP component, which the Unity package's `Tools/AltspaceVR-Kit/Add the XP rewards
 holder` adds as `XpRewards`:
 
@@ -1022,7 +1022,7 @@ Presets may also name `season` and `weather`, arbitrary non-empty world-defined 
 `EnvironmentState` (`preset`, `season`, `weather`) with `previous: null`, then only changes to `field`: `"preset"`
 by default, or `"season"` or `"weather"`. It returns an unsubscribe; disposal clears listeners. Labels follow the
 target preset when its shared record arrives, while the existing graph carries the fade. No second weather record
-or graph is needed. The [season/weather method](../skills/switch-the-world-look/SKILL.md#seasons-weather-and-subscriptions)
+or graph is needed. The [season/weather method](../skills/switch-the-world-look/seasons-and-weather.md)
 shows dependent graph hooks, initialization for late joiners and timing limits.
 
 The coat the Unity package's shaders lay over a world's own surfaces reads named globals a preset sets through

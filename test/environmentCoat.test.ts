@@ -12,7 +12,7 @@ const namesIn = (text: string): Set<string> => new Set(text.match(KIT_GLOBAL) ??
 describe("the coat's global shader values", () => {
   const include = read("unity/Shaders/KitCoat.hlsl");
   const declared = new Set([...include.matchAll(/^float4? (_Kit[A-Za-z]+);$/gm)].map((match) => match[1]!));
-  const skill = read("skills/switch-the-world-look/SKILL.md");
+  const skill = read("skills/switch-the-world-look/coat.md");
   const documented = new Set([...skill.matchAll(/^\| `(_Kit[A-Za-z]+)` \|/gm)].map((match) => match[1]!));
 
   it("are each declared once in the include", () => {
@@ -63,7 +63,7 @@ describe("Coat Lit", () => {
 
 describe("the snowfall's Quest budget", () => {
   const builder = read("unity/Editor/PlayerSnowfall.cs");
-  const skill = read("skills/switch-the-world-look/SKILL.md");
+  const skill = read("skills/switch-the-world-look/SKILL.md") + read("skills/switch-the-world-look/snowfall.md");
   const constant = (name: string): string | undefined => new RegExp(`const \\w+ ${name} = ([\\d.]+)f?;`).exec(builder)?.[1];
 
   it("is the one the skill gives", () => {

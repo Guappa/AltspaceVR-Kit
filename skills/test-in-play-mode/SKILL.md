@@ -36,7 +36,7 @@ metadata:
 - Scene checks that need no Play mode (placement, flicker, the bake's renderer slots, guards, names the page looks up)
   are also EditMode tests, so they run unattended: in batch mode on a disposable copy of the project with the Test
   Runner's command-line options, its results file read afterwards
-  ([drive-unity-with-mcp](../drive-unity-with-mcp/SKILL.md), Headless Unity). The same tests run from the open editor
+  ([drive-unity-with-mcp](../drive-unity-with-mcp/unity-editor.md), Headless Unity). The same tests run from the open editor
   while working, scoped to the area a change touched.
 - With the editor in the background, Play mode does not tick (`Time.frameCount` stays at 1) and the page never gets past
   `bs-loaded`. Turn on Run In Background once from the SDK's Setup panel (`Creator SDK > Setup`) and leave it on: it

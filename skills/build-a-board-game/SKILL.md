@@ -49,7 +49,7 @@ box behind a flat panel:
   goes silent, or stands away from it for a while (the world passes `near`, a zone round the machine read with the
   kit's `watchLocalPresence`). One machine a player; the records are keys the host owns.
 - **Draw on the page texture**: the template's canvas sits in a page-screen region and takes presses through
-  `wireScreenClicks`, whose `across` is the aim ([write-the-page-script](../write-the-page-script/SKILL.md), page
+  `wireScreenClicks`, whose `across` is the aim ([write-the-page-script](../write-the-page-script/page-screens.md), page
   screens). The page moves no scene object per frame.
 - **Scores players can't fake**: with `scores: { server, game }` a claim starts the run on the world's score server,
   plays its seed, and the game over submits the inputs; the server replays them with the kit's code copied into its
@@ -93,7 +93,7 @@ the game as a `TableGame`: `fresh`, `readState`, `readAction`, a pure `act` that
   can't send one player anything the others can't hear. With no server, whoever deals sees every hand.
   - Where nobody may see a hand but its holder, the table's host included, the world's score server deals them: the
     host starts each deal with the seated players' accounts and puts the deal id in the table's state
-    ([share-state-and-sessions](../share-state-and-sessions/SKILL.md), Secrets the server deals).
+    ([share-state-and-sessions](../share-state-and-sessions/dealt-secrets.md), Secrets the server deals).
   - Where the dealer may know every hand but nobody else may (a dealer who doesn't play, or a game where it doesn't
     matter), the host seals them. Each page keeps a key pair on its device (`sealKeys`) and publishes the public half
     in its own user state (`publishSealKey`), which only its player can write
@@ -107,7 +107,7 @@ the game as a `TableGame`: `fresh`, `readState`, `readAction`, a pure `act` that
   - A new host never saw a sealed pile, so it can't deal more from it: end the round rather than deal again from a
     guess. Openings the players hold still settle the showdown without the old host.
 - **Stakes on a table** settle on the score server, never by a page's word: the host starts each round there and puts
-  its id and closing time in the table's state ([share-state-and-sessions](../share-state-and-sessions/SKILL.md), Play
+  its id and closing time in the table's state ([share-state-and-sessions](../share-state-and-sessions/play-credits.md), Play
   credits).
 - **Test the game pure first**: play it through `tableTurns` in Node (seats, turn order, a time-up, a refusal), then
   test in a room of several players ([test-multiplayer-locally](../test-multiplayer-locally/SKILL.md)) with a host

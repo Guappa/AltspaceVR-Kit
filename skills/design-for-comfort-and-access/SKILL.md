@@ -31,14 +31,14 @@ decided by layout, before any script. Where a mechanism lives in another skill, 
   ([virtual environments](https://developers.meta.com/horizon/design/locomotion-virtual-environments/)).
 - Ceilings leave room for tall players: a ceiling or beam a tall player's head reaches pushes through their view.
   Heights to assert: [place-furniture-and-props](../place-furniture-and-props/SKILL.md).
-- Light that flashes: [light-a-world](../light-a-world/SKILL.md), Lights. Rides:
+- Light that flashes: [light-a-world](../light-a-world/lights.md), Lights. Rides:
   [make-doors-and-lifts](../make-doors-and-lifts/SKILL.md). Jumps and loading:
   [make-scene-transitions](../make-scene-transitions/SKILL.md).
 - Each player's own comfort choices (snap or smooth turning where the world turns them, flashing held steady, camera
   shake and sway left out) are kept on their device with the kit's `comfortSettings` and offered on a panel near the
   spawn; everything the world itself turns, flashes or shakes reads them. They change only what the world does, never
   the app's own turning. A calmer default the world sets later reaches every player who never chose that field
-  ([write-the-page-script](../write-the-page-script/SKILL.md), saved settings).
+  ([write-the-page-script](../write-the-page-script/shared-state.md), saved settings).
 - Leave the world's teleport speed to each player: a speed set on altvr.app glides everyone, those who chose an
   instant teleport for comfort included
   ([Every Setting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/settings/all-settings.md)). A game that
@@ -59,7 +59,7 @@ second way in is hard to add to a finished mechanic.
   button of the world's own comes after that ([taken-buttons.md](../write-the-page-script/taken-buttons.md), Picking one).
 - What only a tracked hand or head can do gets another way on PC with the same result: a lever pulled by hand moves on a
   click, a wheel turned by hand also steers from keys
-  ([make-grabbables-and-seats](../make-grabbables-and-seats/SKILL.md), Steering wheel), and a wrist menu sits in a corner
+  ([make-grabbables-and-seats](../make-grabbables-and-seats/steering-wheel.md), Steering wheel), and a wrist menu sits in a corner
   of the view ([write-the-page-script](../write-the-page-script/SKILL.md)).
 - The PC way serves VR players too: offered in the headset as well, a click in place of a gesture is often the seated and
   one-handed way.
@@ -129,7 +129,7 @@ A world can't moderate a room by itself, so it leaves players little to abuse:
   scripts move players
   ([scene settings](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/javascript-api/scene-settings.md)).
 - Every shared prop and game has an owner's reset that puts it back as it started
-  ([write-the-page-script](../write-the-page-script/SKILL.md), the owner's control).
+  ([write-the-page-script](../write-the-page-script/player-controls.md), An owner's control).
 
 ## The comfort pass
 
@@ -138,7 +138,7 @@ headset, on the weakest one the world supports; each failure names the spot and 
 on purpose passes once the creator has been told, except the flash limit:
 
 1. No stale frames in the busiest moments ([measure-performance](../measure-performance/SKILL.md)).
-2. Every flicker and strobe keeps to the flash limit in [light-a-world](../light-a-world/SKILL.md), Lights.
+2. Every flicker and strobe keeps to the flash limit in [light-a-world](../light-a-world/lights.md), Lights.
 3. Every ride keeps a constant speed inside a frame, and every jump fades to black with sound and tracking kept.
 4. Every path is walked: no long stairs where a ramp fits, no wall crowding a long walk, no ceiling a tall player hits.
 5. Every interaction is reachable and works from a seat, with the left hand alone and with the right hand alone, and again

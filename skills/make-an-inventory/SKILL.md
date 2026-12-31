@@ -31,8 +31,8 @@ An item players keep in the app's own inventory and take to any world is somethi
 - What the host keeps lasts as long as the room and every page can read it, so it holds no secrets. Don't put a hidden
   card or an unopened prize in it.
 - To keep items for the next visit where cheating doesn't matter, save `packHoldings(items.holdings())` from `wireOwnItems` with the world's other
-  progress and wire with `starts: readHoldings(saved) ?? {}` ([share-state-and-sessions](../share-state-and-sessions/SKILL.md),
-  Saves). It keeps items of kinds the world has since dropped, so a changed item list takes nothing away.
+  progress and wire with `starts: readHoldings(saved) ?? {}` ([share-state-and-sessions](../share-state-and-sessions/scores-and-saves.md),
+  Saves the server checks). It keeps items of kinds the world has since dropped, so a changed item list takes nothing away.
 - In a room `starts` is the same on every page, never one player's save. What a player brings along from a save is the
   host's to add, with `items.change`, once per round or visit.
 

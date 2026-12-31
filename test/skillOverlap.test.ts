@@ -29,5 +29,12 @@ describe("one rule, one skill", () => {
 
   it("never compares a skill with itself", () => {
     assert.deepEqual(overlapsOf([{ relative: "skills/a/SKILL.md", text: page(`${RULE}\n${RULE}`) }]), []);
+    assert.deepEqual(
+      overlapsOf([
+        { relative: "skills/a/SKILL.md", text: page(RULE) },
+        { relative: "skills/a/detail.md", text: page(RULE) },
+      ]),
+      [],
+    );
   });
 });

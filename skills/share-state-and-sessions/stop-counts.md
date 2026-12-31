@@ -1,7 +1,7 @@
 # See where players give up
 
 For a world whose creator wants to rebalance it: at which step players leave, and where they stay so long that it may bore
-them. The world's own score server adds up anonymous totals ([SKILL.md](SKILL.md), Scores and saves players can't fake).
+them. The world's own score server adds up anonymous totals ([scores-and-saves.md](scores-and-saves.md)).
 Nothing is counted until the creator lists steps, so offer it and let them choose. *Needs an app test:* it has run in the
 kit's own tests, against the server on Node.
 
@@ -18,8 +18,8 @@ kit's own tests, against the server on Node.
 
 ## Set it up
 
-1. List the steps in the server's `src/world/stops.ts`, copy the file unchanged to `page/src/world/stops.ts`, and deploy
-   the server before publishing the page. `npm run check:world` holds the two together.
+1. List the steps in the server's `src/world/stops.ts`, copy it as it is to `page/src/world/stops.ts`
+   (`npm run check:world` compares them), and put the server live first.
 
    ```ts
    import type { StopSteps } from "altspacevr-kit/math";

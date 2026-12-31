@@ -9,7 +9,7 @@ connection all end on the same values.
 
 | Rule | What stands | Fits |
 | --- | --- | --- |
-| `highest` | the highest value anyone wrote | how clean a wall is, how far a bridge is built, a door opened for good (1) |
+| `highest` | the highest value anyone wrote | how clean a wall is, how far a bridge is built, a door opened for good (write 1) |
 | `lowest` | the lowest | what is left of a sand pile, a block of ice melting |
 | `total` | each player's own sum, added up | coins earned together, parts delivered, hits on a shared target |
 

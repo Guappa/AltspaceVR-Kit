@@ -93,6 +93,8 @@ const actions: ItemActions = {
 
 The rules need the containers `bag`, `purse`, `stall` (its `slots` the same as `STALL_SLOTS`) and `shelf`.
 
+Contents: [A merchant](#a-merchant), [A stall players run](#a-stall-players-run), [Check it](#check-it).
+
 ## A merchant
 
 - The page names an item and never a price. To sell, it sends the slot the player pressed and the kind they saw there, so a

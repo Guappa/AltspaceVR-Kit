@@ -1,8 +1,7 @@
 // Finds SDK-owned facts written into skills (versions, sizes, ports, layer numbers, menu paths), which go stale with the SDK.
-import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { kitRoot, readSkills, SDK_DOCS_BASE } from "./skill-files.mjs";
+import { readSkills, SDK_DOCS_BASE } from "./skill-files.mjs";
 
 // what the SDK owns and changes between releases; a skill links the page that states it instead of copying it
 const SDK_FACTS = [
@@ -16,7 +15,7 @@ const SDK_FACTS = [
   ["a cache time", /\b(?:cache[sd]?|kept|keeps)\b[^.]*\b(?:\d+|one|two|three|four|five|ten) (?:seconds?|minutes?|hours?)\b/i],
 ];
 // a fact the creator measured in the app stays, with the SDK version it held for
-const MEASURED = /\(measured(?: on| with)? SDK \d+\.\d+\.\d+\)/;
+const MEASURED = /\((?:measured|seen|tried)\b[^)]*\bSDK \d+\.\d+\.\d+[^)]*\)/;
 // a fact owned by another tool (Unity, Bakery, Meta, ffmpeg) links that tool's own docs, which keep it current
 const VENDOR_DOCS = /\]\(https:\/\/(?:docs\.unity3d\.com|docs\.unity\.com|geom\.io|developers\.meta\.com|ffmpeg\.org)\//;
 
@@ -48,11 +47,9 @@ export function unlinkedFacts(text) {
 }
 
 export function skillFactFindings() {
-  return readSkills().flatMap((skill) =>
-    unlinkedFacts(readFileSync(path.join(kitRoot, skill.relative), "utf8").replace(/\r\n/g, "\n")).map(
-      ({ line, label }) => `${skill.relative}:${line} ${label}`,
-    ),
-  );
+  return readSkills()
+    .flatMap((skill) => skill.pages)
+    .flatMap(({ relative, text }) => unlinkedFacts(text).map(({ line, label }) => `${relative}:${line} ${label}`));
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

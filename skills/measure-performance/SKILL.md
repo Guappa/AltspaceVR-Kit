@@ -105,7 +105,7 @@ A measurement that sweeps every room is too long for one editor call: split it t
   `Viewpoint { name, position, rotation }` entries in order; move the rig yourself and hold each pose for settling.
   In the callback, `WriteReport(json, "before.json")` saves to `Captures/DrawCalls/`; `Diff(beforeJson, afterJson)` gives
   signed deltas by view name and flags incomparable or missing views. Material, mesh and tiny-detail audits:
-  [optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md#optional-editor-audits).
+  [optimize-meshes-and-materials](../optimize-meshes-and-materials/editor-audits.md).
 - **Why draws don't batch**: Unity's Frame Debugger steps through a frame's draws and names why each didn't join the one
   before (a different shader variant, a different material property block), and URP's Rendering Debugger shows overdraw,
   where transparent layers stack
@@ -121,7 +121,7 @@ A measurement that sweeps every room is too long for one editor call: split it t
   [resting-graphs.md](../author-creator-graphs/resting-graphs.md).
 - **Triangle audit**: sum triangles per hierarchy area and per source mesh (instances times triangles) to find heavy props.
   Compare with the Builder's asset count (`SceneQuickStats.Compute` with the scene path); storage budgets and sharing
-  mesh copies live in [optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md#the-builders-budget-warning-and-mesh-memory).
+  mesh copies live in [optimize-meshes-and-materials](../optimize-meshes-and-materials/textures-and-memory.md#the-builders-budget-warning-and-mesh-memory).
 - **Lettering**: a number or word on a model is one flat face per glyph at the lowest curve resolution, a centimetre
   proud of its plaque, as closer faces flicker on Quest; an extruded or
   boolean-carved glyph costs several times the triangles for depth nobody sees past arm's length.

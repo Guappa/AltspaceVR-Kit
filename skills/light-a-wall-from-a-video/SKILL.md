@@ -11,7 +11,7 @@ metadata:
 
 The wall behind a screen takes the colours of the picture's nearest edge, as from an LED strip on the back of a real
 set. No light is added: the wall's own shader adds the glow to its baked light. A backlight that keeps one colour needs
-none of this; bake it ([light-a-world](../light-a-world/SKILL.md), Lights).
+none of this; bake it ([light-a-world](../light-a-world/lights.md), Lights).
 
 **What is tested.** In the editor's Play mode, with real videos: films with black bars, subtitles, scrolling credits and
 an upright phone video. In the app on a computer, a first version that read single points of the picture, where its

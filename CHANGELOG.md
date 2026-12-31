@@ -17,6 +17,10 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 - The lowest headsets to build for are now Quest 3 and 3S, in the world rules and every skill, as Meta is ending updates for Quest 2
   and Quest Pro. A world that still wants to serve older headsets gives them a lighter version with the SDK's Platform Filter.
+- The ten longest skills are now short, with their details in files beside them, one topic each, and each skill says when to
+  open which. An agent reads less for each task. No method was dropped. A link to a section of one of them may need its new file.
+- The skill sync points the SDK links in every file of a skill at the docs of the SDK the world has installed, not only in `SKILL.md`.
+- `npm run check` fails on a skill over 20,000 characters and on a file beside a skill that the skill never links.
 - Skill `cull-what-cannot-be-seen` is a shorter method that no longer names editor tools the kit never held.
 - Skill `build-a-snippet` starts from the SDK's one `.bee` file for both platforms instead of two plain bundles.
 
