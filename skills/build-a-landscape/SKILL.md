@@ -159,7 +159,7 @@ Only for a world whose style is low-poly.
   turning quad can warp with head movement as billboards do.
 - Distance culling with LOD Groups and which outdoor shapes occlude:
   [cull-what-cannot-be-seen](../cull-what-cannot-be-seen/SKILL.md). Shadows outdoors: only what moves casts realtime
-  shadows, and static scenery's shadows are baked with the hook [light-a-world](../light-a-world/SKILL.md) describes
+  shadows, and static scenery's shadows are baked with the hook [light-a-world](../light-a-world/who-receives-what.md) describes
   (Who receives what), which also builds the soft shadow card under each moving piece.
 
 ## Wayfinding

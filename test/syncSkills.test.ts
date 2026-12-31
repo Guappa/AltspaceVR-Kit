@@ -397,6 +397,9 @@ describe("syncing the kit's skills into a world", () => {
       assert.equal(fs.readFileSync(path.resolve(path.dirname(file), link), "utf8"), "pinned\n");
       assert.ok(!skill.includes(`${sdk}@bbbb`));
     }
+    const beside = fs.readFileSync(path.join(root, HOMES[0]!, "make-grabbables-and-seats", "mounts.md"), "utf8");
+    assert.ok(beside.includes(`${sdk}@aaaa/Docs/building-in-unity/seats.md`));
+    assert.ok(!beside.includes("BanterSDK/blob/main/Docs/"));
     const verified = check(root);
     assert.equal(verified.status, 0, verified.stderr);
     const file = path.join(root, HOMES[0]!, "start-a-world", "SKILL.md");

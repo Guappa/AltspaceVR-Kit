@@ -25,7 +25,7 @@ what draws (see [cull-what-cannot-be-seen](../cull-what-cannot-be-seen/SKILL.md)
   the synced pose for late joiners. A door gated by who may open it (a VIP area, a grant,
   members) has the page decide and write the state, and the same graph plays it.
 - A door that shuts by itself stores when it opened as a shared event rather than open or shut
-  ([write-the-page-script](../write-the-page-script/SKILL.md), Shared time): every player's copy closes it at the same
+  ([write-the-page-script](../write-the-page-script/shared-time.md), Shared time): every player's copy closes it at the same
   moment, and a player loading in later finds it shut without anyone having to reset the state.
 - Where opening a door should be deliberate (a horror world), the door answers only to the button on the control plate
   beside it, one on each side, never to a click on the doorway: each button is its own UI-layer trigger with a BS Object
@@ -49,7 +49,7 @@ For anything players stand on while it moves: a deck, a moving floor, a turntabl
   graph with Move Position or Move Rotation in On Fixed Update. Decks with a Ride Zone that slide,
   rise or turn have carried players smoothly this way in the app.
 - **Move it the same way for every player.** The graph works out its place from the shared clock
-  ([write-the-page-script](../write-the-page-script/SKILL.md), Shared time), so nothing is sent while it moves and a
+  ([write-the-page-script](../write-the-page-script/shared-time.md), Shared time), so nothing is sent while it moves and a
   late joiner finds it where it is. If it is a synced object instead, turn `takeOwnershipOnCollision` and
   `takeOwnershipOnProximity` off, or stepping on claims it and it falls.
 - **Test it with two players in the app:** one rides, the other watches. A lone rider never sees the lag.
@@ -58,7 +58,7 @@ For anything players stand on while it moves: a deck, a moving floor, a turntabl
 
 - The car is a moving platform: it needs everything under Moving platforms, its Ride Zone included.
 - A ride is shared as where it left from, where it goes and when it started, never as a position: every player computes
-  the car's height from that shared event ([write-the-page-script](../write-the-page-script/SKILL.md), Shared time), so
+  the car's height from that shared event ([write-the-page-script](../write-the-page-script/shared-time.md), Shared time), so
   all copies agree and a late joiner finds it where it really is. A call while a ride
   is running is ignored, and a deck that isn't built yet has its button dark and refuses.
 - The phases run gates closing, car moving, gates opening, each with its own sound (a clank as they shut, the motor loop
@@ -78,7 +78,7 @@ For anything players stand on while it moves: a deck, a moving floor, a turntabl
   car carries a rider, the views drawn are those of the landing zone the car is nearest, a zone the lift table names for
   each deck.
 - The car and gate leaves are the only moving parts of the deck and are never batching static; how each is lit (the
-  riding car from probes, a leaf in its shut pose) is in [light-a-world](../light-a-world/SKILL.md), Who receives what.
+  riding car from probes, a leaf in its shut pose) is in [light-a-world](../light-a-world/who-receives-what.md), Who receives what.
 
 ## Rides and shows
 

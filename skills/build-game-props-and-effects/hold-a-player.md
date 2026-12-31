@@ -41,7 +41,7 @@ player's copy does the rest. It never comes back to its sender, so the hitter's 
 ## Letting go
 
 - Feel for the ground with a ray down from the seat, set the exit point's height by it, and only then stand them up. Over water with no
-  floor near, set the feet no more than 1.3 m under the eyes, or the view goes under.
+  floor near, keep the feet within 1.3 m of the eyes, or the view goes under.
 - Switch teleport on again and start the safe time on every way out: the time is up, a teleport or respawn took them off early, or no
   seat came.
 - Standing up swings the hands from the pose back to the player's own. Anything that reads hand movement (swimming strokes, throwing,

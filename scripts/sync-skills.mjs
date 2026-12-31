@@ -144,8 +144,10 @@ function syncInto(home, names, version, docsRoot) {
   for (const name of names) {
     cpSync(path.join(kitSkills, name), path.join(home, name), { recursive: true });
     if (docsRoot) {
-      const file = path.join(home, name, "SKILL.md");
-      writeFileSync(file, withInstalledDocs(readFileSync(file, "utf8"), file, docsRoot));
+      for (const page of globSync("**/*.md", { cwd: path.join(home, name) })) {
+        const file = path.join(home, name, page);
+        writeFileSync(file, withInstalledDocs(readFileSync(file, "utf8"), file, docsRoot));
+      }
     }
   }
   record(home, version, names, either);
@@ -213,8 +215,8 @@ function checkHome(root, home, version, names, docsRoot) {
       if (!entry.isFile()) continue;
       const source = path.join(entry.parentPath, entry.name);
       const file = path.relative(skill, source).split(path.sep).join("/");
-      // Only the entry point has its SDK links rewritten by syncInto.
-      const problem = checkCopy(root, `${home}/${name}/${file}`, source, file === "SKILL.md" ? docsRoot : null);
+      // syncInto rewrites the SDK links in every Markdown file
+      const problem = checkCopy(root, `${home}/${name}/${file}`, source, file.endsWith(".md") ? docsRoot : null);
       if (problem) return problem;
     }
   }

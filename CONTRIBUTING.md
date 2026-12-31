@@ -41,8 +41,10 @@ A skill is `skills/<name>/SKILL.md` in the [Agent Skills](https://agentskills.io
 - Frontmatter is valid YAML: `name` equals the folder name (lowercase, hyphens, at most 64 characters), and
   `description` is a quoted string of at most 1,024 characters that says when to read the skill ("Use when ...").
 - `metadata` holds `sdk-checked` (the SDK version it was checked against) and `sdk-checked-on` (the date).
-- The body stays under 500 lines. It holds the method only: how to get a good result, tips, and workarounds measured
-  in the app.
+- The body stays under 500 lines and 20,000 characters (about 5,000 tokens). It holds the method only: how to get a good
+  result, tips, and workarounds measured in the app.
+- Longer material moves to files beside `SKILL.md`, one topic each. `SKILL.md` links every one of them itself and says when to
+  open it; a file over 100 lines starts with a list of its contents. What applies to every task stays in `SKILL.md`.
 - Nothing the SDK owns is copied into a skill: no versions, limits, sizes, ports, cache times, layer numbers, menu paths
   or API details. The skill links the SDK docs page that states it, in the same bullet and in its `## SDK docs`
   section, so the fact stays current when the SDK moves. A value you measured in the app may stay, marked

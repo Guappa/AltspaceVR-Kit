@@ -10,6 +10,8 @@ Simple Lit ignores metal and only shines under realtime or mixed lights, so meta
 white, washed out or see-through has a geometry or material fault, not a lighting one (Generated models in
 [generate-models](../generate-models/SKILL.md)).
 
+Contents: [A box probe for each room](#a-box-probe-for-each-room), [The default picture follows the player](#the-default-picture-follows-the-player), [Check it](#check-it), [Outdoors](#outdoors).
+
 ## A box probe for each room
 
 Lay out reflection probes by room, one baked box-projected probe per room:
@@ -51,7 +53,7 @@ Lay out reflection probes by room, one baked box-projected probe per room:
 - A renderer takes its probe from where its bounds' centre sits, so a floor or wall mesh running through several rooms
   shows one room's reflection everywhere: split it at the doorways.
 - Rebake after moving anything a probe sees: the cubemap keeps the old room (Bakery renders the probes as part of its
-  bake: [Settings live in code](SKILL.md)).
+  bake: [Settings live in code](baking.md)).
 
 ## The default picture follows the player
 
@@ -72,8 +74,8 @@ only hides it: the mirror then shows no room at all.
 - Run it again after every bake and after adding, resizing or removing a probe, then save the scene.
 - It follows the viewer, not the item: a mirror seen through a doorway, from another room, shows the viewer's room.
 
-*Needs an app test:* the default picture changing in the app on PC and on Quest, and a player's own mirror item. Seen
-working in Play mode (SDK 4.0.50).
+*Needs an app test:* the default picture changing in the app on PC and on Quest, and a player's own mirror item. The
+rest works in Play mode (seen on SDK 4.0.50).
 
 ## Check it
 

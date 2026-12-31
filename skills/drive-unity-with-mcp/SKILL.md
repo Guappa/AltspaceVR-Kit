@@ -9,6 +9,13 @@ metadata:
 
 # Drive Unity with MCP
 
+## Files beside this one
+
+Before you plan or build, open each file whose line matches the task.
+
+- [unity-editor.md](unity-editor.md): open it when running Unity headless, building a graph from code, testing without Play mode, taking screenshots, reverting files the editor has open, or working with no MCP at all.
+- [mcp-for-unity.md](mcp-for-unity.md): open it when using `execute_code` or `run_tests` through CoplayDev's MCP for Unity, or when a script writes files in the world's folder.
+
 For package or component questions, [check the installed SDK](../stay-current-with-the-sdk/SKILL.md) in the
 requested folder. Even for an unregistered copy, use files or a read-only lookup scoped to that folder. No
 need to register it or change the shared selection.
@@ -100,7 +107,7 @@ no progress bar, so a stuck call looks like a quiet editor.
 - **Checks only read.** A check reads the objects already in the scene, a small area at a time (the area a change
   touched), and never calls a generator or rebuilds geometry in memory to inspect it. Each check carries a guard that
   fails it when it built anything: no generator entry point ran during it, and the scene's root object count and
-  `Scene.isDirty` are the same after it as before. Temporary probe objects it adds are removed in a `finally`, as below.
+  `Scene.isDirty` are the same after it as before. Temporary probe objects it adds are removed in a `finally`.
   A check that temporarily flips a model import's `isReadable` restores the original value and reimports in `finally`,
   even on failure; checking must not leave an import-setting diff.
 - **One call at a time, each finishing in seconds.** Never send a call while one is pending: it queues behind the stuck
@@ -126,7 +133,7 @@ no progress bar, so a stuck call looks like a quiet editor.
   [`Mesh.AcquireReadOnlyMeshData`](https://docs.unity3d.com/ScriptReference/Mesh.AcquireReadOnlyMeshData.html), compute
   in a job, check `JobHandle.IsCompleted` on later ticks (never `Schedule().Complete()` inline, which blocks the editor
   until it ends), and apply with `Mesh.ApplyAndDisposeWritableMeshData` on the main thread.
-- **Headless is for native work that can't be split** (Headless Unity, below): it runs on a disposable copy, and only its
+- **Headless is for native work that can't be split** ([unity-editor.md](unity-editor.md)): it runs on a disposable copy, and only its
   results come back.
 - **Asset writes are batched** in bounded groups between
   [`AssetDatabase.StartAssetEditing`](https://docs.unity3d.com/ScriptReference/AssetDatabase.StartAssetEditing.html)
@@ -136,103 +143,6 @@ no progress bar, so a stuck call looks like a quiet editor.
 - **Copy `Editor.log` before killing or restarting Unity**
   ([log files](https://docs.unity3d.com/Manual/log-files.html)): the next start overwrites it, and it is the only record
   of what the hung call was doing.
-
-## Unity
-
-- **Headless Unity** runs only on a disposable copy of the project, never the one open in the editor. It needs Unity Hub
-  running and signed in, or it exits with 198 ("No valid Unity Editor license"). The first import of a project takes
-  several minutes; run it in the background.
-- **The interactive editor is started by the user** (Hub or shortcut), never from the agent's shell: an editor launched
-  there can't bake ([light-a-world](../light-a-world/SKILL.md), Settings live in code, has the diagnosis).
-- **Setup checklist**: `BS.SDKEditor.Setup.ProjectSetup.FixAll()` / `.Evaluate(check)` are public, so they run from
-  `execute_code` in the open editor, or headless from a throwaway editor script via `-executeMethod` on a disposable copy.
-- **Build checklist from code** ([publish-a-world](../publish-a-world/SKILL.md) links the SDK checklist): run it after any scene
-  change instead of waiting for the Builder.
-- **Edit the scene only outside Play mode**: changes made while playing are thrown away on stop.
-- **A Play test an agent drives stalls while the editor is in the background** (the creator is in another window), so
-  set `Application.runInBackground = true` before entering Play mode, and put it back after.
-- **A graph built from code passes the editor's checks yet can still fail in the app**: the editor doesn't check that
-  every node and event the graph uses runs on the object it ships on, so test a code-built graph in the app before
-  calling it done.
-- **A graph built from code loses some constants when it loads**: a multi-input node (Create List, Merge Lists,
-  Minimum) holds ten inputs at the most, and more throw an index error at build, so split long lists and merge them.
-  Its ports, and any port Visual Scripting defines without a default (Set Variable's input, a comparison's first
-  input), lose a default set from code when the graph is loaded, so the node throws a missing-input error every frame
-  or a list silently holds nulls. Feed those constants from an Invoke node (`Mathf.Min(x, cap)`,
-  `String.Concat(text, "")`), whose parameters keep their defaults; ports the SDK's own nodes define keep theirs. A Get
-  Variable node's output is typed as object, so give a method node it feeds its parameter types explicitly.
-- **No MCP? Let the editor run what you write**: an `[InitializeOnLoad]` builder that rebuilds its prefab when its
-  version number goes up runs on the next compile, and an editor script that polls for a request file (every few
-  seconds, no focus needed) can refresh the asset database and render the prefab with `PreviewRenderUtility` to PNGs
-  plus a short report, so an agent checks a change without the creator. Never let anything throw between
-  `BeginStaticPreview` and `EndStaticPreview`: an exception there crashed the editor. Do the work inside the poll
-  itself: `EditorApplication.delayCall` doesn't run while the editor is in the background.
-- **Test an object's physics and graph without Play mode**: simulate throws in a preview scene with its own physics
-  (`PhysicsScene.Simulate`) and log heights and speeds to a file, with the Rigidbody on a parent as the app leaves it, and
-  run a graph's steps in edit mode (`machine.InstantiateNest()`, then `Flow.New(reference).Run(port)`). It finds broken
-  steps and bad numbers; how it feels still needs the app.
-- **Revert what the open editor has loaded only through the editor, or with it closed**: a `git checkout` of the occlusion
-  data, a scene or imported assets makes Unity reload them on its next refresh, mid-frame, and occlusion data swapped
-  under a drawing Scene view crashes the editor natively (the crash log's stack: `StackAllocator::TryDeallocate` under
-  `RendererScene::InitializeUmbra`). Of a Builder build's side effects, the `isReadable` flips in model `.meta` files
-  are committed ([optimize-meshes-and-materials](../optimize-meshes-and-materials/SKILL.md), Read/Write); rebaked
-  occlusion data waits for the next time the editor is closed, or gets reimported from the editor.
-- **Restart Unity after every Builder build**, as [publish-a-world](../publish-a-world/SKILL.md) explains.
-- **First build compiles every shader variant** (one compiler per CPU thread, hours if the URP assets enable unused features).
-  Switch off only what the world doesn't use, as a feature off in the project is gone from the world in the app too
-  ([performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md), Build times). It saturates the CPU: lower `UnityShaderCompiler`
-  processes to BelowNormal and keep them off two cores while it runs. Later builds reuse `Library/ShaderCache`. A built
-  `asset.world` is a few hundred MB.
-- **The editor previews with the project's PC renderer**, not what Quest runs. SSAO in
-  `Assets/Settings/PC_Renderer.asset` puts crawling grain in every concave corner on top of the baked AO. Taking it out
-  also takes it from the world on Windows, where the app draws it
-  ([performance](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/reference/performance.md), Build times), so ask the creator which look they want.
-- **Screenshots** go to `Captures/` (git-ignored) via `output_folder`, never the default `Assets/Screenshots`. Baked lighting
-  can be too dark to judge geometry; a temporary realtime point light with `HideFlags.DontSave` helps, removed afterwards.
-- **Let Unity write a new model's `.meta`** ([import-assets](../import-assets/SKILL.md)).
-- **Judge a material in the scene, not in `PreviewRenderUtility`**: the preview lights URP Simple Lit flat and shows no
-  specular, so gloss on and off look the same. Instantiate the model beside a temporary camera rendering to a
-  RenderTexture under the scene's sun, read it back, and destroy both without saving the scene.
-
-## UnityMCP (MCP for Unity)
-
-- `com.coplaydev.unity-mcp`, pinned to a tag in the manifest; only works while the world's project is open in the editor,
-  which auto-starts its HTTP server on `127.0.0.1:8080`. Use the `unity-mcp-skill` skill. Telemetry is off via its pref.
-- **`execute_code` runs synchronously on Unity's main thread**, and the server's timeout (30 s per command by default
-  over HTTP, read in the [server's source](https://github.com/CoplayDev/unity-mcp)) can't preempt it: a runaway loop
-  hangs the editor until it is killed. Never iterate a Transform while adding children to it (snapshot
-  `foreach (Transform c in t)` into a list first). Use it directly for short steps; long work follows Keeping the editor
-  responsive. `run_tests` with `get_test_job` is already a job you start and poll, and a world's own long tool is a
-  custom tool with start, status and cancel actions and a persistent job id
-  ([polling tools](https://github.com/CoplayDev/unity-mcp/blob/beta/website/docs/guides/custom-tools.md#setting-up-polling)).
-- Probe code that adds temporary colliders removes them in a `finally`: an exception skips the cleanup, and the next scene
-  save keeps them as solid walls that block doorways.
-- `execute_code` falls back to the CodeDom compiler (C# 6) unless Roslyn (Microsoft.CodeAnalysis) is installed, when `compiler: "roslyn"` (or `auto`) gives current C#. Under CodeDom: `Object` is ambiguous (write `UnityEngine.Object`), and the safety check blocks
-  `System.IO.File.Delete`. Editor scripts in the project compile with the full C# version.
-- Writing a Legacy clip or posing a rig from code: [build-characters](../build-characters/SKILL.md). Emission on a
-  material made from code: [light-a-world](../light-a-world/SKILL.md). Masks and textures written from code:
-  [generate-geometry](../generate-geometry/SKILL.md).
-- EditMode tests (`run_tests`) start in an unsaved untitled scene the runner swaps in, and it restores the user's scenes
-  afterwards: a test opens its own scene with `NewSceneMode.Single`, since an additive `NewScene` beside the untitled one
-  throws before any test runs.
-- The kit's own tests (`AltspaceVRKit.Editor.Tests`) run only once the world lists the package as testable. With
-  approval, install Unity Test Framework if missing, merge `"testables": ["com.altspacevr-kit.creator-tools"]` into the world's
-  `Packages/manifest.json`, then run them in Test Runner's EditMode tab or through `run_tests`
-  ([package test setup](https://docs.unity.com/en-us/engine/6000.0/manual/packages-list/cus-pkg-development/cus-tests)).
-  Without it the runner finds no kit tests and reports nothing run, not a pass.
-
-## Scripted edits
-
-- Python's text mode on Windows writes CRLF: a script that reads a file and writes it back with `open(path, "w")` turns
-  every line ending, and git hides it (`autocrlf=input` normalises on commit) while formatters and any check that
-  compares bytes flag it. Write with `newline="\n"` (or `Path.write_text(..., newline="\n")`), or use the
-  Edit tool.
-- Python's `write_text` on a file in a world's folder can fail with "Errno 22: Invalid argument", every time for that
-  file, while other files write fine: something holds it open. Write the result to the scratchpad and `cp` it over, or
-  make the change with the editor tool.
-- Never put a junction or link to `node_modules` (or a kit installed by link) inside a temporary `git worktree`:
-  `git worktree remove --force` and `rm -rf` delete through links, into the linked repo. Check in a separate clean
-  clone with the kit installed as a copy (`npm install --no-save --install-links <kit>`).
 
 ## SDK docs
 

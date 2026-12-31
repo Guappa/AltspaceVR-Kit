@@ -76,6 +76,34 @@ describe("the kit's own scripts", () => {
     assert.equal(status, 0, stderr);
   });
 
+  for (const { fault, file, text, message } of [
+    {
+      fault: "too long to read in one go",
+      file: "SKILL.md",
+      text: `\n${"A sentence that goes on. ".repeat(1000)}\n`,
+      message: /add-bot-players\/SKILL\.md has \d+ characters .* keep it under 20000/,
+    },
+    {
+      fault: "with a file beside it that it never links",
+      file: "forgotten.md",
+      text: "# Forgotten\n",
+      message: /add-bot-players\/SKILL\.md never links skills\/add-bot-players\/forgotten\.md/,
+    },
+  ]) {
+    it(`refuses a skill ${fault}`, () => {
+      const root = folder();
+      for (const tree of ["skills", "scripts", "src"])
+        fs.cpSync(path.join(kitRoot, tree), path.join(root, tree), { recursive: true });
+      fs.symlinkSync(path.join(kitRoot, "node_modules"), path.join(root, "node_modules"), "junction");
+      fs.appendFileSync(path.join(root, "skills", "add-bot-players", file), text);
+
+      const { status, stderr } = run([path.join(root, "scripts", "skill-facts.mjs")], root);
+
+      assert.equal(status, 1);
+      assert.match(stderr, message);
+    });
+  }
+
   it("flags a skill whose cited docs page changed on the day it was checked", () => {
     const skills = fs
       .readdirSync(path.join(kitRoot, "skills"), { withFileTypes: true })

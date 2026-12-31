@@ -2,7 +2,7 @@
 
 For things that must be there on the next visit and hold against a changed page: a collection, a wallet, a shop, hats a
 player earned. It needs the world's own score server
-([share-state-and-sessions](../share-state-and-sessions/SKILL.md), Scores and saves players can't fake). A world where
+([share-state-and-sessions](../share-state-and-sessions/scores-and-saves.md), Scores and saves players can't fake). A world where
 nothing lasts needs none of this. *Needs an app test:* it has run in the kit's own tests, against the server on Node.
 
 ## Set it up

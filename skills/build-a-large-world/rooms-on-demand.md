@@ -44,16 +44,18 @@ The floor check can't tell a trigger from a solid floor, so check that collider 
    gone (measured on SDK 4.0.50, with the loader the kit's comes from). Remove it when the player picks another place, walks away or
    takes too long. *Needs an app test:* what it saves on a headset.
 
+Contents: [Host the files](#host-the-files), [When can the player cross?](#when-can-the-player-cross), [How heavy may an area be?](#how-heavy-may-an-area-be), [Try to break it](#try-to-break-it).
+
 ## Host the files
 
 - The Builder makes the bundle but doesn't host it
   ([Encrypted Bundles, Hosting](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/building-in-unity/encrypted-bundles.md#hosting)): put it at an https
   address of your own that ends in `.bee`.
 - **The host must answer range requests.** The app reads a bundle in parts and refuses a host that sends the whole file
-  instead ("Host must support HTTP range requests (206)", seen on SDK 4.0.50). Check before you build on a host:
+  instead with "Host must support HTTP range requests (206)" (seen on SDK 4.0.50). Check before you build on a host:
   `curl -s -o /dev/null -w "%{http_code}" -H "Range: bytes=0-99" <address>` must print 206, not 200.
 - Cloudflare's own serving of a Worker's files is known to answer 200 (not tried here). Copy the kit's `template/area-files/` from its repository at the pinned tag:
-  a small Worker that answers the ranges, tried in the app with files of about 2 MB and one player. Its README says how to set it up and what limits it.
+  a small Worker that answers the ranges, tried in the app with small files and one player. Its README says how to set it up and what limits it.
 - The SDK's web server in Play mode answered 200 as well (measured on SDK 4.0.50): there, load from the real host or
   read the file from disk.
 - Putting a file online is publishing it: ask the creator first.
@@ -92,13 +94,13 @@ The floor check can't tell a trigger from a solid floor, so check that collider 
 
 ## How heavy may an area be?
 
-Measured in the app on one Quest 3S, one player, nobody else in the room (SDK 4.0.50):
+Measured in the app on one Quest 3S, one player, nobody else in the room (measured on SDK 4.0.50):
 
 - **Memory comes back.** With areas of about 100 MB of textures each, graphics memory read 1,069 MB before, 1,176 and 1,169 with one
   loaded, and 1,069 after 20 loads and removals. In a later run of four heavier areas 16 MB was still held a minute after
-  the last removal, so watch it over a long session.
+  the last removal, so watch it over a long session (measured on SDK 4.0.50).
 - **Loading barely shows.** 72 fps held, the longest hitch 2 late frames in a row (28 ms). Files of about 2 MB took 1.0 to 1.5 s with
-  their download, then about 0.5 s for a removal and a load together.
+  their download, then about 0.5 s for a removal and a load together (measured on SDK 4.0.50).
 - **Triangles cost GPU time.** Same materials, 130 draw calls, a frame of 13.9 ms:
 
   | Triangles in view | GPU time at 640 MHz | Lowest fps |
