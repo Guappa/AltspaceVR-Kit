@@ -46,6 +46,9 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
   writes the records kept through `guardOwned` again, so everyone ends on its values. A player's announced build now stays for a
   minute after they leave, as one dropped at once kept a returning host from ever hosting again. Tested in simulated
   rooms; untested in the app.
+- Two players who took over from each other at almost the same moment could each go on following the other, so nobody ran the game.
+  With `wireRoom`, a page that withdraws its claim now hands the game over to the host it withdraws for. Tested in simulated rooms;
+  untested in the app.
 - `findObject` and the lookups beside it could return an object already taken out of the scene once another came in under the same
   name, as in an area loaded a second time. They now return the one that is there.
 

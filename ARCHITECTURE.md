@@ -86,8 +86,9 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   `RoomWiring.handoverTag` is optional and defaults to `${hostPath}:handover`. The page a handover names writes the host
   key too, as the leaving page may close before its own write goes out.
   A silence claim remembers the host it challenged: that host's refusal or authenticated beat withdraws the claim
-  while the host remains present, up to a silence window after the claim lands. Pending store writes and long local
-  frames restart the silence grace. After applying a map change, a world calls the returned
+  while the host remains present, up to a silence window after the claim lands. On a beat the withdrawing page also
+  sends that host a handover, in case it had given way to the claim, as two that claim from each other both would.
+  Pending store writes and long local frames restart the silence grace. After applying a map change, a world calls the returned
   `RoomHandover.deferSilence()` to give delayed messages the same grace.
   `hostSplit.ts` ends two pages hosting at once. A page whose own alive stamps went unanswered for 3 seconds gives way
   to another host it has heard for 6; a page that took the role from a silent host hands it back after 12 if that host
