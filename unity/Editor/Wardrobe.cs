@@ -5,6 +5,7 @@ using BS;
 using Unity.VisualScripting;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace AltspaceVRKit.Dressing
 {
@@ -21,7 +22,6 @@ namespace AltspaceVRKit.Dressing
         // a list so named holds how far each size turns up the garments' shape key of that name, in percent
         public const string RoomEnding = " room";
         const string LeftOutOfBuilds = "EditorOnly";
-        const string GraphFolder = "Assets/Wardrobes/";
         const int DefaultSets = 12;
 
         // from slim in light clothes to full over a hoodie
@@ -59,7 +59,7 @@ namespace AltspaceVRKit.Dressing
         // what every set of one wardrobe is built from
         sealed class Design
         {
-            public string name;
+            public string name, graphFolder;
             public List<Transform> hats, clothes;
             public Dictionary<string, Vector3> rest;
             public List<(string key, float[] percents)> rooms;
@@ -77,6 +77,8 @@ namespace AltspaceVRKit.Dressing
             if (wardrobe == null)
             {
                 wardrobe = new GameObject("Wardrobe");
+                // the page and the joints go by the name, so a second wardrobe needs one of its own
+                GameObjectUtility.EnsureUniqueNameForSibling(wardrobe);
                 Undo.RegisterCreatedObjectUndo(wardrobe, "Build a wardrobe");
                 Selection.activeGameObject = wardrobe;
             }
@@ -100,6 +102,13 @@ namespace AltspaceVRKit.Dressing
             for (var number = 1; number <= count; number++) BuildSet(Child(sets, $"Set {number}"), number, design);
             foreach (var source in new[] { HatsName, ClothesName, RestPoseName }) wardrobe.transform.Find(source).gameObject.SetActive(false);
             return $"Wardrobe: built {count} sets for {design.Garments.Count()} garments. {PageOptions(design, count)}";
+        }
+
+        // beside the scene, as the graphs hold its own garments and sizes
+        static string GraphFolderOf(Scene scene)
+        {
+            if (string.IsNullOrEmpty(scene.path)) throw new InvalidOperationException("The scene has no file yet, and the wardrobe's graphs are kept beside it. Save the scene, then run this again.");
+            return scene.path.Substring(0, scene.path.Length - ".unity".Length) + "/";
         }
 
         static void RequireAtOrigin(Transform wardrobe)
@@ -131,6 +140,7 @@ namespace AltspaceVRKit.Dressing
             var design = new Design
             {
                 name = wardrobe.name,
+                graphFolder = GraphFolderOf(wardrobe.scene),
                 hats = Children(wardrobe.transform.Find(HatsName)).ToList(),
                 clothes = Children(wardrobe.transform.Find(ClothesName)).ToList(),
                 rest = DefaultRestPose.ToDictionary(joint => joint.name, joint => wardrobe.transform.Find(RestPoseName).Find(joint.name).position),
@@ -156,6 +166,8 @@ namespace AltspaceVRKit.Dressing
         static void BuildSet(Transform set, int number, Design design)
         {
             var joints = design.rest.Keys.ToDictionary(joint => joint, joint => NeedJoint(set, $"{design.name} {number} {joint}"));
+            // those of an earlier name
+            foreach (var old in Children(set).Except(joints.Values).ToList()) Undo.DestroyObjectImmediate(old.gameObject);
             foreach (var (name, joint) in joints) joint.SetPositionAndRotation(design.rest[name], Quaternion.identity);
             Follow(set.gameObject, number, design, new Rig(design, joints));
         }
@@ -185,7 +197,11 @@ namespace AltspaceVRKit.Dressing
         static string PageOptions(Design design, int count)
         {
             string Entry(string garment, string place) => $"\"{garment}\": \"{place}\"";
-            string PlaceOf(Transform garment) => SkinnedTo(garment).Overlaps(ArmNames) ? "top" : "legs";
+            string PlaceOf(Transform garment)
+            {
+                var bones = SkinnedTo(garment);
+                return bones.Overlaps(LegNames) && !bones.Overlaps(ArmNames) && !bones.Contains("Chest") ? "legs" : "top";
+            }
             var places = design.hats.Select(hat => Entry(hat.name, "head")).Concat(design.clothes.Select(garment => Entry(garment.name, PlaceOf(garment))));
             return $"In the page: wireWardrobe(scene, store, game, {{ name: \"{design.name}\", sets: {count}, garments: {{ {string.Join(", ", places)} }}, " +
                    $"sizes: {{ clothes: {design.ClothesSizes}, hat: {design.hatSizes.Length} }}, storage }}). Garments of one place replace each other, so change a place where two may be worn together.";

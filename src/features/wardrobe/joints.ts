@@ -1,5 +1,5 @@
 import { errorCode } from "../../sdk/errors.ts";
-import { findObject } from "../../sdk/objects.ts";
+import { lookUp } from "../../sdk/objects.ts";
 import { TEXT } from "../../text.ts";
 
 type Joints = readonly (readonly [joint: string, bone: BS.AvatarBone])[];
@@ -26,38 +26,51 @@ export const BODY_JOINTS: Joints = [
 export interface HungJoints {
   // the joints of this set this page's player is to carry, whatever they carried before
   carry(set: number, joints: Joints): void;
-  // tries once more where the app refused the last time
+  // tries once more where something failed the last time
   retry(): void;
 }
 
 // Hangs the joints of one set on this page's own player, where the app shows them to everyone else.
 export function hungJoints(scene: BS.Scene, name: string): HungJoints {
-  const hung = new Map<string, BS.AttachedObject>();
+  // one on each joint for good: a second would pull at the same object
+  const attachments = new Map<string, BS.AttachedObject>();
+  const hung = new Set<string>();
   let wanted = new Map<string, BS.AvatarBone>();
   let work = Promise.resolve();
   let hasFailed = false;
   let isWarned = false;
 
-  const attach = async (joint: string, bone: BS.AvatarBone): Promise<void> => {
-    const object = await findObject(scene, joint, TEXT.wardrobe.jointPurpose(name));
-    if (!object) return;
-    const attached = await object.AddComponent(
+  const attachmentOf = async (joint: string, bone: BS.AvatarBone): Promise<BS.AttachedObject> => {
+    const made = attachments.get(joint);
+    if (made) return made;
+    const object = await lookUp(scene, joint);
+    if (!object) throw new Error(TEXT.wardrobe.jointMissing(joint));
+    const attachment = await object.AddComponent(
       new BS.AttachedObject({
         avatarAttachmentPoint: BS.AvatarBoneName[bone],
         attachmentPosition: new BS.Vector3(0, 0, 0),
         autoSync: true,
       }),
     );
-    await attached.Attach("me");
-    hung.set(joint, attached);
+    attachments.set(joint, attachment);
+    return attachment;
   };
+  const letGo = async (joint: string): Promise<void> => {
+    await attachments.get(joint)?.Detach("me");
+    hung.delete(joint);
+  };
+  const attach = async (joint: string, bone: BS.AvatarBone): Promise<void> => {
+    const attachment = await attachmentOf(joint, bone);
+    await attachment.Attach("me");
+    hung.add(joint);
+  };
+  // one joint the app refuses keeps none of the others waiting
   const settle = async (): Promise<void> => {
-    for (const [joint, attached] of hung) {
-      if (wanted.has(joint)) continue;
-      await attached.Detach("me");
-      hung.delete(joint);
-    }
-    for (const [joint, bone] of wanted) if (!hung.has(joint)) await attach(joint, bone);
+    const failures: unknown[] = [];
+    const attempt = (step: Promise<void>): Promise<void> => step.catch((error: unknown) => void failures.push(error));
+    for (const joint of [...hung]) if (!wanted.has(joint)) await attempt(letGo(joint));
+    for (const [joint, bone] of wanted) if (!hung.has(joint)) await attempt(attach(joint, bone));
+    if (failures.length > 0) throw failures[0];
   };
   // one at a time, so a quick change never attaches a joint another call is letting go
   const queue = (): void => {

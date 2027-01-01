@@ -18,7 +18,7 @@ namespace AltspaceVRKit.Dressing
         const string SaysVariable = "Says ", GarmentVariable = "Garment ", ClothVariable = "Cloth ", SpotVariable = "Spot ", SizeVariable = "Size ", FrameVariable = "Frame ";
         const string SaysSizeVariable = "Says size ", SaysHatSizeVariable = "Says hat size ", SleevesVariable = "Sleeves";
         const string HatScaleVariable = "Hat scale", HatAtVariable = "Hat at", RoomVariable = "Room ";
-        const string IsMeasuredVariable = "Is measured", StrayedVariable = "Strayed", WideVariable = "Wide", TallVariable = "Tall", DeepVariable = "Deep";
+        const string ReadingsVariable = "Readings", StrayedVariable = "Strayed", WideVariable = "Wide", TallVariable = "Tall", DeepVariable = "Deep";
 
         // For the wearer the app hangs a head's things on their eyes, for everyone else on the head's bone, which looks backwards
         // (measured on SDK 4.0.50).
@@ -31,6 +31,8 @@ namespace AltspaceVRKit.Dressing
         const float LeastSize = 0.4f, MostSize = 2.5f;
         // shoulders rise with a raised arm, so another size counts only once it has stayed for this many messages
         const float SizeStrays = 0.05f, StrayedLong = 3f;
+        // the joints reach their wearer a moment after the first message, so each of the first readings counts at once
+        const float FirstReadings = 3f;
 
         // a hand nearer or further from the elbow than this, in forearms, isn't where the avatar shows it
         const float HandNearest = 0.63f, HandFurthest = 1.42f;
@@ -65,11 +67,12 @@ namespace AltspaceVRKit.Dressing
             Set(SleevesVariable, rig.sleeves.gameObject);
             Set(HatScaleVariable, design.hatSizes[0]);
             Set(HatAtVariable, Vector3.zero);
-            foreach (var no in new[] { IsShownVariable, IsMeasuredVariable }) Set(no, false);
-            Set(StrayedVariable, 0f);
+            Set(IsShownVariable, false);
+            foreach (var count in new[] { ReadingsVariable, StrayedVariable }) Set(count, 0f);
             foreach (var measured in new[] { WideVariable, TallVariable }) Set(measured, 1f);
             GraphHolder.Changed(variables);
-            GraphHolder.Attach($"{GraphFolder}{design.name}.asset", seed => WriteShown(seed, design, rig), holder);
+            foreach (var old in holder.GetComponents<ScriptMachine>()) UnityEditor.Undo.DestroyObjectImmediate(old);
+            GraphHolder.Attach($"{design.graphFolder}{design.name}.asset", seed => WriteShown(seed, design, rig), holder);
             FollowArms(design, rig);
         }
 
@@ -85,7 +88,7 @@ namespace AltspaceVRKit.Dressing
             variables.declarations.Set(DeepVariable, 1f);
             foreach (var side in Sides) variables.declarations.Set(RestsVariable + side, false);
             GraphHolder.Changed(variables);
-            GraphHolder.Attach($"{GraphFolder}{design.name} sleeves.asset", seed => WriteSleeves(seed, design), rig.sleeves.gameObject);
+            GraphHolder.Attach($"{design.graphFolder}{design.name} sleeves.asset", seed => WriteSleeves(seed, design), rig.sleeves.gameObject);
         }
 
         static IEnumerable<(Renderer surface, int index)> Surfaces(Transform garment) =>
@@ -145,7 +148,7 @@ namespace AltspaceVRKit.Dressing
             path.Do(Switch(writer, sleeves, sleeved.Aggregate(writer.Constant(false), (isAny, garment) => writer.Either(isAny, Says(SaysVariable + garment.name)))));
 
             var isBending = writer.When(path.End, bends);
-            writer.Flow(isBending.ifFalse, writer.Set(VariableKind.Object, IsMeasuredVariable, writer.Constant(false)).assign);
+            writer.Flow(isBending.ifFalse, writer.Set(VariableKind.Object, ReadingsVariable, writer.Constant(0f)).assign);
             WriteMeasure(writer, isBending.ifTrue, design, isMine);
             return writer.graph;
         }
@@ -198,12 +201,13 @@ namespace AltspaceVRKit.Dressing
             var strayed = writer.Set(VariableKind.Object, StrayedVariable,
                 writer.Choose(writer.Either(HasStrayed(wide, WideVariable), HasStrayed(tall, TallVariable)), writer.Plus(Read(writer, StrayedVariable), 1f), 0f));
             writer.Flow(isBody.ifTrue, strayed.assign);
-            var isNew = writer.When(strayed.assigned, writer.Either(writer.Not(Read(writer, IsMeasuredVariable)), writer.IsOver(Read(writer, StrayedVariable), StrayedLong - 0.5f)));
+            var counted = writer.Set(VariableKind.Object, ReadingsVariable, writer.Plus(Read(writer, ReadingsVariable), 1f));
+            writer.Flow(strayed.assigned, counted.assign);
+            var isNew = writer.When(counted.assigned, writer.Either(writer.Not(writer.IsOver(Read(writer, ReadingsVariable), FirstReadings + 0.5f)), writer.IsOver(Read(writer, StrayedVariable), StrayedLong - 0.5f)));
 
             var deep = writer.Times(writer.Plus(Read(writer, WideVariable), Read(writer, TallVariable)), 0.5f);
             SetMember Stretch(string part, ValueOutput across, ValueOutput along) => Put(writer, "localScale", Read(writer, SizeVariable + part), Point(writer, across, along, deep));
             var take = new GraphPath(writer, isNew.ifTrue)
-                .Do(writer.Set(VariableKind.Object, IsMeasuredVariable, writer.Constant(true)))
                 .Do(writer.Set(VariableKind.Object, StrayedVariable, writer.Constant(0f)))
                 .Do(writer.Set(VariableKind.Object, WideVariable, wide))
                 .Do(writer.Set(VariableKind.Object, TallVariable, tall))

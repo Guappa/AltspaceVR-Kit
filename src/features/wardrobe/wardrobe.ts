@@ -1,6 +1,7 @@
 import { isCount } from "../../math/readers.ts";
 import { wireHostedRecord } from "../../net/hostedRecord.ts";
 import { lingering } from "../../net/lingering.ts";
+import { CONFIRM_WITHIN_SECONDS } from "../../net/requests.ts";
 import type { HostedRoom } from "../../net/room.ts";
 import type { DeviceStorage } from "../../sdk/deviceStorage.ts";
 import { errorCode } from "../../sdk/errors.ts";
@@ -88,6 +89,7 @@ export interface Wardrobe<Garment extends string> {
   subscribe(listener: (view: WardrobeView<Garment>) => void): () => void;
   // what anyone wears, for the world's own rules
   wornBy(uid: string): readonly Garment[];
+  // takes this player's clothes off and shows nobody's on this page
   dispose(): void;
 }
 
@@ -101,6 +103,12 @@ function problemsOf<Garment extends string>({ sets, sizes, startSizes }: Wardrob
     if (!isCount(startSizes[kind]) || startSizes[kind] >= sizes[kind])
       problems.push(TEXT.wardrobe.problems.badSize(kind, startSizes[kind], sizes[kind]));
   return problems;
+}
+
+// the usual start, or the loosest size of a scene built with fewer
+function startsFor(sizes: WardrobeSizes): WardrobeSizes {
+  const { clothes, hat } = WARDROBE_DEFAULTS.startSizes;
+  return { clothes: Math.min(clothes, sizes.clothes - 1), hat: Math.min(hat, sizes.hat - 1) };
 }
 
 // What the scene's graphs read: of each set what is worn and in which sizes, which one is this page's own and which of its arms rest.
@@ -131,11 +139,12 @@ export async function wireWardrobe<Garment extends string>(
   options: WardrobeOptions<Garment>,
 ): Promise<Wardrobe<Garment>> {
   const { name, storage, mayChange = () => true, absentSeconds = WARDROBE_DEFAULTS.absentSeconds } = options;
+  const builtSizes = options.sizes ?? WARDROBE_DEFAULTS.sizes;
   const rules: WardrobeRules<Garment> = {
     sets: options.sets,
     garments: options.garments,
-    sizes: options.sizes ?? WARDROBE_DEFAULTS.sizes,
-    startSizes: options.startSizes ?? WARDROBE_DEFAULTS.startSizes,
+    sizes: builtSizes,
+    startSizes: options.startSizes ?? startsFor(builtSizes),
   };
   const problems = problemsOf(rules);
   if (problems.length > 0) throw new Error(TEXT.wardrobe.badOptions(name, problems));
@@ -144,6 +153,10 @@ export async function wireWardrobe<Garment extends string>(
   let sizes = readSizes(rules, { ...rules.startSizes, ...kept.chosen() });
   // the whole outfit asked for last: an older one sent again would undo it
   let wish: Outfit<Garment> | null = null;
+  // an earlier wish may still reach the host, so until then a record that fits the last one proves nothing
+  let provenFrom = 0;
+  const isGranted = (sets: WardrobeSets<Garment>, outfit: Outfit<Garment>): boolean =>
+    Date.now() >= provenFrom && isDressedIn(sets, room.me(), outfit);
   const listeners = new Map<object, (view: WardrobeView<Garment>) => void>();
   const stillHere = lingering(room, absentSeconds);
   const resting = restingArms(await scene.IsVR(), options.carried ?? []);
@@ -156,7 +169,7 @@ export async function wireWardrobe<Garment extends string>(
     initial: emptySets(rules),
     read: (stored) => readSets(rules, stored),
     readRequest: (message) => readOutfit(rules, message),
-    answered: (outfit, sets) => outfit !== wish || isDressedIn(sets, room.me(), outfit),
+    answered: (outfit, sets) => outfit !== wish || isGranted(sets, outfit),
     dropped(outfit) {
       if (outfit === wish) settleWish();
     },
@@ -167,10 +180,11 @@ export async function wireWardrobe<Garment extends string>(
     },
   });
 
-  const wornBy = (uid: string | undefined): readonly Garment[] => {
+  const outfitOf = (uid: string | undefined): Outfit<Garment> | null => {
     const sets = record.value();
-    return sets[setOf(sets, uid)]?.wears ?? [];
+    return sets[setOf(sets, uid)] ?? null;
   };
+  const wornBy = (uid: string | undefined): readonly Garment[] => outfitOf(uid)?.wears ?? [];
   const view = (): WardrobeView<Garment> => ({
     wears: wish?.wears ?? wornBy(room.me()),
     sizes,
@@ -179,37 +193,58 @@ export async function wireWardrobe<Garment extends string>(
   const tell = (): void => {
     for (const listener of [...listeners.values()]) listener(view());
   };
+  const choose = (chosen: WardrobeSizes): void => {
+    sizes = chosen;
+    kept.choose(chosen);
+  };
+  // the sizes the room shows on this player, also where the host turned others down
+  const followRecord = (): void => {
+    const worn = wish ? null : outfitOf(room.me())?.sizes;
+    if (worn && (worn.clothes !== sizes.clothes || worn.hat !== sizes.hat)) choose(worn);
+  };
   function settleWish(): void {
     wish = null;
+    followRecord();
     tell();
   }
 
   let said = "";
   let saidAt = 0;
-  const show = (): void => {
-    const words = shownWords(rules, record.value(), room.me(), resting.now());
-    if (words === said && Date.now() - saidAt < REPEAT_MS) return;
+  const say = (words: string): void => {
     said = words;
     saidAt = Date.now();
-    joints.retry();
     void scene
       .SendToVisualScripting(name + WARDROBE_WORDS.shown, words)
       .catch((error: unknown) => console.warn(TEXT.wardrobe.graphUnreached(name, errorCode(error))));
   };
+  const show = (): void => {
+    const words = shownWords(rules, record.value(), room.me(), resting.now());
+    if (words === said && Date.now() - saidAt < REPEAT_MS) return;
+    joints.retry();
+    say(words);
+  };
+  let hungFor: string | undefined;
   const hang = (): void => {
-    const wears = wornBy(room.me());
-    joints.carry(setOf(record.value(), room.me()) + 1, [
+    hungFor = room.me();
+    const wears = wornBy(hungFor);
+    joints.carry(setOf(record.value(), hungFor) + 1, [
       ...(wears.some((garment) => hangsFromHead(rules, garment)) ? HEAD_JOINTS : []),
       ...(wears.some((garment) => !hangsFromHead(rules, garment)) ? BODY_JOINTS : []),
     ]);
   };
-  const follow = record.subscribe((sets) => {
-    if (wish && isDressedIn(sets, room.me(), wish)) wish = null;
+  const refresh = (): void => {
+    if (wish && isGranted(record.value(), wish)) wish = null;
+    followRecord();
     hang();
     show();
     tell();
-  });
-  const timer = setInterval(show, CHECK_MS);
+  };
+  const follow = record.subscribe(refresh);
+  const timer = setInterval(() => {
+    // the app can name this player after the record came in
+    if (room.me() === hungFor) show();
+    else refresh();
+  }, CHECK_MS);
 
   const refuse = (refusal: WardrobeRefusal): WardrobeAnswer => ({
     done: false,
@@ -219,14 +254,16 @@ export async function wireWardrobe<Garment extends string>(
   const refusalOf = (): WardrobeRefusal | null => {
     const uid = room.me();
     if (uid === undefined) return "notReady";
+    if (room.watchOnly) return "watchOnly";
     return mayChange(uid) ? null : "notNow";
   };
   const ask = (wears: readonly Garment[]): void => {
+    if (wish) provenFrom = Date.now() + CONFIRM_WITHIN_SECONDS * 1000;
     wish = { wears, sizes };
     record.ask(wish);
     // the host's own page is answered by now, unless the app has yet to say whether it owns the world
-    if (room.isHost() && record.ownsHere() !== null) wish = null;
-    tell();
+    if (room.isHost() && record.ownsHere() !== null) settleWish();
+    else tell();
   };
   const change = (wears: readonly Garment[]): WardrobeAnswer => {
     const refusal = refusalOf();
@@ -246,8 +283,7 @@ export async function wireWardrobe<Garment extends string>(
       if (next < 0) return refuse("tightest");
       if (next >= rules.sizes[kind]) return refuse("loosest");
       const { wears } = view();
-      sizes = { ...sizes, [kind]: next };
-      kept.choose({ [kind]: next });
+      choose({ ...sizes, [kind]: next });
       if (wears.length > 0) ask(wears);
       else tell();
       return { done: true };
@@ -268,6 +304,8 @@ export async function wireWardrobe<Garment extends string>(
       follow();
       resting.dispose();
       joints.carry(0, []);
+      if (wornBy(room.me()).length > 0) record.ask({ wears: [], sizes });
+      say("");
       record.dispose();
     },
   };

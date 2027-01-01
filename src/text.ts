@@ -638,7 +638,7 @@ export const TEXT = {
       badSize: (kind: string, start: number, steps: number): string =>
         `the ${kind} start at size ${start} of ${steps}; sizes are whole numbers counted from 0, so the start is below the number of steps.`,
     },
-    jointPurpose: (name: string): string => `the "${name}" wardrobe's clothes, which hang from it`,
+    jointMissing: (joint: string): string => `the scene has no object named "${joint}"`,
     hangsWrong: (name: string, reason: string): string =>
       `Wardrobe "${name}": this player's clothes may hang wrong (${reason}). The page tries again within two seconds; if this keeps coming, rebuild the sets in Unity and upload the scene again.`,
     graphUnreached: (name: string, reason: string): string =>
@@ -646,6 +646,7 @@ export const TEXT = {
     refusals: {
       notReady: "The app hasn't said yet who you are, so nothing can be put on. Try again in a moment.",
       notNow: "Clothes can't be changed right now. Try again later.",
+      watchOnly: "This page is out of date and only watches the room. Reload it to change clothes.",
       full: "Every set of clothes is in use. Try again when someone takes theirs off or leaves.",
       tightest: "This is the smallest size.",
       loosest: "This is the largest size. A looser garment leaves more room.",

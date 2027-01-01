@@ -41,7 +41,9 @@ interface Guest {
   wardrobe: Wardrobe<Garment>;
   // the joints on this page's player, by the bone each hangs from
   carried: Map<string, string>;
-  refuses: { attach: boolean };
+  scene: { refuses: boolean; isLoaded: boolean };
+  // how many attachments the page has made
+  made: { attachments: number };
   sent: GraphMessage[];
   hand(event: "grab" | "drop", side: number): Promise<void>;
   saved: Map<string, unknown>;
@@ -59,18 +61,21 @@ async function wire(
 ): Promise<Guest> {
   const sent: GraphMessage[] = [];
   const carried = new Map<string, string>();
-  const refuses = { attach: false };
+  const scene = { refuses: false, isLoaded: true };
+  const made = { attachments: 0 };
   const joint = (name: string) => ({
     name,
-    AddComponent: ({ point }: FakeAttachment) =>
-      Promise.resolve({
+    AddComponent: ({ point }: FakeAttachment) => {
+      made.attachments += 1;
+      return Promise.resolve({
         Attach: () => {
-          if (refuses.attach) return Promise.reject({ code: "not_ready" });
+          if (scene.refuses) return Promise.reject({ code: "not_ready" });
           carried.set(name, BONES[point]!);
           return Promise.resolve();
         },
         Detach: () => Promise.resolve(void carried.delete(name)),
-      }),
+      });
+    },
   });
   const hears: Record<string, (event: { detail: { side: number } }) => void> = {};
   const lantern = {
@@ -80,7 +85,7 @@ async function wire(
     Off: () => undefined,
   } as unknown as BS.GameObject;
   Object.assign(page.scene, {
-    Find: (name: string) => Promise.resolve(joint(name)),
+    Find: (name: string) => Promise.resolve(scene.isLoaded ? joint(name) : null),
     IsVR: () => Promise.resolve(isHeadset),
     SendToVisualScripting: recordGraphMessages(sent),
   });
@@ -98,7 +103,8 @@ async function wire(
     page,
     wardrobe,
     carried,
-    refuses,
+    scene,
+    made,
     sent,
     saved,
     hand: (event, side) => runAs(page, () => hears[event]!({ detail: { side } })),
@@ -250,17 +256,97 @@ describe("a wardrobe", () => {
   it("says again what is worn, for a graph that loads late, and hangs again what the app refused", async () => {
     const { guests } = await roomOf(1);
     const guest = guests[0]!;
-    guest.refuses.attach = true;
+    guest.scene.refuses = true;
     await wear(guest, "Beret");
     await advance(1000);
     assert.equal(guest.carried.size, 0);
     assert.ok(logLines.some(({ line }) => line.includes('Wardrobe "Closet": this player\'s clothes may hang wrong (not_ready)')));
-    guest.refuses.attach = false;
+    guest.scene.refuses = false;
     const before = guest.sent.length;
     await advance(3500);
     assert.equal(guest.carried.size, 1);
     assert.equal(guest.sent.length - before, 2);
     assert.ok(guest.sent.every(({ id }) => id === "Closet:shown"));
+  });
+
+  it("keeps one attachment on each joint, however often the clothes change or the app refuses", async () => {
+    const guest = (await roomOf(1)).guests[0]!;
+    guest.scene.refuses = true;
+    await wear(guest, "Beret");
+    await advance(5000);
+    guest.scene.refuses = false;
+    for (let round = 0; round < 3; round++) {
+      await wear(guest, "Bowler");
+      await advance(2000);
+      assert.equal(guest.carried.size, 1);
+      await runAs(guest.page, () => guest.wardrobe.takeOffAll());
+      await advance(500);
+      assert.equal(guest.carried.size, 0);
+    }
+    assert.equal(guest.made.attachments, 1);
+  });
+
+  it("hangs the clothes once the scene has their joints", async () => {
+    const guest = (await roomOf(1)).guests[0]!;
+    guest.scene.isLoaded = false;
+    await wear(guest, "Beret");
+    await advance(1000);
+    assert.ok(logLines.some(({ line }) => line.includes('the scene has no object named "Closet 1 Head"')));
+    guest.scene.isLoaded = true;
+    await advance(2000);
+    assert.equal(guest.carried.size, 1);
+  });
+
+  it("hangs the clothes of a player the app names late", async () => {
+    const { guests } = await roomOf(2);
+    const guest = guests[1]!;
+    await wear(guest, "Beret");
+    await advance(1000);
+    const { game } = guest.page;
+    const nameKnown = game.me;
+    game.me = () => undefined;
+    const again = await wire(guest.page);
+    await advance(1000);
+    assert.equal(again.carried.size, 0);
+    game.me = nameKnown;
+    await advance(1000);
+    assert.equal(again.carried.size, 1);
+    assert.deepEqual(again.wardrobe.view().wears, ["Beret"]);
+  });
+
+  it("takes clothes off again when the undo is lost on its way and the press before it wasn't", async () => {
+    const { network, guests } = await roomOf(2);
+    const [host, guest] = guests as [Guest, Guest];
+    await wear(guest, "Coat");
+    network.drops = ({ message }) => message.tag === "wardrobe.Closet";
+    // the room's record comes back after the page has looked whether its press was answered
+    network.stateDelays = () => 1200;
+    await runAs(guest.page, () => guest.wardrobe.takeOffAll());
+    network.drops = () => false;
+    await advance(5000);
+    assert.deepEqual(host.wardrobe.wornBy(guest.page.uid), []);
+    assert.deepEqual(guest.wardrobe.view().wears, []);
+  });
+
+  it("shows the size the player really wears once the host turns another down", async () => {
+    let isOpen = true;
+    const { guests } = await roomOf(2, { mayChange: () => isOpen });
+    const guest = guests[1]!;
+    await wear(guest, "Coat");
+    await advance(1000);
+    await runAs(guest.page, () => guest.wardrobe.resize("clothes", 1));
+    isOpen = false;
+    assert.equal(guest.wardrobe.view().sizes.clothes, 2);
+    await advance(40_000);
+    assert.equal(guest.wardrobe.view().sizes.clothes, 1);
+  });
+
+  it("dresses nobody from a page too old for the room, and says so", async () => {
+    const guest = (await roomOf(2)).guests[1]!;
+    guest.page.game.watchOnly = true;
+    const answer = await wear(guest, "Coat");
+    assert.equal(answer.done === false && answer.refusal, "watchOnly");
+    assert.deepEqual(guest.wardrobe.view().wears, []);
   });
 
   it("lets an arm rest on a flat screen only while its hand is empty, and never in a headset", async () => {
@@ -280,9 +366,14 @@ describe("a wardrobe", () => {
     assert.match(lastWords(inHeadset), /\|1me\|$/);
   });
 
-  it("stops and takes the joints off when it is disposed", async () => {
-    const { guests } = await roomOf(1);
-    const guest = guests[0]!;
+  it("starts a scene built with one size at that one", async () => {
+    const guest = (await roomOf(1, { sizes: { clothes: 1, hat: 1 } })).guests[0]!;
+    assert.deepEqual(guest.wardrobe.view().sizes, { clothes: 0, hat: 0 });
+  });
+
+  it("takes the player's clothes off for everyone when it is disposed", async () => {
+    const { guests } = await roomOf(2);
+    const [host, guest] = guests as [Guest, Guest];
     await wear(guest, "Coat");
     await advance(500);
     await runAs(guest.page, () => guest.wardrobe.dispose());
@@ -290,6 +381,8 @@ describe("a wardrobe", () => {
     await advance(5000);
     assert.equal(guest.carried.size, 0);
     assert.equal(guest.sent.length, before);
+    assert.equal(lastWords(guest), "");
+    assert.deepEqual(host.wardrobe.wornBy(guest.page.uid), []);
   });
 
   it("refuses options that can't work, and says what to change", async () => {

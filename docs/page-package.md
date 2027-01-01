@@ -1364,6 +1364,7 @@ wardrobe.subscribe(({ wears, sizes, isFull }) => drawBoard(wears, sizes, isFull)
 other. Each change answers at once with a refusal and its explanation when it can't be asked for. The page attaches the joints of
 its own player's set, tries again when the app refuses, and every 1.5 s tells the graphs what all sets show;
 `WARDROBE_WORDS` holds the words the two share, and a test holds them together. `sizes` counts the steps the scene was built with.
+`dispose` takes its own player's clothes off and hides everyone's on that page.
 
 ## Mounts and controls
 

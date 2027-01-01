@@ -41,10 +41,11 @@ bends it, and the sizes. The garments and the board players press are the creato
 
 **In Unity**
 
-1. Run `Tools > AltspaceVR-Kit > Build a wardrobe` with nothing selected. It makes an empty `Wardrobe` at the world's origin.
+1. Save the scene, as the wardrobe's graphs are kept in a folder beside it, then run
+   `Tools > AltspaceVR-Kit > Build a wardrobe` with nothing selected. It makes an empty `Wardrobe` at the world's origin.
    Keep the furniture players see in an object of its own.
-2. Put each garment under it, lined up with the joints in its `Rest pose`: under `Hats` what hangs from the head, any mesh;
-   under `Clothes` what bends with the body, [cut as below](#cut-the-garment). Name each one as the page will.
+2. Put each garment under it, lined up with the joints in its `Rest pose`: under `Hats` what hangs from the head, any mesh
+   (its physics and scripts are left out); under `Clothes` what bends with the body, [cut as below](#cut-the-garment). Name each one as the page will.
 3. In the Wardrobe's variables set `Sets`, the players who may be dressed at once. One copy has one wearer, and players who join
    later need every set to be there already, so the scene holds them all. Each list ending in ` room`, such as `Chest room`,
    holds how far each size turns up the shape key of that name, in percent; `Hat sizes` holds the scales.

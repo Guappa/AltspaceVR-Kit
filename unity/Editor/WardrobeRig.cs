@@ -22,6 +22,7 @@ namespace AltspaceVRKit.Dressing
             (side + "UpperLeg", "Hips", side + "LowerLeg"), (side + "LowerLeg", side + "UpperLeg", side + "Foot"),
         }).ToArray();
         static readonly string[] ArmNames = ArmParts.Select(part => part.name).ToArray();
+        static readonly string[] LegNames = LegParts.Select(part => part.name).ToArray();
         static IEnumerable<(string name, string parent, string next)> Limbs => ArmParts.Concat(LegParts);
 
         // the bones that move any of a garment's cloth
@@ -35,14 +36,15 @@ namespace AltspaceVRKit.Dressing
         // from joint to joint, and under each frame a size of its own stretches the cloth and nothing else.
         sealed class Rig
         {
-            // the skinned mesh is culled by this box round the hips, so it holds raised arms and a seated player's knees
-            const float Reach = 1.3f;
+            // the skinned mesh is culled by this box round the hips, so it holds the raised arms and the feet of the largest player
+            const float Reach = 1.3f * MostSize;
             // halfway up from the hips to the chest joint
             const float WaistShare = 0.5f;
 
             public readonly Dictionary<string, Transform> spots, frames = new Dictionary<string, Transform>(), sizes = new Dictionary<string, Transform>();
             public readonly Dictionary<string, GameObject> worn = new Dictionary<string, GameObject>();
             public readonly Transform sleeves;
+            readonly Transform garments;
             readonly Dictionary<string, Vector3> rest;
 
             public Rig(Design design, Dictionary<string, Transform> joints)
@@ -54,6 +56,7 @@ namespace AltspaceVRKit.Dressing
                 foreach (var (name, parent, _) in ArmParts) Hang(name, frames[parent], rest[name]);
                 foreach (var (name, _, next) in Limbs) Size(name, rest[next] - rest[name]);
                 sleeves = Child(spots["Hips"], "Sleeves");
+                garments = Child(spots["Hips"], "Garments");
                 foreach (var hat in design.hats) worn[hat.name] = HangHat(hat);
                 foreach (var garment in design.clothes) worn[garment.name] = Sew(garment);
                 foreach (var off in worn.Values.Concat(new[] { sleeves.gameObject, spots["Hips"].gameObject, spots["Chest"].gameObject })) off.SetActive(false);
@@ -138,16 +141,18 @@ namespace AltspaceVRKit.Dressing
                 var copy = UnityEngine.Object.Instantiate(hat.gameObject, holder, true);
                 copy.name = hat.name;
                 copy.SetActive(true);
-                // worn on a player, a collider would push them
-                foreach (var solid in copy.GetComponentsInChildren<Collider>(true)) UnityEngine.Object.DestroyImmediate(solid);
+                foreach (var moving in copy.GetComponentsInChildren<Component>(true).Where(IsPhysicsOrScript).Reverse().ToList()) UnityEngine.Object.DestroyImmediate(moving);
                 foreach (var piece in copy.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(piece.gameObject, 0);
                 foreach (var surface in copy.GetComponentsInChildren<Renderer>(true)) surface.shadowCastingMode = ShadowCastingMode.Off;
                 return holder.gameObject;
             }
 
+            // worn on a player, a collider would push them and a rigidbody would fall off; last first, as one may need those before it
+            static bool IsPhysicsOrScript(Component part) => part is Collider || part is Rigidbody || part is Joint || part is ConstantForce || part is MonoBehaviour;
+
             GameObject Sew(Transform garment)
             {
-                var holder = Child(spots["Hips"], garment.name);
+                var holder = Child(garments, garment.name);
                 var cloths = garment.GetComponentsInChildren<SkinnedMeshRenderer>(true);
                 if (cloths.Length == 0)
                     throw new InvalidOperationException($"{garment.name} has no skinned mesh, so it can't bend with a body. Skin it to bones named after the joints in {RestPoseName}, or put it under {HatsName} if it hangs from the head.");
