@@ -200,6 +200,7 @@ export async function wireRoom(
   const split = watchHostSplit(
     () => game.isHost(),
     () => game.room(),
+    () => game.me(),
   );
   const absence = watchAbsence(() => game.room(), split.reachedRoomAt);
   let awakeSince = loadedAt;

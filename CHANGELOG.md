@@ -24,6 +24,7 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 - A host that lost its connection for a moment, came back and found that the room had gone on with another player gives way to that player
   within moments. Since 0.81.0 the two often ran the game side by side for seven seconds or more.
+- Two pages that take the game from the same silent or departed host settle on one of them within about 20 seconds. Before, neither ever gave way.
 - The environment graph still shows looks once its scene has been saved and opened again. The number its format check compared with was
   lost on saving, so no season, fog, sun or sky changed. A world that has the graph builds it once more with
   `Tools > AltspaceVR-Kit > Build environment graph on selection`, with the object that carries it selected, or with its own call to `EnvironmentGraph.Build`.

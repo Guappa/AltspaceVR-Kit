@@ -223,6 +223,19 @@ describe("a host the room loses for a moment without its page noticing", () => {
         assertOneGame(network);
       });
 
+  for (const awayMs of [3000, 8000, 14_000])
+    it(`ends on one game when a player away ${awayMs} ms takes over from a host the room has already replaced`, async () => {
+      const { network, next: away, watcher } = await room("host", "first");
+      const slipping = slipOut(network, away, awayMs);
+      crash(network, "host");
+      setTimeout(() => void keepsCoins(watcher, 7), 1000);
+      await slipping;
+      await advance(8000);
+      assert.deepEqual([away.game.isHost(), watcher.game.isHost()], [true, true], "both took the game from the same host");
+      await advance(20_000);
+      assertOneGame(network);
+    });
+
   it("gives way when that happens to its successor right after", async () => {
     const { network, host, next } = await room("first", "second");
     await slipOut(network, host, 3000);
