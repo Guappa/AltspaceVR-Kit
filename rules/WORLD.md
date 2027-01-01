@@ -46,7 +46,7 @@ a GitHub issue on the kit naming the missing capability and generic use case, wi
 - Lighting: light-a-wall-from-a-video, light-a-world, switch-the-world-look
 - Sound: make-sounds
 - Performance: build-for-each-device, cull-what-cannot-be-seen, find-visual-glitches, measure-performance, optimize-meshes-and-materials
-- Interaction and games: add-bot-players, add-fire-v-player, author-creator-graphs, build-a-board-game, build-game-props-and-effects, capture-photos-and-recordings, make-an-inventory, make-doors-and-lifts, make-followers, make-grabbables-and-seats, make-hold-actions, make-parts-and-switches, make-scene-transitions, port-udon-behaviour, run-game-rounds
+- Interaction and games: add-bot-players, add-fire-v-player, author-creator-graphs, build-a-board-game, build-game-props-and-effects, capture-photos-and-recordings, dress-avatars, make-an-inventory, make-doors-and-lifts, make-followers, make-grabbables-and-seats, make-hold-actions, make-parts-and-switches, make-scene-transitions, port-udon-behaviour, run-game-rounds
 - Page script and multiplayer: build-a-snippet, share-state-and-sessions, write-the-page-script
 - Testing and publishing: make-a-landing-page, publish-a-world, test-in-play-mode, test-in-the-app, test-multiplayer-locally
 <!-- /skill-list -->
@@ -65,6 +65,7 @@ to import, what the app has for the same need and what the kit adds. Then open t
 - add-bot-players: AI bots that fill the empty places in a match
 - build-a-board-game: the match's host runs a board game; a chess table; a card game where the server deals hidden hands; arcade machines players claim and play; a drop and merge arcade game; players click on an arcade machine's screen; a match everyone watches that the score server replays; circle physics so pieces roll and stack in an arcade game; aim with a steady laser in an arcade match
 - build-game-props-and-effects: a pool of particle effects for bullets and sparks
+- dress-avatars: a wardrobe of clothes that fit every player's avatar
 - make-an-inventory: an inventory system for my game; a collection of things only one player carries for a visit; a merchant who buys loot back for coins
 - make-doors-and-lifts: a sky show everyone watches at the same moment
 - make-followers: a pet that follows its owner

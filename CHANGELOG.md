@@ -6,6 +6,15 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- A wardrobe for players: `wireWardrobe` (`altspacevr-kit/features`) keeps who wears what and in which size, hangs the clothes on
+  their player for everyone to see, remembers the sizes for the next visit and frees the set of someone who leaves.
+  `Tools > AltspaceVR-Kit > Build a wardrobe` makes the sets from the creator's own garments, with the graphs that fit them to
+  each avatar, bend them with the body and keep sleeves on the arms in the wearer's own mirror.
+- Skill `dress-avatars`: how to cut, size and check clothes worn over any avatar, and what a world can't do, such as
+  hiding what the avatar already wears.
+
 ## [0.82.0] - 2026-12-31
 
 ### Added

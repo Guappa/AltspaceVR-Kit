@@ -183,6 +183,10 @@ area to the ones below it with `noRestrictedImports` (`math`, then `sdk`, then `
   gets one page's notice to the host exactly once; hold actions use it too. `bots/` thinks for characters on the host's page
   and orders them through `followers.ts`: `eyes.ts` asks `unity/Editor/Bots.cs`'s graph who is where and in sight, `bots.ts`
   gives each its turn and the world's own rules. `unity/Editor/MovingParts.cs` needs no page.
+  `wardrobe/` dresses players: `outfits.ts` the pure rules of who wears what, `joints.ts` the joints on this page's player,
+  `restingArms.ts` which of their arms hang, `wardrobe.ts` the wiring on `net/hostedRecord.ts` and the words for the graphs.
+  `net/lingering.ts`, which rounds use too, keeps a player counted as here for a while after they drop out of the room.
+  `unity/Editor/Wardrobe.cs` builds the sets, `WardrobeRig.cs` the frames that fit and bend them and `WardrobeGraphs.cs` the graphs.
 - `src/text.ts` holds every sentence the kit writes, to a player or the console, but the maths', which
   `src/math/messages.ts` holds so math imports nothing outside math. Words a player reads that belong to a world come
   in as parameters.

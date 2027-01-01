@@ -22,6 +22,8 @@ export * from "./rounds/rounds.ts";
 export * from "./playerGroups.ts";
 export * from "./holdActions.ts";
 export * from "./followers.ts";
+export { HEAD_PLACE, type SizeKind, type WardrobeSizes } from "./wardrobe/outfits.ts";
+export * from "./wardrobe/wardrobe.ts";
 export * from "./bots/bots.ts";
 export { BOT_WORDS } from "./bots/eyes.ts";
 export type { HoldingsListener, ItemEvent, Items, ItemsAnswer } from "./items/actions.ts";

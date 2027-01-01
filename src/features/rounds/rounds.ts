@@ -1,5 +1,6 @@
 import { fairRandomInt } from "../../math/random.ts";
 import { type Asker, wireHostedRecord } from "../../net/hostedRecord.ts";
+import { lingering } from "../../net/lingering.ts";
 import type { HostedRoom } from "../../net/room.ts";
 import type { Store } from "../../sdk/store.ts";
 import { TEXT } from "../../text.ts";
@@ -85,8 +86,6 @@ export const ROUND_DEFAULTS = {
   timeUp: { winner: null },
 } as const;
 const ABSENT_SECONDS = 15;
-// a page that hasn't stepped for this long (another hosted, or it was frozen) no longer knows since when anyone is gone
-const FORGETS_MS = 5000;
 
 function viewOf(round: RoundRecord, rules: rule.RoundRules, uid: string | undefined, now: number): RoundView {
   const mine = rule.playerIn(round, uid);
@@ -139,23 +138,11 @@ export async function wireRounds(scene: BS.Scene, store: Store, room: HostedRoom
   const roles = new Set(Object.keys(rules.roles));
   // a join sent again after the player changed their mind would undo it, so only the last wish is kept alive
   let wish: RoundRequest | null = null;
-  const missingSince = new Map<string, number>();
-
-  let steppedAt = 0;
-
+  const stillHere = lingering(room, absentSeconds);
   const stillAround = (round: RoundRecord, now: number): Set<string> => {
-    if (now - steppedAt > FORGETS_MS) missingSince.clear();
-    steppedAt = now;
-    const present = room.room();
     const uids = [...round.joined, ...round.players].map(({ uid }) => uid);
-    return new Set(
-      uids.filter((uid) => {
-        if (isBotUid(uid)) return true;
-        if (present.has(uid)) missingSince.delete(uid);
-        else if (!missingSince.has(uid)) missingSince.set(uid, now);
-        return present.has(uid) || now - missingSince.get(uid)! < absentSeconds * 1000;
-      }),
-    );
+    const players = uids.filter((uid) => !isBotUid(uid));
+    return new Set([...uids.filter(isBotUid), ...stillHere(players, now)]);
   };
   const step = (round: RoundRecord, now: number): RoundRecord => {
     const around = stillAround(round, now);
