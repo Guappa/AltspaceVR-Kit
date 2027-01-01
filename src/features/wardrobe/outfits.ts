@@ -111,9 +111,9 @@ export function readOutfit<Garment extends string>(
 
 export function readSets<Garment extends string>(rules: WardrobeRules<Garment>, stored: unknown): WardrobeSets<Garment> | null {
   if (!Array.isArray(stored)) return null;
-  return emptySets(rules).map((_, index) => {
+  return emptySets(rules).map((emptySet, index) => {
     const wearer = (stored[index] ?? {}) as Record<string, unknown>;
     const outfit = readOutfit(rules, wearer);
-    return typeof wearer.uid === "string" && outfit && outfit.wears.length > 0 ? { uid: wearer.uid, ...outfit } : null;
+    return typeof wearer.uid === "string" && outfit && outfit.wears.length > 0 ? { uid: wearer.uid, ...outfit } : emptySet;
   });
 }
