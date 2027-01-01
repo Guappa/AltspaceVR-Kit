@@ -161,7 +161,8 @@ items.subscribe((holdings) => {
 
 ### An item on the player
 
-A hat, a badge or a tool on the hand: the wearer's page attaches it, and the app shows it to the others.
+A hat, a badge or a tool on the hand: the wearer's page attaches it, and the app shows it to the others. Clothes
+that bend with the body and fit different avatars are [dress-avatars](../dress-avatars/SKILL.md).
 
 ```ts
 let worn: string | null = null;

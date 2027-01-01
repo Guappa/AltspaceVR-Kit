@@ -65,6 +65,10 @@
       "description": "Use when designing how a world feels and who can use it: comfort and motion sickness (players feel sick, slopes, stair layout, walls, ceilings, rides; stair colliders are in generate-geometry), controls that work in VR and on PC (what a desktop player presses instead of a gesture), accessibility (make it work for seated and one-handed players, colour-blind players, text contrast, captions and subtitles, hit targets), spawn and arrival, wayfinding from the arrival point, and safety and moderation by design. Holds the comfort settings each player chooses (snap turning, steady flashing) and the comfort pass a test run checks against."
     },
     {
+      "name": "dress-avatars",
+      "description": "Use when a world lets players put on clothes over whatever avatar they wear: a wardrobe, changing room, costume or uniform with jackets, shirts, trousers, coats and hats that bend with the body and fit tall, short, slim and large avatars. Covers hanging a skinned garment on a player's joints, sizing it to each avatar, looser and tighter buttons for weight and thick clothes, hats with room for hair, and the wearer's own copy in the mirror. Also when a shirt pokes through a jacket, sleeves come away from the arms in your own mirror but look right to others, clothes twist or stay one size on every avatar, or a world should hide what an avatar already wears."
+    },
+    {
       "name": "drive-unity-with-mcp",
       "description": "Use when an agent inspects, edits or tests a Unity project through MCP for Unity or Creator Works MCP: check the project, choose supported tools, recover a pending or timed-out command without running it twice, and keep the editor from hanging: checks that only read, one call at a time, long work time-sliced or headless, batched asset writes, and keeping Editor.log. Also when an MCP call timed out, the editor freezes, a check changes model imports, or GetComponent returns null but AddComponent never runs."
     },
@@ -313,6 +317,18 @@
     {
       "ask": "drop a weapon on the ground for someone else to pick up",
       "skill": "make-an-inventory"
+    },
+    {
+      "ask": "a wardrobe of clothes that fit every player's avatar",
+      "skill": "dress-avatars"
+    },
+    {
+      "ask": "my sleeves come away from my arms in the mirror",
+      "skill": "dress-avatars"
+    },
+    {
+      "ask": "the avatar's own shirt pokes through the jacket",
+      "skill": "dress-avatars"
     },
     {
       "ask": "hold a button to revive a teammate",

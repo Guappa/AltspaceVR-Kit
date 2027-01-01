@@ -6,6 +6,12 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- Skill `dress-avatars`: clothes a world offers its players, worn over any avatar. It covers the rig that bends them with the body,
+  sizing them from the avatar's joints, looser and tighter buttons for weight and thick clothes, hats with room for hair, why sleeves
+  can float in the wearer's own mirror, and what a world can't do, such as hiding what the avatar already wears.
+
 ## [0.82.0] - 2026-12-31
 
 ### Added
