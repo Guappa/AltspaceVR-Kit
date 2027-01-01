@@ -95,6 +95,7 @@ namespace AltspaceVRKit.Dressing
             if (!design.Garments.Any())
                 return $"Wardrobe: {wardrobe.name} is ready for garments. Put what hangs from the head under {HatsName} and what bends with the body under {ClothesName}, each lined up with {RestPoseName}, then select {wardrobe.name} and run this again.";
             RequireNames(design);
+            design.graphFolder = GraphFolderOf(wardrobe.scene);
             var count = (int)Variables.Object(wardrobe).Get(SetsVariable);
             if (count < 1) throw new InvalidOperationException($"{wardrobe.name} asks for {count} sets. Set its {SetsVariable} variable to the players who may be dressed at once, 1 or more.");
             var sets = Child(wardrobe.transform, SetsName);
@@ -140,7 +141,6 @@ namespace AltspaceVRKit.Dressing
             var design = new Design
             {
                 name = wardrobe.name,
-                graphFolder = GraphFolderOf(wardrobe.scene),
                 hats = Children(wardrobe.transform.Find(HatsName)).ToList(),
                 clothes = Children(wardrobe.transform.Find(ClothesName)).ToList(),
                 rest = DefaultRestPose.ToDictionary(joint => joint.name, joint => wardrobe.transform.Find(RestPoseName).Find(joint.name).position),
