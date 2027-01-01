@@ -37,6 +37,11 @@
     "doc": "visual-scripting/triggers.md",
     "adds": "a change that comes at the same moment for everyone some time after the press, can be called off, and goes back by itself"
   },
+  "wireWardrobe": {
+    "app": "Attached Object hangs an object on the local player's bone and shows it to everyone",
+    "doc": "components/vr-interaction.md#attachedobject",
+    "adds": "clothes that bend with the body, fitted to each avatar, with looser and tighter sizes and a record of who wears what"
+  },
   "wireFollowers": {
     "app": "a synced object moves in step, and a NavMesh finds the way",
     "doc": "multiplayer/overview.md",

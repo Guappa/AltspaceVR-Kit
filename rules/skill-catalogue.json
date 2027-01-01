@@ -320,7 +320,9 @@
     },
     {
       "ask": "a wardrobe of clothes that fit every player's avatar",
-      "skill": "dress-avatars"
+      "skill": "dress-avatars",
+      "feature": "wireWardrobe",
+      "entry": "altspacevr-kit/features"
     },
     {
       "ask": "my sleeves come away from my arms in the mirror",
@@ -1640,6 +1642,10 @@
     "wireDelayedSwitches": {
       "app": "a graph can share an on or off in space state",
       "adds": "a change that comes at the same moment for everyone some time after the press, can be called off, and goes back by itself"
+    },
+    "wireWardrobe": {
+      "app": "Attached Object hangs an object on the local player's bone and shows it to everyone",
+      "adds": "clothes that bend with the body, fitted to each avatar, with looser and tighter sizes and a record of who wears what"
     },
     "wireFollowers": {
       "app": "a synced object moves in step, and a NavMesh finds the way",

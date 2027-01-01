@@ -1343,6 +1343,28 @@ order for a second and calls `begin` again. An error in `think` is warned about 
 `wireRounds` takes `bots: { names, fillTo }`; a bot is a player in `view()` with `isBot`, and `botUid(name)` names it to
 `putOut` and `roleOf`.
 
+## A wardrobe
+
+Clothes players put on over their avatars, as `skills/dress-avatars` lays out.
+
+```ts
+import { wireWardrobe } from "altspacevr-kit/features";
+import { deviceStorage } from "altspacevr-kit/sdk";
+
+const wardrobe = await wireWardrobe(scene, store, game, {
+  name: "Wardrobe", sets: 12, garments: { Bowler: "head", Coat: "top", Jeans: "legs" },
+  storage: deviceStorage((reason) => console.warn(`Your clothes sizes aren't kept: ${reason}`)),
+  carried: [lantern], mayChange: (uid) => rounds.roleOf(uid) === null,
+});
+wardrobe.subscribe(({ wears, sizes, isFull }) => drawBoard(wears, sizes, isFull));
+```
+
+`unity/Editor/Wardrobe.cs` builds the sets and prints these options. The host keeps one record through `wireHostedRecord` under
+`wardrobe.<name>`. A press sends the player's whole outfit, and only the last one is sent again, so quick presses never undo each
+other. Each change answers at once with a refusal and its explanation when it can't be asked for. The page attaches the joints of
+its own player's set, tries again when the app refuses, and every 1.5 s tells the graphs what all sets show;
+`WARDROBE_WORDS` holds the words the two share, and a test holds them together. `sizes` counts the steps the scene was built with.
+
 ## Mounts and controls
 
 A mount (a horse, a cart, a boat) is scene-built: a synced physics body with an SDK seat on it and a drive graph that

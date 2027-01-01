@@ -17,12 +17,12 @@ A stiff item on one bone (a badge, a tool) needs none of this: [make-an-inventor
 item on the player. An avatar that comes with its own clothes is
 [check-custom-avatars](../check-custom-avatars/SKILL.md).
 
-- [rig.md](rig.md): open it when building or mending the rig in the scene: the joints, the frames between them, the size
-  objects, the sleeves and the wearer's own arms.
+- [rig.md](rig.md): open it when clothes hang or bend wrong, or to build a rig of your own: the joints, the frames between
+  them, the size objects, the sleeves and the wearer's own arms.
 
 The method works in the app: players have worn clothes sized from their joints and with the size buttons. What an avatar
-already wears still shows through in places. *Needs an app test:* the wearer's own sleeves beside another player's view, and what a
-room full of dressed players costs on a headset.
+already wears still shows through in places. *Needs an app test:* the kit's own build of it, which has run in Unity only, the
+wearer's own sleeves beside another player's view, and what a room full of dressed players costs on a headset.
 
 ## Tell the creator first
 
@@ -34,36 +34,48 @@ room full of dressed players costs on a headset.
   16 cm, so don't build on it.
 - A perfect fit on every avatar isn't possible. Agree which bodies and clothes it should cover, and stop there.
 
-## How the parts fit together
+## Build it with the kit
 
-| Part | Does |
-| --- | --- |
-| The page's shared record | Who wears what, in which size |
-| The wearer's page | Attaches the joints of that player's set, for everyone to see |
-| A graph in the scene | Shows the garments, sets their size and turns the sleeves, on every player's copy |
+The app hangs an object on a player and shows it to everyone. The kit adds the rest: who wears what, the rig that fits and
+bends it, and the sizes. The garments and the board players press are the creator's.
 
-1. Put as many sets in the scene as players may be dressed at once. One copy has one wearer, and players who join later
-   need every set to be there already. A set is one group of joints that carries whatever its wearer picks, so a top, trousers
-   and a coat share it.
-2. Keep the record with the host ([share-state-and-sessions](../share-state-and-sessions/SKILL.md)): one entry per set with
-   the wearer's `uid`, their garments and their size, emptied when they leave. One garment per place (head, top, legs);
-   a coat takes the top's place unless it was cut to go over one.
-3. Each page attaches the joints of its own player's set, and detaches those no longer needed:
+**In Unity**
+
+1. Run `Tools > AltspaceVR-Kit > Build a wardrobe` with nothing selected. It makes an empty `Wardrobe` at the world's origin.
+   Keep the furniture players see in an object of its own.
+2. Put each garment under it, lined up with the joints in its `Rest pose`: under `Hats` what hangs from the head, any mesh;
+   under `Clothes` what bends with the body, [cut as below](#cut-the-garment). Name each one as the page will.
+3. In the Wardrobe's variables set `Sets`, the players who may be dressed at once. One copy has one wearer, and players who join
+   later need every set to be there already, so the scene holds them all. Each list ending in ` room`, such as `Chest room`,
+   holds how far each size turns up the shape key of that name, in percent; `Hat sizes` holds the scales.
+4. Select it and run the same menu item again, and after every change to a garment or a variable. The Console prints the
+   options for the page. The sets are rebuilt whole, so change the garments, never the sets.
+
+**On the page**
 
 ```ts
-const attached = await joint.AddComponent(
-  new BS.AttachedObject({ avatarAttachmentPoint: BS.AvatarBoneName.HIPS, attachmentPosition: new BS.Vector3(0, 0, 0), autoSync: true }),
-);
-await attached.Attach("me");
+import { wireWardrobe } from "altspacevr-kit/features";
+
+const wardrobe = await wireWardrobe(scene, store, game, {
+  name: "Wardrobe", sets: 12, garments: { Bowler: "head", Coat: "top", Shirt: "top", Jeans: "legs" },
+  storage, carried: [lantern],
+});
+const answer = wardrobe.wear("Coat");
+if (!answer.done) showPlayer(answer.explanation);
 ```
 
-4. The page can't change an object once it is on a player, so it tells a graph what every set shows and the graph does
-   it. Send the whole state again every second or two, as a graph may load late or miss one
-   ([write-the-page-script](../write-the-page-script/player-controls.md)).
+- A garment's place is `head` for everything under `Hats` and any word for the rest. One goes on in each place, so a coat
+  named `top` replaces a shirt. Give it a place of its own only when it was cut to go over one.
+- `wear`, `takeOff`, `takeOffAll` and `resize("clothes", 1)` are for the board's buttons; `subscribe` gives the board what this
+  player wears, their sizes and whether every set is out.
+- `carried` lists what players can pick up. On a flat screen an arm hangs until its hand holds one of them; leave one out
+  and the sleeve stays down in its wearer's own mirror while the avatar's arm is up.
+- `mayChange` is the world's own rule, such as no changing during a round.
+- The set of someone who leaves is free again after `absentSeconds`, so a lost connection doesn't undress them at once.
 
-The attachment points and `autoSync` are on the SDK's
-[AttachedObject page](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/vr-interaction.md#attachedobject).
-Each joint needs a stable object id and must not be a synced object as well
+The attachment itself is the SDK's
+[AttachedObject](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/components/vr-interaction.md#attachedobject). Don't make a
+joint a synced object as well
 ([attachments](https://github.com/SideQuestVR/BanterSDK/blob/main/Docs/multiplayer/overview.md#attachments-and-seats)).
 
 ## Cut the garment
@@ -71,7 +83,8 @@ Each joint needs a stable object id and must not be a synced object as well
 - Model it on the Play mode avatar in its rest pose, but check it on bodies, not on that avatar alone: slim, average, full
   and round-bellied, each in a T-shirt and a hoodie. Clothes cut for the robot alone have no room for a body. Keep the SDK's
   avatar out of your repo and asset library.
-- Skin it to bones named after the joints in [rig.md](rig.md). Bring the weights of a long sleeve over the elbow too, or the
+- Skin it to bones named `Hips`, `Spine`, `Chest`, and for each side `LeftUpperArm`, `LeftLowerArm`, `LeftUpperLeg` and `LeftLowerLeg`.
+  The build stops and names any other bone that moves cloth. Bring the weights of a long sleeve over the elbow too, or the
   forearm comes through.
 - Give it shape keys for room, each only ever making it wider: `Chest`, `Belly`, `Hips` and `Arms` on tops, `Belly`, `Hips` and `Legs` on
   trousers. They add no triangles. Import blend shapes ([use-the-blender-pipeline](../use-the-blender-pipeline/SKILL.md)).
@@ -84,14 +97,14 @@ Each joint needs a stable object id and must not be a synced object as well
 
 ## Size it
 
-**From the joints, by itself.** Compare the avatar with the one the garment was cut on:
+**From the joints, by itself.** The kit's graph compares the avatar with the one the garment was cut on, the `Rest pose`:
 
 - `wide`: the distance between the two upper arm joints, as a ratio of the same on the first avatar.
 - `tall`: from the middle between those joints down to the hips, as a ratio.
 - `deep`: the mean of the two, as nothing measures it.
 
-Scale the chest by `wide` across, `tall` up and `deep` front to back; the hips and waist by `deep`, `tall` and `deep`; each
-limb by `deep` across and by its own bone's ratio along. Three things go wrong here:
+The chest scales by `wide` across, `tall` up and `deep` front to back; the hips and waist by `deep`, `tall` and `deep`; each
+limb by `deep` across and by its own bone's ratio along. In a rig of your own, three things go wrong here:
 
 - A joint that hasn't reached its player yet gives a size nobody has. Ignore a ratio far outside real bodies (below 0.4 or
   above 2.5).
@@ -100,8 +113,8 @@ limb by `deep` across and by its own bone's ratio along. Three things go wrong h
 - Scale an object that holds nothing but cloth, never a frame other frames hang from, or the sizes multiply down the arm.
 
 **From the player, for weight and thick clothes.** A looser and a tighter button step through a few sizes, each a set of
-shape key weights. For one wardrobe these four covered
-test bodies in Blender from slim to full over a hoodie; measure your own garments. In percent:
+shape key weights. These four, which a new wardrobe starts with, covered test bodies in Blender from slim to full over a
+hoodie for one set of garments; measure your own. In percent:
 
 | Size | Chest | Belly | Hips | Arms | Legs |
 | --- | --- | --- | --- | --- | --- |
@@ -110,17 +123,17 @@ test bodies in Blender from slim to full over a hoodie; measure your own garment
 | Full | 50 | 60 | 30 | 5 | 45 |
 | Over thick clothes | 100 | 80 | 75 | 50 | 50 |
 
-- The size goes into the shared record, so everyone sees the same one, and is kept for the next visit with `savedChoices`
-  ([write-the-page-script](../write-the-page-script/shared-state.md)).
+- Everyone sees the size a player chose, and it is kept for their next visit.
 - A top and the trousers under it take the same step. With less room in the top, the trousers come through it.
-- Say so when the last step is reached, and suggest the loose coat.
+- `resize` answers when the last step is reached; suggest the loose coat there.
 
 **Hats.** Hair and headphones need room, so give hats sizes of their own, such as 1, 1.12 and 1.25. Scale about the hat's
-own band, not the head bone, or a larger hat rises off the head.
+own band, the `Hat band` variable, not the head bone, or a larger hat rises off the head.
 
 ## The wearer's own copy
 
-The wearer doesn't see the joints others see, so their copy needs its own rules, or the mirror shows a fit nobody else gets.
+The wearer doesn't see the joints others see, so their copy needs its own rules, or the mirror shows a fit nobody else gets. The
+kit's graphs hold all three:
 
 - **Hat.** For the wearer the head point is their eyes; for everyone else it is the avatar's head bone. Offset the hat for
   each, and scale the wearer's offset with the hat's size.

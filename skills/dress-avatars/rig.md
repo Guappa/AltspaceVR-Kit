@@ -10,7 +10,8 @@ and the garment is skinned to bones under those frames:
 
 `attached joint` (only its place counts) → `frame` (aims at the next joint) → `size object` (scales) → `garment bone`
 
-Build it in the editor from a script, with every joint standing where it is on the avatar the garment was cut on, in its
+`Tools > AltspaceVR-Kit > Build a wardrobe` builds all of this ([SKILL.md](SKILL.md), Build it with the kit). A rig of your own
+is built in the editor from a script too, with every joint standing where it is on the avatar the garment was cut on, in its
 rest pose. What the garment is skinned to is then the pose it was made in, and its bones keep the right offsets.
 
 ## The joints

@@ -15,7 +15,7 @@ export interface Outfit<Garment extends string> {
   readonly sizes: WardrobeSizes;
 }
 
-export interface Wearer<Garment extends string> extends Outfit<Garment> {
+interface Wearer<Garment extends string> extends Outfit<Garment> {
   readonly uid: string;
 }
 
