@@ -95,12 +95,7 @@ namespace AltspaceVRKit.Environments
             writer.Chain(bump.assigned, steps);
             var tokens = writer.Get(VariableKind.Flow, "tokens");
 
-            var known = writer.Add(new Equal());
-            writer.Feed(writer.Parse(writer.Item(tokens, 0)), known.a);
-            known.b.SetDefaultValue((float)PayloadFormat);
-            var formatKnown = writer.Add(new If());
-            writer.Feed(known.comparison, formatKnown.condition);
-            writer.Flow(steps[steps.Length - 1].assigned, formatKnown.enter);
+            var formatKnown = writer.When(steps[steps.Length - 1].assigned, writer.Same(writer.Parse(writer.Item(tokens, 0)), (float)PayloadFormat));
             var warn = writer.Call(typeof(Debug), "LogWarning", new[] { typeof(object) }, null,
                 $"Environment graph: the page sent a look in another format than {PayloadFormat}, so it is not shown. Rebuild this graph with the kit's Unity tools at the tag the page pins.");
             writer.Flow(formatKnown.ifFalse, warn.enter);

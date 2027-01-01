@@ -278,7 +278,9 @@ invalid existing page and a spawn without a nearby solid floor; see [publish-a-w
 beside the kit (an optional peer dependency, so the world picks its version and the page bundle never carries it). It
 bundles `src/main.ts` into `../Assets/WebRoot/script.js` as an `iife` for `es2020` in UTF-8 with names kept, writes
 `buildBanner(stamp)` first when given a stamp (`credit: false` drops the credit line, and a world's own `banner.js`
-follows it), and writes an external source map beside the bundle, which never uploads.
+follows it), and writes an external source map to `page/.maps/`, which keeps itself
+out of git: a map inside `WebRoot` would be reported at every upload as a file worlds can't serve, so a build also removes
+the one an older kit left there. A bundle built outside a `WebRoot` keeps its map beside it.
 The kit credit includes its version and repository even without a world stamp. Sync `--check` and world CI fail
 when the shipped `script.js` lacks that credit or differs from the release pinned in `page/package.json`.
 Use the synced `template/page/build.mjs`; template drift checks warn about missing HTML attributes or script tags,

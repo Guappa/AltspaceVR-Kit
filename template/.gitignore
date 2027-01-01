@@ -120,9 +120,8 @@ page/.check/
 .scratch/
 trials/
 Blender/models/**/review/
-# The page's source map, read locally to place an error from the app's log; it never uploads
-/Assets/WebRoot/script.js.map
-/Assets/WebRoot/script.js.map.meta
+# The page's source map, read locally to place an error from the app's log
+page/.maps/
 
 # the Multiplayer Center keeps each user's questionnaire answers here
 Assets/UserChoices.choices

@@ -14,6 +14,7 @@ export const MINIFY_ABOVE_BYTES = 512 * 1024;
 
 const DEFAULT_ENTRY = "src/main.ts";
 const DEFAULT_OUTFILE = "../Assets/WebRoot/script.js";
+const MAPS_FOLDER = ".maps";
 
 export interface PageBuildOptions {
   // the world's page/ folder, which entry and outfile are relative to
@@ -129,11 +130,19 @@ function verifyShipped(shipped: string, built: string, shown: string): void {
   console.log(BUILD_TEXT.verified(shown));
 }
 
-function writeAll(files: readonly OutputFile[]): void {
-  for (const file of files) {
-    fs.mkdirSync(path.dirname(file.path), { recursive: true });
-    fs.writeFileSync(file.path, file.contents);
-  }
+function writeFile(file: string, contents: string | Uint8Array): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, contents);
+}
+
+const isMap = (file: string): boolean => path.extname(file) === ".map";
+
+// a map inside WebRoot makes every upload report a file worlds can't serve, so an older kit's goes too
+function writeMapElsewhere(map: OutputFile, mapsFolder: string): void {
+  writeFile(path.join(mapsFolder, path.basename(map.path)), map.contents);
+  // worlds keep their own .gitignore, so the folder leaves itself out of git
+  writeFile(path.join(mapsFolder, ".gitignore"), "*\n");
+  for (const leftover of [map.path, `${map.path}.meta`]) fs.rmSync(leftover, { force: true });
 }
 
 // the creator's switch in page/package.json, as the kit's hooks and Unity tools read it (scripts/kit-switches.mjs)
@@ -151,8 +160,9 @@ export async function buildPage(options: PageBuildOptions): Promise<PageBuild> {
   const outfile = args.out ? path.resolve(args.out) : path.resolve(root, options.outfile ?? DEFAULT_OUTFILE);
   const pageFile = worldPageFile(path.resolve(root, ".."));
   const pageFiles = new Set([pageFile]);
-  if (path.basename(path.dirname(outfile)).toLowerCase() === "webroot")
-    pageFiles.add(path.join(path.dirname(outfile), "index.html"));
+  const uploads = path.basename(path.dirname(outfile)).toLowerCase() === "webroot";
+  const mapsFolder = uploads ? path.resolve(root, MAPS_FOLDER) : path.dirname(outfile);
+  if (uploads) pageFiles.add(path.join(path.dirname(outfile), "index.html"));
   if (switchedOn(root, "worldAssetGuard")) {
     for (const file of pageFiles) {
       const problem = checkPageAttributes(file);
@@ -180,8 +190,10 @@ export async function buildPage(options: PageBuildOptions): Promise<PageBuild> {
     define: restamped(esbuild.define, options.stamp, stamp),
     entryPoints: [path.resolve(root, options.entry ?? DEFAULT_ENTRY)],
     outfile,
-    // the map stays beside the bundle to place a minified error by hand; only script.js uploads
+    // the map places a minified error by hand, so it is kept on this computer and never linked from the bundle
     sourcemap: "external",
+    // the map names its sources as seen from the bundle's folder
+    sourceRoot: path.relative(mapsFolder, path.dirname(outfile)).replaceAll(path.sep, "/"),
     banner: banner === undefined ? esbuild.banner : { ...esbuild.banner, js: banner },
   };
   const readable = await bundle(settings, false);
@@ -195,12 +207,21 @@ export async function buildPage(options: PageBuildOptions): Promise<PageBuild> {
     verifyShipped(shipped, script.text, shown);
     return result;
   }
-  writeAll(files);
+  for (const file of files) {
+    if (uploads && isMap(file.path)) writeMapElsewhere(file, mapsFolder);
+    else writeFile(file.path, file.contents);
+  }
   for (const page of pages) if (page.original !== page.built) fs.writeFileSync(page.file, page.built);
   const threshold = kibibytes(minifyAboveBytes);
   console.log(
     minified
-      ? BUILD_TEXT.minified(shown, kibibytes(result.bytes), kibibytes(readableBytes), threshold)
+      ? BUILD_TEXT.minified(
+          shown,
+          kibibytes(result.bytes),
+          kibibytes(readableBytes),
+          threshold,
+          path.relative(process.cwd(), path.join(mapsFolder, `${path.basename(outfile)}.map`)),
+        )
       : BUILD_TEXT.readable(shown, kibibytes(result.bytes), threshold),
   );
   return result;

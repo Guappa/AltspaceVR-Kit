@@ -207,6 +207,35 @@ describe("a host the room loses for a moment without its page noticing", () => {
           assertOneGame(network);
         });
 
+  for (const [hostUid, nextUid] of [
+    ["first", "second"],
+    ["second", "first"],
+  ] as const)
+    for (const awayMs of [3000, 6000, 15_000])
+      it(`ends on one game within moments when ${hostUid} is handed the room afresh after ${awayMs} ms`, async () => {
+        const { network, host, next } = await room(hostUid, nextUid);
+        const slipping = slipOut(network, host, awayMs, { writesWait: true, freshCopy: true });
+        setTimeout(() => void keepsCoins(next, 7), 1000);
+        await slipping;
+        await advance(2500);
+        assert.deepEqual([host.game.isHost(), next.game.isHost()], [false, true]);
+        await advance(15_000);
+        assertOneGame(network);
+      });
+
+  for (const awayMs of [3000, 8000, 14_000])
+    it(`ends on one game when a player away ${awayMs} ms takes over from a host the room has already replaced`, async () => {
+      const { network, next: away, watcher } = await room("host", "first");
+      const slipping = slipOut(network, away, awayMs);
+      crash(network, "host");
+      setTimeout(() => void keepsCoins(watcher, 7), 1000);
+      await slipping;
+      await advance(8000);
+      assert.deepEqual([away.game.isHost(), watcher.game.isHost()], [true, true], "both took the game from the same host");
+      await advance(20_000);
+      assertOneGame(network);
+    });
+
   it("gives way when that happens to its successor right after", async () => {
     const { network, host, next } = await room("first", "second");
     await slipOut(network, host, 3000);
