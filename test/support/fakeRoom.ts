@@ -643,12 +643,16 @@ export function cutOff(page: FakePage): void {
   page.group = `alone-${page.uid}`;
 }
 
+function answerWaiting(network: Network, page: FakePage): void {
+  for (const answer of page.unanswered ?? []) network.deliver(page, network.latency, answer);
+  page.unanswered = null;
+}
+
 export function reconnect(network: Network, page: FakePage): void {
   page.group = "main";
   for (const [path, value] of page.queued) network.apply(path, value, page);
   page.queued = [];
-  for (const answer of page.unanswered ?? []) network.deliver(page, network.latency, answer);
-  page.unanswered = null;
+  answerWaiting(network, page);
   page.view = new Map(network.members.map((entry) => [entry.uid, entry]));
   network.fullSnapshot(page);
 }
@@ -678,10 +682,16 @@ export async function comeBack(network: Network, page: FakePage): Promise<void> 
     await runAs(page, () => page.scene.emit("user-joined", { uid, id: sessionId, name }));
 }
 
-// the others see the player leave and come back, while the player's own page sees nobody go and gets no fresh copy of the room
-export async function slipOut(network: Network, page: FakePage, ms: number, { stillConnected = false } = {}): Promise<void> {
+// the others see the player leave and come back, while the player's own page sees nobody go and may get no fresh copy of the room
+export async function slipOut(
+  network: Network,
+  page: FakePage,
+  ms: number,
+  { stillConnected = false, writesWait = false, freshCopy = false } = {},
+): Promise<void> {
   const member = network.members.find((entry) => entry.uid === page.uid)!;
   if (!stillConnected) cutOff(page);
+  if (writesWait) page.unanswered = [];
   network.members = network.members.filter((entry) => entry !== member);
   network.announce("user-left", member);
   await advance(ms);
@@ -690,6 +700,8 @@ export async function slipOut(network: Network, page: FakePage, ms: number, { st
   page.group = "main";
   for (const [path, value] of page.queued) network.apply(path, value, page);
   page.queued = [];
+  answerWaiting(network, page);
+  if (freshCopy) network.fullSnapshot(page);
 }
 
 export const hostsSeen = (network: Network): (string | null)[] => network.livePages().map((page) => page.game.host);

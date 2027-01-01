@@ -449,6 +449,8 @@ export async function wireRoom(
   });
   store.watch(hostPath, (value, live) => {
     const host = readHost(value);
+    // a host in the room answers every claim at once, so a fresh copy of the room naming another was made while this page was away
+    if (!live && game.isHost() && host !== null && host !== game.me()) split.cameBack();
     // the successor can write its own name before this page's handover message counts as sent
     takeHost(host, handingTo !== undefined && host === handingTo, !live);
     elect();

@@ -122,6 +122,18 @@ describe("buildPage, the kit's page build", () => {
     assert.ok(fs.existsSync(`${outfile}.map`));
   });
 
+  it("keeps the map of an uploaded bundle out of WebRoot and removes one left there", async () => {
+    const webRoot = path.join(worldRoot, "Assets/WebRoot");
+    for (const leftover of ["script.js.map", "script.js.map.meta"]) fs.writeFileSync(path.join(webRoot, leftover), "old");
+    await buildPage({ root, stamp, args: [] });
+    assert.deepEqual(fs.readdirSync(webRoot).sort(), ["index.html", "script.js"]);
+    const maps = path.join(root, ".maps");
+    const map = JSON.parse(built(path.join(maps, "script.js.map")));
+    const sources = map.sources.map((file: string) => path.resolve(maps, map.sourceRoot, file));
+    assert.deepEqual(sources, [path.join(root, "src", "main.ts")]);
+    assert.equal(built(path.join(maps, ".gitignore")), "*\n");
+  });
+
   it("minifies a bundle over the threshold", async () => {
     const outfile = scratch("minified.js");
     const result = await buildPage({ root, stamp, minifyAboveBytes: 64, args: ["--out", outfile] });

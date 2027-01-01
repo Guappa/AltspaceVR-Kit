@@ -72,7 +72,10 @@ async function leavesAndComesBack(network: Network, page: FakePage, random: Rand
 }
 
 async function slipsOut(network: Network, page: FakePage, random: Random): Promise<void> {
-  await slipOut(network, page, 200 + random() * LONGEST_TROUBLE_MS, { stillConnected: random() < 0.5 });
+  const awayMs = 200 + random() * LONGEST_TROUBLE_MS;
+  const stillConnected = random() < 0.5;
+  const freshCopy = !stillConnected && random() < 0.5;
+  await slipOut(network, page, awayMs, { stillConnected, freshCopy, writesWait: freshCopy && random() < 0.5 });
 }
 
 async function freezes(_network: Network, page: FakePage, random: Random): Promise<void> {

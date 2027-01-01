@@ -15,6 +15,19 @@ tag. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 - Skill `dress-avatars`: how to cut, size and check clothes worn over any avatar, and what a world can't do, such as
   hiding what the avatar already wears.
 
+### Changed
+
+- The page build keeps its source map in `page/.maps/`, which stays out of git, and removes the one an older kit left in `Assets/WebRoot`.
+  Uploads no longer report `script.js.map` as a file worlds can't serve.
+
+### Fixed
+
+- A host that lost its connection for a moment, came back and found that the room had gone on with another player gives way to that player
+  within moments. Since 0.81.0 the two often ran the game side by side for seven seconds or more.
+- The environment graph still shows looks once its scene has been saved and opened again. The number its format check compared with was
+  lost on saving, so no season, fog, sun or sky changed. A world that has the graph builds it once more with
+  `Tools > AltspaceVR-Kit > Build environment graph on selection`, with the object that carries it selected, or with its own call to `EnvironmentGraph.Build`.
+
 ## [0.82.0] - 2026-12-31
 
 ### Added
