@@ -77,6 +77,13 @@ export const CAPABILITIES = {
     "IsPlayerTag",
     "PlayerTag.HEAD",
   ],
+  bodyWear: [
+    "AttachedObject#Attach",
+    "AttachedObject#Detach",
+    "AvatarBoneName.HIPS",
+    "AvatarBoneName.LEFTARM_UPPER",
+    "Scene#IsVR",
+  ],
   sceneSettings: ["SceneSettings", "Scene#SetSettings"],
   billboards: ["Billboard"],
   worldOptions: ["WorldOption"],

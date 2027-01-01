@@ -326,6 +326,7 @@ export const TEXT = {
       bodies: "a moving body set going by the page doesn't keep its place.",
       headAttachments: "notices pinned to a player's view don't show.",
       headWear: "things a player puts on their head (headphones, hats) stay in the hand.",
+      bodyWear: "clothes players pick from a wardrobe don't hang on them.",
       sceneSettings: "the world can't change what a player hears or may do, such as how far voices carry.",
       billboards: "a menu that orbits its spot doesn't turn to face a viewer.",
       worldOptions: "the radial menu's options don't show.",
@@ -628,6 +629,27 @@ export const TEXT = {
       `Bots: the scene's bot graph doesn't report "${name}", so it doesn't think. Its name under bodies must be its object's name in the scene, and the object must be active and in the Bodies list on the Bots object.`,
     thinkFailed: (name: string, reason: string): string =>
       `Bots: the world's own think or begin failed for "${name}" (${reason}). It keeps its last order and thinks again at its next turn; the other bots go on.`,
+  },
+  wardrobe: {
+    badOptions: (name: string, problems: readonly string[]): string =>
+      `Wardrobe "${name}": the options have a problem, so nothing was wired: ${problems.join(" ")}`,
+    problems: {
+      badSets: (sets: number): string => `sets is ${sets}; give the number of sets the scene was built with, 1 or more.`,
+      badSize: (kind: string, start: number, steps: number): string =>
+        `the ${kind} start at size ${start} of ${steps}; sizes are whole numbers counted from 0, so the start is below the number of steps.`,
+    },
+    jointPurpose: (name: string): string => `the "${name}" wardrobe's clothes, which hang from it`,
+    hangsWrong: (name: string, reason: string): string =>
+      `Wardrobe "${name}": this player's clothes may hang wrong (${reason}). The page tries again within two seconds; if this keeps coming, rebuild the sets in Unity and upload the scene again.`,
+    graphUnreached: (name: string, reason: string): string =>
+      `Wardrobe "${name}": the scene didn't hear what players wear (${reason}), so their clothes may show late. The page says it again within two seconds.`,
+    refusals: {
+      notReady: "The app hasn't said yet who you are, so nothing can be put on. Try again in a moment.",
+      notNow: "Clothes can't be changed right now. Try again later.",
+      full: "Every set of clothes is in use. Try again when someone takes theirs off or leaves.",
+      tightest: "This is the smallest size.",
+      loosest: "This is the largest size. A looser garment leaves more room.",
+    },
   },
   holdActions: {
     graphUnreached: (graph: string, reason: string): string =>

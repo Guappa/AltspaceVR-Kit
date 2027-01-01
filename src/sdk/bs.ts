@@ -343,6 +343,8 @@ declare global {
       TeleportTo(position: Vector3, yaw: number, stop: boolean): Promise<void>;
       // null on a miss, or a command code, the hit object's id, the point and the normal, all joined by `¶`; the mask is Unity's, a bit per layer
       Raycast(origin: Vector3, direction: Vector3, distance: number, layerMask?: number): Promise<string | null>;
+      // true in a headset, false on a flat screen
+      IsVR(): Promise<boolean>;
       // pushes the local player, refused unless the world lets any script change physics
       AddPlayerForce(force: Vector3, mode: number): Promise<void>;
     }
@@ -558,7 +560,14 @@ declare global {
     }
     const SyncedObject: new (options?: Partial<Omit<SyncedObject, "TakeOwnership" | "DoIOwn">>) => SyncedObject;
 
-    const AvatarBoneName: { readonly HEAD: number };
+    type AvatarSide = "LEFT" | "RIGHT";
+    type AvatarBone =
+      | "HEAD"
+      | "HIPS"
+      | "CHEST"
+      | `${AvatarSide}ARM_${"UPPER" | "LOWER" | "HAND"}`
+      | `${AvatarSide}LEG_${"UPPER" | "LOWER" | "FOOT"}`;
+    const AvatarBoneName: Readonly<Record<AvatarBone, number>>;
 
     // streams a .rigs Gaussian splat from an https address; an empty url ends the stream
     class Splat extends Component {

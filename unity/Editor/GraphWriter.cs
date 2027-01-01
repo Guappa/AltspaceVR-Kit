@@ -72,11 +72,13 @@ namespace AltspaceVRKit
             return unit.value;
         }
 
-        public SetVariable Set(VariableKind kind, string name, ValueOutput value)
+        // `owner` is another object whose variable it is
+        public SetVariable Set(VariableKind kind, string name, ValueOutput value, ValueOutput owner = null)
         {
             var unit = Add(new SetVariable { kind = kind });
             unit.name.SetDefaultValue(name);
             Feed(value, unit.input);
+            if (owner != null) Feed(owner, unit.@object);
             return unit;
         }
 
@@ -129,8 +131,41 @@ namespace AltspaceVRKit
         {
             var unit = Add(new GenericSum { inputCount = 2 });
             Feed(value, unit.multiInputs[0]);
-            Feed(Constant(amount), unit.multiInputs[1]);
+            FeedOrSet(amount, unit.multiInputs[1]);
             return unit.sum;
+        }
+
+        public ValueOutput Minus(ValueOutput value, ValueOutput amount)
+        {
+            var unit = Add(new GenericSubtract());
+            Feed(value, unit.minuend);
+            Feed(amount, unit.subtrahend);
+            return unit.difference;
+        }
+
+        public ValueOutput Times(ValueOutput number, object factor)
+        {
+            var unit = Add(new ScalarMultiply());
+            Feed(number, unit.a);
+            FeedOrSet(factor, unit.b);
+            return unit.product;
+        }
+
+        public ValueOutput Share(ValueOutput amount, float of)
+        {
+            var unit = Add(new ScalarDivide());
+            Feed(amount, unit.dividend);
+            unit.divisor.SetDefaultValue(of);
+            return unit.quotient;
+        }
+
+        public ValueOutput Choose(ValueOutput condition, object yes, object no)
+        {
+            var unit = Add(new SelectUnit());
+            Feed(condition, unit.condition);
+            FeedOrSet(yes, unit.ifTrue);
+            FeedOrSet(no, unit.ifFalse);
+            return unit.selection;
         }
 
         // text joined to text, by the values or constants given
@@ -140,6 +175,14 @@ namespace AltspaceVRKit
         public ValueOutput Both(ValueOutput first, ValueOutput second)
         {
             var unit = Add(new And());
+            Feed(first, unit.a);
+            Feed(second, unit.b);
+            return unit.result;
+        }
+
+        public ValueOutput Either(ValueOutput first, ValueOutput second)
+        {
+            var unit = Add(new Or());
             Feed(first, unit.a);
             Feed(second, unit.b);
             return unit.result;
