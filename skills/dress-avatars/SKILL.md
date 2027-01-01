@@ -20,9 +20,9 @@ item on the player. An avatar that comes with its own clothes is
 - [rig.md](rig.md): open it when building or mending the rig in the scene: the joints, the frames between them, the size
   objects, the sleeves and the wearer's own arms.
 
-*Needs an app test:* clothes on this rig have been worn in the app by several players, and others saw the sleeves follow
-the arms. Sizing from the joints, the size buttons and the wearer's own arm pose have been checked in Play mode only,
-and the cost of a room full of dressed players hasn't been measured on a headset.
+The method works in the app: players have worn clothes sized from their joints and with the size buttons. What an avatar
+already wears still shows through in places. *Needs an app test:* the wearer's own sleeves beside another player's view, and what a
+room full of dressed players costs on a headset.
 
 ## Tell the creator first
 
