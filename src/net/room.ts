@@ -197,11 +197,15 @@ export async function wireRoom(
   const loadedAt = Date.now();
   const settled = (): boolean => Date.now() - loadedAt >= ROOM_SETTLE_MS;
   const { claim, follow, abandon, pending, challenged, replaced } = claimsOn(store, game, hostPath);
-  const split = watchHostSplit(
-    () => game.isHost(),
-    () => game.room(),
-    () => game.me(),
-  );
+  const split = watchHostSplit({
+    isHost: () => game.isHost(),
+    room: () => game.room(),
+    me: () => game.me(),
+    sharesMyBuild(uid) {
+      const theirs = builds.buildOf(uid);
+      return theirs !== undefined && sameBuild(theirs, builds.mine);
+    },
+  });
   const absence = watchAbsence(() => game.room(), split.reachedRoomAt);
   let awakeSince = loadedAt;
   let checkedAt = loadedAt;

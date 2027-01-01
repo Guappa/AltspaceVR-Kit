@@ -20,8 +20,7 @@ export interface HostSplit {
   returningTo(uid: string): boolean;
   // this page got the game by a handover that may have arrived late; it gives the game back to this giver if that one still hosts
   handedOver(giver: string, giverHasLowerId: boolean): void;
-  // this page took the game from a host the room had lost or stopped hearing; it gives the game back if that one never stopped,
-  // and settles with another page that took it too
+  // this page took the game from a host the room had lost or stopped hearing; it settles with that one or another taker still hosting
   tookOver(from: string): void;
   stampSent(): void;
   stampAnswered(): void;
@@ -33,8 +32,16 @@ export interface HostSplit {
   giveWayTo(replaced: string | null, nextInLine: string | null): string | null;
 }
 
+export interface SplitRoom {
+  isHost(): boolean;
+  room(): ReadonlySet<string>;
+  me(): string | undefined;
+  // hosts on different builds wait for the live script to say which one goes on
+  sharesMyBuild(uid: string): boolean;
+}
+
 // a page judges by its own unanswered writes or return, never by another's word, so no page can talk a host that stayed out of it
-export function watchHostSplit(isHost: () => boolean, room: () => ReadonlySet<string>, me: () => string | undefined): HostSplit {
+export function watchHostSplit({ isHost, room, me, sharesMyBuild }: SplitRoom): HostSplit {
   const rivals = new Map<string, { since: number; heardAt: number }>();
   let unansweredSince: number | null = null;
   let cutOffAt = Number.NEGATIVE_INFINITY;
@@ -57,7 +64,7 @@ export function watchHostSplit(isHost: () => boolean, room: () => ReadonlySet<st
   const otherTaker = (formers: readonly (string | null)[], heardFor: (uid: string) => number): string | null => {
     const mine = me();
     const [first] = [...rivals]
-      .filter(([uid, { since }]) => !formers.includes(uid) && since < tookOverAt + RETURN_SETTLE_MS)
+      .filter(([uid, { since }]) => !formers.includes(uid) && sharesMyBuild(uid) && since < tookOverAt + RETURN_SETTLE_MS)
       .map(([uid]) => uid)
       .sort();
     if (first === undefined || mine === undefined) return null;
